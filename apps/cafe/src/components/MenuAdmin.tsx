@@ -1,6 +1,6 @@
 import { ImageUpload } from './ImageUpload';
 import React, { useMemo, useState } from 'react';
-import { ArrowUpDown, Boxes, CheckCircle2, Coffee, Download, EyeOff, FolderPlus, Languages, Pencil, Percent, Plus, SlidersHorizontal, Trash2, UtensilsCrossed, XCircle } from 'lucide-react';
+import { ArrowUpDown, Boxes, CheckCircle2, Coffee, Download, EyeOff, FolderPlus, Languages, Pencil, Percent, Plus, SlidersHorizontal, Star, Trash2, UtensilsCrossed, XCircle } from 'lucide-react';
 import { CategorySelect, MenuItemSelect, MenuTranslations, MenuVariantSelect, SettingsSelect } from '../db/schema';
 import { LOCALES } from '../chth-kit/locales.js';
 import { store } from '../db/store';
@@ -11,6 +11,7 @@ import {
 } from '../ui';
 import { CATEGORY_ICONS } from './shared';
 import { MenuArrangeDialog } from './MenuArrangeDialog';
+import { MenuShowcaseDialog } from './MenuShowcaseDialog';
 import { MenuOptionsDialog } from './MenuOptionsDialog';
 import { intlTag, tr } from '../i18n';
 
@@ -73,6 +74,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ settings, categories, menu
   const [exportOpen, setExportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'item' | 'category'; id: string; name: string; itemCount?: number } | null>(null);
   const [arrangeOpen, setArrangeOpen] = useState(false);
+  const [showcaseOpen, setShowcaseOpen] = useState(false);
   const [optionsItem, setOptionsItem] = useState<MenuItemSelect | null>(null);
   const optionCount = (itemId: string) => menuVariants.filter(v => v.menuItemId === itemId).length;
 
@@ -227,6 +229,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ settings, categories, menu
         description={tr('What customers can order, what it costs you, and what\'s available right now.')}
         actions={<>
           <Button icon={<Download />} onClick={() => setExportOpen(true)}>{tr('Export')}</Button>
+          <Button icon={<Star />} onClick={() => setShowcaseOpen(true)} disabled={!menuItems.length}>{tr('Showcase')}</Button>
           <Button icon={<ArrowUpDown />} onClick={() => setArrangeOpen(true)} disabled={!categories.length}>{tr('Arrange')}</Button>
           <Button icon={<FolderPlus />} onClick={() => openCategory()}>{tr('New category')}</Button>
           <Button variant="primary" icon={<Plus />} onClick={() => openItem()} disabled={!categories.length}>{tr('Add item')}</Button>
@@ -285,7 +288,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ settings, categories, menu
                       onClick={() => openItem(i)}
                       label={tr('Edit {name}', { name: i.name })}
                       lead={i.imageUrl ? <img src={i.imageUrl} alt="" style={{ width: 44, height: 44, borderRadius: 'var(--ws-radius-sm)', objectFit: 'cover' }} /> : undefined}
-                      title={<><span className="ws-truncate">{i.name}</span>{i.badge && <Badge tone="accent">{i.badge}</Badge>}{!i.isInStock && <Badge tone="danger">{tr('Sold out')}</Badge>}</>}
+                      title={<><span className="ws-truncate">{i.name}</span>{i.badge && <Badge tone="accent">{i.badge}</Badge>}{(i.showcaseOrder ?? 0) > 0 && <Badge icon={<Star />}>{tr('Featured')}</Badge>}{!i.isInStock && <Badge tone="danger">{tr('Sold out')}</Badge>}</>}
                       subtitle={<>
                         {i.description && <span className="ws-truncate" style={{ maxWidth: 320, display: 'block' }}><bdi>{i.description}</bdi></span>}
                         <span className="tabular">{tr('Cost {amount}', { amount: fmt(Math.max(0, i.basePrice - margin)) })}</span>
@@ -413,6 +416,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ settings, categories, menu
       </Dialog>
 
       <MenuArrangeDialog open={arrangeOpen} onClose={() => setArrangeOpen(false)} categories={categories} menuItems={menuItems} onSaved={onMenuUpdated} />
+      <MenuShowcaseDialog open={showcaseOpen} onClose={() => setShowcaseOpen(false)} categories={categories} menuItems={menuItems} settings={settings} onSaved={onMenuUpdated} />
       <MenuOptionsDialog item={optionsItem} variants={menuVariants} stock={stock} currency={currency} onClose={() => setOptionsItem(null)} onSaved={onMenuUpdated} />
 
       <ConfirmDialog

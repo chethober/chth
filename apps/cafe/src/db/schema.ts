@@ -68,6 +68,7 @@ export const menuItems = sqliteTable('menu_items', {
   badge: text('badge').default(''), // e.g. "Popular", "New", "Organic"
   translations: text('translations', { mode: 'json' }).$type<MenuTranslations>().notNull().default({}),
   displayOrder: integer('display_order').notNull().default(0), // Position within its category
+  showcaseOrder: integer('showcase_order').notNull().default(0), // Position in the public menu's showcase; 0 = not featured
   createdAt: text('created_at').notNull()
 });
 
@@ -197,7 +198,7 @@ export const customers = sqliteTable('customers', {
 export type SettingsSelect = Omit<typeof settings.$inferSelect, 'timeZone' | 'calendarSystem' | 'secondaryCalendar' | 'telegramEventsChatId' | 'notifyBookings' | 'stockCategories' | 'loyalty' | 'pickupSlots'>
   & { timeZone?: string; calendarSystem?: string; secondaryCalendar?: string; telegramEventsChatId?: string; notifyBookings?: boolean; stockCategories?: string | null; loyalty?: string; pickupSlots?: string };
 export type CategorySelect = Omit<typeof categories.$inferSelect, 'isPrivate' | 'translations'> & { isPrivate?: boolean; translations?: MenuTranslations };
-export type MenuItemSelect = Omit<typeof menuItems.$inferSelect, 'allergens' | 'dietaryLabels' | 'translations' | 'displayOrder'> & { allergens?: string; dietaryLabels?: string; translations?: MenuTranslations; displayOrder?: number };
+export type MenuItemSelect = Omit<typeof menuItems.$inferSelect, 'allergens' | 'dietaryLabels' | 'translations' | 'displayOrder' | 'showcaseOrder'> & { allergens?: string; dietaryLabels?: string; translations?: MenuTranslations; displayOrder?: number; showcaseOrder?: number };
 /** What choosing an option changes in the item's recipe: extra material is positive, material it replaces negative. */
 export type VariantStockDelta = { stockItemId: string; quantity: number };
 export type MenuVariantSelect = typeof menuVariants.$inferSelect & { stock?: VariantStockDelta[] };

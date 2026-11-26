@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS menu_items (
   dietary_labels TEXT NOT NULL DEFAULT '',
   translations TEXT NOT NULL DEFAULT '{}',
   display_order INTEGER NOT NULL DEFAULT 0, -- v1.2: position within its category
+  showcase_order INTEGER NOT NULL DEFAULT 0, -- v1.2.1: position in the public menu's showcase, 0 = not featured
   created_at TEXT NOT NULL
 );
 

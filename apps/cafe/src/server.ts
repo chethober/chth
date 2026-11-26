@@ -154,6 +154,7 @@ function ensureMenuColumns(db: D1Database) {
       "ALTER TABLE menu_items ADD COLUMN dietary_labels TEXT NOT NULL DEFAULT ''",
       'ALTER TABLE menu_items ADD COLUMN profit_margin REAL NOT NULL DEFAULT 0.0',
       "ALTER TABLE menu_items ADD COLUMN translations TEXT NOT NULL DEFAULT '{}'",
+      'ALTER TABLE menu_items ADD COLUMN showcase_order INTEGER NOT NULL DEFAULT 0',
       'ALTER TABLE categories ADD COLUMN is_private INTEGER NOT NULL DEFAULT 0',
       "ALTER TABLE categories ADD COLUMN translations TEXT NOT NULL DEFAULT '{}'"
     ];
@@ -587,6 +588,24 @@ app.put('/api/menu/order', async c => {
     list.forEach((id, index) => statements.push(c.env.DB.prepare('UPDATE menu_items SET display_order = ? WHERE id = ? AND category_id = ?').bind(index + 1, id, categoryId)));
   }
   if (statements.length) await c.env.DB.batch(statements);
+  return c.json({ success: true });
+});
+
+// Staff pick which items the public menu features, in order. The list replaces the previous one.
+const SHOWCASE_LIMIT = 12;
+app.put('/api/menu/showcase', async c => {
+  const body = await c.req.json();
+  const ids: unknown = body.ids;
+  if (!Array.isArray(ids) || ids.length > SHOWCASE_LIMIT || ids.some(id => typeof id !== 'string') || new Set(ids).size !== ids.length) {
+    return c.json({ success: false, message: `Pick up to ${SHOWCASE_LIMIT} different items.` }, 400);
+  }
+  await ensureMenuColumns(c.env.DB);
+  const known = new Set((await c.env.DB.prepare('SELECT id FROM menu_items').all<{ id: string }>()).results.map(row => row.id));
+  if (ids.some(id => !known.has(id))) return c.json({ success: false, message: 'An item no longer exists. Refresh and try again.' }, 409);
+  await c.env.DB.batch([
+    c.env.DB.prepare('UPDATE menu_items SET showcase_order = 0 WHERE showcase_order != 0'),
+    ...(ids as string[]).map((id, index) => c.env.DB.prepare('UPDATE menu_items SET showcase_order = ? WHERE id = ?').bind(index + 1, id))
+  ]);
   return c.json({ success: true });
 });
 

@@ -129,3 +129,11 @@
 .pm-receipt-paper.receipt { width: 100%; border-color: var(--pm-line); background: var(--menu-sheet); color: inherit; }
 .pm-receipt-paper .receipt-head span, .pm-receipt-paper .receipt-lines small { color: var(--menu-muted); }
 .pm-receipt-paper .receipt-lines { border-color: var(--pm-line); }
+
+/* ------------------------------------------------------------ Menu showcase */
+.ws-showcase { display: flex; flex-direction: column; gap: var(--chth-space-20); }
+.ws-showcase-block { display: flex; flex-direction: column; gap: var(--chth-space-10); }
+.ws-showcase-title { display: flex; align-items: center; gap: var(--chth-space-8); margin: 0; font-size: var(--chth-text-14); font-weight: 600; }
+.ws-showcase-title svg { width: 16px; height: 16px; color: var(--ws-accent); }
+.ws-showcase-title span { margin-inline-start: auto; color: var(--ws-muted); font-weight: 500; font-size: var(--chth-text-13); }
+.ws-sortable-title small { font-size: var(--chth-text-12); flex: 0 1 auto; min-width: 0; }

@@ -26,6 +26,7 @@ export function ensureFeatureTables(db: D1Database) {
         ['orders', 'tip_amount', 'REAL NOT NULL DEFAULT 0'],
         ['orders', 'pickup_at', 'TEXT'],
         ['menu_items', 'display_order', 'INTEGER NOT NULL DEFAULT 0'],
+        ['menu_items', 'showcase_order', 'INTEGER NOT NULL DEFAULT 0'],
         ['stock_items', 'supplier_id', 'TEXT'],
         ['inventory_movements', 'reason', "TEXT NOT NULL DEFAULT ''"],
         ['settings', 'loyalty', "TEXT NOT NULL DEFAULT '{}'"],

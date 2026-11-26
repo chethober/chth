@@ -17,7 +17,7 @@ const move = (ids: string[], from: number, to: number) => {
  * A list rows can be dragged within, with up and down buttons for touch screens and keyboards.
  * Each list only accepts its own rows, so an item never lands in another category.
  */
-function SortableList({ ids, label, render, onChange, nested }: {
+export function SortableList({ ids, label, render, onChange, nested }: {
   ids: string[]; label: string; render: (id: string) => { title: React.ReactNode; name: string; extra?: React.ReactNode; aside?: React.ReactNode };
   onChange: (ids: string[]) => void; nested?: boolean;
 }) {
@@ -38,7 +38,13 @@ function SortableList({ ids, label, render, onChange, nested }: {
               const from = dragging.current ? ids.indexOf(dragging.current) : -1;
               if (from < 0) return;
               e.preventDefault(); e.stopPropagation();
-              if (from !== index) onChange(move(ids, from, index));
+              if (from === index) return;
+              // Swap once the pointer is well inside the row it is crossing (at most 28px in), so a tall expanded
+              // category is easy to pass and rows of different heights do not flicker back and forth.
+              const rect = e.currentTarget.getBoundingClientRect();
+              const depth = Math.min(rect.height / 2, 28);
+              const past = from < index ? e.clientY >= rect.top + depth : e.clientY <= rect.bottom - depth;
+              if (past) onChange(move(ids, from, index));
             }}
             onDrop={e => { if (dragging.current && ids.includes(dragging.current)) { e.preventDefault(); e.stopPropagation(); } }}
             onDragEnd={e => { e.stopPropagation(); dragging.current = null; setActive(null); }}

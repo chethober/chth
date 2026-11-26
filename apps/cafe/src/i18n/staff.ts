@@ -5,6 +5,25 @@
 import type { Row } from './public';
 
 export const STAFF_STRINGS: Record<string, Row> = {
+  // Release 1.2.1: menu showcase
+  'Showcase': { fa: 'ویترین', ar: 'واجهة العرض', ru: 'Витрина', es: 'Escaparate' },
+  'Menu showcase': { fa: 'ویترین منو', ar: 'واجهة عرض القائمة', ru: 'Витрина меню', es: 'Escaparate del menú' },
+  'Feature your favourites at the top of the public menu. Drag them into order, or use the arrows.': { fa: 'محبوب‌ترین‌ها را بالای منوی عمومی نمایش بدهید. آن‌ها را بکشید و مرتب کنید یا از فلش‌ها استفاده کنید.', ar: 'اعرض مفضلاتك في أعلى القائمة العامة. اسحبها لترتيبها أو استخدم الأسهم.', ru: 'Покажите любимые позиции в начале публичного меню. Перетащите их по порядку или используйте стрелки.', es: 'Destaca tus favoritos arriba del menú público. Arrástralos para ordenarlos o usa las flechas.' },
+  'Save showcase': { fa: 'ذخیرهٔ ویترین', ar: 'حفظ واجهة العرض', ru: 'Сохранить витрину', es: 'Guardar escaparate' },
+  'The showcase could not be saved.': { fa: 'ویترین ذخیره نشد.', ar: 'تعذّر حفظ واجهة العرض.', ru: 'Не удалось сохранить витрину.', es: 'No se pudo guardar el escaparate.' },
+  'Featured now': { fa: 'اکنون ویژه', ar: 'مميّز الآن', ru: 'Сейчас в избранном', es: 'Destacados ahora' },
+  'Featured items': { fa: 'آیتم‌های ویژه', ar: 'العناصر المميّزة', ru: 'Избранные позиции', es: 'Productos destacados' },
+  'Featured': { fa: 'ویژه', ar: 'مميّز', ru: 'Избранное', es: 'Destacado' },
+  'Nothing is featured': { fa: 'چیزی ویژه نشده است', ar: 'لا شيء مميّز', ru: 'Ничего не выбрано', es: 'Nada destacado' },
+  'The public menu shows no showcase until you add items below.': { fa: 'تا وقتی آیتمی اضافه نکنید، منوی عمومی ویترین نشان نمی‌دهد.', ar: 'لن تظهر واجهة العرض في القائمة العامة حتى تضيف عناصر أدناه.', ru: 'Пока вы ничего не добавите ниже, витрины в публичном меню не будет.', es: 'El menú público no muestra escaparate hasta que añadas productos abajo.' },
+  'Add to the showcase': { fa: 'افزودن به ویترین', ar: 'إضافة إلى واجهة العرض', ru: 'Добавить в витрину', es: 'Añadir al escaparate' },
+  'Remove {name} from the showcase': { fa: 'حذف {name} از ویترین', ar: 'إزالة {name} من واجهة العرض', ru: 'Убрать из витрины: {name}', es: 'Quitar {name} del escaparate' },
+  'Add {name} to the showcase': { fa: 'افزودن {name} به ویترین', ar: 'إضافة {name} إلى واجهة العرض', ru: 'Добавить в витрину: {name}', es: 'Añadir {name} al escaparate' },
+  'The showcase holds {count} items. Remove one to add another.': { fa: 'ویترین حداکثر {count} آیتم دارد. برای افزودن، یکی را حذف کنید.', ar: 'تتسع واجهة العرض لـ {count} عنصرًا. أزل واحدًا لإضافة آخر.', ru: 'В витрине помещается {count} позиций. Уберите одну, чтобы добавить другую.', es: 'El escaparate admite {count} productos. Quita uno para añadir otro.' },
+  'Search items': { fa: 'جستجوی آیتم‌ها', ar: 'ابحث في العناصر', ru: 'Поиск позиций', es: 'Buscar productos' },
+  'Items you can add': { fa: 'آیتم‌های قابل افزودن', ar: 'عناصر يمكن إضافتها', ru: 'Что можно добавить', es: 'Productos que puedes añadir' },
+  'Every item is already featured.': { fa: 'همهٔ آیتم‌ها ویژه شده‌اند.', ar: 'كل العناصر مميّزة بالفعل.', ru: 'Все позиции уже в избранном.', es: 'Todos los productos ya están destacados.' },
+  'No items match.': { fa: 'آیتمی پیدا نشد.', ar: 'لا عناصر مطابقة.', ru: 'Ничего не найдено.', es: 'Ningún producto coincide.' },
   // Release 1.2: kitchen display, promotions, options, pickup, club rewards, purchasing and waste
   'Kitchen': { fa: 'آشپزخانه', ar: 'المطبخ', ru: 'Кухня', es: 'Cocina' },
   'New': { fa: 'جدید', ar: 'جديد', ru: 'Новые', es: 'Nuevos' },

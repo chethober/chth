@@ -6,6 +6,8 @@ import type { Row } from './public';
 
 export const STAFF_STRINGS: Record<string, Row> = {
   // Release 1.2.1: menu showcase
+  'Arrange {name}': { fa: 'چیدمان {name}', ar: 'ترتيب {name}', ru: 'Порядок: {name}', es: 'Ordenar {name}' },
+  'Drag items into place, or use the arrows. The public menu, the till and the kitchen show them in this order.': { fa: 'آیتم‌ها را بکشید و جابه‌جا کنید یا از فلش‌ها استفاده کنید. منوی عمومی، صندوق و آشپزخانه به همین ترتیب نشان می‌دهند.', ar: 'اسحب العناصر إلى مكانها أو استخدم الأسهم. تعرضها القائمة العامة ونقطة البيع والمطبخ بهذا الترتيب.', ru: 'Перетащите позиции на место или используйте стрелки. Публичное меню, касса и кухня показывают их в этом порядке.', es: 'Arrastra los productos a su sitio o usa las flechas. El menú público, la caja y la cocina los muestran en este orden.' },
   'Showcase': { fa: 'ویترین', ar: 'واجهة العرض', ru: 'Витрина', es: 'Escaparate' },
   'Menu showcase': { fa: 'ویترین منو', ar: 'واجهة عرض القائمة', ru: 'Витрина меню', es: 'Escaparate del menú' },
   'Feature your favourites at the top of the public menu. Drag them into order, or use the arrows.': { fa: 'محبوب‌ترین‌ها را بالای منوی عمومی نمایش بدهید. آن‌ها را بکشید و مرتب کنید یا از فلش‌ها استفاده کنید.', ar: 'اعرض مفضلاتك في أعلى القائمة العامة. اسحبها لترتيبها أو استخدم الأسهم.', ru: 'Покажите любимые позиции в начале публичного меню. Перетащите их по порядку или используйте стрелки.', es: 'Destaca tus favoritos arriba del menú público. Arrástralos para ordenarlos o usa las flechas.' },

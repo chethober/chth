@@ -74,6 +74,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ settings, categories, menu
   const [exportOpen, setExportOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<{ type: 'item' | 'category'; id: string; name: string; itemCount?: number } | null>(null);
   const [arrangeOpen, setArrangeOpen] = useState(false);
+  const [arrangeCategory, setArrangeCategory] = useState<string | null>(null);
   const [showcaseOpen, setShowcaseOpen] = useState(false);
   const [optionsItem, setOptionsItem] = useState<MenuItemSelect | null>(null);
   const optionCount = (itemId: string) => menuVariants.filter(v => v.menuItemId === itemId).length;
@@ -270,6 +271,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ settings, categories, menu
             description={plural(all.length, 'item')}
             actions={<>
               <Button size="sm" variant="ghost" icon={<Plus />} onClick={() => openItem(undefined, cat.id)}>{tr('Item')}</Button>
+              <IconButton label={tr('Arrange {name}', { name: cat.name })} disabled={all.length < 2} onClick={() => setArrangeCategory(cat.id)}><ArrowUpDown /></IconButton>
               <IconButton label={tr('Edit category {name}', { name: cat.name })} onClick={() => openCategory(cat)}><Pencil /></IconButton>
               <IconButton label={tr('Delete category {name}', { name: cat.name })} variant="danger-ghost" onClick={() => setDeleteTarget({ type: 'category', id: cat.id, name: cat.name, itemCount: all.length })}><Trash2 /></IconButton>
             </>}
@@ -416,6 +418,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ settings, categories, menu
       </Dialog>
 
       <MenuArrangeDialog open={arrangeOpen} onClose={() => setArrangeOpen(false)} categories={categories} menuItems={menuItems} onSaved={onMenuUpdated} />
+      <MenuArrangeDialog open={!!arrangeCategory} categoryId={arrangeCategory} onClose={() => setArrangeCategory(null)} categories={categories} menuItems={menuItems} onSaved={onMenuUpdated} />
       <MenuShowcaseDialog open={showcaseOpen} onClose={() => setShowcaseOpen(false)} categories={categories} menuItems={menuItems} settings={settings} onSaved={onMenuUpdated} />
       <MenuOptionsDialog item={optionsItem} variants={menuVariants} stock={stock} currency={currency} onClose={() => setOptionsItem(null)} onSaved={onMenuUpdated} />
 

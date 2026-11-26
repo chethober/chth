@@ -66,9 +66,12 @@ export function SortableList({ ids, label, render, onChange, nested }: {
   );
 }
 
-/** Drag categories, and the items within each, into the order the public menu and the till show them. */
-export function MenuArrangeDialog({ open, onClose, categories, menuItems, onSaved }: {
-  open: boolean; onClose: () => void; categories: CategorySelect[]; menuItems: MenuItemSelect[]; onSaved: () => void;
+/**
+ * Drag categories, and the items within each, into the order the public menu and the till show them.
+ * With `categoryId` it arranges just that category's items.
+ */
+export function MenuArrangeDialog({ open, onClose, categories, menuItems, onSaved, categoryId }: {
+  open: boolean; onClose: () => void; categories: CategorySelect[]; menuItems: MenuItemSelect[]; onSaved: () => void; categoryId?: string | null;
 }) {
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [itemIds, setItemIds] = useState<Record<string, string[]>>({});
@@ -91,16 +94,23 @@ export function MenuArrangeDialog({ open, onClose, categories, menuItems, onSave
 
   const byId = new Map(categories.map(c => [c.id, c]));
   const itemName = new Map(menuItems.map(i => [i.id, i.name]));
+  const only = categoryId ? byId.get(categoryId) : undefined;
   return (
     <Dialog
       open={open}
       onClose={onClose}
       size="lg"
-      title={tr('Arrange the menu')}
-      description={tr('Drag categories and items into place, or use the arrows. The public menu, the till and the kitchen show them in this order.')}
+      title={only ? tr('Arrange {name}', { name: only.name }) : tr('Arrange the menu')}
+      description={only
+        ? tr('Drag items into place, or use the arrows. The public menu, the till and the kitchen show them in this order.')
+        : tr('Drag categories and items into place, or use the arrows. The public menu, the till and the kitchen show them in this order.')}
       footer={<><Button variant="ghost" onClick={onClose}>{tr('Cancel')}</Button><Button variant="primary" onClick={save}>{tr('Save order')}</Button></>}
     >
-      <SortableList
+      {only ? (
+        <SortableList ids={itemIds[only.id] || []} label={tr('{name} items', { name: only.name })}
+          onChange={next => setItemIds(all => ({ ...all, [only.id]: next }))}
+          render={itemId => ({ name: itemName.get(itemId) || '', title: <span className="ws-truncate">{itemName.get(itemId)}</span> })} />
+      ) : <SortableList
         ids={categoryIds}
         label={tr('Categories')}
         onChange={setCategoryIds}
@@ -124,7 +134,7 @@ export function MenuArrangeDialog({ open, onClose, categories, menuItems, onSave
             )
           };
         }}
-      />
+      />}
     </Dialog>
   );
 }

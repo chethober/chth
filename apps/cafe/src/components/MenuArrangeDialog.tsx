@@ -17,7 +17,7 @@ const move = (ids: string[], from: number, to: number) => {
  * A list rows can be dragged within, with up and down buttons for touch screens and keyboards.
  * Each list only accepts its own rows, so an item never lands in another category.
  */
-function SortableList({ ids, label, render, onChange, nested }: {
+export function SortableList({ ids, label, render, onChange, nested }: {
   ids: string[]; label: string; render: (id: string) => { title: React.ReactNode; name: string; extra?: React.ReactNode; aside?: React.ReactNode };
   onChange: (ids: string[]) => void; nested?: boolean;
 }) {
@@ -38,7 +38,13 @@ function SortableList({ ids, label, render, onChange, nested }: {
               const from = dragging.current ? ids.indexOf(dragging.current) : -1;
               if (from < 0) return;
               e.preventDefault(); e.stopPropagation();
-              if (from !== index) onChange(move(ids, from, index));
+              if (from === index) return;
+              // Swap once the pointer is well inside the row it is crossing (at most 28px in), so a tall expanded
+              // category is easy to pass and rows of different heights do not flicker back and forth.
+              const rect = e.currentTarget.getBoundingClientRect();
+              const depth = Math.min(rect.height / 2, 28);
+              const past = from < index ? e.clientY >= rect.top + depth : e.clientY <= rect.bottom - depth;
+              if (past) onChange(move(ids, from, index));
             }}
             onDrop={e => { if (dragging.current && ids.includes(dragging.current)) { e.preventDefault(); e.stopPropagation(); } }}
             onDragEnd={e => { e.stopPropagation(); dragging.current = null; setActive(null); }}
@@ -60,9 +66,12 @@ function SortableList({ ids, label, render, onChange, nested }: {
   );
 }
 
-/** Drag categories, and the items within each, into the order the public menu and the till show them. */
-export function MenuArrangeDialog({ open, onClose, categories, menuItems, onSaved }: {
-  open: boolean; onClose: () => void; categories: CategorySelect[]; menuItems: MenuItemSelect[]; onSaved: () => void;
+/**
+ * Drag categories, and the items within each, into the order the public menu and the till show them.
+ * With `categoryId` it arranges just that category's items.
+ */
+export function MenuArrangeDialog({ open, onClose, categories, menuItems, onSaved, categoryId }: {
+  open: boolean; onClose: () => void; categories: CategorySelect[]; menuItems: MenuItemSelect[]; onSaved: () => void; categoryId?: string | null;
 }) {
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [itemIds, setItemIds] = useState<Record<string, string[]>>({});
@@ -85,16 +94,23 @@ export function MenuArrangeDialog({ open, onClose, categories, menuItems, onSave
 
   const byId = new Map(categories.map(c => [c.id, c]));
   const itemName = new Map(menuItems.map(i => [i.id, i.name]));
+  const only = categoryId ? byId.get(categoryId) : undefined;
   return (
     <Dialog
       open={open}
       onClose={onClose}
       size="lg"
-      title={tr('Arrange the menu')}
-      description={tr('Drag categories and items into place, or use the arrows. The public menu, the till and the kitchen show them in this order.')}
+      title={only ? tr('Arrange {name}', { name: only.name }) : tr('Arrange the menu')}
+      description={only
+        ? tr('Drag items into place, or use the arrows. The public menu, the till and the kitchen show them in this order.')
+        : tr('Drag categories and items into place, or use the arrows. The public menu, the till and the kitchen show them in this order.')}
       footer={<><Button variant="ghost" onClick={onClose}>{tr('Cancel')}</Button><Button variant="primary" onClick={save}>{tr('Save order')}</Button></>}
     >
-      <SortableList
+      {only ? (
+        <SortableList ids={itemIds[only.id] || []} label={tr('{name} items', { name: only.name })}
+          onChange={next => setItemIds(all => ({ ...all, [only.id]: next }))}
+          render={itemId => ({ name: itemName.get(itemId) || '', title: <span className="ws-truncate">{itemName.get(itemId)}</span> })} />
+      ) : <SortableList
         ids={categoryIds}
         label={tr('Categories')}
         onChange={setCategoryIds}
@@ -118,7 +134,7 @@ export function MenuArrangeDialog({ open, onClose, categories, menuItems, onSave
             )
           };
         }}
-      />
+      />}
     </Dialog>
   );
 }

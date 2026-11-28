@@ -68,6 +68,8 @@ export const PUBLIC_STRINGS: Record<string, Row> = {
   'Try resetting your filters.': { fa: 'فیلترها را پاک کن.', ar: 'جرّب إعادة ضبط الفلاتر.', ru: 'Попробуй сбросить фильтры.', es: 'Prueba a quitar los filtros.' },
   'Reset filters': { fa: 'پاک کردن فیلترها', ar: 'إعادة ضبط الفلاتر', ru: 'Сбросить фильтры', es: 'Quitar filtros' },
   '{count} to try': { fa: '{count} مورد', ar: '{count} للتجربة', ru: '{count} позиций', es: '{count} para probar' },
+  'Featured': { fa: 'ویژه', ar: 'مميّز', ru: 'Избранное', es: 'Destacados' },
+  'Chosen by the café': { fa: 'انتخاب کافه', ar: 'اختيار المقهى', ru: 'Выбор кафе', es: 'Elegidos por el café' },
   // Items
   '{name}, {price}. View details': { fa: '{name}، {price}. جزئیات', ar: '{name}، {price}. عرض التفاصيل', ru: '{name}, {price}. Подробнее', es: '{name}, {price}. Ver detalles' },
   'Sold out': { fa: 'تمام شد', ar: 'نفد', ru: 'Нет в наличии', es: 'Agotado' },

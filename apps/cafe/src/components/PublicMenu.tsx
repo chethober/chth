@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Coffee, GlassWater, Leaf, Cake, Utensils, Search, Plus, Minus, ShoppingBag, X, MapPin, Phone, ChevronRight, Heart, SlidersHorizontal, Sparkles, Shuffle, Globe, BadgePercent, Award, type LucideIcon } from 'lucide-react';
+import { Coffee, GlassWater, Leaf, Cake, Utensils, Search, Plus, Minus, ShoppingBag, X, MapPin, Phone, ChevronRight, Heart, SlidersHorizontal, Sparkles, Shuffle, Globe, BadgePercent, Award, Star, type LucideIcon } from 'lucide-react';
 import { CategorySelect, MenuItemSelect, MenuVariantSelect, SettingsSelect } from '../db/schema';
 import { store } from '../db/store';
 import { getOpeningStatus } from '../utils/openingHours';
@@ -237,8 +237,11 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     .filter(section => section.items.length > 0);
   const uncategorizedItems = matchingItems.filter(item => !categories.some(category => category.id === item.categoryId));
   if (uncategorizedItems.length) sections.push({ id: 'uncategorized', name: t('More from our menu'), Icon: Utensils, items: uncategorizedItems });
-  const sectionKey = sections.map(section => section.id).join('|');
-  const currentSectionId = sections.some(section => section.id === activeSectionId) ? activeSectionId : sections[0]?.id || '';
+  const showcaseItems = query || savedOnly ? [] : matchingItems.filter(item => (item.showcaseOrder ?? 0) > 0).sort((a, b) => a.showcaseOrder! - b.showcaseOrder!);
+  const showcase = showcaseItems.length ? { id: 'showcase', name: t('Featured'), Icon: Star, items: showcaseItems } : null;
+  const navSections = showcase ? [showcase, ...sections] : sections;
+  const sectionKey = navSections.map(section => section.id).join('|');
+  const currentSectionId = navSections.some(section => section.id === activeSectionId) ? activeSectionId : navSections[0]?.id || '';
 
   const pickableItems = sections.flatMap(section => section.items).filter(item => item.isInStock);
   const spinItem = menuItems.find(item => item.id === spin.itemId);
@@ -260,12 +263,12 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         if (top === undefined || Math.abs(top - railBottom) > 24) return;
       }
       jumpTarget.current = null;
-      let current = sections[0]?.id || '';
-      for (const section of sections) {
+      let current = navSections[0]?.id || '';
+      for (const section of navSections) {
         const top = document.getElementById(`section-${section.id}`)?.getBoundingClientRect().top;
         if (top !== undefined && top - railBottom <= 48) current = section.id;
       }
-      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = sections[sections.length - 1]?.id || current;
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) current = navSections[navSections.length - 1]?.id || current;
       setActiveSectionId(current);
     };
     const onScroll = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -435,6 +438,49 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     }
   };
 
+  const renderCard = (item: MenuItemSelect, index: number, Icon: LucideIcon) => {
+    const variants = menuVariants.filter(variant => variant.menuItemId === item.id);
+    const simpleLine = cart.find(line => line.item.id === item.id && line.variants.length === 0);
+    const quantity = cart.filter(line => line.item.id === item.id).reduce((sum, line) => sum + line.quantity, 0);
+    const minimumModifiers = [...new Set(variants.map(variant => variant.groupName))].reduce((sum, group) => sum + Math.min(...variants.filter(variant => variant.groupName === group).map(variant => variant.priceModifier)), 0);
+    const saved = savedItemIds.includes(item.id);
+    const labels = item.dietaryLabels?.split(',').map(label => label.trim()).filter(Boolean) || [];
+    const fromPrice = item.basePrice + minimumModifiers;
+    const promo = promoFor(item, fromPrice);
+    return <article key={item.id} className={`pm-card ${!item.isInStock ? 'is-sold-out' : ''} ${quantity > 0 ? 'is-in-order' : ''}`} style={{ '--pm-i': Math.min(index, 8) } as React.CSSProperties}>
+      <button type="button" className="pm-card-open" onClick={() => openDetail(item)} aria-label={t('{name}, {price}. View details', { name: item.name, price: money(item.basePrice + minimumModifiers) })}>
+        <div className="pm-art">
+          <ItemArt item={item} Icon={Icon} />
+          {item.badge && <span className="pm-badge">{item.badge}</span>}
+          {promo && item.isInStock && <span className="pm-promo-badge"><BadgePercent size={13} aria-hidden="true" />{describePromotion(promo.promotion, money)}</span>}
+          {!item.isInStock && <span className="pm-sold-out">{t('Sold out')}</span>}
+        </div>
+        <div className="pm-card-body">
+          <h3 className="pm-own">{item.name}</h3>
+          {item.description && <p className="pm-own">{item.description}</p>}
+          {labels.length > 0 && <ul className="pm-tags">{labels.map(label => <li key={label}>{label}</li>)}</ul>}
+        </div>
+      </button>
+      <button type="button" className={`pm-heart ${saved ? 'is-saved' : ''}`} aria-label={t(saved ? 'Unsave {name}' : 'Save {name}', { name: item.name })} aria-pressed={saved} onClick={() => toggleSaved(item)}>
+        <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+        {heartBurst?.id === item.id && <span key={heartBurst.n} className="pm-heart-burst" aria-hidden="true" />}
+      </button>
+      <div className="pm-card-foot">
+        <span className="pm-price">{variants.length > 0 && <small>{t('from')}</small>}{promo ? <>
+          <s className="pm-price-was">{money(fromPrice)}</s>{money(fromPrice - promo.unitDiscount)}
+        </> : money(fromPrice)}</span>
+        {lastAdded?.id === item.id && <span key={lastAdded.n} className="pm-plus-one" aria-hidden="true">+1</span>}
+        {simpleLine ? <div className="pm-stepper">
+          <button type="button" aria-label={t('Remove one {name}', { name: item.name })} disabled={isSubmitting} onClick={() => updateQuantity(simpleLine.id, -1)}><Minus size={16} /></button>
+          <span>{simpleLine.quantity}</span>
+          <button type="button" aria-label={t('Add one {name}', { name: item.name })} disabled={!item.isInStock || isSubmitting} onClick={() => updateQuantity(simpleLine.id, 1)}><Plus size={16} /></button>
+        </div> : <button type="button" className="pm-add" aria-label={t(variants.length ? 'Customize {name}' : 'Add {name}', { name: item.name })} disabled={!item.isInStock || isSubmitting} onClick={() => quickAdd(item)}>
+          <Plus size={20} />{quantity > 0 && <b>{quantity}</b>}
+        </button>}
+      </div>
+    </article>;
+  };
+
   return (
     <div className="public-menu pm" id="menu-top">
       <Confetti burst={confetti} />
@@ -515,10 +561,10 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         <p>{t('Labels are supplied by café staff. Ask staff about substitutions and cross-contact. Allergen exclusions hide items with unconfirmed labels.')}</p>
       </div>}
 
-      {sections.length > 0 && <nav ref={railRef} aria-label={t('Menu categories')} className="pm-rail">
+      {navSections.length > 0 && <nav ref={railRef} aria-label={t('Menu categories')} className="pm-rail">
         <div className="pm-rail-scroller">
           <span ref={indicatorRef} className="pm-rail-indicator" aria-hidden="true" />
-          {sections.map(section => <a key={section.id} href={`#section-${section.id}`} aria-current={currentSectionId === section.id ? 'true' : undefined}
+          {navSections.map(section => <a key={section.id} href={`#section-${section.id}`} aria-current={currentSectionId === section.id ? 'true' : undefined}
             onClick={event => { event.preventDefault(); jumpTo(section.id); }} className="pm-rail-chip">
             <span className="pm-rail-icon"><section.Icon size={16} /></span>{section.name}<small>{section.items.length}</small>
           </a>)}
@@ -531,6 +577,16 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         <p>{t(savedOnly && savedCount === 0 ? 'Tap a heart on anything you like. It’ll be waiting here next time.' : query ? 'Try a shorter word, or clear your search and filters.' : 'Try resetting your filters.')}</p>
         <button type="button" className="pm-button" onClick={resetFilters}>{t('Reset filters')}</button>
       </div> : <div className="pm-sections">
+        {showcase && <section id="section-showcase" aria-labelledby="category-showcase" className="pm-section pm-showcase">
+          <header className="pm-section-head">
+            <span className="pm-section-icon"><Star size={22} /></span>
+            <h2 id="category-showcase" className="pm-own">{showcase.name}</h2>
+            <span className="pm-section-count">{t('Chosen by the café')}</span>
+          </header>
+          <div className="pm-showcase-row">
+            {showcase.items.map((item, index) => renderCard(item, index, categoryIcon(categories.find(category => category.id === item.categoryId)?.icon)))}
+          </div>
+        </section>}
         {sections.map(section => <section key={section.id} id={`section-${section.id}`} aria-labelledby={`category-${section.id}`} className="pm-section">
           <header className="pm-section-head">
             <span className="pm-section-icon"><section.Icon size={22} /></span>
@@ -538,48 +594,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
             <span className="pm-section-count">{t('{count} to try', { count: section.items.length })}</span>
           </header>
           <div className="pm-grid">
-            {section.items.map((item, index) => {
-              const variants = menuVariants.filter(variant => variant.menuItemId === item.id);
-              const simpleLine = cart.find(line => line.item.id === item.id && line.variants.length === 0);
-              const quantity = cart.filter(line => line.item.id === item.id).reduce((sum, line) => sum + line.quantity, 0);
-              const minimumModifiers = [...new Set(variants.map(variant => variant.groupName))].reduce((sum, group) => sum + Math.min(...variants.filter(variant => variant.groupName === group).map(variant => variant.priceModifier)), 0);
-              const saved = savedItemIds.includes(item.id);
-              const labels = item.dietaryLabels?.split(',').map(label => label.trim()).filter(Boolean) || [];
-              const fromPrice = item.basePrice + minimumModifiers;
-              const promo = promoFor(item, fromPrice);
-              return <article key={item.id} className={`pm-card ${!item.isInStock ? 'is-sold-out' : ''} ${quantity > 0 ? 'is-in-order' : ''}`} style={{ '--pm-i': Math.min(index, 8) } as React.CSSProperties}>
-                <button type="button" className="pm-card-open" onClick={() => openDetail(item)} aria-label={t('{name}, {price}. View details', { name: item.name, price: money(item.basePrice + minimumModifiers) })}>
-                  <div className="pm-art">
-                    <ItemArt item={item} Icon={section.Icon} />
-                    {item.badge && <span className="pm-badge">{item.badge}</span>}
-                    {promo && item.isInStock && <span className="pm-promo-badge"><BadgePercent size={13} aria-hidden="true" />{describePromotion(promo.promotion, money)}</span>}
-                    {!item.isInStock && <span className="pm-sold-out">{t('Sold out')}</span>}
-                  </div>
-                  <div className="pm-card-body">
-                    <h3 className="pm-own">{item.name}</h3>
-                    {item.description && <p className="pm-own">{item.description}</p>}
-                    {labels.length > 0 && <ul className="pm-tags">{labels.map(label => <li key={label}>{label}</li>)}</ul>}
-                  </div>
-                </button>
-                <button type="button" className={`pm-heart ${saved ? 'is-saved' : ''}`} aria-label={t(saved ? 'Unsave {name}' : 'Save {name}', { name: item.name })} aria-pressed={saved} onClick={() => toggleSaved(item)}>
-                  <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
-                  {heartBurst?.id === item.id && <span key={heartBurst.n} className="pm-heart-burst" aria-hidden="true" />}
-                </button>
-                <div className="pm-card-foot">
-                  <span className="pm-price">{variants.length > 0 && <small>{t('from')}</small>}{promo ? <>
-                    <s className="pm-price-was">{money(fromPrice)}</s>{money(fromPrice - promo.unitDiscount)}
-                  </> : money(fromPrice)}</span>
-                  {lastAdded?.id === item.id && <span key={lastAdded.n} className="pm-plus-one" aria-hidden="true">+1</span>}
-                  {simpleLine ? <div className="pm-stepper">
-                    <button type="button" aria-label={t('Remove one {name}', { name: item.name })} disabled={isSubmitting} onClick={() => updateQuantity(simpleLine.id, -1)}><Minus size={16} /></button>
-                    <span>{simpleLine.quantity}</span>
-                    <button type="button" aria-label={t('Add one {name}', { name: item.name })} disabled={!item.isInStock || isSubmitting} onClick={() => updateQuantity(simpleLine.id, 1)}><Plus size={16} /></button>
-                  </div> : <button type="button" className="pm-add" aria-label={t(variants.length ? 'Customize {name}' : 'Add {name}', { name: item.name })} disabled={!item.isInStock || isSubmitting} onClick={() => quickAdd(item)}>
-                    <Plus size={20} />{quantity > 0 && <b>{quantity}</b>}
-                  </button>}
-                </div>
-              </article>;
-            })}
+            {section.items.map((item, index) => renderCard(item, index, section.Icon))}
           </div>
         </section>)}
       </div>}

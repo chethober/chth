@@ -434,3 +434,15 @@ html .menu-paper-dialog .pm-checkout-field input:focus { border-color: var(--men
 /* What the café wrote (names, descriptions) may be English inside a Persian or Arabic page: each
    line takes its own direction so punctuation stays put, and stays aligned with the page. */
 [dir='rtl'] .pm-own { unicode-bidi: plaintext; text-align: right; }
+
+/* ── Showcase: the café's picks, in a row guests swipe through ───────── */
+.pm-showcase { padding: var(--chth-space-18) 0 var(--chth-space-6); border-radius: var(--chth-radius-26); background: color-mix(in srgb, var(--menu-accent) 9%, transparent); }
+.pm-showcase .pm-section-head { padding-inline: var(--chth-space-18); }
+.pm-showcase-row {
+  display: flex; gap: var(--chth-space-14); overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity; scroll-padding-inline: var(--chth-space-18);
+  padding: var(--chth-space-4) var(--chth-space-18) var(--chth-space-16);
+  scrollbar-width: thin;
+}
+.pm-showcase-row > .pm-card { flex: 0 0 clamp(220px, 68vw, 272px); scroll-snap-align: start; }
+@media (min-width: 640px) { .pm-showcase-row { gap: var(--chth-space-18); } }

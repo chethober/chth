@@ -597,6 +597,25 @@ class CafeStore {
     }
   }
 
+  /** Items the public menu features, in the order staff chose. */
+  public getShowcaseItems(): MenuItemSelect[] {
+    return this.state.menuItems.filter(i => (i.showcaseOrder ?? 0) > 0).sort((a, b) => a.showcaseOrder! - b.showcaseOrder!);
+  }
+
+  /** Replaces the showcase with these items, top first. Waits for the server, which caps how many can be featured. */
+  public async saveMenuShowcase(ids: string[]): Promise<void> {
+    await this.formMutation('/api/menu/showcase', {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids })
+    });
+    const position = new Map(ids.map((id, index) => [id, index + 1]));
+    this.state.menuItems = this.state.menuItems.map(i => ({ ...i, showcaseOrder: position.get(i.id) ?? 0 }));
+    this.confirmedState.menuItems = structuredClone(this.state.menuItems);
+    this.refreshKVCache();
+    this.saveToStorage();
+    this.notify();
+  }
+
   /** Replaces an item's options and what each changes in its recipe. Waits for the server, which checks the materials. */
   public async saveMenuItemOptions(itemId: string, variants: MenuVariantSelect[]): Promise<void> {
     await this.formMutation(`/api/menu/items/${encodeURIComponent(itemId)}`, {

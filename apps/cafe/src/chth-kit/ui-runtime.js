@@ -253,8 +253,11 @@
       seg.chthSegWatch.observe(seg, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-pressed', 'aria-selected', 'aria-checked'] });
     }
     if (!thumb || !face) { seg.classList.remove('is-ready'); return; }
-    seg.style.setProperty('--chth-seg-x', face.offsetLeft + 'px');
-    seg.style.setProperty('--chth-seg-w', face.offsetWidth + 'px');
+    // A radio's face is the <span> inside a position:relative label, so its own offsetLeft is
+    // always 0: the thumb follows the label (the face's parent). Button faces are the items.
+    var box = on ? face.parentNode : face;
+    seg.style.setProperty('--chth-seg-x', box.offsetLeft + 'px');
+    seg.style.setProperty('--chth-seg-w', box.offsetWidth + 'px');
     if (!seg.classList.contains('is-ready')) requestAnimationFrame(function () { seg.classList.add('is-ready'); });
   }
   d.addEventListener('change', function (e) { var seg = e.target.closest && e.target.closest('[data-chth-seg]'); if (seg) placeSeg(seg); });

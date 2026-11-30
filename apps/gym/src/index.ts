@@ -19,6 +19,7 @@ import { renderAppHtml } from './frontend/html';
 import { renderPublicPrograms, renderProgramNotFound, escapeHtml } from './frontend/publicPrograms';
 import { PRELOADED_WORKOUTS, getPresetById } from './data/preloadedWorkouts';
 import { finishPage, resolveLocale } from './i18n';
+import { sendDueReminders } from './reminders';
 import { announcementResponse, getAnnouncement, statsResponse, track, trackRef, withBanner } from './hub';
 
 const app = new Hono<{ Bindings: Env; Variables: { user?: User } }>();
@@ -113,4 +114,9 @@ app.notFound((c) => {
   return page(c, renderAppHtml());
 });
 
-export default app;
+export default Object.assign(app, {
+  // Cron trigger (wrangler.jsonc): the daily workout reminders, sent through CHTH ID
+  scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
+    ctx.waitUntil(sendDueReminders(env).then((r) => { if (r.due) console.log('Workout reminders', r); }));
+  }
+});

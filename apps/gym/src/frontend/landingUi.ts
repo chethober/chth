@@ -102,7 +102,7 @@ export function renderLandingPage(): string {
           <p class="landing-eyebrow public-kicker">فضایی برای قوی‌تر شدن</p>
           <h1 id="landing-title">جسم و اندیشه</h1>
           <p class="landing-subtitle">تمرین با هدف. پیشرفت با آگاهی.</p>
-          <a class="landing-button landing-primary public-button" href="/api/auth/google"><span aria-hidden="true">↖</span> با گوگل شروع کن</a>
+          <a class="landing-button landing-primary public-button" href="/api/auth/login"><span aria-hidden="true">↖</span> با حساب CHTH شروع کن</a>
           <span class="landing-hero-note">برنامه‌ات، تمرین‌هایت، مسیر پیشرفتت. یک‌جا.</span>
         </div>
         <a class="landing-scroll" href="#landing-manifesto">مسیرت را پیدا کن <span aria-hidden="true">↓</span></a>
@@ -138,7 +138,7 @@ export function renderLandingPage(): string {
           <div class="landing-preview-foot"><span>نمونه تمرین · بدون نیاز به حساب</span><a href="/programs">دیدن برنامه‌ها ↖</a></div>
         </div>
       </section>
-      <section class="landing-finale landing-reveal"><p class="public-kicker">قدم بعدی از همین‌جا شروع می‌شود</p><h2>برای خودت وقت بگذار.</h2><a class="landing-button landing-primary public-button" href="/api/auth/google">شروع با حساب گوگل <span aria-hidden="true">↖</span></a></section>
+      <section class="landing-finale landing-reveal"><p class="public-kicker">قدم بعدی از همین‌جا شروع می‌شود</p><h2>برای خودت وقت بگذار.</h2><a class="landing-button landing-primary public-button" href="/api/auth/login">شروع با حساب CHTH <span aria-hidden="true">↖</span></a></section>
     </main>
     ${renderPublicFooter()}
   </div>

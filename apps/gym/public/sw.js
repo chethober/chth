@@ -4,7 +4,7 @@
 //
 // Bump VERSION whenever this file's caching changes, so installed apps drop the old caches.
 // The page itself is fetched network-first, so app updates reach users without a bump.
-const VERSION = 'v2';
+const VERSION = 'v3';
 const SHELL_CACHE = 'shell-' + VERSION;
 const MEDIA_CACHE = 'media-' + VERSION;
 // Not versioned: the user's last reads must survive a worker update made while offline
@@ -12,7 +12,7 @@ const API_CACHE = 'api-v1';
 
 const CDN_HOSTS = ['cdn.tailwindcss.com', 'unpkg.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 // Reads that must always come from the server (sign-in redirects, health checks)
-const NEVER_CACHED_API = [/^\/api\/auth\/(google|logout)/, /^\/api\/health$/];
+const NEVER_CACHED_API = [/^\/api\/auth\//, /^\/api\/profile\/notifications/, /^\/api\/health$/];
 // Past this, a slow connection is treated as offline and the cached copy is used
 const API_TIMEOUT_MS = 6000;
 const SHELL_TIMEOUT_MS = 4000;

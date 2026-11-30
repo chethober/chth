@@ -209,7 +209,7 @@ export function headExtras(locale: Locale): string {
 export function chthNav(locale: Locale, where: 'landing' | 'programs' | 'app'): string {
   return navbarHtml(locale, 'gym', {
     leadHref: '/programs',
-    account: where === 'app' ? null : { href: '/api/auth/google' },
+    account: where === 'app' ? null : { href: '/api/auth/login' },
     extra: where === 'app' ? '<div id="mobile-top-auth" class="chth-nav__auth"></div>' : '',
     theme: where !== 'programs',
     // The switcher's flags, synced from the kit into public/chth-flags

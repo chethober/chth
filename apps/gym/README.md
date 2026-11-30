@@ -6,7 +6,7 @@
 
 **Workout tracker, routine planner and training analytics, in five languages.**
 
-Built on Cloudflare Workers with Hono, D1, KV and Google sign-in.
+Built on Cloudflare Workers with Hono, D1, KV and CHTH ID sign-in (Google or Telegram).
 
 [![CI](https://github.com/chethober/chth.gym/actions/workflows/ci.yml/badge.svg)](https://github.com/chethober/chth.gym/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-f5b83d.svg)](LICENSE)
@@ -37,7 +37,7 @@ Built on Cloudflare Workers with Hono, D1, KV and Google sign-in.
 | 🔁 **Repeat and share** | Repeat the last workout, see previous weights and reps, and share a result image |
 | 📖 **Public program pages** | Rendered program guides at `/programs`, with canonical URLs, social metadata and a sitemap |
 | 🔗 **Trainer program links** | Save and start a shared routine directly from its preview |
-| 🔐 **Google sign-in** | Google OpenID Connect, with a demo mode for local testing |
+| 🔐 **CHTH sign-in** | One CHTH account through id.chth.wtf, with Google or Telegram, and optional Telegram workout reminders |
 | 🌍 **Five languages** | Persian (RTL, Persian numerals, Solar Hijri calendar), English, Arabic, Russian and Spanish; see [Languages](#languages) |
 | 🧩 **Part of CHTH** | The shared CHTH brand kit and footer, linking the other CHTH sites and Telegram bots |
 
@@ -47,7 +47,7 @@ Screenshots use a local demo account with two weeks of Push/Pull/Legs history.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/desktop-landing.png" alt="Landing page"><br><sub><b>Landing</b>: sign in with Google or browse the programs</sub></td>
+    <td width="50%"><img src="docs/screenshots/desktop-landing.png" alt="Landing page"><br><sub><b>Landing</b>: sign in with CHTH or browse the programs</sub></td>
     <td width="50%"><img src="docs/screenshots/desktop-library.png" alt="Exercise library"><br><sub><b>Exercise library</b>: search and filter by muscle and equipment</sub></td>
   </tr>
   <tr>
@@ -79,7 +79,7 @@ Screenshots use a local demo account with two weeks of Push/Pull/Legs history.
 | Backend | Hono |
 | Database | Cloudflare D1 (SQLite) |
 | Sessions and cache | Cloudflare KV |
-| Auth | Google OAuth 2.0 (OpenID Connect) |
+| Auth | CHTH ID (id.chth.wtf): PKCE authorize flow, signed server-side code exchange |
 | Frontend | Server-rendered HTML, Tailwind CSS, Chart.js, Lucide, Vazirmatn |
 
 ## Quick start
@@ -94,32 +94,40 @@ npm run d1:migrate:local   # create the local database
 npm run dev                # http://localhost:8787
 ```
 
-Without Google credentials, a demo-mode sign-in is enabled for local testing.
+Sign-in needs `SOURCE_SECRET_GYM` (a `.dev.vars` entry locally); without it the site works as a guest and the sign-in link shows an error.
 `node scripts/seed-worst-case.mjs` seeds two local accounts (kind data and worst-case data) for checking layouts.
 
 | Command | Purpose |
 |---|---|
 | `npm run dev` | Start the Worker locally with Wrangler |
 | `npm run build` | Check TypeScript types |
-| `npm test` | Run the i18n, activation, public program, landing, appearance, progression, offline and hub tests |
+| `npm test` | Run the i18n, activation, public program, landing, appearance, progression, offline, hub and CHTH sign-in tests |
 | `npm run d1:migrate:local` | Apply D1 migrations to the local database |
 | `npm run d1:migrate:remote` | Apply D1 migrations to the remote database |
 | `npm run deploy` | Deploy the Worker |
 
-The tests cover setup preview and persistence, repeat-workout reconstruction, active-session protection, generated script syntax and public program routes. Image sharing and Google sign-in still need a check in a browser or on a device before release.
+The tests cover setup preview and persistence, repeat-workout reconstruction, active-session protection, generated script syntax and public program routes. Image sharing and CHTH sign-in still need a check in a browser or on a device before release.
 
 ## Configuration
 
-### Google sign-in
+### CHTH sign-in and Telegram reminders
 
-1. Create an OAuth 2.0 client in the [Google Cloud Console](https://console.cloud.google.com/).
-2. Set the variables below in `wrangler.jsonc` or with `wrangler secret put`.
+Sign-in is [CHTH ID](https://id.chth.wtf) (Worker `chth-id`, same Cloudflare account). The gym is a first-party client: `/api/auth/login` sends the visitor to id.chth.wtf with a PKCE challenge, `/api/auth/chth/callback` redeems the one-time code with a signed server call, and the gym then keeps its own session cookie. People who already signed in with Google are matched once by their verified email; everyone else becomes a new gym user. Google and Telegram are equal ways into the same CHTH account.
+
+The workout reminder (`gym.workout_reminder`, sent from @chththcbot) is opt-in at CHTH ID: signing in never turns it on. The profile tab shows the CHTH switch once Telegram is linked, and a cron trigger (every 15 minutes, `src/reminders.ts`) sends it at the chosen Tehran time to people who have not trained that day.
+
+Set the shared secret on both Workers, with the same value (generate one with `openssl rand -hex 32`):
+
+```sh
+npx wrangler secret put SOURCE_SECRET_GYM                          # in this repo (chth-gym)
+npx wrangler secret put SOURCE_SECRET_GYM -c id/wrangler.jsonc     # from hub/ in chth.hub (chth-id)
+```
 
 | Variable | Description |
 |---|---|
-| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
-| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret (secret) |
-| `REDIRECT_URI` | OAuth callback, e.g. `https://chth.space/api/auth/google/callback` |
+| `SOURCE_SECRET_GYM` | Signs the gym's calls to CHTH ID (secret) |
+| `ID` | Service binding to the `chth-id` Worker (in `wrangler.jsonc`) |
+| `ID_ORIGIN` | CHTH ID's URL, only to point at another id (optional, default `https://id.chth.wtf`) |
 | `HUB_SECRET` | CHTH hub reporting, stats and banner (optional, secret) |
 | `HUB_URL` | The hub's URL, only when not using the `HUB` service binding (optional) |
 
@@ -185,7 +193,7 @@ every call. Reports go through the `HUB` service binding to the `chth-hub` Worke
 ```
 ├── migrations/          D1 migrations (schema, seed data, exercise library, weekly plan)
 ├── src/
-│   ├── auth/            Google OAuth and sessions
+│   ├── auth/            CHTH ID sign-in and sessions
 │   ├── chth-kit/        Generated CHTH brand kit (do not edit)
 │   ├── data/            Preloaded workout programs
 │   ├── db/              D1 queries

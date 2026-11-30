@@ -5,9 +5,6 @@
 export interface Env {
   DB: D1Database;
   KV_SESSIONS: KVNamespace;
-  GOOGLE_CLIENT_ID?: string;
-  GOOGLE_CLIENT_SECRET?: string;
-  REDIRECT_URI?: string;
   APP_NAME?: string;
   APP_ENV?: string;
   ASSETS?: Fetcher;
@@ -16,11 +13,19 @@ export interface Env {
   HUB_SECRET?: string;
   /** Service binding to the hub Worker (same Cloudflare account); used when HUB_URL is unset. */
   HUB?: Fetcher;
+  /** CHTH ID (id.chth.wtf): the sign-in broker and Telegram notifier. Signed calls use SOURCE_SECRET_GYM. */
+  SOURCE_SECRET_GYM?: string;
+  /** Service binding to the chth-id Worker (same Cloudflare account); the public URL is used without it. */
+  ID?: Fetcher;
+  /** Overrides https://id.chth.wtf (local development). */
+  ID_ORIGIN?: string;
 }
 
 export interface User {
   id: string;
   google_id?: string | null;
+  /** The person's CHTH ID account (usr_<ulid>). */
+  chth_user_id?: string | null;
   email: string;
   name: string;
   avatar_url?: string | null;

@@ -15,7 +15,7 @@ assert.doesNotMatch(html, /html\.light:has\(#landing-page/);
 assert.equal(require('../src/frontend/appearanceUi.ts').renderPublicNav('/programs'), '<!--chth-nav:programs-->');
 // The language menu is the navbar's alone; the settings card no longer has one.
 assert.equal((html.match(/<!--chth-lang-->/g) || []).length, 0);
-assert.equal((html.match(/class="landing-button landing-primary[^"]*" href="\/api\/auth\/google"/g) || []).length, 2);
+assert.equal((html.match(/class="landing-button landing-primary[^"]*" href="\/api\/auth\/login"/g) || []).length, 2);
 const auth = html.slice(html.indexOf('    async function checkAuth()'), html.indexOf('    function renderUserUI(user)'));
 const init = html.slice(html.indexOf("    document.addEventListener('DOMContentLoaded'"), html.indexOf('    async function checkUrlParams()'));
 async function check(data, search = '', fail = false) {

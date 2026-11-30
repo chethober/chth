@@ -839,18 +839,6 @@
 "Войди, чтобы увидеть историю",
 "Inicia sesión para ver tu historial"
 ],
-"با ورود به حساب گوگل، سوابق و رکوردهای شما ذخیره می‌شوند.": [
-"Sign in with Google to keep your history and records.",
-"سجّل الدخول بحساب Google لحفظ سجلك وأرقامك.",
-"Войди через Google, чтобы сохранять историю и рекорды.",
-"Inicia sesión con Google para guardar tu historial y récords."
-],
-"ورود با حساب گوگل": [
-"Sign in with Google",
-"الدخول بحساب Google",
-"Войти через Google",
-"Iniciar sesión con Google"
-],
 "۰ حرکت انتخاب شده": [
 "0 exercises selected",
 "0 تمارين محددة",
@@ -1060,12 +1048,6 @@
 "سجّل الدخول للمزامنة.",
 "Войди для синхронизации.",
 "Inicia sesión para sincronizar."
-],
-"ورود با گوگل": [
-"Sign in with Google",
-"الدخول عبر Google",
-"Войти через Google",
-"Entrar con Google"
 ],
 "ظاهر": [
 "Appearance",
@@ -2645,12 +2627,6 @@
 "Сохранить в мои программы",
 "Guardar en mis programas"
 ],
-"ورود با گوگل برای همگام‌سازی ابری": [
-"Sign in with Google to sync",
-"الدخول بـ Google للمزامنة السحابية",
-"Войти через Google для синхронизации",
-"Entrar con Google para sincronizar"
-],
 "ذخیره و شروع تمرین": [
 "Save and start",
 "احفظ وابدأ التمرين",
@@ -2692,12 +2668,6 @@
 "تمرّن بهدف. تقدّم بوعي.",
 "Тренируйся с целью. Расти осознанно.",
 "Entrena con propósito. Progresa con datos."
-],
-"با گوگل شروع کن": [
-"Start with Google",
-"ابدأ مع Google",
-"Начать с Google",
-"Empieza con Google"
 ],
 "برنامه‌ات، تمرین‌هایت، مسیر پیشرفتت. یک‌جا.": [
 "Your plan, your workouts, your progress. In one place.",
@@ -2884,12 +2854,6 @@
 "خصّص وقتًا لنفسك.",
 "Найди время для себя.",
 "Date tiempo para ti."
-],
-"شروع با حساب گوگل": [
-"Start with Google",
-"ابدأ بحساب Google",
-"Начать с Google",
-"Empezar con Google"
 ],
 "ساختن عضله، قدم به قدم": [
 "Building muscle, step by step",
@@ -5224,5 +5188,47 @@
 "تعذّر إنشاء الصورة",
 "Не удалось создать изображение",
 "No se pudo crear la imagen"
+],
+"با ورود به حساب CHTH، سوابق و رکوردهای شما ذخیره می‌شوند.": [
+"Sign in with your CHTH account to keep your history and records.",
+"سجّل الدخول بحساب CHTH لحفظ سجلك وأرقامك.",
+"Войди в аккаунт CHTH, чтобы сохранять историю и рекорды.",
+"Inicia sesión con tu cuenta CHTH para guardar tu historial y récords."
+],
+"ورود با حساب CHTH": [
+"Sign in with CHTH",
+"الدخول بحساب CHTH",
+"Войти через CHTH",
+"Iniciar sesión con CHTH"
+],
+"ورود با CHTH": [
+"Sign in with CHTH",
+"الدخول عبر CHTH",
+"Войти через CHTH",
+"Entrar con CHTH"
+],
+"ورود برای همگام‌سازی ابری": [
+"Sign in to sync",
+"الدخول للمزامنة السحابية",
+"Войти для синхронизации",
+"Entrar para sincronizar"
+],
+"با حساب CHTH شروع کن": [
+"Start with your CHTH account",
+"ابدأ بحساب CHTH",
+"Начать с аккаунтом CHTH",
+"Empieza con tu cuenta CHTH"
+],
+"شروع با حساب CHTH": [
+"Start with CHTH",
+"ابدأ بحساب CHTH",
+"Начать с CHTH",
+"Empezar con CHTH"
+],
+"ساعت یادآور (وقت تهران)": [
+"Reminder time (Tehran)",
+"وقت التذكير (توقيت طهران)",
+"Время напоминания (Тегеран)",
+"Hora del recordatorio (Teherán)"
 ]
 }

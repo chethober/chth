@@ -15,6 +15,8 @@ import {
   PersonalRecord,
   DashboardSummary
 } from '../types';
+import type { ChthAccount } from '../auth/chth';
+import { placeholderEmail } from '../lib/identity';
 import { E1RM_SQL, estimate1RM } from '../lib/strength';
 import { MuscleSetRow } from '../lib/recovery';
 
@@ -34,45 +36,54 @@ export class Database {
     return res || null;
   }
 
-  async getUserByGoogleId(googleId: string): Promise<User | null> {
-    const res = await this.db
-      .prepare('SELECT * FROM users WHERE google_id = ?')
-      .bind(googleId)
-      .first<User>();
-    return res || null;
-  }
-
-  async upsertGoogleUser(googleId: string, email: string, name: string, avatarUrl?: string): Promise<User> {
-    const existing = await this.getUserByGoogleId(googleId);
+  /**
+   * The gym user for a CHTH ID account. A person already bound to it (or to an id it absorbed in a
+   * merge) is found by `chth_user_id`; an older Google user is claimed once by the verified email
+   * CHTH ID vouches for; anyone else gets a new user. Telegram-only accounts have no email, so
+   * their `email` column (still NOT NULL and UNIQUE) holds a placeholder that is never shown.
+   */
+  async upsertChthUser(account: ChthAccount): Promise<{ user: User; created: boolean }> {
     const now = new Date().toISOString();
+    const name = account.name?.trim() || 'ورزشکار گرامی';
+    const avatar = account.picture || null;
+    const email = account.email_verified && account.email ? account.email.trim().toLowerCase() : null;
+    const ids = [account.account_id, ...(account.aliases ?? [])];
+
+    let existing = await this.db
+      .prepare(`SELECT * FROM users WHERE chth_user_id IN (${ids.map(() => '?').join(',')}) ORDER BY chth_user_id = ? DESC LIMIT 1`)
+      .bind(...ids, account.account_id)
+      .first<User>();
+    if (!existing && email) {
+      existing = await this.db
+        .prepare('SELECT * FROM users WHERE lower(email) = ? AND chth_user_id IS NULL LIMIT 1')
+        .bind(email)
+        .first<User>();
+    }
 
     if (existing) {
       await this.db
-        .prepare('UPDATE users SET name = ?, avatar_url = ?, updated_at = ? WHERE id = ?')
-        .bind(name, avatarUrl || existing.avatar_url, now, existing.id)
+        .prepare('UPDATE users SET chth_user_id = ?, name = ?, avatar_url = ?, updated_at = ? WHERE id = ?')
+        .bind(account.account_id, name, avatar || existing.avatar_url || null, now, existing.id)
         .run();
       return {
-        ...existing,
-        name,
-        avatar_url: avatarUrl || existing.avatar_url,
-        updated_at: now
+        user: { ...existing, chth_user_id: account.account_id, name, avatar_url: avatar || existing.avatar_url || null, updated_at: now },
+        created: false
       };
     }
 
+    const taken = email
+      ? await this.db.prepare('SELECT 1 AS n FROM users WHERE lower(email) = ?').bind(email).first()
+      : null;
     const newId = `usr_${crypto.randomUUID()}`;
+    const stored = email && !taken ? email : placeholderEmail(account.account_id);
     await this.db
-      .prepare('INSERT INTO users (id, google_id, email, name, avatar_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .bind(newId, googleId, email, name, avatarUrl || null, now, now)
+      .prepare('INSERT INTO users (id, chth_user_id, email, name, avatar_url, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+      .bind(newId, account.account_id, stored, name, avatar, now, now)
       .run();
 
     return {
-      id: newId,
-      google_id: googleId,
-      email,
-      name,
-      avatar_url: avatarUrl || null,
-      created_at: now,
-      updated_at: now
+      user: { id: newId, google_id: null, chth_user_id: account.account_id, email: stored, name, avatar_url: avatar, created_at: now, updated_at: now },
+      created: true
     };
   }
 

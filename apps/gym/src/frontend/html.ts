@@ -35,6 +35,7 @@ import { renderShareCardSection, renderShareCardScript } from './shareCardUi';
 import { renderProgressionScript } from './progressionUi';
 import { renderOfflineScript } from './offlineUi';
 import { renderInstallHead, renderSyncIndicator, renderInstallBanner, renderInstallCard, renderInstallScript } from './installUi';
+import { renderNotifyCard, renderNotifyScript } from './notifyUi';
 import { BODY_PATHS } from './bodyPaths';
 
 export function renderAppHtml(): string {
@@ -444,12 +445,12 @@ export function renderAppHtml(): string {
         </div>
         <div>
           <h3 class="text-base font-black text-white">برای مشاهده تاریخچه وارد شوید</h3>
-          <p class="text-xs text-zinc-400 mt-1">با ورود به حساب گوگل، سوابق و رکوردهای شما ذخیره می‌شوند.</p>
+          <p class="text-xs text-zinc-400 mt-1">با ورود به حساب CHTH، سوابق و رکوردهای شما ذخیره می‌شوند.</p>
         </div>
         <div class="pt-2 flex justify-center">
-          <a href="/api/auth/google" class="chth-btn chth-btn--primary chth-btn--lg">
+          <a href="/api/auth/login" class="chth-btn chth-btn--primary chth-btn--lg">
             <i data-lucide="log-in" class="w-4 h-4"></i>
-            <span>ورود با حساب گوگل</span>
+            <span>ورود با حساب CHTH</span>
           </a>
         </div>
       </div>
@@ -652,6 +653,8 @@ export function renderAppHtml(): string {
 
 ${renderInstallCard()}
 
+${renderNotifyCard()}
+
       <!-- Guest Cloud Sync Banner -->
       <div id="profile-guest-sync-banner" class="hidden card-glass p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 card-accent">
         <div class="flex items-center gap-3">
@@ -663,9 +666,9 @@ ${renderInstallCard()}
             <p class="text-12 text-zinc-400">برای همگام‌سازی وارد شوید.</p>
           </div>
         </div>
-        <a href="/api/auth/google" class="chth-btn chth-btn--primary chth-btn--sm whitespace-nowrap shrink-0">
+        <a href="/api/auth/login" class="chth-btn chth-btn--primary chth-btn--sm whitespace-nowrap shrink-0">
           <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
-          <span>ورود با گوگل</span>
+          <span>ورود با CHTH</span>
         </a>
       </div>
 
@@ -1407,6 +1410,7 @@ ${renderInstallCard()}
       const guestBanner = document.getElementById('profile-guest-sync-banner');
       if (guestBanner) guestBanner.classList.add('hidden');
 
+      loadNotifyCard();
       lucide.createIcons();
     }
 
@@ -1436,8 +1440,8 @@ ${renderInstallCard()}
       lucide.createIcons();
     }
 
-    function loginWithGoogle() {
-      window.location.href = '/api/auth/google';
+    function loginWithChth() {
+      window.location.href = '/api/auth/login';
     }
 
     async function logout() {
@@ -4449,7 +4453,7 @@ ${renderInstallCard()}
               </button>
               <button onclick="loginAndImportPending('\${currentSharedRoutine.id}')" class="chth-btn chth-btn--secondary chth-btn--md w-full">
                 <i data-lucide="log-in" class="w-3.5 h-3.5"></i>
-                <span>ورود با گوگل برای همگام‌سازی ابری</span>
+                <span>ورود برای همگام‌سازی ابری</span>
               </button>
             </div>
           \`;
@@ -4488,7 +4492,7 @@ ${renderInstallCard()}
 
     function loginAndImportPending(routineId) {
       sessionStorage.setItem('pending_import_routine', routineId);
-      window.location.href = '/api/auth/google';
+      window.location.href = '/api/auth/login';
     }
 
     async function importRoutine(routineId) {
@@ -4517,6 +4521,7 @@ ${renderInstallCard()}
     ${renderProgressionScript()}
     ${renderOfflineScript()}
     ${renderInstallScript()}
+    ${renderNotifyScript()}
     ${renderPresetsClientScript()}
 
     ${renderWeeklyPlanClientScript()}

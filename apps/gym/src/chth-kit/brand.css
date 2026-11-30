@@ -249,6 +249,7 @@
   align-items: center;
   border: 1px solid var(--chth-line);
   border-radius: var(--chth-radius-full);
+  box-sizing: border-box;
   color: inherit;
   display: inline-flex;
   flex: none;

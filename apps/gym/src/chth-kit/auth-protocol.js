@@ -27,7 +27,7 @@ export const ID_TOKEN_TTL_SECONDS = 300;
  * `${ID_ORIGIN}/.well-known/jwks.json` and cache it. Rotation: add the new key, keep the old one.
  * @type {readonly { kty: 'OKP', crv: 'Ed25519', x: string, kid: string }[]}
  */
-export const CHTH_ID_PUBLIC_KEYS = Object.freeze([]);
+export const CHTH_ID_PUBLIC_KEYS = Object.freeze([{"kty":"OKP","crv":"Ed25519","x":"vn8JEIQnd5WiQ9SiGWB3BHXVMVtbRrRSASjMhRtTPBE","kid":"chth-id-2026-11-27"}]);
 
 const te = new TextEncoder();
 const td = new TextDecoder();

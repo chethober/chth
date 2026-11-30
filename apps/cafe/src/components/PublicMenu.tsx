@@ -4,6 +4,7 @@ import { CategorySelect, MenuItemSelect, MenuVariantSelect, SettingsSelect } fro
 import { store } from '../db/store';
 import { getOpeningStatus } from '../utils/openingHours';
 import { OrderTracking, OrderReceipt } from './OrderTracking';
+import { AccountButton, AccountDialog, useCustomerAccount } from './CustomerAccount';
 import { Modal } from './Modal';
 import { formatMoney } from '../utils/money';
 import { PublicEvents } from './PublicEvents';
@@ -166,6 +167,10 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('card');
   const [pickupAt, setPickupAt] = useState('');
   const [clubPhone, setClubPhone] = useState('');
+  const { account, refresh: refreshAccount } = useCustomerAccount();
+  const [accountOpen, setAccountOpen] = useState(false);
+  const signedIn = !!account?.signedIn;
+  useEffect(() => { if (account?.name && !customerName) setCustomerName(account.name); }, [account?.name, isCartOpen]); // eslint-disable-line react-hooks/exhaustive-deps
   const [orderError, setOrderError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confetti, setConfetti] = useState(0);
@@ -396,7 +401,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       customerName: orderType === 'dine_in' ? `Table ${identity}` : identity,
       orderType, paymentMethod,
       ...(orderType === 'pickup' && pickupAt ? { pickupAt } : {}),
-      ...(clubOn && clubPhone.trim() ? { clubPhone: clubPhone.trim() } : {}),
+      ...(clubOn && !signedIn && clubPhone.trim() ? { clubPhone: clubPhone.trim() } : {}),
       items: pricedCart.map(({ line, promo, discount }) => ({
         menuItemId: line.item.id, itemName: line.item.name,
         quantity: line.quantity, unitPrice: line.unitPrice,
@@ -484,10 +489,12 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   return (
     <div className="public-menu pm" id="menu-top">
       <Confetti burst={confetti} />
+      {account?.signedIn && <AccountDialog account={account} refresh={refreshAccount} open={accountOpen} onClose={() => setAccountOpen(false)} cafeName={settings.cafeName} />}
 
       <section aria-label={t('Café information')} className="pm-hero">
         <button type="button" className="chth-theme pm-theme-toggle" data-chth-theme-toggle aria-pressed={theme === 'dark'}
           aria-label={toggle.label} title={toggle.label} dangerouslySetInnerHTML={{ __html: toggle.iconsSvg }} />
+        <AccountButton account={account} onOpen={() => setAccountOpen(true)} />
         <label className="pm-lang" title={t('Language')}>
           <Globe size={19} aria-hidden="true" />
           <span className="sr-only">{t('Language')}</span>
@@ -527,7 +534,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         </div>
       </section>
 
-      {receipt && <OrderTracking receipt={receipt} timeZone={timeZone} onDismiss={() => { setReceipt(null); try { localStorage.removeItem('chth_order_receipt'); } catch {} }} />}
+      {receipt && <OrderTracking receipt={receipt} timeZone={timeZone} account={account} clubOn={clubOn} onClaimed={() => void refreshAccount()} onDismiss={() => { setReceipt(null); try { localStorage.removeItem('chth_order_receipt'); } catch {} }} />}
 
       <PublicEvents settings={settings} />
 
@@ -675,7 +682,8 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
               </div>
               {pickup.slots.length === 0 && !pickup.loading && <p className="pm-checkout-fine">{t('No more pickup times today. We’ll have it ready as soon as we can.')}</p>}
             </fieldset>}
-            {clubOn && <label className="pm-checkout-field"><span><Award size={15} aria-hidden="true" /> {t('Club member? Your phone number')}</span>
+            {clubOn && signedIn && <p className="pm-checkout-fine pm-checkout-club"><Award size={15} aria-hidden="true" /> {t('Signed in: this order counts toward your club balance.')}</p>}
+            {clubOn && !signedIn && <label className="pm-checkout-field"><span><Award size={15} aria-hidden="true" /> {t('Club member? Your phone number')}</span>
               <input type="tel" inputMode="tel" autoComplete="tel" maxLength={30} placeholder={t('Optional')} value={clubPhone} onChange={event => setClubPhone(event.target.value)} />
               <small className="pm-checkout-fine">{t(stampsOn(loyalty) ? 'Collect stamps on this order. Not a member yet? Ask at the counter.' : 'Collect points on this order. Not a member yet? Ask at the counter.')}</small>
             </label>}

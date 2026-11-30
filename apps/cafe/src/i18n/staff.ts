@@ -1106,4 +1106,9 @@ export const STAFF_STRINGS: Record<string, Row> = {
   'The card prints on A5 with the café name. The SVG stays sharp at any size, for your own designs.': { fa: 'کارت روی A5 با نام کافه چاپ می‌شود. SVG در هر اندازه‌ای واضح می‌ماند، برای طراحی‌های خودتان.', ar: 'تُطبع البطاقة بحجم A5 مع اسم المقهى. يبقى ملف SVG واضحًا بأي حجم، لتصاميمك الخاصة.', ru: 'Карточка печатается на A5 с названием кафе. SVG остаётся чётким в любом размере — для ваших макетов.', es: 'La tarjeta se imprime en A5 con el nombre del café. El SVG se ve nítido a cualquier tamaño, para tus propios diseños.' },
   'Scan to see our menu and order': { fa: 'برای دیدن منو و سفارش اسکن کنید', ar: 'امسح لرؤية قائمتنا والطلب', ru: 'Отсканируйте, чтобы открыть меню и заказать', es: 'Escanea para ver nuestro menú y pedir' },
   'Toman': { fa: 'تومان', ar: 'تومان', ru: 'Томан', es: 'Tomán' },
+  'Sent {name} to {sent} of {audience} Telegram subscribers.': { fa: '«{name}» برای {sent} از {audience} مشترک تلگرام ارسال شد.', ar: 'أُرسل «{name}» إلى {sent} من {audience} مشترك على تيليجرام.', ru: '«{name}» отправлено {sent} из {audience} подписчиков в Telegram.', es: '«{name}» enviado a {sent} de {audience} suscriptores de Telegram.' },
+  'Nobody has asked for offers on Telegram yet.': { fa: 'هنوز کسی پیشنهادها را در تلگرام نخواسته است.', ar: 'لم يطلب أحد العروض عبر تيليجرام بعد.', ru: 'Пока никто не подписался на предложения в Telegram.', es: 'Nadie ha pedido ofertas por Telegram todavía.' },
+  'The promotion could not be sent.': { fa: 'ارسال تبلیغ ممکن نشد.', ar: 'تعذّر إرسال العرض.', ru: 'Не удалось отправить акцию.', es: 'No se pudo enviar la promoción.' },
+  'Tell Telegram subscribers about {name}': { fa: 'اطلاع‌رسانی «{name}» به مشترکان تلگرام', ar: 'إخبار مشتركي تيليجرام عن «{name}»', ru: 'Рассказать подписчикам Telegram об акции «{name}»', es: 'Avisar a los suscriptores de Telegram de «{name}»' },
+  'CHTH ID': { fa: 'CHTH ID', ar: 'CHTH ID', ru: 'CHTH ID', es: 'CHTH ID' },
 };

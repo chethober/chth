@@ -2,6 +2,7 @@ import type { Hono } from 'hono';
 import type { Env } from '../server';
 import { bumpDataVersion, cafeDate, ensureFeatureTables } from './operations';
 import { getOpeningStatus } from '../utils/openingHours';
+import { announceOrderStatus } from './chthLogin';
 import { syncOrderLoyalty } from './loyalty';
 import { buildReceipt, orderFromStartPayload } from './receipts';
 import { createReorderDrafts, listPurchaseOrders } from './purchasing';
@@ -387,6 +388,7 @@ async function handleCallback(env: Bindings, config: TelegramConfig, query: Row)
       try {
         await db.prepare('UPDATE orders SET status = ? WHERE id = ?').bind(value, id).run();
         await syncOrderLoyalty(db, id).catch(e => console.warn('Club balance sync failed:', e));
+        await announceOrderStatus(env, id, value);
         toast = `${before.order_number} → ${ORDER_STATUS_LABEL[value] || value}`;
       } catch (e) {
         if (!String(e).includes('Invalid order status transition')) throw e;

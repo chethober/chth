@@ -156,8 +156,14 @@ Passwords chosen at setup can be changed later in **Settings → Sign-in**. Set 
 | `ADMIN_PASSWORD`, `PANEL_PASSWORD` | Optional fixed passwords instead of setup; the admin cannot change them then (secrets) |
 | `SESSION_SECRET` | Optional; without it the Worker generates one and keeps it in D1 (secret) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional Telegram notifications, also settable in **Settings → Notifications** |
+| `CHTH_LOGIN` | Set to `off` to hide customer sign-in on the public menu (on by default) |
+| `CHTH_ID_ORIGIN`, `CHTH_ID_PUBLIC_KEYS` | Optional: another CHTH ID origin, and a JSON array of its public JWKs (defaults to `https://id.chth.wtf` and the key pinned in the CHTH kit) |
 
 See [`.dev.vars.example`](.dev.vars.example) for local values.
+
+## Customer sign-in with CHTH ID
+
+Guests can order without an account. A customer who signs in on the public menu (the round account button beside the language picker) does so through `id.chth.wtf` with Google or Telegram, with nothing to set up: the café is a public client of that service and no secret is stored. Signing in links their orders to the club balance (staff see the member with a CHTH ID tag; a member without a phone number is allowed), and lets them switch on Telegram updates for order status and, at most twice a week, offers. Messages come from `@chththcbot`, never a café-specific bot, and only after the customer opts in. A guest can also follow a single order in `@chththcbot` from the receipt. Staff can send a running promotion to opted-in subscribers from **Promotions**. The control plane keeps Cloudflare sign-in only; this is for each café's own customers.
 
 ## Telegram bot
 

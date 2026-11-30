@@ -213,4 +213,6 @@ export type RecipeSelect = typeof recipes.$inferSelect;
 export type CustomerSelect = typeof customers.$inferSelect & {
   /** Club balances from the ledger: stamps toward the next reward, and points to spend. */
   stamps?: number; points?: number;
+  /** Signed in with CHTH ID. These members may have no phone number on file. */
+  chth?: boolean;
 };

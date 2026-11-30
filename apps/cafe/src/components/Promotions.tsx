@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { BadgePercent, CalendarClock, Clock, Pencil, Plus, Trash2 } from 'lucide-react';
+import { BadgePercent, CalendarClock, Clock, Pencil, Plus, Send, Trash2 } from 'lucide-react';
 import { CategorySelect, MenuItemSelect, SettingsSelect } from '../db/schema';
 import { store } from '../db/store';
 import {
@@ -39,6 +39,17 @@ export function Promotions({ settings, categories, menuItems, promotions, onChan
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<Promotion | null>(null);
+  const [announcing, setAnnouncing] = useState('');
+  const [announced, setAnnounced] = useState<{ tone: 'positive' | 'danger'; text: string } | null>(null);
+  const announce = async (p: Promotion) => {
+    setAnnouncing(p.id); setAnnounced(null);
+    try {
+      const { audience, sent } = await store.announcePromotion(p.id);
+      setAnnounced({ tone: 'positive', text: audience ? tr('Sent {name} to {sent} of {audience} Telegram subscribers.', { name: p.name, sent, audience }) : tr('Nobody has asked for offers on Telegram yet.') });
+    } catch (reason) {
+      setAnnounced({ tone: 'danger', text: reason instanceof Error ? reason.message : tr('The promotion could not be sent.') });
+    } finally { setAnnouncing(''); }
+  };
 
   const covers = (p: Pick<Promotion, 'categoryIds' | 'itemIds'>) => {
     if (!p.categoryIds.length && !p.itemIds.length) return tr('Whole menu');
@@ -86,6 +97,7 @@ export function Promotions({ settings, categories, menuItems, promotions, onChan
         description={tr('Happy hours and offers. The public menu and the till take the best running promotion off each item; promotions never stack.')}
         actions={<Button variant="primary" icon={<Plus />} onClick={() => open()}>{tr('New promotion')}</Button>}
       />
+      {announced && <Notice tone={announced.tone}>{announced.text}</Notice>}
       <StatGrid columns={3}>
         <Stat label={tr('Running now')} icon={<BadgePercent />} value={running} tone={running ? 'positive' : 'neutral'} />
         <Stat label={tr('Switched on')} icon={<CalendarClock />} value={active} />
@@ -115,6 +127,7 @@ export function Promotions({ settings, categories, menuItems, promotions, onChan
                   trail={<span className="ws-amount">{describePromotion(p, fmt)}</span>}
                   actions={<>
                     <Switch label={tr('{name} switched on', { name: p.name })} checked={p.active} onChange={() => { void toggle(p); }} />
+                    {p.active && <IconButton label={tr('Tell Telegram subscribers about {name}', { name: p.name })} disabled={announcing === p.id} onClick={() => { void announce(p); }}><Send /></IconButton>}
                     <IconButton label={tr('Edit {name}', { name: p.name })} onClick={() => open(p)}><Pencil /></IconButton>
                     <IconButton label={tr('Delete {name}', { name: p.name })} variant="danger-ghost" onClick={() => setDeleteTarget(p)}><Trash2 /></IconButton>
                   </>}

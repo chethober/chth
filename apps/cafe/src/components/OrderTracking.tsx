@@ -1,13 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { Printer, ReceiptText, Send } from 'lucide-react';
 import { api } from '../services/api';
-import { useT } from '../i18n';
+import { useLocale, useT } from '../i18n';
 import { pickupLabel } from '../utils/pickupSlots';
 import type { ReceiptData } from '../utils/receipt';
 import { ReceiptView, printReceipt } from './Receipt';
+import { signInUrl, useKit, type CustomerAccount } from './CustomerAccount';
+import { toast } from '../chth-kit/shell.js';
 export interface OrderReceipt { id: string; token: string; number: string }
-export function OrderTracking({ receipt, timeZone = 'UTC', onDismiss }: { receipt: OrderReceipt; timeZone?: string; onDismiss: () => void }) {
+export function OrderTracking({ receipt, timeZone = 'UTC', onDismiss, account, clubOn = false, onClaimed }: {
+  receipt: OrderReceipt; timeZone?: string; onDismiss: () => void;
+  /** Signed in with CHTH ID: the order is claimed for the member, and Telegram updates are offered. */
+  account?: CustomerAccount | null; clubOn?: boolean; onClaimed?: () => void;
+}) {
   const t = useT();
+  const locale = useLocale();
+  const kit = useKit();
+  const [telegramBusy, setTelegramBusy] = useState(false);
   const [status, setStatus] = useState('pending');
   const [pickupAt, setPickupAt] = useState<string | null>(null);
   const [error, setError] = useState('');
@@ -37,6 +46,23 @@ export function OrderTracking({ receipt, timeZone = 'UTC', onDismiss }: { receip
       .catch(() => { if (active) setError('The receipt is unavailable right now. Please try again.'); });
     return () => { active = false; };
   }, [showReceipt, status, trackingUrl]);
+  // An order placed as a guest joins the member's club once they sign in on this device.
+  const signedIn = !!account?.signedIn;
+  useEffect(() => {
+    if (!signedIn) return;
+    api(`/api/orders/${encodeURIComponent(receipt.id)}/claim`, { token: receipt.token }).then(() => onClaimed?.()).catch(() => {});
+  }, [signedIn, receipt.id, receipt.token]); // eslint-disable-line react-hooks/exhaustive-deps
+  const trackOnTelegram = async () => {
+    setTelegramBusy(true);
+    try {
+      const { data } = await api<{ data: { url: string } }>(`/api/orders/${encodeURIComponent(receipt.id)}/telegram`, { token: receipt.token });
+      window.open(data.url, '_blank', 'noopener');
+    } catch (failure) {
+      toast.danger(t(failure instanceof Error ? failure.message : 'Telegram tracking is unavailable right now.'));
+    } finally { setTelegramBusy(false); }
+  };
+  const open = status !== 'completed' && status !== 'cancelled';
+  const getsUpdates = !!account?.notify?.transactional;
   const labels: Record<string,string> = { pending: t('Received by the café'), preparing: t('Your order is being prepared'), ready: t('Ready to collect'), completed: t('Collected — enjoy!'), cancelled: t('Order cancelled. Please speak to staff.') };
   const steps = ['pending', 'preparing', 'ready', 'completed'];
   const currentStep = steps.indexOf(status);
@@ -53,6 +79,13 @@ export function OrderTracking({ receipt, timeZone = 'UTC', onDismiss }: { receip
         {details.telegramUrl && <a className="pm-chip" href={details.telegramUrl} target="_blank" rel="noreferrer"><Send size={15} aria-hidden="true" />{t('Get it on Telegram')}</a>}
       </>}
     </div>
+    {account?.enabled && (open && !getsUpdates || (!signedIn && clubOn)) && <div className="pm-receipt-telegram">
+      {open && !getsUpdates && <>
+        <p><b>{kit('receiptTitle', { bot: 'chththcbot' })}</b><span>{kit('receiptSub')}</span></p>
+        <button type="button" className="pm-chip" disabled={telegramBusy} onClick={trackOnTelegram}><Send size={15} aria-hidden="true" />{kit('receiptCta')}</button>
+      </>}
+      {!signedIn && clubOn && <a className="pm-chip" href={signInUrl(locale)}>{kit('receiptSave')}</a>}
+    </div>}
     {showReceipt && details && <ReceiptView receipt={details.receipt} className="pm-receipt-paper" />}
     {error && <p role="alert" className="pm-receipt-error">{t(error)}</p>}
   </section>;

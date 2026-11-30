@@ -648,6 +648,12 @@ class CafeStore {
     return data;
   }
 
+  /** Tells the Telegram subscribers who opted in to offers (through CHTH ID) about a promotion. */
+  public async announcePromotion(id: string): Promise<{ audience: number; sent: number }> {
+    const response = await this.formMutation(`/api/promotions/${encodeURIComponent(id)}/announce`, { method: 'POST' });
+    return (await response.json() as { data: { audience: number; sent: number } }).data;
+  }
+
   public deletePromotion(id: string): void {
     this.state.promotions = this.state.promotions.filter(p => p.id !== id);
     this.notify();

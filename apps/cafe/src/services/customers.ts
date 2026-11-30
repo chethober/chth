@@ -1,6 +1,10 @@
 import type { Context, Hono } from 'hono';
 import type { Env } from '../server';
 
+/** Members who joined through CHTH ID without sharing a phone hold this stand-in for the unique, required column. */
+export const CHTH_PLACEHOLDER_PREFIX = 'chth:';
+export const isChthPlaceholder = (phone: unknown) => String(phone ?? '').startsWith(CHTH_PLACEHOLDER_PREFIX);
+
 const COLUMNS = 'id, name, phone, notes, created_at AS createdAt, updated_at AS updatedAt';
 
 /**
@@ -33,7 +37,9 @@ export function registerCustomers(app: Hono<Env>) {
   app.get('/api/customers', async c => {
     // Club balances ride along, so the till and the directory show them without another request.
     const { results } = await c.env.DB.prepare(
-      `SELECT ${COLUMNS}, COALESCE(l.stamps, 0) AS stamps, COALESCE(l.points, 0) AS points FROM customers
+      `SELECT id, name, CASE WHEN phone LIKE 'chth:%' THEN '' ELSE phone END AS phone, notes, created_at AS createdAt, updated_at AS updatedAt,
+         EXISTS (SELECT 1 FROM customer_chth k WHERE k.customer_id = customers.id) AS chth,
+         COALESCE(l.stamps, 0) AS stamps, COALESCE(l.points, 0) AS points FROM customers
        LEFT JOIN (SELECT customer_id, SUM(stamps) AS stamps, SUM(points) AS points FROM customer_ledger GROUP BY customer_id) l ON l.customer_id = customers.id
        ORDER BY name COLLATE NOCASE`
     ).all();
@@ -64,12 +70,16 @@ export function registerCustomers(app: Hono<Env>) {
     const current = await c.env.DB.prepare(`SELECT ${COLUMNS} FROM customers WHERE id = ?`).bind(id).first<Record<string, string>>();
     if (!current) return c.json({ success: false, message: 'Member not found.' }, 404);
     const body = await c.req.json();
-    const fields = validate({ name: body.name ?? current.name, phone: body.phone ?? current.phone, notes: body.notes ?? current.notes });
+    // A member who has not shared a phone keeps the stand-in until staff enter a real number.
+    const standIn = isChthPlaceholder(current.phone) && !normalizePhone(body.phone ?? '');
+    const fields = validate({ name: body.name ?? current.name, phone: standIn ? '00000' : body.phone ?? current.phone, notes: body.notes ?? current.notes });
     if ('error' in fields) return c.json({ success: false, message: fields.error }, 400);
+    if (standIn) fields.phone = current.phone;
     const taken = await phoneTaken(c, fields.phone, id); if (taken) return taken;
+    const linked = !!await c.env.DB.prepare('SELECT 1 FROM customer_chth WHERE customer_id = ?').bind(id).first();
     const updatedAt = new Date().toISOString();
     await c.env.DB.prepare('UPDATE customers SET name = ?, phone = ?, notes = ?, updated_at = ? WHERE id = ?').bind(fields.name, fields.phone, fields.notes, updatedAt, id).run();
-    return c.json({ success: true, data: { ...current, ...fields, updatedAt } });
+    return c.json({ success: true, data: { ...current, ...fields, phone: standIn ? '' : fields.phone, chth: linked, updatedAt } });
   });
 
   // Orders keep the name they were placed under; only the link to the member goes.
@@ -78,6 +88,7 @@ export function registerCustomers(app: Hono<Env>) {
     await c.env.DB.batch([
       c.env.DB.prepare('UPDATE orders SET customer_id = NULL WHERE customer_id = ?').bind(id),
       c.env.DB.prepare('DELETE FROM customer_ledger WHERE customer_id = ?').bind(id),
+      c.env.DB.prepare('DELETE FROM customer_chth WHERE customer_id = ?').bind(id),
       c.env.DB.prepare('DELETE FROM customers WHERE id = ?').bind(id)
     ]);
     return c.json({ success: true });

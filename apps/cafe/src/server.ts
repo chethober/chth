@@ -17,6 +17,7 @@ import { registerCustomers } from './services/customers';
 import { registerEvents } from './services/events';
 import { registerStockCategories } from './services/stockCategories';
 import { activePromotions, registerPromotions } from './services/promotions';
+import { announceOrderStatus, memberFromSession, registerChthLogin } from './services/chthLogin';
 import { redemptionStatement, registerLoyalty, syncOrderLoyalty } from './services/loyalty';
 import { registerPurchasing } from './services/purchasing';
 import { availablePickupSlots, registerPickup } from './services/pickup';
@@ -34,6 +35,11 @@ export type Env = {
     CAFE_DEV_PROXY?: string;
     /** "true" serves the admin and panel at /admin and /panel, for hosts without subdomains such as workers.dev. */
     CAFE_WORKSPACE_PATHS?: string;
+    /** "off" hides customer sign-in with CHTH ID (id.chth.wtf) and Telegram updates. */
+    CHTH_LOGIN?: string;
+    /** Overrides for a staging CHTH ID: its origin, and its signing keys as a JSON array of public JWKs. */
+    CHTH_ID_ORIGIN?: string;
+    CHTH_ID_PUBLIC_KEYS?: string;
     /** One-time code the owner enters to choose the passwords on a fresh deployment. */
     SETUP_TOKEN?: string;
     ADMIN_PASSWORD?: string;
@@ -234,8 +240,8 @@ app.use('/api/*', async (c, next) => {
   const path = c.req.path;
   const publicRead = c.req.method === 'GET' && ['/api/settings', '/api/menu', '/api/auth/session', '/api/platform-notice', '/api/promotions', '/api/pickup-slots'].includes(path);
   const publicWrite = c.req.method === 'POST' && ['/api/auth/login', '/api/auth/setup', '/api/orders'].includes(path);
-  const tracking = (c.req.method === 'GET' && /^\/api\/(orders\/[^/]+\/tracking|events\/public|event-bookings\/[^/]+\/status)$/.test(path))
-    || (c.req.method === 'POST' && /^\/api\/(events\/[^/]+\/bookings|event-bookings\/[^/]+\/cancel)$/.test(path));
+  const tracking = (c.req.method === 'GET' && /^\/api\/(orders\/[^/]+\/tracking|events\/public|event-bookings\/[^/]+\/status|auth\/chth\/(start|callback)|public\/me|public\/me\/notify\/poll)$/.test(path))
+    || (c.req.method === 'POST' && /^\/api\/(events\/[^/]+\/bookings|event-bookings\/[^/]+\/cancel|auth\/chth\/logout|public\/me\/notify|orders\/[^/]+\/(telegram|claim))$/.test(path));
   if (!authed && !publicRead && !publicWrite && !tracking) return c.json({ success: false, message: 'Please sign in.' }, 401);
   const panelAccess = (c.req.method === 'GET' && ['/api/orders', '/api/order-items', '/api/tasks', '/api/staff', '/api/staff/shifts', '/api/stock', '/api/recipes', '/api/customers', '/api/events', '/api/event-bookings'].includes(path))
     || (c.req.method === 'POST' && ['/api/tasks', '/api/staff/clock-in', '/api/staff/clock-out', '/api/customers'].includes(path))
@@ -313,6 +319,7 @@ registerPromotions(app);
 registerLoyalty(app);
 registerPurchasing(app);
 registerPickup(app);
+registerChthLogin(app);
 
 // --- 1. Settings & Branding Routes ---
 const getSettings = async (c: Context<Env>) => {
@@ -1396,16 +1403,18 @@ app.post('/api/orders', async (c) => {
   }
   // Staff link orders to club members and the order keeps the member's name as it was at the time. A public order is linked
   // to the member with the phone number given at checkout, so it collects stamps, but keeps the name the customer typed.
+  // A customer signed in with CHTH ID is linked without typing a phone.
+  const signedIn = authed ? null : await memberFromSession(c);
   const member = authed && body.customerId
     ? await c.env.DB.prepare('SELECT id, name FROM customers WHERE id = ?').bind(String(body.customerId)).first<{ id: string; name: string }>()
-    : !authed && body.clubPhone ? await c.env.DB.prepare('SELECT id, name FROM customers WHERE phone = ?').bind(normalizePhone(body.clubPhone)).first<{ id: string; name: string }>() : null;
+    : signedIn ?? (!authed && body.clubPhone ? await c.env.DB.prepare('SELECT id, name FROM customers WHERE phone = ?').bind(normalizePhone(body.clubPhone)).first<{ id: string; name: string }>() : null);
   if (authed && body.customerId && !member) return c.json({ success: false, message: 'This club member no longer exists. Pick them again.' }, 400);
   if (body.id && (typeof body.id !== 'string' || !/^[a-zA-Z0-9-]{16,100}$/.test(body.id))) return c.json({ success: false, message: 'Invalid order ID.' }, 400);
   const orderData = {
     id: body.id || `ord-${crypto.randomUUID()}`,
     // Staff tills number orders themselves, so one taken offline keeps the number on its ticket.
     orderNumber: authed && typeof body.orderNumber === 'string' && /^#[0-9A-F]{8}$/.test(body.orderNumber) ? body.orderNumber : `#${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
-    customerName: (authed ? member?.name : '') || body.customerName || 'Guest Customer',
+    customerName: (authed ? member?.name : '') || body.customerName || signedIn?.name || 'Guest Customer',
     customerId: member?.id || null,
     orderType: body.orderType || 'dine_in',
     ...totals,
@@ -1560,8 +1569,13 @@ app.put('/api/orders/:id/status', async (c) => {
 
   if (c.env?.DB) {
     try {
+      const before = await c.env.DB.prepare('SELECT status FROM orders WHERE id = ?').bind(id).first<{ status: string }>();
       await c.env.DB.prepare('UPDATE orders SET status = ? WHERE id = ?').bind(status, id).run();
       await loyaltySync(c.env.DB, id);
+      if (before && before.status !== status) {
+        const announce = announceOrderStatus(c.env, id, status, new URL(c.req.url).origin);
+        try { c.executionCtx.waitUntil(announce); } catch { await announce; }
+      }
     } catch (e) {
       console.warn('D1 Update Error (orders):', e);
       return c.json({ success: false, message: 'The change could not be saved. Please try again.' }, 503);

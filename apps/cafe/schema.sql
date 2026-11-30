@@ -453,3 +453,19 @@ CREATE TABLE IF NOT EXISTS purchase_order_lines (
   received_quantity REAL NOT NULL DEFAULT 0
 );
 CREATE INDEX IF NOT EXISTS idx_purchase_order_lines_order ON purchase_order_lines(purchase_order_id);
+CREATE TABLE IF NOT EXISTS customer_chth (
+  chth_user_id TEXT PRIMARY KEY, customer_id TEXT NOT NULL UNIQUE,
+  name TEXT NOT NULL DEFAULT '',
+  avatar_url TEXT NOT NULL DEFAULT '',
+  telegram_linked INTEGER NOT NULL DEFAULT 0,
+  notify_token TEXT,
+  allow_transactional INTEGER NOT NULL DEFAULT 0,
+  allow_promos INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  last_seen_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS order_telegram (
+  order_id TEXT PRIMARY KEY,
+  token TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);

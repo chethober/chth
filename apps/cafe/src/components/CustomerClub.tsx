@@ -186,12 +186,12 @@ export function CustomerFormDialog({ open, onClose, customer, initialQuery = '',
       title={customer ? tr('Edit {name}', { name: customer.name }) : tr('New club member')}
       description={customer ? undefined : tr('Members are found by phone number at the till.')}
       submitLabel={customer ? tr('Save changes') : tr('Add member')}
-      submitDisabled={!name.trim() || normalizePhone(phone).replace('+', '').length < 5}
+      submitDisabled={!name.trim() || (!(customer?.chth && !phone.trim()) && normalizePhone(phone).replace('+', '').length < 5)}
       onSubmit={submit}
     >
       {error && <Notice tone="danger" role="alert">{error}</Notice>}
       <Field label={tr('Name')}>{id => <Input id={id} autoFocus={!name} value={name} onChange={e => setName(e.target.value)} required maxLength={100} autoComplete="off" />}</Field>
-      <Field label={tr('Phone')} hint={tr('Spaces and dashes are ignored.')}>{id => <Input id={id} autoFocus={!!name && !phone} type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required maxLength={30} autoComplete="off" />}</Field>
+      <Field label={tr('Phone')} hint={tr('Spaces and dashes are ignored.')}>{id => <Input id={id} autoFocus={!!name && !phone && !customer?.chth} type="tel" inputMode="tel" value={phone} onChange={e => setPhone(e.target.value)} required={!customer?.chth} maxLength={30} autoComplete="off" />}</Field>
       <Field label={tr('Notes')} optional>{id => <Textarea id={id} rows={3} value={notes} onChange={e => setNotes(e.target.value)} maxLength={1000} placeholder={tr('Usual order, allergies, birthday…')} />}</Field>
     </FormDialog>
   );
@@ -226,7 +226,7 @@ export function CustomerPicker({ customers, orders, text, onTextChange, member, 
           <Avatar name={member.name} />
           <div className="ws-list-main">
             <div className="ws-list-title">{member.name} <Badge tone="positive">{tr('Member')}</Badge></div>
-            <div className="ws-list-sub"><span className="tabular">{member.phone}</span><span>{visitsLabel(s)}</span>{loyalty?.enabled && balanceLabel(loyalty, member) && <span>{balanceLabel(loyalty, member)}</span>}</div>
+            <div className="ws-list-sub"><span className="tabular">{member.phone || tr('CHTH ID')}</span><span>{visitsLabel(s)}</span>{loyalty?.enabled && balanceLabel(loyalty, member) && <span>{balanceLabel(loyalty, member)}</span>}</div>
           </div>
           <IconButton label={tr('Unlink {name}', { name: member.name })} onClick={() => onMemberChange(null)}><X /></IconButton>
         </div>
@@ -243,7 +243,7 @@ export function CustomerPicker({ customers, orders, text, onTextChange, member, 
           {matches.length > 0 && (
             <List label={tr('Matching club members')}>
               {matches.map(c => (
-                <ListItem key={c.id} lead={<Avatar name={c.name} />} title={c.name} subtitle={<><span className="tabular">{c.phone}</span><span>{visitsLabel(stats.get(c.id) || NO_VISITS)}</span></>} onClick={() => pick(c)} label={tr('Link order to {name}', { name: c.name })} />
+                <ListItem key={c.id} lead={<Avatar name={c.name} />} title={c.name} subtitle={<><span className="tabular">{c.phone || tr('CHTH ID')}</span><span>{visitsLabel(stats.get(c.id) || NO_VISITS)}</span></>} onClick={() => pick(c)} label={tr('Link order to {name}', { name: c.name })} />
               ))}
             </List>
           )}
@@ -340,7 +340,7 @@ export function CustomerClub({ settings, customers, orders, orderItems, categori
                   key={c.id}
                   lead={<Avatar name={c.name} />}
                   title={c.name}
-                  subtitle={<><span className="tabular">{c.phone}</span><span>{visitsLabel(s)}</span>{loyalty.enabled && balanceLabel(loyalty, c) && <span>{balanceLabel(loyalty, c)}</span>}</>}
+                  subtitle={<><span className="tabular">{c.phone || tr('CHTH ID')}</span><span>{visitsLabel(s)}</span>{loyalty.enabled && balanceLabel(loyalty, c) && <span>{balanceLabel(loyalty, c)}</span>}</>}
                   trail={<>{loyalty.enabled && stampsOn(loyalty) && stampProgress(loyalty, c.stamps || 0).rewards > 0 && <Badge tone="positive" icon={<Award />}>{tr('Free item')}</Badge>}<span className="ws-amount">{fmt(s.spend)}</span></>}
                   onClick={() => setViewingId(c.id)}
                   label={`${c.name}, ${visitsLabel(s)}`}
@@ -365,7 +365,9 @@ export function CustomerClub({ settings, customers, orders, orderItems, categori
       >
         {viewing && (
           <div className="ws-form">
-            <a className="ws-member-phone tabular" href={`tel:${viewing.phone}`}><Phone aria-hidden="true" />{viewing.phone}</a>
+            {viewing.phone
+              ? <a className="ws-member-phone tabular" href={`tel:${viewing.phone}`}><Phone aria-hidden="true" />{viewing.phone}</a>
+              : <span className="ws-member-phone">{tr('CHTH ID')}</span>}
             <KeyValue items={[
               { label: tr('Visits'), value: statsOf(viewing.id).visits },
               { label: tr('Last visit'), value: statsOf(viewing.id).lastVisit ? formatDate(statsOf(viewing.id).lastVisit!, { dateStyle: 'medium' }) : '—' },

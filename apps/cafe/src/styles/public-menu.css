@@ -59,6 +59,56 @@
 @media (hover: hover) and (pointer: fine) {
   .pm-theme-toggle:hover { background: var(--pm-soft); }
 }
+/* CHTH ID account: a round button beside the language picker, and its dialog. */
+.pm-account {
+  position: absolute; top: clamp(14px, 2.4vw, 24px); inset-inline-end: calc(clamp(14px, 2.4vw, 24px) + 104px); z-index: 1;
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; overflow: hidden;
+  border: 1px solid var(--pm-line); color: var(--menu-ink);
+  background: color-mix(in srgb, var(--menu-sheet) 72%, transparent);
+  transition: transform var(--chth-dur-150) var(--ease-out), background-color var(--chth-dur-150) ease;
+}
+.pm-account:active { transform: scale(0.94); }
+.pm-account.is-in { background: var(--menu-accent); color: var(--menu-paper); border-color: transparent; font: 700 var(--chth-text-16) var(--font-sans); }
+.pm-account img { width: 100%; height: 100%; object-fit: cover; }
+@media (hover: hover) and (pointer: fine) {
+  .pm-account:not(.is-in):hover { background: var(--pm-soft); }
+}
+.pm-acct { display: grid; gap: var(--chth-space-20); }
+.pm-acct h3 { display: flex; align-items: center; gap: var(--chth-space-8); font: 600 var(--chth-text-15) var(--font-sans); }
+.pm-acct section { display: grid; gap: var(--chth-space-10); }
+.pm-acct-who { color: var(--menu-muted); }
+.pm-acct-fine { font-size: var(--chth-text-12); color: var(--menu-muted); }
+.pm-acct-club dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--chth-space-8); }
+.pm-acct-club dl > div { padding: var(--chth-space-12); border-radius: var(--pm-radius); background: var(--pm-soft); }
+.pm-acct-club dt { font-size: var(--chth-text-12); color: var(--menu-muted); }
+.pm-acct-club dd { font: 600 var(--chth-text-22) var(--pm-display); font-variant-numeric: tabular-nums; }
+.pm-acct-orders ul { display: grid; gap: var(--chth-space-6); }
+.pm-acct-orders li { display: flex; justify-content: space-between; gap: var(--chth-space-12); font-size: var(--chth-text-14); }
+.pm-acct-orders li span { color: var(--menu-muted); }
+.pm-acct-out { justify-self: start; }
+.pm-acct-waiting { font-size: var(--chth-text-13); color: var(--menu-muted); }
+.pm-switch { position: relative; display: flex; align-items: flex-start; gap: var(--chth-space-12); min-height: 44px; cursor: pointer; }
+.pm-switch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.pm-switch-track {
+  flex: none; position: relative; width: 42px; height: 24px; margin-top: 2px; border-radius: var(--chth-radius-full);
+  background: color-mix(in srgb, var(--menu-ink) 22%, transparent); transition: background-color var(--chth-dur-150) ease;
+}
+.pm-switch-track::after {
+  content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--menu-paper); transition: transform var(--chth-dur-150) var(--ease-out);
+}
+.pm-switch input:checked + .pm-switch-track { background: var(--menu-accent); }
+.pm-switch input:checked + .pm-switch-track::after { transform: translateX(18px); }
+[dir='rtl'] .pm-switch input:checked + .pm-switch-track::after { transform: translateX(-18px); }
+.pm-switch input:focus-visible + .pm-switch-track { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
+.pm-switch input:disabled + .pm-switch-track { opacity: .55; }
+.pm-switch-text { display: grid; gap: 2px; font-size: var(--chth-text-14); }
+.pm-switch-text small { font-size: var(--chth-text-12); color: var(--menu-muted); }
+.pm-checkout-club { display: flex; align-items: center; gap: var(--chth-space-8); }
+.pm-receipt-telegram { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--chth-space-10) var(--chth-space-16); padding-top: var(--chth-space-12); border-top: 1px solid var(--pm-line); }
+.pm-receipt-telegram p { display: grid; gap: 2px; font-size: var(--chth-text-14); }
+.pm-receipt-telegram p span { font-size: var(--chth-text-12); color: var(--menu-muted); }
+
 .pm-eyebrow { display: inline-flex; align-items: center; gap: var(--chth-space-8); font: 600 var(--chth-text-13) var(--font-sans); letter-spacing: .02em; color: var(--menu-accent); }
 .pm-hero h1 { margin-top: var(--chth-space-10); font: 600 clamp(48px, 8vw, 108px)/.95 var(--pm-display); letter-spacing: -.035em; text-wrap: balance; }
 .pm-tagline { margin-top: var(--chth-space-14); font: italic 400 clamp(18px, 2vw, 23px)/1.3 var(--pm-display); color: var(--menu-muted); }

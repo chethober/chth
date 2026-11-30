@@ -75,10 +75,10 @@ export function renderAppHtml(): string {
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/icons/site.webmanifest">
 
-  <!-- Font: Vazirmatn variable, one family for display and text -->
+  <!-- Fonts: Vazirmatn variable for text; Lalezar (Persian/Arabic) and Anton (Latin, Oswald for Cyrillic) for the landing display type; JetBrains Mono for its index labels -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300..900&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300..900&family=Lalezar&family=Anton&family=Oswald:wght@500&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#0E0F11" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#F6F6F4" media="(prefers-color-scheme: light)">
   ${renderInstallHead()}

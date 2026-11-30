@@ -20,10 +20,60 @@ export function renderInstallHead(): string {
     .sync-pill .sync-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
     .sync-pill[data-state="syncing"] .sync-dot { animation: sync-pulse var(--chth-dur-1000) ease-in-out infinite alternate; }
     @keyframes sync-pulse { from { opacity: 0.25; } to { opacity: 1; } }
-    .install-banner { position: fixed; z-index: 60; inset-inline: 1rem; bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
-      max-width: 26rem; margin-inline: auto; }
-    @media (min-width: 768px) { .install-banner { bottom: 1.5rem; inset-inline-start: auto; inset-inline-end: 1.5rem; margin: 0; } }
-    @media (prefers-reduced-motion: reduce) { .sync-pill[data-state="syncing"] .sync-dot { animation: none; } }
+
+    /* Install prompt: the same glass toast as the cookie notice, opposite corner on wide screens. */
+    .install-banner {
+      align-items: center;
+      animation: chth-toast-in var(--chth-dur-400) var(--chth-dur-600) var(--chth-ease-out) both;
+      border-radius: var(--chth-radius-24);
+      bottom: var(--chth-bottom-safe);
+      display: flex;
+      font-family: var(--chth-font-sans);
+      font-size: var(--chth-text-13);
+      gap: var(--chth-space-12);
+      inset-inline-end: 1rem;
+      inset-inline-start: auto;
+      line-height: 1.45;
+      max-width: min(24rem, calc(100vw - 2rem));
+      padding: var(--chth-space-12) var(--chth-space-12) var(--chth-space-12) var(--chth-space-14);
+      position: fixed;
+      transition: opacity var(--chth-dur-200) ease, transform var(--chth-dur-200) ease;
+      z-index: var(--chth-z-cookies);
+    }
+    .install-banner[hidden] { display: none !important; }
+    .install-banner p { flex: 1; margin: 0; min-width: 0; }
+    .install-banner p strong { display: block; font-size: var(--chth-text-14); font-weight: 700; margin-bottom: 0.15em; }
+    .install-banner__ico { border-radius: var(--chth-radius-12); flex: none; height: 2rem; width: 2rem; }
+    .install-banner__close {
+      background: none; border: 0; border-radius: var(--chth-radius-full); color: inherit; cursor: pointer;
+      display: inline-grid; flex: none; height: 1.75rem; opacity: 0.7; padding: 0; place-items: center; width: 1.75rem;
+    }
+    .install-banner__close svg { height: 0.9rem; width: 0.9rem; }
+    .install-banner__close:hover, .install-banner__close:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); opacity: 1; outline: none; }
+    .install-banner.chth-dismissing { opacity: 0; transform: translateY(8px) scale(0.97); pointer-events: none; }
+
+    /* Cookie notice and install toast: shared, clearer fade in and out. */
+    .chth-cookies {
+      animation: chth-toast-in var(--chth-dur-400) var(--chth-dur-800) var(--chth-ease-out) both;
+      transition: opacity var(--chth-dur-250) ease, transform var(--chth-dur-250) var(--chth-ease-out);
+    }
+    .chth-cookies.chth-dismissing { opacity: 0; transform: translateY(10px) scale(0.97); pointer-events: none; }
+    /* Stack above the cookie notice when both are up (same corner on small screens). */
+    @media (max-width: 640px) {
+      .install-banner { inset-inline: 0.75rem; max-width: none; }
+      :root:has(.chth-cookies:not([hidden]):not(.chth-dismissing)) .install-banner:not([hidden]):not(.chth-dismissing) {
+        bottom: calc(var(--chth-bottom-safe) + 5.75rem);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .sync-pill[data-state="syncing"] .sync-dot { animation: none; }
+      .install-banner, .chth-cookies { animation: none; transition: opacity var(--chth-dur-150) ease; }
+      .install-banner.chth-dismissing, .chth-cookies.chth-dismissing { transform: none; }
+    }
+    html[data-motion="reduce"] .install-banner,
+    html[data-motion="reduce"] .chth-cookies { animation: none; transition: opacity var(--chth-dur-150) ease; }
+    html[data-motion="reduce"] .install-banner.chth-dismissing,
+    html[data-motion="reduce"] .chth-cookies.chth-dismissing { transform: none; }
   </style>`;
 }
 
@@ -35,20 +85,18 @@ export function renderSyncIndicator(): string {
   </div>`;
 }
 
-// A one-time suggestion, shown when the browser says the app can be installed
+// A one-time suggestion, shown when the browser says the app can be installed.
+// Same shape as the CHTH cookie notice: glass toast, icon, short copy, one accent action.
 export function renderInstallBanner(): string {
   return `
-  <div id="install-banner" class="install-banner card-glass p-3.5 flex items-center gap-3 hidden" role="dialog" aria-labelledby="install-banner-title">
-    <img src="/icons/icon-192x192.png" alt="" class="w-11 h-11 rounded-xl shrink-0">
-    <div class="min-w-0 flex-1">
-      <h4 id="install-banner-title" class="text-xs font-bold text-white">نصب جسم و اندیشه</h4>
-      <p class="text-12 text-zinc-400">اجرای سریع از صفحه‌ی اصلی، حتی بدون اینترنت.</p>
-    </div>
-    <button type="button" onclick="installApp()" class="chth-btn chth-btn--primary chth-btn--sm shrink-0">نصب</button>
-    <button type="button" onclick="dismissInstallBanner()" class="chth-btn chth-btn--icon-sm shrink-0" aria-label="بستن" data-chth-tip="بستن">
-      <i data-lucide="x" class="w-4 h-4"></i>
+  <aside id="install-banner" class="install-banner chth-glass" role="dialog" aria-labelledby="install-banner-title" hidden>
+    <img class="install-banner__ico" src="/icons/icon-192x192.png" alt="" width="32" height="32">
+    <p><strong id="install-banner-title">نصب جسم و اندیشه</strong>اجرای سریع از صفحه‌ی اصلی، حتی بدون اینترنت.</p>
+    <button type="button" class="chth-cookies__ok" onclick="installApp()">نصب</button>
+    <button type="button" class="install-banner__close" onclick="dismissInstallBanner()" aria-label="بستن">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
-  </div>`;
+  </aside>`;
 }
 
 // Card in the profile tab; stays available after the banner is dismissed
@@ -82,6 +130,7 @@ export function renderInstallScript(): string {
   return String.raw`
     var deferredInstallPrompt = null;
     var INSTALL_DISMISSED_KEY = 'jesm_install_banner_dismissed';
+    var installBannerHideTimer = null;
 
     function isStandaloneApp() {
       return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -92,20 +141,51 @@ export function renderInstallScript(): string {
     function canInstallApp() {
       return !isStandaloneApp() && (!!deferredInstallPrompt || isIosDevice());
     }
+    function installMotionReduced() {
+      return (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        || document.documentElement.getAttribute('data-motion') === 'reduce';
+    }
+
+    function showInstallBanner(banner) {
+      if (!banner || !banner.hasAttribute('hidden')) return;
+      if (installBannerHideTimer) { clearTimeout(installBannerHideTimer); installBannerHideTimer = null; }
+      banner.classList.remove('chth-dismissing');
+      banner.hidden = false;
+      // Restart the enter animation when the toast is shown again in the same session.
+      banner.style.animation = 'none';
+      void banner.offsetWidth;
+      banner.style.animation = '';
+    }
+
+    function hideInstallBanner(banner, then) {
+      if (!banner || banner.hasAttribute('hidden')) { if (then) then(); return; }
+      if (installBannerHideTimer) clearTimeout(installBannerHideTimer);
+      banner.classList.add('chth-dismissing');
+      var wait = installMotionReduced() ? 0 : 220;
+      installBannerHideTimer = setTimeout(function() {
+        installBannerHideTimer = null;
+        banner.hidden = true;
+        banner.classList.remove('chth-dismissing');
+        if (then) then();
+      }, wait);
+    }
 
     function updateInstallUi() {
       var card = document.getElementById('install-app-card');
       if (card) card.classList.toggle('hidden', !canInstallApp());
       var banner = document.getElementById('install-banner');
+      if (!banner) return;
       var dismissed = false;
       try { dismissed = !!localStorage.getItem(INSTALL_DISMISSED_KEY); } catch (e) {}
       // Only the browser's own prompt earns a banner; iOS users find the steps in the profile tab
-      if (banner) banner.classList.toggle('hidden', !deferredInstallPrompt || dismissed || isStandaloneApp());
+      var shouldShow = !!deferredInstallPrompt && !dismissed && !isStandaloneApp();
+      if (shouldShow) showInstallBanner(banner);
+      else hideInstallBanner(banner);
     }
 
     function dismissInstallBanner() {
       try { localStorage.setItem(INSTALL_DISMISSED_KEY, '1'); } catch (e) {}
-      updateInstallUi();
+      hideInstallBanner(document.getElementById('install-banner'));
     }
 
     async function installApp() {

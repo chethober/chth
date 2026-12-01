@@ -157,6 +157,7 @@ Passwords chosen at setup can be changed later in **Settings → Sign-in**. Set 
 | `SESSION_SECRET` | Optional; without it the Worker generates one and keeps it in D1 (secret) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional Telegram notifications, also settable in **Settings → Notifications** |
 | `CHTH_LOGIN` | Set to `off` to hide customer sign-in on the public menu (on by default) |
+| `CAFE_MCP` | Set to `off` to disable the customer AI-agent (MCP) endpoint (on whenever customer sign-in is on) |
 | `CHTH_ID_ORIGIN`, `CHTH_ID_PUBLIC_KEYS` | Optional: another CHTH ID origin, and a JSON array of its public JWKs (defaults to `https://id.chth.wtf` and the key pinned in the CHTH kit) |
 
 See [`.dev.vars.example`](.dev.vars.example) for local values.
@@ -164,6 +165,48 @@ See [`.dev.vars.example`](.dev.vars.example) for local values.
 ## Customer sign-in with CHTH ID
 
 Guests can order without an account. A customer who signs in on the public menu (the round account button beside the language picker) does so through `id.chth.wtf` with Google or Telegram, with nothing to set up: the café is a public client of that service and no secret is stored. Signing in links their orders to the club balance (staff see the member with a CHTH ID tag; a member without a phone number is allowed), and lets them switch on Telegram updates for order status and, at most twice a week, offers. Messages come from `@chththcbot`, never a café-specific bot, and only after the customer opts in. A guest can also follow a single order in `@chththcbot` from the receipt. Staff can send a running promotion to opted-in subscribers from **Promotions**. The control plane keeps Cloudflare sign-in only; this is for each café's own customers.
+
+## AI agents (MCP)
+
+Signed-in customers can connect their own AI agent (Cursor or any MCP client that supports Streamable HTTP) to their café account. Every café serves its own endpoint at its public origin:
+
+```
+https://<your-café-origin>/mcp
+```
+
+It is stateless JSON-RPC over `POST`. The `admin.` and `panel.` hosts do not serve it, and it is off when `CHTH_LOGIN=off` or `CAFE_MCP=off`.
+
+**Connect.** Sign in on the café's public menu, open the account button, and under **AI agents** create an access token: pick a name, **Read only** or **Read and place orders**, and how long it lasts (1 to 365 days, up to 10 active). The token (`cmcp_…`) is shown once. Remove it from the same place at any time. Then add the café to Cursor's `.cursor/mcp.json` (or `~/.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "my-cafe": {
+      "url": "https://<your-café-origin>/mcp",
+      "headers": { "Authorization": "Bearer ${env:CAFE_MCP_TOKEN}" }
+    }
+  }
+}
+```
+
+Keep the token in the `CAFE_MCP_TOKEN` environment variable, or paste it in place of `${env:CAFE_MCP_TOKEN}`.
+
+**Tools.**
+
+| Tool | Access | What it does |
+|---|---|---|
+| `get_cafe_info` | read | Café name, currency, tax, hours, whether it is open, pickup times, offers |
+| `get_menu` | read | Public menu with prices and options; optional `query`, `category`, `includeUnavailable` |
+| `get_profile` | read | The customer's name, club balance and Telegram settings |
+| `list_orders` | read | The customer's own orders, newest first |
+| `get_order` | read | One of the customer's own orders by id or number |
+| `place_order` | read and place orders | Places an order, paid at the café |
+
+**How it stays safe.** The token is bound to one customer and one café origin, is stored only as a SHA-256 hash, expires, and works only on `/mcp` (it is not a sign-in for the rest of the site). A tool runs the café's own public routes on the customer's behalf, so opening hours, stock, option rules, prices, promotions, private categories and pickup slots are enforced exactly as on the menu, and nothing reaches staff routes. `place_order` takes an `idempotencyKey` so a retry never double-orders. Limits: 60 requests a minute per token, 10 order attempts an hour per customer, and failed sign-ins are limited per IP. The app has no customer-side cancel or edit of orders (only staff can), so there are no such tools.
+
+**Per café.** Each café has its own database, so a token works only on the café and origin where it was created. A café reached on a custom domain and on `workers.dev` has two origins; create a token on the one the agent will use.
+
+**Deploying.** There are no new secrets. The two new tables (`customer_mcp_grants`, `mcp_rate_limits`) are created on first use, and `migrations/0012_customer_mcp.sql` and `schema.sql` carry the same definitions for those who run migrations.
 
 ## Telegram bot
 

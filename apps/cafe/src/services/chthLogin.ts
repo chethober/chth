@@ -76,7 +76,15 @@ const safeReturn = (value: unknown) => {
   return /^\/(?![/\\])[^\s]*$/.test(path) && !path.startsWith('/api/') ? path.slice(0, 300) : '/';
 };
 
-async function readSession(c: Context<Env>): Promise<{ id: string; data: CustomerSession } | null> {
+/**
+ * Requests the MCP endpoint makes to this same Worker on a customer's behalf. They are matched by the Request object itself,
+ * which no outside caller can supply, so a customer's own access token acts as their sign-in only for those requests.
+ */
+export const agentIdentities = new WeakMap<Request, { user: string; name: string }>();
+
+export async function readSession(c: Context<Env>): Promise<{ id: string; data: CustomerSession } | null> {
+  const agent = agentIdentities.get(c.req.raw);
+  if (agent) return { id: `agent:${agent.user}`, data: { u: agent.user, name: agent.name, avatar: '', tg: false } };
   if (!c.env.SESSION_SECRET || !c.env.KV) return null;
   const id = await getSignedCookie(c, c.env.SESSION_SECRET, SESSION_COOKIE);
   if (!id) return null;

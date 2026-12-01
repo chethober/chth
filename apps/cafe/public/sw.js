@@ -49,7 +49,7 @@ self.addEventListener('fetch', event => {
     }));
     return;
   }
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/mcp') return;
 
   if (request.mode === 'navigate') {
     // Every page is the same app, so the newest copy of '/' answers any address offline.

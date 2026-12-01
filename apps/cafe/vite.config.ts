@@ -12,6 +12,7 @@ export default defineConfig({
     port: 3000,
     host: true,
     proxy: {
+      '/mcp': { target: 'http://127.0.0.1:8787', changeOrigin: false },
       '/api': {
         target: 'http://127.0.0.1:8787',
         changeOrigin: false,

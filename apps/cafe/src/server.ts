@@ -18,6 +18,7 @@ import { registerEvents } from './services/events';
 import { registerStockCategories } from './services/stockCategories';
 import { activePromotions, registerPromotions } from './services/promotions';
 import { announceOrderStatus, memberFromSession, registerChthLogin } from './services/chthLogin';
+import { registerMcp } from './services/mcp';
 import { redemptionStatement, registerLoyalty, syncOrderLoyalty } from './services/loyalty';
 import { registerPurchasing } from './services/purchasing';
 import { availablePickupSlots, registerPickup } from './services/pickup';
@@ -37,6 +38,8 @@ export type Env = {
     CAFE_WORKSPACE_PATHS?: string;
     /** "off" hides customer sign-in with CHTH ID (id.chth.wtf) and Telegram updates. */
     CHTH_LOGIN?: string;
+    /** "off" turns off the MCP endpoint (/mcp) and the access tokens customers make for their own AI agents. */
+    CAFE_MCP?: string;
     /** Overrides for a staging CHTH ID: its origin, and its signing keys as a JSON array of public JWKs. */
     CHTH_ID_ORIGIN?: string;
     CHTH_ID_PUBLIC_KEYS?: string;
@@ -240,8 +243,8 @@ app.use('/api/*', async (c, next) => {
   const path = c.req.path;
   const publicRead = c.req.method === 'GET' && ['/api/settings', '/api/menu', '/api/auth/session', '/api/platform-notice', '/api/promotions', '/api/pickup-slots'].includes(path);
   const publicWrite = c.req.method === 'POST' && ['/api/auth/login', '/api/auth/setup', '/api/orders'].includes(path);
-  const tracking = (c.req.method === 'GET' && /^\/api\/(orders\/[^/]+\/tracking|events\/public|event-bookings\/[^/]+\/status|auth\/chth\/(start|callback)|public\/me|public\/me\/notify\/poll)$/.test(path))
-    || (c.req.method === 'POST' && /^\/api\/(events\/[^/]+\/bookings|event-bookings\/[^/]+\/cancel|auth\/chth\/logout|public\/me\/notify|orders\/[^/]+\/(telegram|claim))$/.test(path));
+  const tracking = (c.req.method === 'GET' && /^\/api\/(orders\/[^/]+\/tracking|events\/public|event-bookings\/[^/]+\/status|auth\/chth\/(start|callback)|public\/me|public\/me\/mcp|public\/me\/notify\/poll)$/.test(path))
+    || (c.req.method === 'POST' && /^\/api\/(events\/[^/]+\/bookings|event-bookings\/[^/]+\/cancel|auth\/chth\/logout|public\/me\/notify|public\/me\/mcp|public\/me\/mcp\/[^/]+\/revoke|orders\/[^/]+\/(telegram|claim))$/.test(path));
   if (!authed && !publicRead && !publicWrite && !tracking) return c.json({ success: false, message: 'Please sign in.' }, 401);
   const panelAccess = (c.req.method === 'GET' && ['/api/orders', '/api/order-items', '/api/tasks', '/api/staff', '/api/staff/shifts', '/api/stock', '/api/recipes', '/api/customers', '/api/events', '/api/event-bookings'].includes(path))
     || (c.req.method === 'POST' && ['/api/tasks', '/api/staff/clock-in', '/api/staff/clock-out', '/api/customers'].includes(path))
@@ -320,6 +323,7 @@ registerLoyalty(app);
 registerPurchasing(app);
 registerPickup(app);
 registerChthLogin(app);
+registerMcp(app);
 
 // --- 1. Settings & Branding Routes ---
 const getSettings = async (c: Context<Env>) => {

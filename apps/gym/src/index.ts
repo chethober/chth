@@ -15,6 +15,10 @@ import { routinesRouter } from './routes/routines';
 import { workoutsRouter } from './routes/workouts';
 import { analyticsRouter } from './routes/analytics';
 import { profileRouter } from './routes/profile';
+import { agentsRouter } from './routes/agents';
+import { handleMcp } from './mcp/server';
+import { delegateSession } from './auth/session';
+import { pruneAudit } from './mcp/grants';
 import { renderAppHtml } from './frontend/html';
 import { renderPublicPrograms, renderProgramNotFound, escapeHtml } from './frontend/publicPrograms';
 import { PRELOADED_WORKOUTS, getPresetById } from './data/preloadedWorkouts';
@@ -65,6 +69,26 @@ app.route('/api/routines', routinesRouter);
 app.route('/api/workouts', workoutsRouter);
 app.route('/api/analytics', analyticsRouter);
 app.route('/api/profile', profileRouter);
+app.route('/api/agents', agentsRouter);
+
+// MCP endpoint (Streamable HTTP) for people's own AI agents, authenticated by a grant token (src/mcp).
+// Tool calls re-enter this app as the grant's owner, so they run the same handlers as the web app.
+app.post('/mcp', (c) => handleMcp(c, async (userId, method, path, body) => {
+  const request = delegateSession(new Request(new URL(path, c.req.url), {
+    method,
+    headers: body === undefined ? {} : { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body)
+  }), userId);
+  let executionCtx: any;
+  try { executionCtx = c.executionCtx; } catch { /* no execution context in tests */ }
+  const res = await app.fetch(request, c.env, executionCtx);
+  const text = await res.text();
+  try { return { status: res.status, body: JSON.parse(text) }; } catch { return { status: res.status, body: { error: text.slice(0, 300) } }; }
+}));
+app.all('/mcp', (c) => {
+  c.header('Allow', 'POST, OPTIONS');
+  return c.json({ error: 'This MCP server speaks Streamable HTTP and answers POST requests only.' }, 405);
+});
 
 // Health check endpoint
 app.get('/api/health', (c) => {
@@ -118,5 +142,6 @@ export default Object.assign(app, {
   // Cron trigger (wrangler.jsonc): the daily workout reminders, sent through CHTH ID
   scheduled(_event: ScheduledController, env: Env, ctx: ExecutionContext) {
     ctx.waitUntil(sendDueReminders(env).then((r) => { if (r.due) console.log('Workout reminders', r); }));
+    ctx.waitUntil(pruneAudit(env.DB).catch((err) => console.error('MCP audit prune failed:', err?.message)));
   }
 });

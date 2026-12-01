@@ -12,6 +12,15 @@ export const SESSION_EXPIRY_SECONDS = 60 * 60 * 24 * 30; // 30 days
 // In-memory fallback map if KV is not bound in mock/test run
 const memorySessionStore = new Map<string, SessionData>();
 
+// Requests the MCP endpoint makes to this same app on behalf of a grant's owner. The person is
+// attached to the Request object itself, so nothing a client sends (cookie, header) can claim it.
+const delegated = new WeakMap<Request, string>();
+
+export function delegateSession(request: Request, userId: string): Request {
+  delegated.set(request, userId);
+  return request;
+}
+
 export async function createSession(
   c: Context<any>,
   user: User
@@ -47,6 +56,9 @@ export async function createSession(
 export async function getSession(
   c: Context<any>
 ): Promise<SessionData | null> {
+  const delegatedUser = delegated.get(c.req.raw);
+  if (delegatedUser) return { userId: delegatedUser, email: '', name: '', expiresAt: Date.now() + 60_000 };
+
   const cookieHeader = c.req.header('Cookie') || '';
   const cookies = Object.fromEntries(
     cookieHeader.split(';').map(v => {

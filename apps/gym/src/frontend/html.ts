@@ -36,6 +36,7 @@ import { renderProgressionScript } from './progressionUi';
 import { renderOfflineScript } from './offlineUi';
 import { renderInstallHead, renderSyncIndicator, renderInstallBanner, renderInstallCard, renderInstallScript } from './installUi';
 import { renderNotifyCard, renderNotifyScript } from './notifyUi';
+import { renderAgentsCard, renderAgentsScript } from './agentsUi';
 import { BODY_PATHS } from './bodyPaths';
 
 export function renderAppHtml(): string {
@@ -654,6 +655,8 @@ export function renderAppHtml(): string {
 ${renderInstallCard()}
 
 ${renderNotifyCard()}
+
+${renderAgentsCard()}
 
       <!-- Guest Cloud Sync Banner -->
       <div id="profile-guest-sync-banner" class="hidden card-glass p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 card-accent">
@@ -1411,6 +1414,7 @@ ${renderNotifyCard()}
       if (guestBanner) guestBanner.classList.add('hidden');
 
       loadNotifyCard();
+      loadAgentsCard();
       lucide.createIcons();
     }
 
@@ -4522,6 +4526,7 @@ ${renderNotifyCard()}
     ${renderOfflineScript()}
     ${renderInstallScript()}
     ${renderNotifyScript()}
+    ${renderAgentsScript()}
     ${renderPresetsClientScript()}
 
     ${renderWeeklyPlanClientScript()}

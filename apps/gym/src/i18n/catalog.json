@@ -5254,5 +5254,155 @@
 "الخطة الأسبوعية على الجوال",
 "Недельный план на телефоне",
 "El plan semanal en el móvil"
+],
+"اتصال دستیار هوشمند": [
+"Connect an agent",
+"ربط وكيل ذكي",
+"Подключить ИИ-агента",
+"Conectar un agente"
+],
+"به دستیار هوشمند خودت (Cursor، Claude یا هر ابزار سازگار با MCP) اجازه بده تمرین‌ها، برنامه و تنظیمات تو را بخواند و ثبت کند. هر دسترسی جداگانه ساخته می‌شود و هر زمان قابل لغو است.": [
+"Let your own AI agent (Cursor, Claude or any MCP-compatible tool) read and record your workouts, plan and settings. Each grant is created separately and can be revoked at any time.",
+"اسمح لوكيلك الذكي (Cursor أو Claude أو أي أداة متوافقة مع MCP) بقراءة تمارينك وخطتك وإعداداتك وتسجيلها. يُنشأ كل تصريح على حدة ويمكن إلغاؤه في أي وقت.",
+"Разреши своему ИИ-агенту (Cursor, Claude или любому инструменту с поддержкой MCP) читать и записывать твои тренировки, план и настройки. Каждый доступ создаётся отдельно и может быть отозван в любой момент.",
+"Permite que tu propio agente de IA (Cursor, Claude o cualquier herramienta compatible con MCP) lea y registre tus entrenamientos, plan y ajustes. Cada permiso se crea por separado y se puede revocar en cualquier momento."
+],
+"نشانی MCP": [
+"MCP address",
+"عنوان MCP",
+"Адрес MCP",
+"Dirección MCP"
+],
+"کپی": [
+"Copy",
+"نسخ",
+"Копировать",
+"Copiar"
+],
+"نام دستیار": [
+"Agent name",
+"اسم الوكيل",
+"Имя агента",
+"Nombre del agente"
+],
+"مثلاً Cursor روی لپ‌تاپ": [
+"e.g. Cursor on my laptop",
+"مثلاً Cursor على اللابتوب",
+"например, Cursor на ноутбуке",
+"p. ej. Cursor en mi portátil"
+],
+"سطح دسترسی": [
+"Access level",
+"مستوى الوصول",
+"Уровень доступа",
+"Nivel de acceso"
+],
+"خواندن و نوشتن": [
+"Read and write",
+"قراءة وكتابة",
+"Чтение и запись",
+"Lectura y escritura"
+],
+"فقط خواندن": [
+"Read only",
+"قراءة فقط",
+"Только чтение",
+"Solo lectura"
+],
+"انقضا": [
+"Expires",
+"انتهاء الصلاحية",
+"Срок действия",
+"Caduca"
+],
+"یک سال": [
+"One year",
+"سنة واحدة",
+"Один год",
+"Un año"
+],
+"بدون انقضا": [
+"No expiry",
+"بلا انتهاء",
+"Без срока",
+"Sin caducidad"
+],
+"ساخت دسترسی": [
+"Create grant",
+"إنشاء تصريح",
+"Создать доступ",
+"Crear permiso"
+],
+"این کلید فقط همین یک‌بار نمایش داده می‌شود. همین حالا آن را در تنظیمات دستیارت بگذار.": [
+"This key is shown only this once. Put it in your agent's settings now.",
+"يظهر هذا المفتاح مرة واحدة فقط. ضعه في إعدادات وكيلك الآن.",
+"Этот ключ показывается только один раз. Вставь его в настройки агента сейчас.",
+"Esta clave se muestra solo esta vez. Ponla ahora en los ajustes de tu agente."
+],
+"پیکربندی آماده برای Cursor و Claude Desktop": [
+"Ready-made config for Cursor and Claude Desktop",
+"إعداد جاهز لـ Cursor وClaude Desktop",
+"Готовая конфигурация для Cursor и Claude Desktop",
+"Configuración lista para Cursor y Claude Desktop"
+],
+"کپی شد": [
+"Copied",
+"تم النسخ",
+"Скопировано",
+"Copiado"
+],
+"منقضی": [
+"Expired",
+"منتهٍ",
+"Истёк",
+"Caducado"
+],
+"اعتبار تا": [
+"Valid until",
+"صالح حتى",
+"Действует до",
+"Válido hasta"
+],
+"آخرین استفاده": [
+"Last used",
+"آخر استخدام",
+"Последнее использование",
+"Último uso"
+],
+"هنوز استفاده نشده": [
+"Not used yet",
+"لم يُستخدم بعد",
+"Ещё не использовался",
+"Aún sin usar"
+],
+"لغو دسترسی": [
+"Revoke",
+"إلغاء الوصول",
+"Отозвать доступ",
+"Revocar acceso"
+],
+"تأیید لغو؟": [
+"Confirm revoke?",
+"تأكيد الإلغاء؟",
+"Подтвердить отзыв?",
+"¿Confirmar revocación?"
+],
+"تعداد دسترسی‌های فعال به حداکثر رسیده است؛ یکی را لغو کن": [
+"You have reached the maximum number of active grants; revoke one",
+"وصلت إلى الحد الأقصى من التصاريح النشطة؛ ألغِ أحدها",
+"Достигнут максимум активных доступов; отзови один",
+"Alcanzaste el máximo de permisos activos; revoca uno"
+],
+"ساخت دسترسی ناموفق بود": [
+"Could not create the grant",
+"تعذّر إنشاء التصريح",
+"Не удалось создать доступ",
+"No se pudo crear el permiso"
+],
+"دسترسی لغو شد": [
+"Access revoked",
+"تم إلغاء الوصول",
+"Доступ отозван",
+"Acceso revocado"
 ]
 }

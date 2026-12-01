@@ -38,6 +38,7 @@ Built on Cloudflare Workers with Hono, D1, KV and CHTH ID sign-in (Google or Tel
 | 📖 **Public program pages** | Rendered program guides at `/programs`, with canonical URLs, social metadata and a sitemap |
 | 🔗 **Trainer program links** | Save and start a shared routine directly from its preview |
 | 🔐 **CHTH sign-in** | One CHTH account through id.chth.wtf, with Google or Telegram, and optional Telegram workout reminders |
+| 🤖 **Connect your own AI agent** | An MCP endpoint (`/mcp`) with read and write tools for your gym account, opened by revocable grants you create in Profile; see [docs/mcp.md](docs/mcp.md) |
 | 🌍 **Five languages** | Persian (RTL, Persian numerals, Solar Hijri calendar), English, Arabic, Russian and Spanish; see [Languages](#languages) |
 | 🧩 **Part of CHTH** | The shared CHTH brand kit and footer, linking the other CHTH sites and Telegram bots |
 
@@ -158,6 +159,14 @@ npm run deploy
 
 Pushes to `master` run `.github/workflows/deploy.yml`: it runs the tests, applies D1 migrations and deploys, using the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
 
+## Connect an AI agent (MCP)
+
+`POST /mcp` is a [Model Context Protocol](https://modelcontextprotocol.io) server (Streamable HTTP) for
+Cursor, Claude Desktop and other MCP clients. Sign in, open **Profile → Connect an agent**, create a
+grant and paste its token into the client. The agent then reads and changes only your own gym data,
+through the same code paths as the app. Setup, the tool list and the security model are in
+[docs/mcp.md](docs/mcp.md). It needs migration `0012_mcp_grants.sql` and no new secrets.
+
 ## Languages
 
 The app is written in Persian, and `src/i18n/catalog.json` maps every Persian UI string to
@@ -200,6 +209,7 @@ every call. Reports go through the `HUB` service binding to the `chth-hub` Worke
 │   ├── frontend/        Server-rendered app, landing and program pages
 │   ├── i18n/            Translation catalog
 │   ├── lib/             Domain logic (strength and e1RM, muscle recovery)
+│   ├── mcp/             MCP endpoint: grants, tools, JSON-RPC server
 │   ├── routes/          API route handlers
 │   ├── hub.ts           CHTH hub integration
 │   └── index.ts         Hono Worker entry point

@@ -36,6 +36,8 @@ export interface OrderLineInput {
   discountAmount?: number;
   /** The promotion a public order line was priced with, so the server can say when it has ended. */
   promotionId?: string;
+  /** Split-check name from the public menu. */
+  forPerson?: string;
 }
 
 /** Order money as the server works it out: `discountAmount` is every line discount plus `orderDiscount`. */
@@ -1100,7 +1102,7 @@ class CafeStore {
 
   /** Public checkout only commits local state after the server accepts the order. */
   public async submitPublicOrder(
-    input: Parameters<CafeStore['createOrder']>[0] & { clubPhone?: string },
+    input: Parameters<CafeStore['createOrder']>[0] & { clubPhone?: string; guestNote?: string },
     submissionId: string
   ): Promise<OrderSelect & { trackingToken?: string }> {
     // The only public discounts are running promotions, priced on each line.
@@ -1143,7 +1145,8 @@ class CafeStore {
         quantity: item.quantity, unitPrice: item.unitPrice,
         variantsJson: JSON.stringify(item.variants),
         discountAmount: item.discountAmount || 0,
-        itemTotal: Number((item.quantity * item.unitPrice - (item.discountAmount || 0)).toFixed(2))
+        itemTotal: Number((item.quantity * item.unitPrice - (item.discountAmount || 0)).toFixed(2)),
+        ...(item.forPerson ? { forPerson: item.forPerson } : {})
       })),
       ...this.state.orderItems.filter(item => item.orderId !== order.id)
     ];

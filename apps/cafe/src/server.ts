@@ -17,7 +17,7 @@ import { registerCustomers } from './services/customers';
 import { registerEvents } from './services/events';
 import { registerStockCategories } from './services/stockCategories';
 import { activePromotions, registerPromotions } from './services/promotions';
-import { announceOrderStatus, memberFromSession, registerChthLogin } from './services/chthLogin';
+import { announceOrderStatus, announceWaitlistRestock, memberFromSession, registerChthLogin } from './services/chthLogin';
 import { registerMcp } from './services/mcp';
 import { redemptionStatement, registerLoyalty, syncOrderLoyalty } from './services/loyalty';
 import { registerPurchasing } from './services/purchasing';
@@ -114,7 +114,9 @@ function ensureSettingsColumns(db: D1Database) {
       `ALTER TABLE settings ADD COLUMN secondary_calendar TEXT NOT NULL DEFAULT ''`,
       `ALTER TABLE settings ADD COLUMN telegram_events_chat_id TEXT NOT NULL DEFAULT ''`,
       'ALTER TABLE settings ADD COLUMN notify_bookings INTEGER NOT NULL DEFAULT 1',
-      'ALTER TABLE settings ADD COLUMN stock_categories TEXT'
+      'ALTER TABLE settings ADD COLUMN stock_categories TEXT',
+      `ALTER TABLE settings ADD COLUMN tagline TEXT NOT NULL DEFAULT ''`,
+      `ALTER TABLE settings ADD COLUMN shout_out TEXT NOT NULL DEFAULT ''`
     ];
     const table = alterStatements[0].split(' ')[2];
     const { results } = await db.prepare(`PRAGMA table_info(${table})`).all();
@@ -243,8 +245,9 @@ app.use('/api/*', async (c, next) => {
   const path = c.req.path;
   const publicRead = c.req.method === 'GET' && ['/api/settings', '/api/menu', '/api/auth/session', '/api/platform-notice', '/api/promotions', '/api/pickup-slots'].includes(path);
   const publicWrite = c.req.method === 'POST' && ['/api/auth/login', '/api/auth/setup', '/api/orders'].includes(path);
-  const tracking = (c.req.method === 'GET' && /^\/api\/(orders\/[^/]+\/tracking|events\/public|event-bookings\/[^/]+\/status|auth\/chth\/(start|callback)|public\/me|public\/me\/mcp|public\/me\/notify\/poll)$/.test(path))
-    || (c.req.method === 'POST' && /^\/api\/(events\/[^/]+\/bookings|event-bookings\/[^/]+\/cancel|auth\/chth\/logout|public\/me\/notify|public\/me\/mcp|public\/me\/mcp\/[^/]+\/revoke|orders\/[^/]+\/(telegram|claim))$/.test(path));
+  const tracking = (c.req.method === 'GET' && /^\/api\/(orders\/[^/]+\/tracking|events\/public|event-bookings\/[^/]+\/status|auth\/chth\/(start|callback)|public\/me|public\/me\/mcp|public\/me\/notify\/poll|public\/me\/usual|public\/me\/waitlist)$/.test(path))
+    || (c.req.method === 'POST' && /^\/api\/(events\/[^/]+\/bookings|event-bookings\/[^/]+\/cancel|auth\/chth\/logout|public\/me\/notify|public\/me\/mcp|public\/me\/mcp\/[^/]+\/revoke|public\/me\/waitlist|orders\/[^/]+\/(telegram|claim))$/.test(path))
+    || (c.req.method === 'DELETE' && /^\/api\/public\/me\/waitlist\/[^/]+$/.test(path));
   if (!authed && !publicRead && !publicWrite && !tracking) return c.json({ success: false, message: 'Please sign in.' }, 401);
   const panelAccess = (c.req.method === 'GET' && ['/api/orders', '/api/order-items', '/api/tasks', '/api/staff', '/api/staff/shifts', '/api/stock', '/api/recipes', '/api/customers', '/api/events', '/api/event-bookings'].includes(path))
     || (c.req.method === 'POST' && ['/api/tasks', '/api/staff/clock-in', '/api/staff/clock-out', '/api/customers'].includes(path))
@@ -354,6 +357,8 @@ app.put('/api/settings', async (c) => {
   const savedSettings = { ...store.getSettings(), ...(current ? mapRow(current as Record<string, unknown>) : {}) };
   const updated = {
     ...savedSettings, ...body,
+    tagline: typeof body.tagline === 'string' ? body.tagline.trim().slice(0, 160) : (typeof savedSettings.tagline === 'string' ? savedSettings.tagline : ''),
+    shoutOut: typeof body.shoutOut === 'string' ? body.shoutOut.trim().slice(0, 200) : (typeof savedSettings.shoutOut === 'string' ? savedSettings.shoutOut : ''),
     appearance: JSON.stringify(parseAppearance(body.appearance ?? savedSettings.appearance)),
     loyalty: JSON.stringify(parseLoyalty(body.loyalty ?? savedSettings.loyalty)),
     pickupSlots: JSON.stringify(parsePickupSlots(body.pickupSlots ?? savedSettings.pickupSlots)),
@@ -364,10 +369,12 @@ app.put('/api/settings', async (c) => {
     await ensureSettingsColumns(c.env.DB);
     try {
       await c.env.DB.prepare(
-        `UPDATE settings SET cafe_name = ?, logo_url = ?, brand_primary = ?, brand_secondary = ?, currency = ?, tax_rate = ?, open_hours = ?, contact_phone = ?, address = ?, telegram_bot_token = ?, telegram_chat_id = ?, notify_sales = ?, notify_shifts = ?, notify_tasks = ?, notify_daily_report = ?, notify_low_stock = ?, notify_bookings = ?, calendar_system = ?, secondary_calendar = ?, telegram_events_chat_id = ?, appearance = ?, time_zone = ?, loyalty = ?, pickup_slots = ?, updated_at = ? WHERE id = ?`
+        `UPDATE settings SET cafe_name = ?, logo_url = ?, tagline = ?, shout_out = ?, brand_primary = ?, brand_secondary = ?, currency = ?, tax_rate = ?, open_hours = ?, contact_phone = ?, address = ?, telegram_bot_token = ?, telegram_chat_id = ?, notify_sales = ?, notify_shifts = ?, notify_tasks = ?, notify_daily_report = ?, notify_low_stock = ?, notify_bookings = ?, calendar_system = ?, secondary_calendar = ?, telegram_events_chat_id = ?, appearance = ?, time_zone = ?, loyalty = ?, pickup_slots = ?, updated_at = ? WHERE id = ?`
       ).bind(
         updated.cafeName,
         updated.logoUrl,
+        updated.tagline,
+        updated.shoutOut,
         updated.brandPrimary,
         updated.brandSecondary,
         updated.currency,
@@ -423,6 +430,15 @@ const getMenu = async (c: Context<Env>) => {
         const mappedCats = mapRows(categories as Record<string, unknown>[]);
         const mappedItems = mapRows(items as Record<string, unknown>[]);
         const mappedVariants = mapRows(variants as Record<string, unknown>[]);
+        // Items whose recipe touches a material at or below its threshold get a soft "few left" flag (no counts).
+        const fewLeft = new Set<string>();
+        try {
+          for (const row of (await c.env.DB.prepare(`
+            SELECT DISTINCT r.menu_item_id AS id FROM recipes r
+            JOIN stock_items s ON s.id = r.stock_item_id
+            WHERE s.quantity <= s.min_threshold AND r.quantity_required > 0
+          `).all<{ id: string }>()).results) fewLeft.add(row.id);
+        } catch { /* older DBs without recipes still serve the menu */ }
         if (c.req.path !== '/api/admin/menu') mappedItems.forEach(item => { delete item.profitMargin; });
         // Private categories and their items are for the admin and panel only.
         const visibleCats = c.get('authed') ? mappedCats : mappedCats.filter((cat: any) => !cat.isPrivate);
@@ -432,6 +448,7 @@ const getMenu = async (c: Context<Env>) => {
             .filter((item: any) => item.categoryId === cat.id)
             .map((item: any) => ({
               ...item,
+              fewLeft: fewLeft.has(String(item.id)),
               variants: mappedVariants.filter((v: any) => v.menuItemId === item.id).map((v: any) => c.get('authed') ? { ...v, stock: variantStock.get(v.id) || [] } : v)
             }))
         }));
@@ -539,6 +556,11 @@ app.put('/api/menu/items/:id/stock', async (c) => {
       await c.env.DB.prepare('UPDATE menu_items SET is_in_stock = ? WHERE id = ?')
         .bind(isInStock ? 1 : 0, itemId)
         .run();
+      if (isInStock) {
+        const origin = new URL(c.req.url).origin;
+        const job = announceWaitlistRestock(c.env, itemId, origin);
+        if (c.executionCtx?.waitUntil) c.executionCtx.waitUntil(job); else void job;
+      }
     } catch (e) {
       console.warn('D1 Update Error (stock):', e);
       return c.json({ success: false, message: 'The change could not be saved. Please try again.' }, 503);
@@ -1346,12 +1368,13 @@ const loyaltySync = async (db: D1Database, orderId: string) => {
 };
 
 const insertOrderItems = (db: D1Database, orderId: string, items: any[]) => items.map((item, index) => db.prepare(
-  `INSERT INTO order_items (id, order_id, menu_item_id, item_name, quantity, unit_price, variants_json, discount_amount, item_total)
-   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+  `INSERT INTO order_items (id, order_id, menu_item_id, item_name, quantity, unit_price, variants_json, discount_amount, item_total, for_person)
+   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 ).bind(
   `${orderId}-item-${index}`, orderId, item.menuItemId, item.itemName,
   item.quantity, item.unitPrice, JSON.stringify(item.variants), item.discountAmount,
-  round2(item.unitPrice * item.quantity - item.discountAmount)
+  round2(item.unitPrice * item.quantity - item.discountAmount),
+  typeof item.forPerson === 'string' ? item.forPerson.trim().slice(0, 40) : ''
 ));
 
 app.post('/api/orders', async (c) => {
@@ -1367,6 +1390,7 @@ app.post('/api/orders', async (c) => {
     items: body.items, customerName: body.customerName, customerId: body.customerId, orderType: body.orderType, paymentMethod: body.paymentMethod, discountAmount: body.discountAmount || 0,
     // Fields added later join only when sent, so retries of orders queued by an older till still match.
     ...(body.tipAmount ? { tipAmount: body.tipAmount } : {}), ...(body.pickupAt ? { pickupAt: body.pickupAt } : {}),
+    ...(body.guestNote ? { guestNote: body.guestNote } : {}),
     ...(body.clubPhone ? { clubPhone: body.clubPhone } : {}), ...(body.loyalty ? { loyalty: body.loyalty } : {})
   })));
   const fingerprint = Array.from(new Uint8Array(fingerprintBytes), byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -1414,6 +1438,7 @@ app.post('/api/orders', async (c) => {
     : signedIn ?? (!authed && body.clubPhone ? await c.env.DB.prepare('SELECT id, name FROM customers WHERE phone = ?').bind(normalizePhone(body.clubPhone)).first<{ id: string; name: string }>() : null);
   if (authed && body.customerId && !member) return c.json({ success: false, message: 'This club member no longer exists. Pick them again.' }, 400);
   if (body.id && (typeof body.id !== 'string' || !/^[a-zA-Z0-9-]{16,100}$/.test(body.id))) return c.json({ success: false, message: 'Invalid order ID.' }, 400);
+  const guestNote = !authed && typeof body.guestNote === 'string' ? body.guestNote.trim().slice(0, 280) : '';
   const orderData = {
     id: body.id || `ord-${crypto.randomUUID()}`,
     // Staff tills number orders themselves, so one taken offline keeps the number on its ticket.
@@ -1424,6 +1449,7 @@ app.post('/api/orders', async (c) => {
     ...totals,
     tipAmount,
     pickupAt,
+    guestNote,
     paymentMethod: body.paymentMethod || 'card',
     status: authed && body.status === 'completed' ? 'completed' : 'pending',
     createdAt: authed && body.createdAt ? new Date(body.createdAt).toISOString() : new Date().toISOString()
@@ -1438,12 +1464,12 @@ app.post('/api/orders', async (c) => {
       // D1 batch is transactional: a failed item insert rolls back the whole order.
       // A strict order INSERT also makes concurrent retries of the same ID safe.
       const statements = [c.env.DB.prepare(
-        `INSERT INTO orders (id, order_number, customer_name, customer_id, order_type, subtotal, tax_amount, discount_amount, total_amount, payment_method, status, createdAt, tip_amount, pickup_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+        `INSERT INTO orders (id, order_number, customer_name, customer_id, order_type, subtotal, tax_amount, discount_amount, total_amount, payment_method, status, createdAt, tip_amount, pickup_at, guest_note)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
       ).bind(
         orderData.id, orderData.orderNumber, orderData.customerName, orderData.customerId, orderData.orderType,
         orderData.subtotal, orderData.taxAmount, orderData.discountAmount,
-        orderData.totalAmount, orderData.paymentMethod, orderData.status, orderData.createdAt, orderData.tipAmount, orderData.pickupAt
+        orderData.totalAmount, orderData.paymentMethod, orderData.status, orderData.createdAt, orderData.tipAmount, orderData.pickupAt, orderData.guestNote
       )];
       statements.push(...insertOrderItems(c.env.DB, orderData.id, body.items));
       statements.push(c.env.DB.prepare('INSERT INTO order_requests (id,fingerprint) VALUES (?,?)').bind(orderData.id,fingerprint));

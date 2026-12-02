@@ -162,5 +162,9 @@ html .menu-modal-backdrop.menu-modal-backdrop { background: #191410a6 !important
 .order-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--chth-space-6); font: var(--chth-text-11) var(--menu-mono); color: var(--menu-muted); }
 .order-steps > li { padding-top: var(--chth-space-10); border-top: 3px solid var(--menu-rule); transition: border-color var(--chth-dur-300) var(--ease-out), color var(--chth-dur-300) ease; }
 .order-steps > li[data-done] { border-top-color: var(--accent-emerald); color: var(--menu-ink); }
-.order-steps > li[aria-current='step'] { font-weight: 700; }
+.order-steps > li[aria-current='step'] { font-weight: 700; color: var(--menu-accent); border-top-color: var(--menu-accent); }
+.pm-prep-strip {
+  display: grid; gap: var(--chth-space-8); padding: var(--chth-space-12) var(--chth-space-14);
+  border-radius: var(--chth-radius-16); background: color-mix(in srgb, var(--menu-accent) 12%, transparent);
+}
 

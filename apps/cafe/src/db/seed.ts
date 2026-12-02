@@ -19,6 +19,8 @@ export const initialSettings: SettingsSelect = {
   timeZone: 'Asia/Tehran',
   cafeName: 'CHTH',
   logoUrl: 'https://images.unsplash.com/photo-1576092768241-dec231879fc3?auto=format&fit=crop&w=300&q=80',
+  tagline: '',
+  shoutOut: '',
   brandPrimary: '#059669', // Emerald Tea Green
   brandSecondary: '#064e3b', // Forest Dark
   appearance: JSON.stringify(DEFAULT_APPEARANCE),

@@ -193,6 +193,30 @@ export async function announceOrderStatus(env: Bindings, orderId: string, status
   }
 }
 
+/** Hearts on sold-out items: when stock returns, ping waitlisted guests who turned on offer updates. */
+export async function announceWaitlistRestock(env: Bindings, menuItemId: string, origin = '') {
+  try {
+    if (!chthLoginEnabled(env) || !env.DB) return;
+    await ensureFeatureTables(env.DB);
+    const item = await env.DB.prepare('SELECT name FROM menu_items WHERE id = ?').bind(menuItemId).first<{ name: string }>();
+    if (!item) return;
+    const { results } = await env.DB.prepare(`
+      SELECT DISTINCT k.notify_token FROM menu_waitlist w
+      JOIN customer_chth k ON k.customer_id = w.customer_id
+      WHERE w.menu_item_id = ? AND k.notify_token IS NOT NULL AND k.allow_promos = 1
+    `).bind(menuItemId).all<{ notify_token: string }>();
+    const url = origin ? `${origin}/` : '';
+    const title = `${item.name} is back`;
+    await Promise.allSettled(results.map(row => cafeNotify({
+      ...io(env), token: row.notify_token, template: 'cafe.promotion',
+      data: { title: title.slice(0, 80), discount: 'Back in stock', ...(url ? { url } : {}) }
+    })));
+    await env.DB.prepare('DELETE FROM menu_waitlist WHERE menu_item_id = ?').bind(menuItemId).run();
+  } catch (error) {
+    console.warn('Waitlist Telegram update failed:', error);
+  }
+}
+
 export function registerChthLogin(app: Hono<Env>) {
   app.get('/api/auth/chth/start', async c => {
     if (!chthLoginEnabled(c.env) || !c.env.SESSION_SECRET) return c.redirect('/?login=unavailable', 302);
@@ -270,6 +294,69 @@ export function registerChthLogin(app: Hono<Env>) {
         orders: results.map(o => ({ id: o.id, number: o.order_number, status: o.status, total: Number(o.total_amount), createdAt: o.createdAt }))
       }
     });
+  });
+
+  /** Last completed order lines for one-tap “usual” reorder on the public menu. */
+  app.get('/api/public/me/usual', async c => {
+    const session = await readSession(c);
+    if (!session || !chthLoginEnabled(c.env)) return c.json({ data: null });
+    const member = await c.env.DB.prepare('SELECT customer_id FROM customer_chth WHERE chth_user_id = ?').bind(session.data.u).first<{ customer_id: string }>();
+    if (!member) return c.json({ data: null });
+    const order = await c.env.DB.prepare(
+      `SELECT id, order_number, order_type, createdAt FROM orders WHERE customer_id = ? AND status = 'completed' ORDER BY createdAt DESC LIMIT 1`
+    ).bind(member.customer_id).first<Row>();
+    if (!order) return c.json({ data: null });
+    const { results } = await c.env.DB.prepare(
+      `SELECT menu_item_id, item_name, quantity, unit_price, variants_json, for_person FROM order_items WHERE order_id = ?`
+    ).bind(order.id).all<Row>();
+    return c.json({
+      data: {
+        id: order.id, number: order.order_number, orderType: order.order_type, createdAt: order.createdAt,
+        items: results.map(row => ({
+          menuItemId: row.menu_item_id, itemName: row.item_name, quantity: Number(row.quantity),
+          unitPrice: Number(row.unit_price), variants: (() => { try { return JSON.parse(String(row.variants_json || '[]')); } catch { return []; } })(),
+          forPerson: row.for_person || ''
+        }))
+      }
+    });
+  });
+
+  app.get('/api/public/me/waitlist', async c => {
+    const session = await readSession(c);
+    if (!session || !chthLoginEnabled(c.env)) return c.json({ data: [] });
+    await ensureFeatureTables(c.env.DB);
+    const member = await c.env.DB.prepare('SELECT customer_id FROM customer_chth WHERE chth_user_id = ?').bind(session.data.u).first<{ customer_id: string }>();
+    if (!member) return c.json({ data: [] });
+    const { results } = await c.env.DB.prepare('SELECT menu_item_id FROM menu_waitlist WHERE customer_id = ?').bind(member.customer_id).all<{ menu_item_id: string }>();
+    return c.json({ data: results.map(row => row.menu_item_id) });
+  });
+
+  app.post('/api/public/me/waitlist', async c => {
+    const session = await readSession(c);
+    if (!session || !chthLoginEnabled(c.env)) return c.json({ success: false, message: 'Sign in first.' }, 401);
+    await ensureFeatureTables(c.env.DB);
+    const body = await c.req.json().catch(() => ({})) as Row;
+    const menuItemId = typeof body.menuItemId === 'string' ? body.menuItemId.trim() : '';
+    if (!menuItemId) return c.json({ success: false, message: 'Choose a menu item.' }, 400);
+    const member = await c.env.DB.prepare('SELECT customer_id FROM customer_chth WHERE chth_user_id = ?').bind(session.data.u).first<{ customer_id: string }>();
+    if (!member) return c.json({ success: false, message: 'Sign in first.' }, 401);
+    const item = await c.env.DB.prepare('SELECT id, is_in_stock FROM menu_items WHERE id = ?').bind(menuItemId).first<{ id: string; is_in_stock: number }>();
+    if (!item) return c.json({ success: false, message: 'That item is gone.' }, 404);
+    if (item.is_in_stock) return c.json({ success: false, message: 'That item is already available.' }, 409);
+    await c.env.DB.prepare(
+      `INSERT OR IGNORE INTO menu_waitlist (id, customer_id, menu_item_id, created_at) VALUES (?, ?, ?, ?)`
+    ).bind(crypto.randomUUID(), member.customer_id, menuItemId, new Date().toISOString()).run();
+    return c.json({ success: true });
+  });
+
+  app.delete('/api/public/me/waitlist/:itemId', async c => {
+    const session = await readSession(c);
+    if (!session || !chthLoginEnabled(c.env)) return c.json({ success: false, message: 'Sign in first.' }, 401);
+    await ensureFeatureTables(c.env.DB);
+    const member = await c.env.DB.prepare('SELECT customer_id FROM customer_chth WHERE chth_user_id = ?').bind(session.data.u).first<{ customer_id: string }>();
+    if (!member) return c.json({ success: false, message: 'Sign in first.' }, 401);
+    await c.env.DB.prepare('DELETE FROM menu_waitlist WHERE customer_id = ? AND menu_item_id = ?').bind(member.customer_id, c.req.param('itemId')).run();
+    return c.json({ success: true });
   });
 
   /** The two Telegram switches. Turning one on needs the one-hour ticket from sign-in; when it is spent the customer signs in again. */

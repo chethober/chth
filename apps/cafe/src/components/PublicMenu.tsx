@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Coffee, GlassWater, Leaf, Cake, Utensils, Search, Plus, Minus, ShoppingBag, X, MapPin, Phone, ChevronRight, Heart, SlidersHorizontal, Sparkles, Shuffle, Globe, BadgePercent, Award, Star, type LucideIcon } from 'lucide-react';
+import { Coffee, GlassWater, Leaf, Cake, Utensils, Search, Plus, Minus, ShoppingBag, X, MapPin, Phone, ChevronRight, Heart, SlidersHorizontal, Sparkles, Shuffle, Globe, BadgePercent, Award, Star, Milk, Nut, Egg, Bean, Wheat, type LucideIcon } from 'lucide-react';
 import { CategorySelect, MenuItemSelect, MenuVariantSelect, SettingsSelect } from '../db/schema';
 import { store } from '../db/store';
 import { getOpeningStatus } from '../utils/openingHours';
@@ -11,11 +11,36 @@ import { PublicEvents } from './PublicEvents';
 import { reducedMotion } from '../ui';
 import { bestPromotion, describePromotion, promotionLineDiscount, promotionLive, type Promotion } from '../utils/promotions';
 import { parseLoyalty, pointsOn, stampsOn } from '../utils/loyalty';
+import { matchesPublicMenuFilters, resolveTagline, type MenuCourse } from '../utils/menuFilters';
+import {
+  NOTE_PRESETS, formatOptionDelta, pushRecentItem, readFilterMemory, readRecentItems, readWaitlist,
+  tableFromSearch, writeFilterMemory, writeWaitlist
+} from '../utils/menuExperience';
+import { api } from '../services/api';
 import { usePickupSlots } from './usePickupSlots';
 import { applyDocumentLocale, detectLocale, isolateNumber, localizeMenu, setLocale, useLocale, useT, type Locale } from '../i18n';
 import { LOCALES } from '../chth-kit/locales.js';
 import { footerModel } from '../chth-kit/footer.js';
 import { themeToggleModel, toast } from '../chth-kit/shell.js';
+
+const DIETARY_OPTIONS: { value: string; label: string; Icon: LucideIcon }[] = [
+  { value: 'vegan', label: 'Vegan', Icon: Leaf },
+  { value: 'vegetarian', label: 'Vegetarian', Icon: Leaf },
+  { value: 'gluten-free', label: 'Gluten-free', Icon: Wheat },
+  { value: 'decaf', label: 'Decaf', Icon: Coffee },
+  { value: 'caffeine-free', label: 'Caffeine-free', Icon: Coffee }
+];
+const ALLERGEN_OPTIONS: { value: string; label: string; Icon: LucideIcon }[] = [
+  { value: 'milk', label: 'Milk', Icon: Milk },
+  { value: 'nuts', label: 'Nuts', Icon: Nut },
+  { value: 'gluten', label: 'Gluten', Icon: Wheat },
+  { value: 'egg', label: 'Egg', Icon: Egg },
+  { value: 'soy', label: 'Soy', Icon: Bean }
+];
+const COURSE_OPTIONS: { value: MenuCourse; label: string; Icon: LucideIcon }[] = [
+  { value: 'drink', label: 'Drinks', Icon: Coffee },
+  { value: 'food', label: 'Food', Icon: Utensils }
+];
 
 interface PublicMenuProps {
   settings: SettingsSelect;
@@ -35,7 +60,14 @@ interface CartItem {
   variants: MenuVariantSelect[];
   quantity: number;
   unitPrice: number;
+  forPerson?: string;
 }
+
+type UsualOrder = {
+  id: string;
+  number: string;
+  items: Array<{ menuItemId: string; itemName: string; quantity: number; variants: string[]; forPerson?: string }>;
+};
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = { Coffee, GlassWater, Leaf, Cake, Utensils };
 const categoryIcon = (name?: string | null) => CATEGORY_ICONS[name || 'Coffee'] || Coffee;
@@ -145,13 +177,17 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const [receipt, setReceipt] = useState<OrderReceipt | null>(() => {
     try { const saved = JSON.parse(localStorage.getItem('chth_order_receipt') || 'null'); return saved?.id && saved?.token && saved?.number ? saved : null; } catch { return null; }
   });
-  const [dietaryFilter, setDietaryFilter] = useState('');
-  const [excludedAllergen, setExcludedAllergen] = useState('');
+  const remembered = useMemo(() => readFilterMemory(), []);
+  const [dietaryFilter, setDietaryFilter] = useState(remembered.dietary || '');
+  const [excludedAllergen, setExcludedAllergen] = useState(remembered.allergen || '');
+  const [courseFilter, setCourseFilter] = useState<'' | MenuCourse>(remembered.course || '');
   const [activeSectionId, setActiveSectionId] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [savedItemIds, setSavedItemIds] = useState<string[]>(readSavedItems);
+  const [recentItemIds, setRecentItemIds] = useState<string[]>(readRecentItems);
+  const [waitlistIds, setWaitlistIds] = useState<string[]>(readWaitlist);
   const [savedOnly, setSavedOnly] = useState(false);
   const [heartBurst, setHeartBurst] = useState<{ id: string; n: number } | null>(null);
   const [spin, setSpin] = useState<{ phase: 'idle' | 'spinning' | 'landed'; itemId: string | null; tick: number }>({ phase: 'idle', itemId: null, tick: 0 });
@@ -162,11 +198,14 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const [customerName, setCustomerName] = useState('');
-  const [tableNumber, setTableNumber] = useState('');
-  const [orderType, setOrderType] = useState<'dine_in' | 'takeout' | 'pickup'>('dine_in');
+  const [tableNumber, setTableNumber] = useState(() => tableFromSearch());
+  const [tablePrefill] = useState(() => tableFromSearch());
+  const [orderType, setOrderType] = useState<'dine_in' | 'takeout' | 'pickup'>(() => tableFromSearch() ? 'dine_in' : 'dine_in');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('card');
   const [pickupAt, setPickupAt] = useState('');
   const [clubPhone, setClubPhone] = useState('');
+  const [guestNote, setGuestNote] = useState('');
+  const [usual, setUsual] = useState<UsualOrder | null>(null);
   const { account, refresh: refreshAccount } = useCustomerAccount();
   const [accountOpen, setAccountOpen] = useState(false);
   const signedIn = !!account?.signedIn;
@@ -192,6 +231,12 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   }, [savedItemIds]);
 
   useEffect(() => {
+    writeFilterMemory({ dietary: dietaryFilter, allergen: excludedAllergen, course: courseFilter });
+  }, [dietaryFilter, excludedAllergen, courseFilter]);
+
+  useEffect(() => { writeWaitlist(waitlistIds); }, [waitlistIds]);
+
+  useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 60_000);
     const updateTime = () => setNow(new Date());
     window.addEventListener('focus', updateTime);
@@ -205,6 +250,22 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       document.removeEventListener('visibilitychange', updateTime);
     };
   }, []);
+
+  useEffect(() => {
+    if (!signedIn) { setUsual(null); return; }
+    let active = true;
+    Promise.all([
+      api<{ data: UsualOrder | null }>('/api/public/me/usual').catch(() => ({ data: null })),
+      api<{ data: string[] }>('/api/public/me/waitlist').catch(() => ({ data: [] as string[] }))
+    ]).then(([usualResult, waitlistResult]) => {
+      if (!active) return;
+      setUsual(usualResult.data);
+      if (Array.isArray(waitlistResult.data) && waitlistResult.data.length) {
+        setWaitlistIds(previous => [...new Set([...previous, ...waitlistResult.data])]);
+      }
+    });
+    return () => { active = false; };
+  }, [signedIn]);
 
   // Refresh an existing cart after menu changes, while keeping it fixed during submission.
   useEffect(() => {
@@ -229,12 +290,13 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const greeting = t(greetingFor(now, settings.timeZone || 'Asia/Tehran'));
   const money = (amount: number) => isolateNumber(formatMoney(amount, settings.currency, { trimZeros: true }));
   const query = searchQuery.trim().toLocaleLowerCase();
+  const categoryIconById = useMemo(() => new Map(categories.map(category => [category.id, category.icon])), [categories]);
   const matchingItems = menuItems.filter(item =>
-    (!dietaryFilter || item.dietaryLabels?.split(',').some(label => label.trim().toLowerCase() === dietaryFilter)) &&
-    (!excludedAllergen || (!!item.allergens && item.allergens.toLowerCase() !== 'unknown' && !item.allergens.split(',').some(label => label.trim().toLowerCase() === excludedAllergen))) &&
-    (!onlyInStock || item.isInStock) &&
     (!savedOnly || savedItemIds.includes(item.id)) &&
-    [item.name, item.description, item.badge].some(value => value?.toLocaleLowerCase().includes(query))
+    matchesPublicMenuFilters({
+      ...item,
+      categoryIcon: categoryIconById.get(item.categoryId) || categories.find(category => category.id === item.categoryId)?.icon
+    }, { dietary: dietaryFilter, allergen: excludedAllergen, course: courseFilter, onlyInStock, query })
   );
   const orderedCategories = [...categories].sort((a, b) => a.displayOrder - b.displayOrder);
   const sections = orderedCategories
@@ -248,13 +310,28 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const sectionKey = navSections.map(section => section.id).join('|');
   const currentSectionId = navSections.some(section => section.id === activeSectionId) ? activeSectionId : navSections[0]?.id || '';
 
-  const pickableItems = sections.flatMap(section => section.items).filter(item => item.isInStock);
+  const pickableItems = matchingItems.filter(item => item.isInStock);
   const spinItem = menuItems.find(item => item.id === spin.itemId);
   const savedCount = menuItems.filter(item => savedItemIds.includes(item.id)).length;
-  const activeFilterCount = (dietaryFilter ? 1 : 0) + (excludedAllergen ? 1 : 0);
-  const resetFilters = () => { setSearchQuery(''); setOnlyInStock(false); setSavedOnly(false); setDietaryFilter(''); setExcludedAllergen(''); };
+  const activeFilterCount = (dietaryFilter ? 1 : 0) + (excludedAllergen ? 1 : 0) + (courseFilter ? 1 : 0);
+  const resetFilters = () => { setSearchQuery(''); setOnlyInStock(false); setSavedOnly(false); setDietaryFilter(''); setExcludedAllergen(''); setCourseFilter(''); };
+  const toggleExclusive = <T extends string>(current: T | '', next: T, set: (value: T | '') => void) => set(current === next ? '' : next);
+  const tagline = resolveTagline(settings.tagline);
+  const shoutOut = settings.shoutOut?.trim() || '';
+  const canOrder = opening.isOpen;
   const itemIcon = (item: MenuItemSelect) => sections.find(section => section.items.includes(item))?.Icon || categoryIcon(categories.find(category => category.id === item.categoryId)?.icon);
   const hasVariants = (item: MenuItemSelect) => menuVariants.some(variant => variant.menuItemId === item.id);
+  const variantGroups = (item: MenuItemSelect) => {
+    const variants = menuVariants.filter(variant => variant.menuItemId === item.id);
+    const groups = [...new Set(variants.map(variant => variant.groupName))];
+    return { variants, groups };
+  };
+  const yoursItems = useMemo(() => {
+    const ids = [...savedItemIds, ...recentItemIds.filter(id => !savedItemIds.includes(id))];
+    return ids.map(id => menuItems.find(item => item.id === id)).filter((item): item is MenuItemSelect => !!item).slice(0, 10);
+  }, [savedItemIds, recentItemIds, menuItems]);
+  const defaultVariantForGroup = (variants: MenuVariantSelect[], group: string) =>
+    variants.filter(variant => variant.groupName === group).sort((a, b) => a.priceModifier - b.priceModifier)[0];
 
   // Scroll-spy: the active chip follows whichever section sits under the sticky rail.
   useEffect(() => {
@@ -319,13 +396,40 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   };
 
   const announce = (message: string) => { toast.success(message); };
-  const toggleSaved = (item: MenuItemSelect) => {
+  const toggleSaved = async (item: MenuItemSelect) => {
     const wasSaved = savedItemIds.includes(item.id);
     setSavedItemIds(previous => previous.includes(item.id) ? previous.filter(id => id !== item.id) : [...previous, item.id]);
     if (!wasSaved) setHeartBurst(previous => ({ id: item.id, n: (previous?.n || 0) + 1 }));
+    if (!item.isInStock) {
+      const onWaitlist = waitlistIds.includes(item.id);
+      if (!wasSaved && !onWaitlist) {
+        setWaitlistIds(previous => [...previous, item.id]);
+        if (signedIn) {
+          try {
+            await api('/api/public/me/waitlist', { menuItemId: item.id });
+            if (account?.notify?.promo) announce(t('{name} saved for later', { name: item.name }));
+            else announce(t('We’ll ping you on Telegram when it’s back (turn on offer updates in your account).'));
+          } catch {
+            announce(t('{name} saved for later', { name: item.name }));
+          }
+        } else {
+          announce(t('We’ll ping you on Telegram when it’s back (turn on offer updates in your account).'));
+        }
+        return;
+      }
+      if (wasSaved && onWaitlist) {
+        setWaitlistIds(previous => previous.filter(id => id !== item.id));
+        if (signedIn) {
+          try {
+            await fetch(`/api/public/me/waitlist/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
+          } catch { /* local list already updated */ }
+        }
+      }
+    }
     announce(t(wasSaved ? '{name} removed from your favorites' : '{name} saved for later', { name: item.name }));
   };
   const spinForMe = () => {
+    if (!canOrder) { announce(`${opening.label}. ${opening.detail}`); return; }
     if (spin.phase === 'spinning' || !pickableItems.length) return;
     const alternatives = pickableItems.filter(item => item.id !== spin.itemId);
     const pool = alternatives.length ? alternatives : pickableItems;
@@ -347,13 +451,18 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     setSpin(previous => ({ ...previous, phase: 'spinning' }));
     spinTimers.current.push(setTimeout(land, elapsed + 160));
   };
-  const addItem = (item: MenuItemSelect, variants: MenuVariantSelect[], quantity = 1) => {
-    if (submittingRef.current || !menuItems.find(current => current.id === item.id)?.isInStock) return;
-    const id = `${item.id}-${variants.map(variant => variant.id).sort().join('-') || 'default'}`;
+  const addItem = (item: MenuItemSelect, variants: MenuVariantSelect[], quantity = 1, forPerson = '') => {
+    if (submittingRef.current || !canOrder || !menuItems.find(current => current.id === item.id)?.isInStock) {
+      if (!canOrder) announce(`${opening.label}. ${opening.detail}`);
+      return;
+    }
+    const personKey = forPerson.trim();
+    const id = `${item.id}-${variants.map(variant => variant.id).sort().join('-') || 'default'}-${personKey || 'any'}`;
     const unitPrice = Number((item.basePrice + variants.reduce((sum, variant) => sum + variant.priceModifier, 0)).toFixed(2));
     setCart(previous => previous.some(line => line.id === id)
       ? previous.map(line => line.id === id ? { ...line, quantity: line.quantity + quantity } : line)
-      : [...previous, { id, item, variants, quantity, unitPrice }]);
+      : [...previous, { id, item, variants, quantity, unitPrice, ...(personKey ? { forPerson: personKey } : {}) }]);
+    setRecentItemIds(pushRecentItem(item.id));
     setOrderError('');
     clearTimeout(addedTimer.current);
     setLastAdded(previous => ({ id: item.id, n: (previous?.n || 0) + 1 }));
@@ -365,6 +474,10 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     setCart(previous => previous.map(line => line.id === id ? { ...line, quantity: line.quantity + delta } : line).filter(line => line.quantity > 0));
     setOrderError('');
   };
+  const setLinePerson = (id: string, forPerson: string) => {
+    // Keep a stable line id so the person input does not remount (and lose focus) on each keystroke.
+    setCart(previous => previous.map(line => line.id === id ? { ...line, forPerson: forPerson.slice(0, 40) || undefined } : line));
+  };
   const openDetail = (item: MenuItemSelect) => {
     if (submittingRef.current) return;
     const selections: Record<string, MenuVariantSelect> = {};
@@ -375,7 +488,37 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     setDetailQuantity(1);
     setActiveItem(item);
   };
-  const quickAdd = (item: MenuItemSelect) => hasVariants(item) ? openDetail(item) : addItem(item, []);
+  const quickAdd = (item: MenuItemSelect) => {
+    if (!canOrder) { announce(`${opening.label}. ${opening.detail}`); return; }
+    const { variants, groups } = variantGroups(item);
+    if (groups.length === 0) { addItem(item, []); return; }
+    if (groups.length === 1) {
+      const defaults = groups.map(group => defaultVariantForGroup(variants, group)).filter(Boolean) as MenuVariantSelect[];
+      addItem(item, defaults);
+      return;
+    }
+    openDetail(item);
+  };
+  const addUsual = () => {
+    if (!usual?.items?.length || !canOrder) {
+      if (!canOrder) announce(`${opening.label}. ${opening.detail}`);
+      return;
+    }
+    let added = 0;
+    for (const line of usual.items) {
+      const item = menuItems.find(candidate => candidate.id === line.menuItemId && candidate.isInStock);
+      if (!item) continue;
+      const variants = (Array.isArray(line.variants) ? line.variants : [])
+        .map(id => menuVariants.find(variant => variant.id === id && variant.menuItemId === item.id))
+        .filter((variant): variant is MenuVariantSelect => !!variant);
+      const { groups } = variantGroups(item);
+      if (groups.length && variants.length < groups.length) continue;
+      addItem(item, variants, Math.max(1, line.quantity || 1), line.forPerson || '');
+      added += 1;
+    }
+    if (added) announce(t('Order your usual'));
+    else announce(t('Nothing on this page yet.'));
+  };
   const customizedPrice = activeItem
     ? activeItem.basePrice + Object.values(selectedVariants).reduce((sum, variant) => sum + variant.priceModifier, 0) : 0;
   const pricedCart = cart.map(line => {
@@ -402,10 +545,12 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       orderType, paymentMethod,
       ...(orderType === 'pickup' && pickupAt ? { pickupAt } : {}),
       ...(clubOn && !signedIn && clubPhone.trim() ? { clubPhone: clubPhone.trim() } : {}),
+      ...(guestNote.trim() ? { guestNote: guestNote.trim() } : {}),
       items: pricedCart.map(({ line, promo, discount }) => ({
         menuItemId: line.item.id, itemName: line.item.name,
         quantity: line.quantity, unitPrice: line.unitPrice,
         variants: line.variants.map(variant => variant.id),
+        ...(line.forPerson ? { forPerson: line.forPerson } : {}),
         ...(promo ? { discountAmount: discount, promotionId: promo.promotion.id } : {})
       }))
     };
@@ -424,7 +569,8 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       setCart([]);
       setIsCartOpen(false);
       setCustomerName('');
-      setTableNumber('');
+      setTableNumber(tablePrefill);
+      setGuestNote('');
       setPickupAt('');
       submissionRef.current = null;
       if (!reducedMotion()) {
@@ -443,16 +589,19 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     }
   };
 
-  const renderCard = (item: MenuItemSelect, index: number, Icon: LucideIcon) => {
-    const variants = menuVariants.filter(variant => variant.menuItemId === item.id);
-    const simpleLine = cart.find(line => line.item.id === item.id && line.variants.length === 0);
+  const renderCard = (item: MenuItemSelect, index: number, Icon: LucideIcon, compact = false) => {
+    const { variants, groups } = variantGroups(item);
+    const singleGroup = groups.length === 1 ? groups[0] : null;
+    const singleGroupOptions = singleGroup ? variants.filter(variant => variant.groupName === singleGroup) : [];
+    const simpleLine = cart.find(line => line.item.id === item.id && line.variants.length === 0 && !line.forPerson);
     const quantity = cart.filter(line => line.item.id === item.id).reduce((sum, line) => sum + line.quantity, 0);
-    const minimumModifiers = [...new Set(variants.map(variant => variant.groupName))].reduce((sum, group) => sum + Math.min(...variants.filter(variant => variant.groupName === group).map(variant => variant.priceModifier)), 0);
+    const minimumModifiers = groups.reduce((sum, group) => sum + Math.min(...variants.filter(variant => variant.groupName === group).map(variant => variant.priceModifier)), 0);
     const saved = savedItemIds.includes(item.id);
+    const waiting = waitlistIds.includes(item.id);
     const labels = item.dietaryLabels?.split(',').map(label => label.trim()).filter(Boolean) || [];
     const fromPrice = item.basePrice + minimumModifiers;
     const promo = promoFor(item, fromPrice);
-    return <article key={item.id} className={`pm-card ${!item.isInStock ? 'is-sold-out' : ''} ${quantity > 0 ? 'is-in-order' : ''}`} style={{ '--pm-i': Math.min(index, 8) } as React.CSSProperties}>
+    return <article key={item.id} className={`pm-card ${!item.isInStock ? 'is-sold-out' : ''} ${quantity > 0 ? 'is-in-order' : ''} ${compact ? 'is-compact' : ''}`} style={{ '--pm-i': Math.min(index, 8) } as React.CSSProperties}>
       <button type="button" className="pm-card-open" onClick={() => openDetail(item)} aria-label={t('{name}, {price}. View details', { name: item.name, price: money(item.basePrice + minimumModifiers) })}>
         <div className="pm-art">
           <ItemArt item={item} Icon={Icon} />
@@ -462,12 +611,13 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         </div>
         <div className="pm-card-body">
           <h3 className="pm-own">{item.name}</h3>
-          {item.description && <p className="pm-own">{item.description}</p>}
+          {item.description && !compact && <p className="pm-own">{item.description}</p>}
           {labels.length > 0 && <ul className="pm-tags">{labels.map(label => <li key={label}>{label}</li>)}</ul>}
+          {item.fewLeft && item.isInStock && <p className="pm-few-left">{t('Only a few left')}</p>}
         </div>
       </button>
-      <button type="button" className={`pm-heart ${saved ? 'is-saved' : ''}`} aria-label={t(saved ? 'Unsave {name}' : 'Save {name}', { name: item.name })} aria-pressed={saved} onClick={() => toggleSaved(item)}>
-        <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+      <button type="button" className={`pm-heart ${saved || waiting ? 'is-saved' : ''}`} aria-label={t(saved ? 'Unsave {name}' : 'Save {name}', { name: item.name })} aria-pressed={saved || waiting} onClick={() => void toggleSaved(item)}>
+        <Heart size={18} fill={saved || waiting ? 'currentColor' : 'none'} />
         {heartBurst?.id === item.id && <span key={heartBurst.n} className="pm-heart-burst" aria-hidden="true" />}
       </button>
       <div className="pm-card-foot">
@@ -478,11 +628,20 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         {simpleLine ? <div className="pm-stepper">
           <button type="button" aria-label={t('Remove one {name}', { name: item.name })} disabled={isSubmitting} onClick={() => updateQuantity(simpleLine.id, -1)}><Minus size={16} /></button>
           <span>{simpleLine.quantity}</span>
-          <button type="button" aria-label={t('Add one {name}', { name: item.name })} disabled={!item.isInStock || isSubmitting} onClick={() => updateQuantity(simpleLine.id, 1)}><Plus size={16} /></button>
-        </div> : <button type="button" className="pm-add" aria-label={t(variants.length ? 'Customize {name}' : 'Add {name}', { name: item.name })} disabled={!item.isInStock || isSubmitting} onClick={() => quickAdd(item)}>
+          <button type="button" aria-label={t('Add one {name}', { name: item.name })} disabled={!item.isInStock || !canOrder || isSubmitting} onClick={() => updateQuantity(simpleLine.id, 1)}><Plus size={16} /></button>
+        </div> : <button type="button" className="pm-add" aria-label={t(variants.length ? 'Customize {name}' : 'Add {name}', { name: item.name })} disabled={!item.isInStock || !canOrder || isSubmitting} onClick={() => groups.length > 1 ? openDetail(item) : quickAdd(item)}>
           <Plus size={20} />{quantity > 0 && <b>{quantity}</b>}
         </button>}
       </div>
+      {singleGroup && item.isInStock && !compact && <div className="pm-option-chips" role="group" aria-label={singleGroup}>
+        {singleGroupOptions.map(option => (
+          <button key={option.id} type="button" className="pm-chip" disabled={!canOrder || isSubmitting}
+            onClick={() => addItem(item, [option])}
+            aria-label={`${item.name}, ${option.name}${option.priceModifier ? ` ${formatOptionDelta(option.priceModifier, money)}` : ''}`}>
+            {option.name}{option.priceModifier ? <span className="pm-delta">{formatOptionDelta(option.priceModifier, money)}</span> : null}
+          </button>
+        ))}
+      </div>}
     </article>;
   };
 
@@ -492,24 +651,32 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       {account?.signedIn && <AccountDialog account={account} refresh={refreshAccount} open={accountOpen} onClose={() => setAccountOpen(false)} cafeName={settings.cafeName} />}
 
       <section aria-label={t('Café information')} className="pm-hero">
-        <button type="button" className="chth-theme pm-theme-toggle" data-chth-theme-toggle aria-pressed={theme === 'dark'}
-          aria-label={toggle.label} title={toggle.label} dangerouslySetInnerHTML={{ __html: toggle.iconsSvg }} />
-        <AccountButton account={account} onOpen={() => setAccountOpen(true)} />
-        <label className="pm-lang" title={t('Language')}>
-          <Globe size={19} aria-hidden="true" />
-          <span className="sr-only">{t('Language')}</span>
-          <select value={locale} onChange={event => setLocale(event.target.value as Locale)}>
-            {LOCALES.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.native}</option>)}
-          </select>
-        </label>
+        <div className="pm-hero-controls">
+          <AccountButton account={account} onOpen={() => setAccountOpen(true)} />
+          <label className="pm-lang" title={t('Language')}>
+            <Globe size={19} aria-hidden="true" />
+            <span className="sr-only">{t('Language')}</span>
+            <select value={locale} onChange={event => setLocale(event.target.value as Locale)}>
+              {LOCALES.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.native}</option>)}
+            </select>
+          </label>
+          <button type="button" className="chth-theme pm-theme-toggle" data-chth-theme-toggle aria-pressed={theme === 'dark'}
+            aria-label={toggle.label} title={toggle.label} dangerouslySetInnerHTML={{ __html: toggle.iconsSvg }} />
+        </div>
         <div className="pm-hero-copy">
           <p className="pm-eyebrow"><Sparkles size={14} />{greeting}</p>
           <h1>{settings.cafeName}</h1>
-          <p className="pm-tagline">{t('Find your usual. Find a new usual.')}</p>
+          <p className="pm-tagline pm-own">{settings.tagline?.trim() ? tagline : t(tagline)}</p>
+          {shoutOut ? <p className="pm-shout pm-own">{shoutOut}</p> : null}
           <div className="pm-status">
             <span className={`pm-open-pill ${opening.isOpen ? 'is-open' : ''}`}><i />{opening.label}</span>
             <span>{opening.detail}</span>
           </div>
+          {!canOrder && <div className="pm-quiet-banner" role="status">
+            <strong>{t('We’re closed right now')}</strong>
+            <span>{opening.detail}. {t('You can browse, then order when we open.')}</span>
+          </div>}
+          {signedIn && usual?.items?.length ? <button type="button" className="pm-button" disabled={!canOrder || isSubmitting} onClick={addUsual}>{t('Order your usual')}</button> : null}
           <div className="pm-contact">
             {settings.address && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.address)}`} target="_blank" rel="noreferrer"><MapPin size={15} /><bdi>{settings.address}</bdi></a>}
             {settings.contactPhone && <a href={`tel:${settings.contactPhone.replace(/[^+\d]/g, '')}`}><Phone size={15} /><bdi dir="ltr">{settings.contactPhone}</bdi></a>}
@@ -525,7 +692,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
             </div>
             {spin.phase === 'landed' && spinItem ? <div className="pm-spin-actions">
               <span className="pm-spin-price">{money(spinItem.basePrice)}</span>
-              <button type="button" className="pm-button" disabled={isSubmitting} onClick={() => quickAdd(spinItem)}>{t(hasVariants(spinItem) ? 'Make it yours' : 'Add it')}<Plus size={16} /></button>
+              <button type="button" className="pm-button" disabled={isSubmitting || !canOrder} onClick={() => quickAdd(spinItem)}>{t(hasVariants(spinItem) ? 'Make it yours' : 'Add it')}<Plus size={16} /></button>
               <button type="button" className="pm-icon-button" onClick={spinForMe} aria-label={t('Spin again')}><Shuffle size={18} /></button>
             </div> : <button type="button" className="pm-button pm-spin-button" onClick={spinForMe} disabled={!pickableItems.length || spin.phase === 'spinning' || isSubmitting}>
               <Shuffle size={16} />{t(spin.phase === 'spinning' ? 'Spinning…' : 'Spin for me')}
@@ -563,10 +730,53 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       </div>
 
       {filtersOpen && <div id="menu-filters" className="pm-filters">
-        <label>{t('Dietary preference')}<select value={dietaryFilter} onChange={e => setDietaryFilter(e.target.value)}><option value="">{t('All items')}</option>{['vegan', 'vegetarian', 'gluten-free', 'decaf', 'caffeine-free'].map(v => <option key={v} value={v}>{t(v[0].toUpperCase() + v.slice(1))}</option>)}</select></label>
-        <label>{t('Exclude allergen')}<select value={excludedAllergen} onChange={e => setExcludedAllergen(e.target.value)}><option value="">{t('No exclusion')}</option>{['milk', 'nuts', 'gluten', 'egg', 'soy'].map(v => <option key={v} value={v}>{t(v[0].toUpperCase() + v.slice(1))}</option>)}</select></label>
+        <div className="pm-filter-group" role="group" aria-label={t('Food or drink')}>
+          <span className="pm-filter-label">{t('Food or drink')}</span>
+          <div className="pm-filter-chips">
+            {COURSE_OPTIONS.map(({ value, label, Icon }) => (
+              <button key={value} type="button" className="pm-filter-chip" aria-pressed={courseFilter === value}
+                onClick={() => toggleExclusive(courseFilter, value, setCourseFilter)}>
+                <Icon size={16} aria-hidden="true" /><span>{t(label)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="pm-filter-group" role="group" aria-label={t('Dietary preference')}>
+          <span className="pm-filter-label">{t('Dietary preference')}</span>
+          <div className="pm-filter-chips">
+            {DIETARY_OPTIONS.map(({ value, label, Icon }) => (
+              <button key={value} type="button" className="pm-filter-chip" aria-pressed={dietaryFilter === value}
+                onClick={() => toggleExclusive(dietaryFilter, value, setDietaryFilter)}>
+                <Icon size={16} aria-hidden="true" /><span>{t(label)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="pm-filter-group" role="group" aria-label={t('Exclude allergen')}>
+          <span className="pm-filter-label">{t('Exclude allergen')}</span>
+          <div className="pm-filter-chips">
+            {ALLERGEN_OPTIONS.map(({ value, label, Icon }) => (
+              <button key={value} type="button" className="pm-filter-chip" aria-pressed={excludedAllergen === value}
+                onClick={() => toggleExclusive(excludedAllergen, value, setExcludedAllergen)}>
+                <Icon size={16} aria-hidden="true" /><span>{t(label)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
         <p>{t('Labels are supplied by café staff. Ask staff about substitutions and cross-contact. Allergen exclusions hide items with unconfirmed labels.')}</p>
       </div>}
+
+      {excludedAllergen && <p className="pm-allergen-legend" role="note">{t('Ask staff about substitutions and cross-contact.')}</p>}
+
+      {yoursItems.length > 0 && !query && !savedOnly && <section className="pm-yours" aria-labelledby="yours-heading">
+        <header className="pm-section-head">
+          <span className="pm-section-icon"><Heart size={22} /></span>
+          <h2 id="yours-heading">{t('Yours')}</h2>
+        </header>
+        <div className="pm-yours-row">
+          {yoursItems.map((item, index) => renderCard(item, index, itemIcon(item), true))}
+        </div>
+      </section>}
 
       {navSections.length > 0 && <nav ref={railRef} aria-label={t('Menu categories')} className="pm-rail">
         <div className="pm-rail-scroller">
@@ -628,20 +838,35 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
           {[...new Set(menuVariants.filter(variant => variant.menuItemId === activeItem.id).map(variant => variant.groupName))].map(group => <fieldset key={group}>
             <legend className="font-semibold text-zinc-100 mb-3">{group}</legend>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              {menuVariants.filter(variant => variant.menuItemId === activeItem.id && variant.groupName === group).map(variant => <label key={variant.id} className={`flex min-h-12 items-center gap-3 p-3 rounded-xl border cursor-pointer ${selectedVariants[group]?.id === variant.id ? 'border-amber-500 brand-text bg-amber-500/20' : 'border-zinc-800 text-zinc-300 bg-zinc-900'}`}>
-                <input type="radio" name={`variant-${group}`} checked={selectedVariants[group]?.id === variant.id} onChange={() => setSelectedVariants(previous => ({ ...previous, [group]: variant }))} className="accent-amber-500" />
-                <span className="flex-1 pm-own">{variant.name}</span>{variant.priceModifier !== 0 && <span className="text-xs whitespace-nowrap">{variant.priceModifier > 0 ? '+' : '−'}{money(Math.abs(variant.priceModifier))}</span>}
-              </label>)}
+              {menuVariants.filter(variant => variant.menuItemId === activeItem.id && variant.groupName === group).map(variant => {
+                const baseline = Math.min(...menuVariants.filter(option => option.menuItemId === activeItem.id && option.groupName === group).map(option => option.priceModifier));
+                const delta = Number((variant.priceModifier - baseline).toFixed(2));
+                return <label key={variant.id} className={`flex min-h-12 items-center gap-3 p-3 rounded-xl border cursor-pointer ${selectedVariants[group]?.id === variant.id ? 'border-amber-500 brand-text bg-amber-500/20' : 'border-zinc-800 text-zinc-300 bg-zinc-900'}`}>
+                  <input type="radio" name={`variant-${group}`} checked={selectedVariants[group]?.id === variant.id} onChange={() => setSelectedVariants(previous => ({ ...previous, [group]: variant }))} className="accent-amber-500" />
+                  <span className="flex-1 pm-own">{variant.name}</span>
+                  {delta !== 0 && <span className="pm-delta whitespace-nowrap">{formatOptionDelta(delta, money)}</span>}
+                </label>;
+              })}
             </div>
           </fieldset>)}
           {(() => { const promo = activeItem.isInStock && promoFor(activeItem, customizedPrice); return promo ? <p className="pm-promo"><BadgePercent size={18} aria-hidden="true" /><b className="pm-own">{promo.promotion.name}</b><span>{describePromotion(promo.promotion, money)}{promo.promotion.endTime ? ` · ${t('until {time}', { time: promo.promotion.endTime })}` : ''}</span></p> : null; })()}
-          {!activeItem.isInStock ? <p className="pm-detail-soldout">{t('Sold out for now — check back soon.')}</p> : <div className="pm-detail-foot">
+          {!activeItem.isInStock ? <>
+            <p className="pm-detail-soldout">{t('Sold out for now — check back soon.')}</p>
+            <button type="button" className="pm-button" onClick={() => void toggleSaved(activeItem)}>{t(savedItemIds.includes(activeItem.id) || waitlistIds.includes(activeItem.id) ? 'Unsave {name}' : 'Save {name}', { name: activeItem.name })}</button>
+          </> : !canOrder ? <p className="pm-detail-soldout">{t('We’re closed right now')} · {opening.detail}</p> : <div className="pm-detail-foot">
             <div className="pm-stepper">
               <button type="button" aria-label={t('One fewer')} disabled={detailQuantity <= 1} onClick={() => setDetailQuantity(value => Math.max(1, value - 1))}><Minus size={16} /></button>
               <span>{detailQuantity}</span>
               <button type="button" aria-label={t('One more')} disabled={detailQuantity >= 20} onClick={() => setDetailQuantity(value => Math.min(20, value + 1))}><Plus size={16} /></button>
             </div>
-            <button type="button" disabled={isSubmitting || !menuItems.find(item => item.id === activeItem.id)?.isInStock} onClick={() => { addItem(activeItem, Object.values(selectedVariants), detailQuantity); setActiveItem(null); }} className="pm-button pm-detail-add">{t('Add · {price}', { price: money((customizedPrice - (promoFor(activeItem, customizedPrice)?.unitDiscount || 0)) * detailQuantity) })}</button>
+            <div className="pm-detail-price-run" aria-live="polite">
+              <span>{t('Base {price}', { price: money(activeItem.basePrice) })}</span>
+              {customizedPrice - activeItem.basePrice !== 0 && <span className="pm-delta">{formatOptionDelta(customizedPrice - activeItem.basePrice, money)}</span>}
+              <span>{t('Total {price}', { price: money(customizedPrice) })}</span>
+            </div>
+            <button type="button" disabled={isSubmitting || !menuItems.find(item => item.id === activeItem.id)?.isInStock} onClick={() => { addItem(activeItem, Object.values(selectedVariants), detailQuantity); setActiveItem(null); }} className="pm-button pm-detail-add">
+              {t('Add · {price}', { price: money((customizedPrice - (promoFor(activeItem, customizedPrice)?.unitDiscount || 0)) * detailQuantity) })}
+            </button>
           </div>}
         </div>}
       </Modal>
@@ -658,22 +883,40 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
                     {!!line.variants.length && <small>{line.variants.map(variant => `${variant.groupName}: ${variant.name}`).join(', ')}</small>}
                     {!available && <small className="pm-checkout-warn">{t('Sold out · please remove this item')}</small>}
                     {promo && <small className="pm-checkout-promo"><BadgePercent size={13} aria-hidden="true" />{promo.promotion.name}</small>}
+                    <label className="pm-checkout-person"><span className="sr-only">{t('For whom?')}</span>
+                      <input type="text" maxLength={40} placeholder={t('For whom?')} value={line.forPerson || ''} onChange={event => setLinePerson(line.id, event.target.value)} />
+                    </label>
                     <span className="pm-price">{discount > 0 && <s className="pm-price-was">{money(line.unitPrice * line.quantity)}</s>}{money(line.unitPrice * line.quantity - discount)}</span>
                   </div>
                   <div className="pm-stepper">
                     <button type="button" aria-label={t('Remove one {name}', { name: line.item.name })} onClick={() => updateQuantity(line.id, -1)}><Minus size={16} /></button>
                     <span>{line.quantity}</span>
-                    <button type="button" disabled={!available} aria-label={t('Add one {name}', { name: line.item.name })} onClick={() => updateQuantity(line.id, 1)}><Plus size={16} /></button>
+                    <button type="button" disabled={!available || !canOrder} aria-label={t('Add one {name}', { name: line.item.name })} onClick={() => updateQuantity(line.id, 1)}><Plus size={16} /></button>
                   </div>
                 </li>;
               })}
             </ul>
+            <fieldset className="pm-checkout-group"><legend>{t('Note for the café')}</legend>
+              <div className="pm-option-chips">
+                {NOTE_PRESETS.map(preset => {
+                  const on = guestNote.includes(preset);
+                  return <button type="button" key={preset} className="pm-chip" aria-pressed={on} onClick={() => setGuestNote(previous => {
+                    if (previous.includes(preset)) return previous.split(/,\s*/).filter(part => part !== preset).join(', ');
+                    return previous.trim() ? `${previous.trim()}, ${preset}` : preset;
+                  })}>{t(preset)}</button>;
+                })}
+              </div>
+              <label className="pm-checkout-field"><span className="sr-only">{t('Note for the café')}</span>
+                <input type="text" maxLength={280} value={guestNote} placeholder={t('Note for the café')} onChange={event => setGuestNote(event.target.value)} />
+              </label>
+            </fieldset>
             <fieldset className="pm-checkout-group"><legend>{t('Order type')}</legend>
               <div className="pm-checkout-choices" style={{ '--cols': 3 } as React.CSSProperties}>{([['dine_in', 'Dine-in'], ['takeout', 'Takeaway'], ['pickup', 'Pickup']] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={orderType === value} onClick={() => { setOrderType(value); setOrderError(''); }} className="pm-chip">{t(label)}</button>)}</div>
             </fieldset>
-            <label className="pm-checkout-field"><span>{t(orderType === 'dine_in' ? 'Table number' : 'Your name')}</span>
+            {!(orderType === 'dine_in' && tablePrefill && tableNumber.trim()) && <label className="pm-checkout-field"><span>{t(orderType === 'dine_in' ? 'Table number' : 'Your name')}</span>
               <input id="order-identity" type="text" autoComplete={orderType === 'dine_in' ? 'off' : 'name'} required maxLength={100} placeholder={t(orderType === 'dine_in' ? 'e.g. 04' : 'Your name')} value={orderType === 'dine_in' ? tableNumber : customerName} onChange={event => { if (orderType === 'dine_in') setTableNumber(event.target.value); else setCustomerName(event.target.value); setOrderError(''); }} />
-            </label>
+            </label>}
+            {orderType === 'dine_in' && tablePrefill ? <p className="pm-checkout-fine">{t('Table number')}: <bdi>{tablePrefill}</bdi></p> : null}
             {orderType === 'pickup' && pickup.enabled && <fieldset className="pm-checkout-group"><legend>{t('Pickup time')}</legend>
               <div className="pm-checkout-choices pm-slot-choices">
                 <button type="button" aria-pressed={!pickupAt} onClick={() => setPickupAt('')} className="pm-chip">{t('As soon as possible')}</button>

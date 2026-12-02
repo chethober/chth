@@ -5,6 +5,8 @@ CREATE TABLE IF NOT EXISTS settings (
   id TEXT PRIMARY KEY,
   cafe_name TEXT NOT NULL DEFAULT 'CHTH',
   logo_url TEXT DEFAULT '',
+  tagline TEXT NOT NULL DEFAULT '', -- Public menu about line. Empty uses the shared default copy.
+  shout_out TEXT NOT NULL DEFAULT '', -- Daily specials under the about line
   brand_primary TEXT NOT NULL DEFAULT '#059669',
   brand_secondary TEXT NOT NULL DEFAULT '#064e3b',
   appearance TEXT NOT NULL DEFAULT '{}',
@@ -122,6 +124,7 @@ CREATE TABLE IF NOT EXISTS orders (
   status TEXT NOT NULL DEFAULT 'completed',
   tip_amount REAL NOT NULL DEFAULT 0, -- v1.2: not taxed and not part of total_amount
   pickup_at TEXT, -- v1.2: the pickup slot the customer chose, as an ISO instant
+  guest_note TEXT NOT NULL DEFAULT '', -- Guest note from the public menu
   createdAt TEXT NOT NULL
 );
 
@@ -134,7 +137,16 @@ CREATE TABLE IF NOT EXISTS order_items (
   unit_price REAL NOT NULL,
   variants_json TEXT DEFAULT '[]',
   discount_amount REAL NOT NULL DEFAULT 0, -- Discount on this line, also counted in the order discount_amount
+  for_person TEXT NOT NULL DEFAULT '', -- Split cart name on the public menu
   item_total REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS menu_waitlist (
+  id TEXT PRIMARY KEY,
+  customer_id TEXT NOT NULL,
+  menu_item_id TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  UNIQUE(customer_id, menu_item_id)
 );
 
 CREATE TABLE IF NOT EXISTS expenses (

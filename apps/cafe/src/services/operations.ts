@@ -30,13 +30,23 @@ export function ensureFeatureTables(db: D1Database) {
         ['stock_items', 'supplier_id', 'TEXT'],
         ['inventory_movements', 'reason', "TEXT NOT NULL DEFAULT ''"],
         ['settings', 'loyalty', "TEXT NOT NULL DEFAULT '{}'"],
-        ['settings', 'pickup_slots', "TEXT NOT NULL DEFAULT '{}'"]
+        ['settings', 'pickup_slots', "TEXT NOT NULL DEFAULT '{}'"],
+        ['settings', 'shout_out', "TEXT NOT NULL DEFAULT ''"],
+        ['orders', 'guest_note', "TEXT NOT NULL DEFAULT ''"],
+        ['order_items', 'for_person', "TEXT NOT NULL DEFAULT ''"]
       ];
       const columns = new Map<string, Set<unknown>>();
       for (const [table, column, type] of added) {
         if (!columns.has(table)) columns.set(table, new Set((await db.prepare(`PRAGMA table_info(${table})`).all()).results.map(row => row.name)));
         if (!columns.get(table)!.has(column)) await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`).run();
       }
+      await db.prepare(`CREATE TABLE IF NOT EXISTS menu_waitlist (
+        id TEXT PRIMARY KEY,
+        customer_id TEXT NOT NULL,
+        menu_item_id TEXT NOT NULL,
+        created_at TEXT NOT NULL,
+        UNIQUE(customer_id, menu_item_id)
+      )`).run();
       await db.prepare('CREATE INDEX IF NOT EXISTS idx_orders_pickup ON orders(pickup_at)').run();
     })();
     ready.set(db, pending);
@@ -53,7 +63,7 @@ export function bumpDataVersion(db: D1Database) {
   return db.prepare('INSERT INTO sync_state (id, version) VALUES (1, 1) ON CONFLICT(id) DO UPDATE SET version = version + 1').run();
 }
 export function publicSettings(config: Record<string, unknown>) {
-  const keys = ['id','cafeName','logoUrl','brandPrimary','brandSecondary','appearance','currency','taxRate','openHours','timeZone','calendarSystem','secondaryCalendar','contactPhone','address','loyalty','pickupSlots','updatedAt'];
+  const keys = ['id','cafeName','logoUrl','tagline','shoutOut','brandPrimary','brandSecondary','appearance','currency','taxRate','openHours','timeZone','calendarSystem','secondaryCalendar','contactPhone','address','loyalty','pickupSlots','updatedAt'];
   return Object.fromEntries(keys.map(key => [key, config[key]]));
 }
 export async function trackingToken(id: string, secret?: string) {

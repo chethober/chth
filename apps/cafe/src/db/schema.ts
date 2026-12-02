@@ -5,6 +5,10 @@ export const settings = sqliteTable('settings', {
   id: text('id').primaryKey(), // e.g. 'cafe_config'
   cafeName: text('cafe_name').notNull().default('CHTH'),
   logoUrl: text('logo_url').default(''),
+  /** Public menu about line under the café name. Empty uses the shared default copy. */
+  tagline: text('tagline').notNull().default(''),
+  /** Daily specials / staff shout-out under the about line. Empty hides the line. */
+  shoutOut: text('shout_out').notNull().default(''),
   brandPrimary: text('brand_primary').notNull().default('#059669'), // Tea Emerald Green
   brandSecondary: text('brand_secondary').notNull().default('#064e3b'), // Deep Forest
   appearance: text('appearance').notNull().default('{}'),
@@ -119,6 +123,7 @@ export const orders = sqliteTable('orders', {
   status: text('status').notNull().default('completed'), // 'completed', 'pending', 'cancelled'
   tipAmount: real('tip_amount').notNull().default(0.0), // Not taxed and not part of totalAmount
   pickupAt: text('pickup_at'), // The pickup slot the customer chose, as an ISO instant
+  guestNote: text('guest_note').notNull().default(''), // Guest note chips / free text from the public menu
   createdAt: text('created_at').notNull()
 });
 
@@ -132,7 +137,8 @@ export const orderItems = sqliteTable('order_items', {
   unitPrice: real('unit_price').notNull(),
   variantsJson: text('variants_json').default('[]'), // Stringified JSON array of selected variants
   discountAmount: real('discount_amount').notNull().default(0.0), // This line's discount; the order's discountAmount includes it
-  itemTotal: real('item_total').notNull() // quantity × unitPrice − discountAmount
+  itemTotal: real('item_total').notNull(), // quantity × unitPrice − discountAmount
+  forPerson: text('for_person').notNull().default('') // Split-check name on the public menu
 });
 
 // 9. Manual Expenses & Cash Outflow
@@ -195,17 +201,17 @@ export const customers = sqliteTable('customers', {
 });
 
 // Types exported for frontend & backend consumption
-export type SettingsSelect = Omit<typeof settings.$inferSelect, 'timeZone' | 'calendarSystem' | 'secondaryCalendar' | 'telegramEventsChatId' | 'notifyBookings' | 'stockCategories' | 'loyalty' | 'pickupSlots'>
-  & { timeZone?: string; calendarSystem?: string; secondaryCalendar?: string; telegramEventsChatId?: string; notifyBookings?: boolean; stockCategories?: string | null; loyalty?: string; pickupSlots?: string };
+export type SettingsSelect = Omit<typeof settings.$inferSelect, 'tagline' | 'shoutOut' | 'timeZone' | 'calendarSystem' | 'secondaryCalendar' | 'telegramEventsChatId' | 'notifyBookings' | 'stockCategories' | 'loyalty' | 'pickupSlots'>
+  & { tagline?: string; shoutOut?: string; timeZone?: string; calendarSystem?: string; secondaryCalendar?: string; telegramEventsChatId?: string; notifyBookings?: boolean; stockCategories?: string | null; loyalty?: string; pickupSlots?: string };
 export type CategorySelect = Omit<typeof categories.$inferSelect, 'isPrivate' | 'translations'> & { isPrivate?: boolean; translations?: MenuTranslations };
-export type MenuItemSelect = Omit<typeof menuItems.$inferSelect, 'allergens' | 'dietaryLabels' | 'translations' | 'displayOrder' | 'showcaseOrder'> & { allergens?: string; dietaryLabels?: string; translations?: MenuTranslations; displayOrder?: number; showcaseOrder?: number };
+export type MenuItemSelect = Omit<typeof menuItems.$inferSelect, 'allergens' | 'dietaryLabels' | 'translations' | 'displayOrder' | 'showcaseOrder'> & { allergens?: string; dietaryLabels?: string; translations?: MenuTranslations; displayOrder?: number; showcaseOrder?: number; fewLeft?: boolean };
+export type OrderItemSelect = Omit<typeof orderItems.$inferSelect, 'forPerson'> & { forPerson?: string };
+export type OrderSelect = Omit<typeof orders.$inferSelect, 'tipAmount' | 'pickupAt' | 'guestNote'> & { tipAmount?: number; pickupAt?: string | null; guestNote?: string };
 /** What choosing an option changes in the item's recipe: extra material is positive, material it replaces negative. */
 export type VariantStockDelta = { stockItemId: string; quantity: number };
 export type MenuVariantSelect = typeof menuVariants.$inferSelect & { stock?: VariantStockDelta[] };
 export type StaffSelect = typeof staff.$inferSelect;
 export type ShiftSelect = typeof shifts.$inferSelect;
-export type OrderSelect = Omit<typeof orders.$inferSelect, 'tipAmount' | 'pickupAt'> & { tipAmount?: number; pickupAt?: string | null };
-export type OrderItemSelect = typeof orderItems.$inferSelect;
 export type ExpenseSelect = typeof expenses.$inferSelect;
 export type TaskSelect = typeof tasks.$inferSelect;
 export type StockItemSelect = Omit<typeof stockItems.$inferSelect, 'supplierId'> & { supplierId?: string | null };

@@ -68,9 +68,11 @@ export function OrderTracking({ receipt, timeZone = 'UTC', onDismiss, account, c
   const currentStep = steps.indexOf(status);
   return <section aria-label={t('Order status')} className="pm-receipt">
     <div className="pm-receipt-head"><h2>{t('Your order {number}', { number: receipt.number })}</h2><button type="button" className="pm-link-button" onClick={onDismiss}>{t('Dismiss receipt')}</button></div>
-    <p role="status" aria-live="polite" className="pm-receipt-status" data-status={status}>{labels[status] || status}</p>
+    {status !== 'cancelled' ? <div className="pm-prep-strip" role="status" aria-live="polite">
+      <p className="pm-receipt-status" data-status={status}>{labels[status] || status}</p>
+      <ol className="order-steps" aria-label={t('Order progress')}>{steps.map((step, index) => <li key={step} aria-current={status === step ? 'step' : undefined} data-done={index <= currentStep || undefined}>{t(step === 'pending' ? 'Received' : step === 'completed' ? 'Collected' : step === 'ready' ? 'Ready' : 'Preparing')}</li>)}</ol>
+    </div> : <p role="status" aria-live="polite" className="pm-receipt-status" data-status={status}>{labels[status] || status}</p>}
     {pickupAt && status !== 'cancelled' && status !== 'completed' && <p className="pm-receipt-pickup">{t('Pickup at {time}', { time: pickupLabel(pickupAt, timeZone) })}</p>}
-    {status !== 'cancelled' && <ol className="order-steps" aria-label={t('Order progress')}>{steps.map((step, index) => <li key={step} aria-current={status === step ? 'step' : undefined} data-done={index <= currentStep || undefined}>{t(step === 'pending' ? 'Received' : step === 'completed' ? 'Collected' : step === 'ready' ? 'Ready' : 'Preparing')}</li>)}</ol>}
     <p className="pm-receipt-fine">{t('Payment is collected at the café. Keep this receipt until collection.')}</p>
     <div className="pm-receipt-actions">
       <button type="button" className="pm-chip" aria-expanded={showReceipt} onClick={() => setShowReceipt(open => !open)}><ReceiptText size={15} aria-hidden="true" />{t(showReceipt ? 'Hide receipt' : 'View receipt')}</button>

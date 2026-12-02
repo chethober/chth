@@ -6,7 +6,6 @@ import { AUTH_BOT_USERNAME, AUTH_STRINGS, notifyRows } from '../chth-kit/auth.js
 import { translator } from '../chth-kit/locales.js';
 import { toast } from '../chth-kit/shell.js';
 import { Modal } from './Modal';
-import { AgentAccess } from './AgentAccess';
 
 export interface CustomerAccount {
   enabled: boolean;
@@ -191,7 +190,6 @@ export function AccountDialog({ account, refresh, open, onClose, cafeName }: {
         <h3>{t('Recent orders')}</h3>
         <ul>{account.orders.map(order => <li key={order.id}><bdi>{order.number}</bdi><span data-status={order.status}>{t(status[order.status] || 'Received')}</span></li>)}</ul>
       </section>}
-      <AgentAccess cafeName={cafeName} />
       <button type="button" className="pm-chip pm-acct-out" onClick={signOut}><LogOut size={15} aria-hidden="true" />{kit('signOut')}</button>
     </div>
   </Modal>;

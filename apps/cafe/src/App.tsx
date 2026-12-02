@@ -49,15 +49,6 @@ function chooseWorkspaceLocale() {
   applyDocumentLocale(getLocale());
 }
 
-/** The page footer's text, in the menu's language. */
-function CafeFooterText({ cafeName }: { cafeName: string }) {
-  const t = useT();
-  return <>
-    <p>© {new Date().getFullYear()} {cafeName}. {t('All rights reserved.')}</p>
-    <span className="cafe-footer-note">{t('See you at the café.')}</span>
-  </>;
-}
-
 type AdminTab = 'financials' | 'customers' | 'events' | 'tasks' | 'menu_admin' | 'promotions' | 'stock' | 'staff' | 'settings';
 const ADMIN_TABS: AdminTab[] = ['financials', 'customers', 'events', 'tasks', 'menu_admin', 'promotions', 'stock', 'staff', 'settings'];
 const PANEL_SECTIONS: PanelSection[] = ['orders', 'kitchen', 'pos', 'customers', 'events', 'tasks', 'shifts'];
@@ -363,19 +354,12 @@ export const App: React.FC = () => {
 
   /* ---------------------------------------------------------- Public menu */
   return (
-    <div className="app-shell app-menu min-h-dvh bg-zinc-950 text-zinc-100 flex flex-col justify-between selection:bg-amber-500 selection:text-zinc-950 font-sans antialiased">
-
+    <div className="app-shell app-menu min-h-dvh bg-zinc-950 text-zinc-100 flex flex-col selection:bg-amber-500 selection:text-zinc-950 font-sans antialiased">
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex-1 w-full">
         {store.pendingSaves > 0 && <p role="status" className="mb-4 rounded-xl border border-amber-500/30 p-3 text-amber-400">{tr('Saving {pendingSaves} change(s)…', { pendingSaves: store.pendingSaves })}</p>}
         {store.saveError && <div role="alert" className="mb-4 rounded-xl border border-rose-500/40 p-4 text-rose-300">{store.saveError}<button type="button" onClick={() => store.dismissSaveError()} className="ms-4 underline">{tr('Dismiss')}</button></div>}
         <PublicMenu settings={settings} categories={categories} menuItems={menuItems} menuVariants={menuVariants} promotions={promotions} onOrderCreated={refresh} theme={theme} />
       </main>
-
-      <footer className="bg-zinc-950 border-t border-zinc-900 py-5 text-center text-xs text-zinc-500 mt-8">
-        <div className="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <CafeFooterText cafeName={settings.cafeName} />
-        </div>
-      </footer>
     </div>
   );
 };

@@ -1,10 +1,11 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Coffee, GlassWater, Leaf, Cake, Utensils, Search, Plus, Minus, ShoppingBag, X, MapPin, Phone, ChevronRight, Heart, SlidersHorizontal, Sparkles, Shuffle, Globe, BadgePercent, Award, Star, Milk, Nut, Egg, Bean, Wheat, type LucideIcon } from 'lucide-react';
+import { Coffee, GlassWater, Leaf, Cake, Utensils, Search, Plus, Minus, ShoppingBag, X, MapPin, Phone, ChevronRight, Heart, SlidersHorizontal, Sparkles, Shuffle, BadgePercent, Award, Star, Milk, Nut, Egg, Bean, Wheat, type LucideIcon } from 'lucide-react';
 import { CategorySelect, MenuItemSelect, MenuVariantSelect, SettingsSelect } from '../db/schema';
 import { store } from '../db/store';
 import { getOpeningStatus } from '../utils/openingHours';
 import { OrderTracking, OrderReceipt } from './OrderTracking';
 import { AccountButton, AccountDialog, useCustomerAccount } from './CustomerAccount';
+import { LanguageMenu } from './LanguageMenu';
 import { Modal } from './Modal';
 import { formatMoney } from '../utils/money';
 import { PublicEvents } from './PublicEvents';
@@ -19,7 +20,6 @@ import {
 import { api } from '../services/api';
 import { usePickupSlots } from './usePickupSlots';
 import { applyDocumentLocale, detectLocale, isolateNumber, localizeMenu, setLocale, useLocale, useT, type Locale } from '../i18n';
-import { LOCALES } from '../chth-kit/locales.js';
 import { footerModel } from '../chth-kit/footer.js';
 import { themeToggleModel, toast } from '../chth-kit/shell.js';
 
@@ -188,7 +188,6 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const [savedItemIds, setSavedItemIds] = useState<string[]>(readSavedItems);
   const [recentItemIds, setRecentItemIds] = useState<string[]>(readRecentItems);
   const [waitlistIds, setWaitlistIds] = useState<string[]>(readWaitlist);
-  const [savedOnly, setSavedOnly] = useState(false);
   const [heartBurst, setHeartBurst] = useState<{ id: string; n: number } | null>(null);
   const [spin, setSpin] = useState<{ phase: 'idle' | 'spinning' | 'landed'; itemId: string | null; tick: number }>({ phase: 'idle', itemId: null, tick: 0 });
   const [lastAdded, setLastAdded] = useState<{ id: string; n: number } | null>(null);
@@ -292,7 +291,6 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const query = searchQuery.trim().toLocaleLowerCase();
   const categoryIconById = useMemo(() => new Map(categories.map(category => [category.id, category.icon])), [categories]);
   const matchingItems = menuItems.filter(item =>
-    (!savedOnly || savedItemIds.includes(item.id)) &&
     matchesPublicMenuFilters({
       ...item,
       categoryIcon: categoryIconById.get(item.categoryId) || categories.find(category => category.id === item.categoryId)?.icon
@@ -304,7 +302,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     .filter(section => section.items.length > 0);
   const uncategorizedItems = matchingItems.filter(item => !categories.some(category => category.id === item.categoryId));
   if (uncategorizedItems.length) sections.push({ id: 'uncategorized', name: t('More from our menu'), Icon: Utensils, items: uncategorizedItems });
-  const showcaseItems = query || savedOnly ? [] : matchingItems.filter(item => (item.showcaseOrder ?? 0) > 0).sort((a, b) => a.showcaseOrder! - b.showcaseOrder!);
+  const showcaseItems = query ? [] : matchingItems.filter(item => (item.showcaseOrder ?? 0) > 0).sort((a, b) => a.showcaseOrder! - b.showcaseOrder!);
   const showcase = showcaseItems.length ? { id: 'showcase', name: t('Featured'), Icon: Star, items: showcaseItems } : null;
   const navSections = showcase ? [showcase, ...sections] : sections;
   const sectionKey = navSections.map(section => section.id).join('|');
@@ -312,9 +310,8 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
 
   const pickableItems = matchingItems.filter(item => item.isInStock);
   const spinItem = menuItems.find(item => item.id === spin.itemId);
-  const savedCount = menuItems.filter(item => savedItemIds.includes(item.id)).length;
   const activeFilterCount = (dietaryFilter ? 1 : 0) + (excludedAllergen ? 1 : 0) + (courseFilter ? 1 : 0);
-  const resetFilters = () => { setSearchQuery(''); setOnlyInStock(false); setSavedOnly(false); setDietaryFilter(''); setExcludedAllergen(''); setCourseFilter(''); };
+  const resetFilters = () => { setSearchQuery(''); setOnlyInStock(false); setDietaryFilter(''); setExcludedAllergen(''); setCourseFilter(''); };
   const toggleExclusive = <T extends string>(current: T | '', next: T, set: (value: T | '') => void) => set(current === next ? '' : next);
   const tagline = resolveTagline(settings.tagline);
   const shoutOut = settings.shoutOut?.trim() || '';
@@ -653,13 +650,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       <section aria-label={t('Café information')} className="pm-hero">
         <div className="pm-hero-controls">
           <AccountButton account={account} onOpen={() => setAccountOpen(true)} />
-          <label className="pm-lang" title={t('Language')}>
-            <Globe size={19} aria-hidden="true" />
-            <span className="sr-only">{t('Language')}</span>
-            <select value={locale} onChange={event => setLocale(event.target.value as Locale)}>
-              {LOCALES.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.native}</option>)}
-            </select>
-          </label>
+          <LanguageMenu className="pm-lang-kit" />
           <button type="button" className="chth-theme pm-theme-toggle" data-chth-theme-toggle aria-pressed={theme === 'dark'}
             aria-label={toggle.label} title={toggle.label} dangerouslySetInnerHTML={{ __html: toggle.iconsSvg }} />
         </div>
@@ -724,7 +715,6 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         </div>
         <div className="pm-toggles">
           <button type="button" className="pm-chip" aria-pressed={onlyInStock} onClick={() => setOnlyInStock(value => !value)}>{t('Available now')}</button>
-          <button type="button" className="pm-chip" aria-pressed={savedOnly} onClick={() => setSavedOnly(previous => !previous)}><Heart size={15} fill={savedOnly ? 'currentColor' : 'none'} />{t('Saved')}<b>{savedCount}</b></button>
           <button type="button" className={`pm-chip ${activeFilterCount ? 'has-filters' : ''}`} aria-expanded={filtersOpen} aria-controls="menu-filters" onClick={() => setFiltersOpen(open => !open)}><SlidersHorizontal size={15} />{t('Filters')}{activeFilterCount > 0 && <b>{activeFilterCount}</b>}</button>
         </div>
       </div>
@@ -768,7 +758,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
 
       {excludedAllergen && <p className="pm-allergen-legend" role="note">{t('Ask staff about substitutions and cross-contact.')}</p>}
 
-      {yoursItems.length > 0 && !query && !savedOnly && <section className="pm-section pm-showcase pm-yours" aria-labelledby="yours-heading">
+      {yoursItems.length > 0 && !query && <section className="pm-section pm-showcase pm-yours" aria-labelledby="yours-heading">
         <header className="pm-section-head">
           <span className="pm-section-icon"><Heart size={22} /></span>
           <h2 id="yours-heading">{t('Yours')}</h2>
@@ -790,8 +780,8 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
 
       {sections.length === 0 ? <div className="pm-empty">
         <Coffee size={36} aria-hidden="true" />
-        <h2>{savedOnly && savedCount === 0 ? t('Your usuals start here.') : query ? t('Nothing matches “{query}”.', { query: searchQuery.trim() }) : t('Nothing on this page yet.')}</h2>
-        <p>{t(savedOnly && savedCount === 0 ? 'Tap a heart on anything you like. It’ll be waiting here next time.' : query ? 'Try a shorter word, or clear your search and filters.' : 'Try resetting your filters.')}</p>
+        <h2>{query ? t('Nothing matches “{query}”.', { query: searchQuery.trim() }) : t('Nothing on this page yet.')}</h2>
+        <p>{t(query ? 'Try a shorter word, or clear your search and filters.' : 'Try resetting your filters.')}</p>
         <button type="button" className="pm-button" onClick={resetFilters}>{t('Reset filters')}</button>
       </div> : <div className="pm-sections">
         {showcase && <section id="section-showcase" aria-labelledby="category-showcase" className="pm-section pm-showcase">

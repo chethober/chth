@@ -46,15 +46,26 @@
   content: ''; position: absolute; z-index: -1; inset-inline-end: -90px; bottom: -140px; width: 340px; height: 340px; border-radius: 50%;
   background: color-mix(in srgb, var(--menu-accent) 7%, transparent);
 }
-/* Account, language and theme: one equal-size control row so the theme toggle never shifts. */
+/* Account, language and theme: equal hit targets above hero content (high z-index). */
 .pm-hero-controls {
-  position: absolute; top: clamp(14px, 2.4vw, 24px); inset-inline-end: clamp(14px, 2.4vw, 24px); z-index: 1;
+  position: absolute; top: clamp(14px, 2.4vw, 24px); inset-inline-end: clamp(14px, 2.4vw, 24px); z-index: 20;
   display: flex; align-items: center; gap: var(--chth-space-8);
+  pointer-events: auto;
 }
-.pm-hero-controls > :is(.pm-account, .pm-lang, .pm-theme-toggle) {
-  position: static; inset: auto; flex: none; box-sizing: border-box;
-  width: 44px; height: 44px; min-width: 44px; min-height: 44px; max-width: 44px; max-height: 44px;
-  overflow: hidden;
+.pm-hero-controls > :is(.pm-account, .pm-theme-toggle, .chth-lang-menu) {
+  position: relative; inset: auto; flex: none; box-sizing: border-box;
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+}
+.pm-hero-controls > .chth-lang-menu { overflow: visible; }
+.pm-hero-controls > .chth-lang-menu > summary {
+  box-sizing: border-box;
+  width: 44px; height: 44px; min-width: 44px; min-height: 44px;
+  border-radius: 50%; border: 1px solid var(--pm-line); color: var(--menu-ink);
+  background: color-mix(in srgb, var(--menu-sheet) 72%, transparent);
+}
+.pm-hero-controls > .chth-lang-menu > summary svg { width: 19px; height: 19px; }
+.pm-hero-controls > .chth-lang-menu .chth-lang-menu__list {
+  inset-inline-end: 0; inset-inline-start: auto; z-index: 30;
 }
 .pm-theme-toggle {
   display: grid; place-items: center; border-radius: 50%;
@@ -175,8 +186,8 @@
 .pm-spin-price { font: 700 var(--chth-text-15) var(--font-sans); font-variant-numeric: tabular-nums; margin-inline-end: var(--chth-space-2); }
 
 /* ── Search and toggles ──────────────────────────────────── */
-.pm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--chth-space-12); }
-.pm-search { position: relative; flex: 1 1 320px; }
+.pm-tools { display: grid; gap: var(--chth-space-12); width: 100%; }
+.pm-search { position: relative; width: 100%; }
 .pm-search > svg { position: absolute; inset-inline-start: 18px; top: 50%; transform: translateY(-50%); color: var(--menu-muted); pointer-events: none; }
 .pm-search input {
   width: 100%; min-height: 52px; padding: 0 var(--chth-space-48); border-radius: var(--chth-radius-full); border: 1px solid; font-size: var(--chth-text-16);
@@ -185,7 +196,8 @@
 .pm-search input::-webkit-search-cancel-button { appearance: none; }
 html .app-shell .pm .pm-search input:focus { border-color: var(--menu-accent) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--menu-accent) 22%, transparent); outline: none; }
 .pm-search > button { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; color: var(--menu-muted); }
-.pm-toggles { display: flex; flex-wrap: wrap; gap: var(--chth-space-8); }
+.pm-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--chth-space-8); width: 100%; }
+.pm-toggles .pm-chip { width: 100%; justify-content: center; min-height: 52px; }
 .pm-chip {
   display: inline-flex; align-items: center; gap: var(--chth-space-6); min-height: 44px; padding: 0 var(--chth-space-16);
   border-radius: var(--chth-radius-full); border: 1px solid var(--pm-line); color: var(--menu-muted);
@@ -527,10 +539,7 @@ html .menu-paper-dialog .pm-checkout-field input:focus { border-color: var(--men
   .pm-logo { padding: var(--chth-space-4) var(--chth-space-4) var(--chth-space-14); }
   .pm-reel-name { font-size: var(--chth-text-17); }
   .pm-spin { flex: 1; max-width: none; padding: var(--chth-space-14); }
-  .pm-tools { flex-direction: column; align-items: stretch; }
-  .pm-search { flex-basis: auto; }
-  .pm-toggles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .pm-toggles .pm-chip { justify-content: center; padding: 0 var(--chth-space-8); }
+  .pm-toggles .pm-chip { padding: 0 var(--chth-space-8); }
   .pm-section-head { margin-bottom: var(--chth-space-14); }
   .pm-card-body { padding: var(--chth-space-10) var(--chth-space-12) var(--chth-space-2); }
   .pm-card-foot { padding-block: var(--chth-space-6) var(--chth-space-10); padding-inline: var(--chth-space-12) var(--chth-space-8); }
@@ -543,20 +552,6 @@ html .menu-paper-dialog .pm-checkout-field input:focus { border-color: var(--men
   .pm-spin { transform: none; }
 }
 
-/* Language picker in the hero control row: a globe over the native select. */
-.pm-lang {
-  position: relative;
-  display: grid; place-items: center; border-radius: 50%;
-  border: 1px solid var(--pm-line); color: var(--menu-ink);
-  background: color-mix(in srgb, var(--menu-sheet) 72%, transparent);
-  transition: transform var(--chth-dur-150) var(--ease-out), background-color var(--chth-dur-150) ease;
-}
-.pm-lang:active { transform: scale(0.94); }
-.pm-lang:has(select:focus-visible) { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
-.pm-lang select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font: inherit; font-size: var(--chth-text-16); }
-@media (hover: hover) and (pointer: fine) {
-  .pm-lang:hover { background: var(--pm-soft); }
-}
 /* Persian and Arabic use the CHTH RTL font. */
 :root[dir='rtl'] .public-menu, :root[dir='rtl'] .chth-footer { font-family: var(--chth-font-rtl); }
 :root[dir='rtl'] .public-menu :is(h1, h2, h3) { font-family: var(--chth-font-rtl); }

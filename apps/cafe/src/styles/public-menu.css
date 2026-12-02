@@ -445,14 +445,15 @@ html .menu-paper-dialog {
 .pm-checkout-line small { font-size: var(--chth-text-12); color: var(--menu-muted); }
 .pm-checkout-line .pm-checkout-warn { color: var(--status-danger); font-weight: 600; }
 .pm-checkout-line .pm-price { margin-top: var(--chth-space-2); }
+/* Match the checkout qty stepper: 40px + 18px + 40px buttons/qty. */
 .pm-checkout-person {
-  flex: 0 1 7.5rem; min-width: 4.5rem; max-width: 8.5rem; margin: 0;
+  flex: 0 0 98px; width: 98px; min-width: 98px; max-width: 98px; margin: 0;
 }
 .pm-checkout-person input {
-  width: 100%; min-height: 32px; padding: 0 var(--chth-space-8);
+  width: 100%; height: 44px; min-height: 44px; padding: 0 var(--chth-space-8);
   border-radius: var(--chth-radius-full); border: 1px solid var(--pm-line);
   background: var(--menu-paper); color: var(--menu-ink);
-  font: 500 var(--chth-text-12) var(--font-sans);
+  font: 500 var(--chth-text-12) var(--font-sans); text-align: center;
 }
 .pm-checkout-person input:focus {
   border-color: var(--menu-accent); outline: none;

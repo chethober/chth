@@ -13,7 +13,7 @@ import { bestPromotion, describePromotion, promotionLineDiscount, promotionLive,
 import { parseLoyalty, pointsOn, stampsOn } from '../utils/loyalty';
 import { matchesPublicMenuFilters, resolveTagline, type MenuCourse } from '../utils/menuFilters';
 import {
-  NOTE_PRESETS, formatOptionDelta, pushRecentItem, readFilterMemory, readRecentItems, readWaitlist,
+  formatOptionDelta, pushRecentItem, readFilterMemory, readRecentItems, readWaitlist,
   tableFromSearch, writeFilterMemory, writeWaitlist
 } from '../utils/menuExperience';
 import { api } from '../services/api';
@@ -589,7 +589,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     }
   };
 
-  const renderCard = (item: MenuItemSelect, index: number, Icon: LucideIcon, compact = false) => {
+  const renderCard = (item: MenuItemSelect, index: number, Icon: LucideIcon) => {
     const { variants, groups } = variantGroups(item);
     const singleGroup = groups.length === 1 ? groups[0] : null;
     const singleGroupOptions = singleGroup ? variants.filter(variant => variant.groupName === singleGroup) : [];
@@ -601,7 +601,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
     const labels = item.dietaryLabels?.split(',').map(label => label.trim()).filter(Boolean) || [];
     const fromPrice = item.basePrice + minimumModifiers;
     const promo = promoFor(item, fromPrice);
-    return <article key={item.id} className={`pm-card ${!item.isInStock ? 'is-sold-out' : ''} ${quantity > 0 ? 'is-in-order' : ''} ${compact ? 'is-compact' : ''}`} style={{ '--pm-i': Math.min(index, 8) } as React.CSSProperties}>
+    return <article key={item.id} className={`pm-card ${!item.isInStock ? 'is-sold-out' : ''} ${quantity > 0 ? 'is-in-order' : ''}`} style={{ '--pm-i': Math.min(index, 8) } as React.CSSProperties}>
       <button type="button" className="pm-card-open" onClick={() => openDetail(item)} aria-label={t('{name}, {price}. View details', { name: item.name, price: money(item.basePrice + minimumModifiers) })}>
         <div className="pm-art">
           <ItemArt item={item} Icon={Icon} />
@@ -611,7 +611,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         </div>
         <div className="pm-card-body">
           <h3 className="pm-own">{item.name}</h3>
-          {item.description && !compact && <p className="pm-own">{item.description}</p>}
+          {item.description && <p className="pm-own">{item.description}</p>}
           {labels.length > 0 && <ul className="pm-tags">{labels.map(label => <li key={label}>{label}</li>)}</ul>}
           {item.fewLeft && item.isInStock && <p className="pm-few-left">{t('Only a few left')}</p>}
         </div>
@@ -633,7 +633,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
           <Plus size={20} />{quantity > 0 && <b>{quantity}</b>}
         </button>}
       </div>
-      {singleGroup && item.isInStock && !compact && <div className="pm-option-chips" role="group" aria-label={singleGroup}>
+      {singleGroup && item.isInStock && <div className="pm-option-chips" role="group" aria-label={singleGroup}>
         {singleGroupOptions.map(option => (
           <button key={option.id} type="button" className="pm-chip" disabled={!canOrder || isSubmitting}
             onClick={() => addItem(item, [option])}
@@ -768,13 +768,13 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
 
       {excludedAllergen && <p className="pm-allergen-legend" role="note">{t('Ask staff about substitutions and cross-contact.')}</p>}
 
-      {yoursItems.length > 0 && !query && !savedOnly && <section className="pm-yours" aria-labelledby="yours-heading">
+      {yoursItems.length > 0 && !query && !savedOnly && <section className="pm-section pm-showcase pm-yours" aria-labelledby="yours-heading">
         <header className="pm-section-head">
           <span className="pm-section-icon"><Heart size={22} /></span>
           <h2 id="yours-heading">{t('Yours')}</h2>
         </header>
-        <div className="pm-yours-row">
-          {yoursItems.map((item, index) => renderCard(item, index, itemIcon(item), true))}
+        <div className="pm-showcase-row">
+          {yoursItems.map((item, index) => renderCard(item, index, itemIcon(item)))}
         </div>
       </section>}
 
@@ -879,15 +879,16 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
               {pricedCart.map(({ line, promo, discount }) => {
                 const available = menuItems.find(item => item.id === line.item.id)?.isInStock;
                 return <li key={line.id} className="pm-checkout-line" data-unavailable={!available || undefined}>
-                  <div className="pm-checkout-line-text"><b className="pm-own">{menuItems.find(item => item.id === line.item.id)?.name ?? line.item.name}</b>
+                  <div className="pm-checkout-line-text">
+                    <b className="pm-own">{menuItems.find(item => item.id === line.item.id)?.name ?? line.item.name}</b>
                     {!!line.variants.length && <small>{line.variants.map(variant => `${variant.groupName}: ${variant.name}`).join(', ')}</small>}
                     {!available && <small className="pm-checkout-warn">{t('Sold out · please remove this item')}</small>}
                     {promo && <small className="pm-checkout-promo"><BadgePercent size={13} aria-hidden="true" />{promo.promotion.name}</small>}
-                    <label className="pm-checkout-person"><span className="sr-only">{t('For whom?')}</span>
-                      <input type="text" maxLength={40} placeholder={t('For whom?')} value={line.forPerson || ''} onChange={event => setLinePerson(line.id, event.target.value)} />
-                    </label>
                     <span className="pm-price">{discount > 0 && <s className="pm-price-was">{money(line.unitPrice * line.quantity)}</s>}{money(line.unitPrice * line.quantity - discount)}</span>
                   </div>
+                  <label className="pm-checkout-person"><span className="sr-only">{t('For whom?')}</span>
+                    <input type="text" maxLength={40} placeholder={t('For whom?')} value={line.forPerson || ''} onChange={event => setLinePerson(line.id, event.target.value)} />
+                  </label>
                   <div className="pm-stepper">
                     <button type="button" aria-label={t('Remove one {name}', { name: line.item.name })} onClick={() => updateQuantity(line.id, -1)}><Minus size={16} /></button>
                     <span>{line.quantity}</span>
@@ -896,20 +897,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
                 </li>;
               })}
             </ul>
-            <fieldset className="pm-checkout-group"><legend>{t('Note for the café')}</legend>
-              <div className="pm-option-chips">
-                {NOTE_PRESETS.map(preset => {
-                  const on = guestNote.includes(preset);
-                  return <button type="button" key={preset} className="pm-chip" aria-pressed={on} onClick={() => setGuestNote(previous => {
-                    if (previous.includes(preset)) return previous.split(/,\s*/).filter(part => part !== preset).join(', ');
-                    return previous.trim() ? `${previous.trim()}, ${preset}` : preset;
-                  })}>{t(preset)}</button>;
-                })}
-              </div>
-              <label className="pm-checkout-field"><span className="sr-only">{t('Note for the café')}</span>
-                <input type="text" maxLength={280} value={guestNote} placeholder={t('Note for the café')} onChange={event => setGuestNote(event.target.value)} />
-              </label>
-            </fieldset>
+            <input className="pm-checkout-note-input" type="text" maxLength={280} value={guestNote} placeholder={t('Note for the café')} aria-label={t('Note for the café')} onChange={event => setGuestNote(event.target.value)} />
             <fieldset className="pm-checkout-group"><legend>{t('Order type')}</legend>
               <div className="pm-checkout-choices" style={{ '--cols': 3 } as React.CSSProperties}>{([['dine_in', 'Dine-in'], ['takeout', 'Takeaway'], ['pickup', 'Pickup']] as const).map(([value, label]) => <button type="button" key={value} aria-pressed={orderType === value} onClick={() => { setOrderType(value); setOrderError(''); }} className="pm-chip">{t(label)}</button>)}</div>
             </fieldset>

@@ -232,21 +232,11 @@ html .app-shell .pm .pm-search input:focus { border-color: var(--menu-accent) !i
 .pm-quiet-banner strong { font: 600 var(--chth-text-15) var(--font-sans); }
 .pm-quiet-banner span { font-size: var(--chth-text-13); color: var(--menu-muted); }
 .pm-shout { margin-top: var(--chth-space-10); font: 600 var(--chth-text-14) var(--font-sans); color: var(--menu-accent); }
-.pm-yours { display: grid; gap: var(--chth-space-10); }
-.pm-yours-row { display: flex; gap: var(--chth-space-12); overflow-x: auto; padding-bottom: var(--chth-space-4); scrollbar-width: thin; }
 .pm-option-chips { display: flex; flex-wrap: wrap; gap: var(--chth-space-6); width: 100%; margin-top: var(--chth-space-6); }
 .pm-option-chips .pm-chip { min-height: 36px; font-size: var(--chth-text-12); }
 .pm-few-left { margin-top: var(--chth-space-6); font: 600 var(--chth-text-11) var(--font-sans); color: var(--status-warning, #f59e0b); }
 .pm-delta { font-size: var(--chth-text-12); color: var(--menu-muted); font-variant-numeric: tabular-nums; }
 .pm-chip:focus-visible, .pm-add:focus-visible, .pm-heart:focus-visible, .pm-filter-chip:focus-visible, .pm-rail-chip:focus-visible { outline: 2px solid var(--menu-accent); outline-offset: 2px; }
-.pm-card.is-compact { min-width: 168px; max-width: 200px; flex: 0 0 auto; }
-.pm-yours .pm-card { margin: 0; }
-.pm-checkout-person { display: block; margin-top: var(--chth-space-6); }
-.pm-checkout-person input {
-  width: 100%; min-height: 36px; padding: 0 var(--chth-space-10);
-  border-radius: var(--chth-radius-md); border: 1px solid var(--pm-line);
-  background: var(--menu-paper); color: var(--menu-ink); font: inherit;
-}
 .pm-detail-price-run {
   display: flex; flex-wrap: wrap; align-items: center; gap: var(--chth-space-8) var(--chth-space-12);
   font: 600 var(--chth-text-13) var(--font-sans); font-variant-numeric: tabular-nums;
@@ -448,13 +438,36 @@ html .menu-paper-dialog {
 /* ── Checkout sheet ──────────────────────────────────────── */
 .pm-checkout, .pm-checkout-fields { display: grid; gap: var(--chth-space-22); min-width: 0; font-size: var(--chth-text-14); }
 .pm-checkout-lines { display: grid; gap: var(--chth-space-8); }
-.pm-checkout-line { display: flex; align-items: center; gap: var(--chth-space-12); padding-block: var(--chth-space-10) var(--chth-space-10); padding-inline: var(--chth-space-16) var(--chth-space-10); border-radius: var(--chth-radius-18); background: var(--menu-sheet); }
+.pm-checkout-line { display: flex; align-items: center; gap: var(--chth-space-10); padding-block: var(--chth-space-10); padding-inline: var(--chth-space-14) var(--chth-space-10); border-radius: var(--chth-radius-18); background: var(--menu-sheet); }
 .pm-checkout-line[data-unavailable] { box-shadow: inset 0 0 0 1px var(--status-danger); }
 .pm-checkout-line-text { display: grid; gap: var(--chth-space-2); flex: 1; min-width: 0; }
 .pm-checkout-line b { font-weight: 600; overflow-wrap: anywhere; }
 .pm-checkout-line small { font-size: var(--chth-text-12); color: var(--menu-muted); }
 .pm-checkout-line .pm-checkout-warn { color: var(--status-danger); font-weight: 600; }
 .pm-checkout-line .pm-price { margin-top: var(--chth-space-2); }
+.pm-checkout-person {
+  flex: 0 1 7.5rem; min-width: 4.5rem; max-width: 8.5rem; margin: 0;
+}
+.pm-checkout-person input {
+  width: 100%; min-height: 32px; padding: 0 var(--chth-space-8);
+  border-radius: var(--chth-radius-full); border: 1px solid var(--pm-line);
+  background: var(--menu-paper); color: var(--menu-ink);
+  font: 500 var(--chth-text-12) var(--font-sans);
+}
+.pm-checkout-person input:focus {
+  border-color: var(--menu-accent); outline: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--menu-accent) 20%, transparent);
+}
+.pm-checkout-note-input {
+  width: 100%; min-height: 48px; padding: 0 var(--chth-space-18);
+  border-radius: var(--chth-radius-full); border: 1px solid var(--pm-line);
+  background: var(--menu-paper); color: var(--menu-ink); font: inherit; font-size: var(--chth-text-15);
+}
+html .menu-paper-dialog .pm-checkout-note-input:focus {
+  border-color: var(--menu-accent) !important;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--menu-accent) 22%, transparent);
+  outline: none;
+}
 .menu-paper-dialog .pm-checkout .pm-stepper { margin-inline-start: 0; flex-shrink: 0; animation: none; }
 .menu-paper-dialog .pm-checkout .pm-stepper button { width: 40px; border-radius: var(--chth-radius-full); }
 .pm-checkout-group > legend, .pm-checkout-field > span { display: block; margin-bottom: var(--chth-space-10); font: 600 var(--chth-text-18) var(--pm-display); }

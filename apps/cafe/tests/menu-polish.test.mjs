@@ -13,7 +13,6 @@ import {
   resolveTagline
 } from '../src/utils/menuFilters.ts';
 import {
-  NOTE_PRESETS,
   formatOptionDelta,
   tableFromSearch
 } from '../src/utils/menuExperience.ts';
@@ -70,8 +69,6 @@ check(tableFromSearch('?lang=fa'), '');
 check(formatOptionDelta(0, n => `$${n}`), '');
 check(formatOptionDelta(1.5, n => `$${n}`), '+$1.5');
 check(formatOptionDelta(-0.5, n => `$${n}`), '−$0.5');
-ok(NOTE_PRESETS.includes('Extra hot'));
-ok(NOTE_PRESETS.includes('To go'));
 
 // --- Settings API persists tagline ----------------------------------------
 const SECRET = 'test-session-secret-with-at-least-32-characters';

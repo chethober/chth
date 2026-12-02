@@ -4,8 +4,6 @@ export const FILTER_MEMORY_KEY = 'chth_menu_filters_v1';
 export const RECENT_ITEMS_KEY = 'chth_menu_recent_items';
 export const WAITLIST_KEY = 'chth_menu_waitlist';
 
-export const NOTE_PRESETS = ['Extra hot', 'Less ice', 'To go', 'No sugar', 'Oat milk if you can'] as const;
-
 export type FilterMemory = {
   dietary?: string;
   allergen?: string;

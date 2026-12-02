@@ -184,9 +184,8 @@ CREATE TABLE IF NOT EXISTS order_telegram (
   token TEXT NOT NULL,
   created_at TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS customer_mcp_grants (
+CREATE TABLE IF NOT EXISTS admin_mcp_grants (
   id TEXT PRIMARY KEY,
-  chth_user_id TEXT NOT NULL,
   label TEXT NOT NULL DEFAULT '',
   token_hash TEXT NOT NULL UNIQUE,
   token_prefix TEXT NOT NULL,
@@ -197,7 +196,7 @@ CREATE TABLE IF NOT EXISTS customer_mcp_grants (
   last_used_at TEXT,
   revoked_at TEXT
 );
-CREATE INDEX IF NOT EXISTS idx_mcp_grants_user ON customer_mcp_grants(chth_user_id);
+CREATE INDEX IF NOT EXISTS idx_admin_mcp_grants_origin ON admin_mcp_grants(origin);
 CREATE TABLE IF NOT EXISTS mcp_rate_limits (
   key TEXT NOT NULL,
   bucket INTEGER NOT NULL,

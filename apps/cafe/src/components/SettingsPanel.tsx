@@ -6,6 +6,7 @@ import { store } from '../db/store';
 import { AppearanceEditor } from './AppearanceEditor';
 import { PasswordSettings } from './PasswordSettings';
 import { MenuQRCard } from './MenuQR';
+import { AdminMcpSettings } from './AdminMcpSettings';
 import { COMMON_CURRENCIES } from '../utils/money';
 import { OpeningHoursEditor, openingHoursErrors, parseOpeningHours } from './OpeningHoursEditor';
 import { AppearanceSettings, parseAppearance } from '../utils/appearance';
@@ -27,12 +28,13 @@ const PRESET_ACCENTS = [
   { name: 'Espresso gold', hex: '#D97706' },
   { name: 'Teal', hex: '#14B8A6' }
 ];
-/** The page's sections, listed under Settings in the sidebar. */
+/** The page's sections — shown as a fixed list to the right of Settings content (not in the sidebar). */
 export const SETTINGS_SECTIONS = [
   { id: 'details', get label() { return tr('Café details'); }, icon: Store },
   { id: 'hours', get label() { return tr('Opening hours'); }, icon: CalendarClock },
   { id: 'appearance', get label() { return tr('Appearance'); }, icon: Palette },
   { id: 'notifications', get label() { return tr('Notifications'); }, icon: Send },
+  { id: 'agents', get label() { return tr('AI agents'); }, icon: Bot },
   { id: 'qr', get label() { return tr('Menu QR code'); }, icon: QrCode },
   { id: 'signin', get label() { return tr('Sign-in'); }, icon: KeyRound },
   { id: 'data', get label() { return tr('Data'); }, icon: Database }
@@ -151,12 +153,16 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
 
   const telegramReady = !!formData.telegramBotToken && !!formData.telegramChatId;
 
+  const jump = (anchor: string) => {
+    document.getElementById(anchor)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <Page>
       <PageHeader title={tr('Settings')} description={tr('Café details, the shared look of the menu and workspace, and Telegram alerts.')} />
 
       <div className="ws-settings-layout">
-        <div className="ws-page" style={{ animation: 'none' }}>
+        <div className="ws-settings-body ws-page" style={{ animation: 'none' }}>
           <form onSubmit={handleSubmit} className="ws-page" style={{ animation: 'none' }} aria-busy={saving}>
             <fieldset disabled={saving} className="ws-fieldset ws-page" style={{ animation: 'none' }}>
               <legend className="sr-only">{tr('Café settings')}</legend>
@@ -320,6 +326,10 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
             </div>
           </form>
 
+          <section id="settings-agents" className="ws-section" aria-label={tr('AI agents')}>
+            <AdminMcpSettings cafeName={settings.cafeName} />
+          </section>
+
           <section id="settings-qr" className="ws-section" aria-label={tr('Menu QR code')}>
             <MenuQRCard cafeName={settings.cafeName} />
           </section>
@@ -337,6 +347,15 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
             </Card>
           </section>
         </div>
+
+        <nav className="ws-settings-toc" aria-label={tr('Settings sections')}>
+          {SETTINGS_SECTIONS.map(({ id, label, icon: Icon }) => (
+            <button key={id} type="button" className="ws-settings-toc-item" onClick={() => jump(`settings-${id}`)}>
+              <Icon aria-hidden="true" />
+              <span>{label}</span>
+            </button>
+          ))}
+        </nav>
       </div>
 
       <ConfirmDialog

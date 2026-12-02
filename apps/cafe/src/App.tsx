@@ -24,7 +24,7 @@ import { api } from './services/api';
 import { applyAppearance } from './utils/appearance';
 import { applyFavicon, brandTitle } from './utils/branding';
 import { PublicMenu } from './components/PublicMenu';
-import { SETTINGS_SECTIONS, SettingsPanel } from './components/SettingsPanel';
+import { SettingsPanel } from './components/SettingsPanel';
 import { TimeTracker } from './components/TimeTracker';
 import { FinancialTracker } from './components/FinancialTracker';
 import { MenuAdmin } from './components/MenuAdmin';
@@ -329,7 +329,7 @@ export const App: React.FC = () => {
       { id: 'stock', label: tr('Stock'), icon: Boxes, group: tr('Catalogue'), badge: lowStock },
       { id: 'staff', label: tr('Staff & shifts'), icon: Users, group: tr('Team') },
       { id: 'tasks', label: tr('Checklist'), icon: CheckSquare, group: tr('Team') },
-      { id: 'settings', label: tr('Settings'), icon: Settings, group: tr('Café'), sections: SETTINGS_SECTIONS.map(({ id, label, icon }) => ({ anchor: `settings-${id}`, label, icon })) }
+      { id: 'settings', label: tr('Settings'), icon: Settings, group: tr('Café') }
     ];
     return (
       <WorkspaceShell

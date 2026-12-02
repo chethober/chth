@@ -18,7 +18,7 @@ import { registerEvents } from './services/events';
 import { registerStockCategories } from './services/stockCategories';
 import { activePromotions, registerPromotions } from './services/promotions';
 import { announceOrderStatus, announceWaitlistRestock, memberFromSession, registerChthLogin } from './services/chthLogin';
-import { registerMcp } from './services/mcp';
+import { adminAgentAuth, registerMcp } from './services/mcp';
 import { redemptionStatement, registerLoyalty, syncOrderLoyalty } from './services/loyalty';
 import { registerPurchasing } from './services/purchasing';
 import { availablePickupSlots, registerPickup } from './services/pickup';
@@ -38,7 +38,7 @@ export type Env = {
     CAFE_WORKSPACE_PATHS?: string;
     /** "off" hides customer sign-in with CHTH ID (id.chth.wtf) and Telegram updates. */
     CHTH_LOGIN?: string;
-    /** "off" turns off the MCP endpoint (/mcp) and the access tokens customers make for their own AI agents. */
+    /** "off" turns off the admin MCP endpoint (/mcp on admin host, /admin/mcp on path workspaces) and admin AI-agent tokens. */
     CAFE_MCP?: string;
     /** Overrides for a staging CHTH ID: its origin, and its signing keys as a JSON array of public JWKs. */
     CHTH_ID_ORIGIN?: string;
@@ -236,17 +236,19 @@ app.use('/api/*', async (c, next) => {
   // With path workspaces the admin and panel share one origin; the page names its workspace in a header.
   // That only picks which session cookie is checked, so it never grants more than the cookie holds.
   const pathWorkspace = c.env.CAFE_WORKSPACE_PATHS === 'true' && c.req.header('X-Cafe-Workspace') === 'panel';
-  const workspace = new URL(requestOrigin).hostname.startsWith('panel.') || pathWorkspace ? 'panel' : 'admin';
+  // Admin MCP tools call staff routes in-process with this mark (no cookie an outside caller can forge).
+  const agentAdmin = adminAgentAuth.has(c.req.raw);
+  const workspace = agentAdmin ? 'admin' : (new URL(requestOrigin).hostname.startsWith('panel.') || pathWorkspace ? 'panel' : 'admin');
   c.set('workspace', workspace);
   const secret = c.env?.SESSION_SECRET;
   const session = secret ? await getSignedCookie(c, secret, `cafe_${workspace}_session`) : false;
   const [sessionId, expires] = typeof session === 'string' ? session.split(':') : [];
-  const authed = Boolean(sessionId && expires && Number(expires) > Date.now() && c.env?.KV && await c.env.KV.get(`session:${workspace}:${sessionId}`) === expires);
+  const authed = agentAdmin || Boolean(sessionId && expires && Number(expires) > Date.now() && c.env?.KV && await c.env.KV.get(`session:${workspace}:${sessionId}`) === expires);
   const path = c.req.path;
   const publicRead = c.req.method === 'GET' && ['/api/settings', '/api/menu', '/api/auth/session', '/api/platform-notice', '/api/promotions', '/api/pickup-slots'].includes(path);
   const publicWrite = c.req.method === 'POST' && ['/api/auth/login', '/api/auth/setup', '/api/orders'].includes(path);
-  const tracking = (c.req.method === 'GET' && /^\/api\/(orders\/[^/]+\/tracking|events\/public|event-bookings\/[^/]+\/status|auth\/chth\/(start|callback)|public\/me|public\/me\/mcp|public\/me\/notify\/poll|public\/me\/usual|public\/me\/waitlist)$/.test(path))
-    || (c.req.method === 'POST' && /^\/api\/(events\/[^/]+\/bookings|event-bookings\/[^/]+\/cancel|auth\/chth\/logout|public\/me\/notify|public\/me\/mcp|public\/me\/mcp\/[^/]+\/revoke|public\/me\/waitlist|orders\/[^/]+\/(telegram|claim))$/.test(path))
+  const tracking = (c.req.method === 'GET' && /^\/api\/(orders\/[^/]+\/tracking|events\/public|event-bookings\/[^/]+\/status|auth\/chth\/(start|callback)|public\/me|public\/me\/mcp(?:\/.*)?|public\/me\/notify\/poll|public\/me\/usual|public\/me\/waitlist)$/.test(path))
+    || (c.req.method === 'POST' && /^\/api\/(events\/[^/]+\/bookings|event-bookings\/[^/]+\/cancel|auth\/chth\/logout|public\/me\/notify|public\/me\/mcp(?:\/.*)?|public\/me\/waitlist|orders\/[^/]+\/(telegram|claim))$/.test(path))
     || (c.req.method === 'DELETE' && /^\/api\/public\/me\/waitlist\/[^/]+$/.test(path));
   if (!authed && !publicRead && !publicWrite && !tracking) return c.json({ success: false, message: 'Please sign in.' }, 401);
   const panelAccess = (c.req.method === 'GET' && ['/api/orders', '/api/order-items', '/api/tasks', '/api/staff', '/api/staff/shifts', '/api/stock', '/api/recipes', '/api/customers', '/api/events', '/api/event-bookings'].includes(path))

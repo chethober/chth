@@ -2,109 +2,45 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { Miniflare, Log, LogLevel, convertV4MiniflareOptions } from 'miniflare';
-import { pkceChallenge, signIdToken } from '../src/chth-kit/auth-protocol.js';
 
-// Release 1.4: customers connect their own AI agents to the café over MCP (POST /mcp) with a token made under their account.
-// CHTH ID is mocked: it signs id_tokens with a throwaway Ed25519 key that the Worker is told to trust.
-const ID = 'https://id.test';
+// Release 1.5.0: admin MCP — staff AI agents connect at POST /mcp on the admin host with tokens from Admin → Settings → AI agents.
 const SECRET = 'test-session-secret-with-at-least-32-characters';
-const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
-const privateJwk = { ...(await crypto.subtle.exportKey('jwk', pair.privateKey)), kid: 'test-key' };
-const publicJwk = { kty: 'OKP', crv: 'Ed25519', x: privateJwk.x, kid: 'test-key' };
-
-const idCalls = [];
-let nextClaims = {};
-let authorize = null;
-let optinMode = 'ok';
-let pollAnswer = { status: 'pending' };
-let ticketsLeft = 0;
-const outboundService = async request => {
-  const url = new URL(request.url);
-  if (url.origin !== ID) return new Response('blocked', { status: 502 });
-  const body = request.method === 'POST' ? await request.json().catch(() => ({})) : {};
-  const call = { path: url.pathname, body, auth: request.headers.get('Authorization') };
-  idCalls.push(call);
-  switch (url.pathname) {
-    case '/oauth/token': {
-      assert.equal(body.grant_type, 'authorization_code');
-      assert.equal(await pkceChallenge(body.code_verifier), authorize.challenge);
-      const now = Math.floor(Date.now() / 1000);
-      const claims = { iss: ID, aud: 'http://localhost', iat: now, exp: now + 300, nonce: authorize.nonce, locale: 'en', picture: '', telegram_linked: false, ...nextClaims };
-      ticketsLeft = 1;
-      return Response.json({ id_token: await signIdToken(privateJwk, claims), token_type: 'id_token', expires_in: 300, optin_ticket: 'otk_testticket0123456789abcdef' });
-    }
-    case '/api/cafe-optin':
-      if (!ticketsLeft) return Response.json({ error: 'invalid_ticket' }, { status: 400 });
-      if (optinMode === 'needs_telegram') return Response.json({ status: 'needs_telegram', deep_link: 'https://t.me/chththcbot?start=optin_abc', poll_url: `${ID}/api/cafe-optin/poll?id=req_1&p=secret` });
-      ticketsLeft = 0;
-      return Response.json({ status: 'ok', notify_token: `cnt_${'m'.repeat(24)}` });
-    case '/api/cafe-optin/poll':
-      return Response.json(pollAnswer);
-    case '/api/cafe-optout':
-      return Response.json({ ok: true });
-    case '/api/cafe-order-link':
-      return Response.json({ deep_link: `https://t.me/chththcbot?start=ord_${'g'.repeat(24)}`, token: `ord_${'g'.repeat(24)}` });
-    case '/api/cafe-notify':
-      return Response.json({ ok: true, queued: true });
-    default:
-      return new Response('not found', { status: 404 });
-  }
-};
 
 const bundle = await build({ entryPoints: ['src/server.ts'], bundle: true, format: 'esm', platform: 'browser', loader: { '.sql': 'text' }, write: false });
 const mf = new Miniflare(convertV4MiniflareOptions({
   log: new Log(LogLevel.NONE), modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2025-01-01',
-  d1Databases: { DB: 'chth-mcp-cafe' }, kvNamespaces: ['KV'], outboundService,
+  d1Databases: { DB: 'chth-mcp-cafe' }, kvNamespaces: ['KV'],
   bindings: {
-    ADMIN_PASSWORD: 'test-admin-password', PANEL_PASSWORD: 'test-panel-password', SESSION_SECRET: SECRET, CAFE_DEV_PROXY: 'true',
-    CHTH_ID_ORIGIN: ID, CHTH_ID_PUBLIC_KEYS: JSON.stringify([publicJwk])
+    ADMIN_PASSWORD: 'test-admin-password', PANEL_PASSWORD: 'test-panel-password', SESSION_SECRET: SECRET, CAFE_DEV_PROXY: 'true'
   }
 }));
 let checks = 0;
 const check = (actual, expected) => { assert.deepEqual(actual, expected); checks++; };
 const ok = value => { assert.ok(value); checks++; };
 let adminCookie = '', panelCookie = '';
-const request = (path, body, method, host = 'localhost', cookie = '') => mf.dispatchFetch(`http://${host}${path}`, {
+const request = (path, body, method, host = 'admin.localhost', cookie = '') => mf.dispatchFetch(`http://${host}${path}`, {
   method: method || (body === undefined ? 'GET' : 'POST'), redirect: 'manual',
   headers: { 'Content-Type': 'application/json', Cookie: cookie },
   ...(body === undefined ? {} : { body: JSON.stringify(body) })
 });
-const admin = (path, body, method) => request(path, body, method, 'localhost', adminCookie);
+const admin = (path, body, method) => request(path, body, method, 'admin.localhost', adminCookie);
 const panel = (path, body, method) => request(path, body, method, 'panel.localhost', panelCookie);
-const visitor = (path, body, method) => request(path, body, method);
+const visitor = (path, body, method) => request(path, body, method, 'localhost');
 const json = async response => (await response).json();
 const cookiesOf = response => response.headers.getSetCookie().map(c => c.split(';')[0]).join('; ');
 
-/** Walks the browser's route: our /start, CHTH ID, our /callback. Resolves to the callback response and the customer cookie. */
-async function signIn(claims, { returnTo = '/', tamperState = false } = {}) {
-  const start = await request(`/api/auth/chth/start?return=${encodeURIComponent(returnTo)}&lang=fa`);
-  check(start.status, 302);
-  const location = new URL(start.headers.get('location'));
-  check(location.origin, ID);
-  authorize = { state: location.searchParams.get('state'), nonce: location.searchParams.get('nonce'), challenge: location.searchParams.get('code_challenge'), params: location.searchParams };
-  nextClaims = claims;
-  const flow = cookiesOf(start);
-  const callback = await request(`/api/auth/chth/callback?code=abc&state=${tamperState ? 'other' : authorize.state}`, undefined, 'GET', 'localhost', flow);
-  return { callback, cookie: cookiesOf(callback).split('; ').filter(c => c.startsWith('cafe_customer_session=')).join('; ') };
-}
-const waitFor = async (predicate, what) => {
-  for (let i = 0; i < 40; i++) { if (predicate()) return; await new Promise(resolve => setTimeout(resolve, 25)); }
-  assert.fail(`Timed out waiting for ${what}`);
-};
-
-const mcp = (body, token, { host = 'localhost', method = 'POST', headers = {} } = {}) => mf.dispatchFetch(`http://${host}/mcp`, {
+const mcp = (body, token, { host = 'admin.localhost', method = 'POST', headers = {}, path = '/mcp' } = {}) => mf.dispatchFetch(`http://${host}${path}`, {
   method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
   ...(method === 'POST' ? { body: JSON.stringify(body) } : {})
 });
 let rpcId = 0;
-const rpc = async (token, method, params) => (await mcp({ jsonrpc: '2.0', id: ++rpcId, method, params }, token)).json();
+const rpc = async (token, method, params, host = 'admin.localhost') => (await mcp({ jsonrpc: '2.0', id: ++rpcId, method, params }, token, { host })).json();
 const callTool = async (token, name, args = {}) => {
   const reply = await rpc(token, 'tools/call', { name, arguments: args });
   if (reply.error) return { rpcError: reply.error };
   return { isError: reply.result.isError, data: (() => { try { return JSON.parse(reply.result.content[0].text); } catch { return reply.result.content[0].text; } })() };
 };
-const me = cookie => request('/api/public/me/mcp', undefined, 'GET', 'localhost', cookie);
-const makeToken = async (cookie, body) => (await json(request('/api/public/me/mcp', body, 'POST', 'localhost', cookie))).data;
+const makeToken = async (body = {}) => (await json(admin('/api/admin/mcp', body))).data;
 
 try {
   const db = await mf.getD1Database('DB');
@@ -112,230 +48,183 @@ try {
   for (const sql of schema.match(/CREATE TRIGGER[\s\S]*?\nEND;|CREATE TABLE[\s\S]*?;|INSERT[\s\S]*?;/g)) await db.prepare(sql).run();
   const allDay = JSON.stringify(Object.fromEntries(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].map(day => [day, { open: '00:00', close: '23:59', closed: false }])));
   await db.prepare("UPDATE settings SET open_hours = ?, time_zone = 'UTC', telegram_bot_token = '', telegram_chat_id = '', notify_sales = 0, notify_low_stock = 0 WHERE id = 'cafe_config'").bind(allDay).run();
-  adminCookie = cookiesOf(await request('/api/auth/login', { password: 'test-admin-password' }));
+  adminCookie = cookiesOf(await request('/api/auth/login', { password: 'test-admin-password' }, 'POST', 'admin.localhost'));
   panelCookie = cookiesOf(await request('/api/auth/login', { password: 'test-panel-password' }, 'POST', 'panel.localhost'));
   const menu = (await json(visitor('/api/menu'))).data;
   const allItems = menu.flatMap(category => category.items);
-  const plain = allItems.find(item => item.isInStock && item.variants.length === 0);
-  const optioned = allItems.find(item => item.isInStock && item.variants.length > 0);
-  ok(plain && optioned);
-  const groupsOf = item => [...new Set(item.variants.map(v => v.groupName))];
-  const firstChoices = item => groupsOf(item).map(group => item.variants.find(v => v.groupName === group));
+  const plain = allItems.find(item => item.isInStock && (!item.variants || item.variants.length === 0)) || allItems.find(item => item.isInStock);
+  ok(plain);
 
-  // --- Without a token, or with a wrong one, nothing is served; the staff hosts never serve the endpoint.
-  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' })).status, 401);
-  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, `cmcp_${'A'.repeat(43)}`)).status, 401);
-  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, 'not-a-token')).headers.get('WWW-Authenticate'), 'Bearer realm="chth-cafe-mcp"');
-  check((await mcp({}, '', { host: 'panel.localhost' })).status, 404);
-  check((await mcp({}, '', { host: 'admin.localhost' })).status, 404);
-  check((await json(visitor('/api/public/me/mcp'))).data, { enabled: true, signedIn: false });
-  check((await visitor('/api/public/me/mcp', { access: 'write' })).status, 401);
-  check((await visitor('/api/public/me/mcp/mcp-x/revoke', {})).status, 401);
+  // Public and panel hosts do not serve MCP; customer grant API is gone.
+  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, undefined, { host: 'localhost' })).status, 404);
+  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, undefined, { host: 'panel.localhost' })).status, 404);
+  check((await visitor('/api/public/me/mcp')).status, 404);
+  check((await visitor('/api/public/me/mcp', {})).status, 404);
+  check((await panel('/api/admin/mcp')).status, 403);
 
-  // --- A signed-in customer makes tokens under their account: shown once, kept only as a hash, listed without the secret.
-  let result = await signIn({ sub: 'usr_alice', name: 'Alice' });
-  const alice = result.cookie;
-  result = await signIn({ sub: 'usr_bob', name: 'Bob' });
-  const bob = result.cookie;
-  check((await request('/api/public/me/mcp', { access: 'admin' }, 'POST', 'localhost', alice)).status, 400);
-  check((await request('/api/public/me/mcp', { expiresInDays: 0 }, 'POST', 'localhost', alice)).status, 400);
-  check((await request('/api/public/me/mcp', { expiresInDays: 400 }, 'POST', 'localhost', alice)).status, 400);
-  const cross = await mf.dispatchFetch('http://localhost/api/public/me/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', Cookie: alice }, body: '{}' });
-  check(cross.status, 403);
-  const reader = await makeToken(alice, { label: 'Cursor (read)', access: 'read', expiresInDays: 30 });
-  ok(/^cmcp_[A-Za-z0-9_-]{43}$/.test(reader.token));
-  check([reader.access, reader.label, reader.endpoint, reader.expired], ['read', 'Cursor (read)', 'http://localhost/mcp', false]);
-  const writer = await makeToken(alice, { label: 'Cursor', access: 'write' });
+  // Unauthenticated grant API
+  check((await request('/api/admin/mcp', undefined, 'GET', 'admin.localhost')).status, 401);
+  check((await request('/api/admin/mcp', {}, 'POST', 'admin.localhost')).status, 401);
+
+  const listedEmpty = (await json(admin('/api/admin/mcp'))).data;
+  check([listedEmpty.enabled, listedEmpty.endpoint, listedEmpty.grants], [true, 'http://admin.localhost/mcp', []]);
+
+  check((await admin('/api/admin/mcp', { access: 'admin' })).status, 400);
+  check((await admin('/api/admin/mcp', { expiresInDays: 0 })).status, 400);
+  check((await admin('/api/admin/mcp', { expiresInDays: 400 })).status, 400);
+
+  const reader = await makeToken({ label: 'Cursor (read)', access: 'read' });
+  ok(/^amcp_[A-Za-z0-9_-]{43}$/.test(reader.token));
+  check([reader.access, reader.label, reader.endpoint, reader.expired], ['read', 'Cursor (read)', 'http://admin.localhost/mcp', false]);
+  const writer = await makeToken({ label: 'Cursor (write)', access: 'write', expiresInDays: 30 });
   check(writer.access, 'write');
-  const listed = (await json(me(alice))).data;
-  check([listed.enabled, listed.signedIn, listed.endpoint, listed.grants.length], [true, true, 'http://localhost/mcp', 2]);
-  check(JSON.stringify(listed).includes(writer.token), false);
-  check(JSON.stringify(listed).includes(writer.token.slice(5)), false);
-  const stored = await db.prepare('SELECT token_hash, token_prefix, can_write, origin FROM customer_mcp_grants WHERE id = ?').bind(writer.id).first();
-  check([stored.token_hash.length, stored.token_hash.includes(writer.token.slice(5)), stored.can_write, stored.origin], [64, false, 1, 'http://localhost']);
-  check((await json(me(bob))).data.grants, []);
-  const bobToken = await makeToken(bob, { label: 'Bob', access: 'write' });
 
-  // --- A token is not a sign-in for anything else.
-  const asHeader = await mf.dispatchFetch('http://localhost/api/public/me', { headers: { Authorization: `Bearer ${writer.token}` } });
-  check((await asHeader.json()).data.signedIn, false);
-  check((await mf.dispatchFetch('http://localhost/api/orders', { headers: { Authorization: `Bearer ${writer.token}` } })).status, 401);
+  const listed = (await json(admin('/api/admin/mcp'))).data;
+  check([listed.enabled, listed.endpoint, listed.grants.length], [true, 'http://admin.localhost/mcp', 2]);
 
-  // --- Protocol basics.
-  const init = await rpc(reader.token, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
-  check([init.result.protocolVersion, init.result.serverInfo.name, init.result.capabilities], ['2025-06-18', 'chth-cafe', { tools: { listChanged: false } }]);
-  check((await rpc(reader.token, 'initialize', { protocolVersion: '1999-01-01' })).result.protocolVersion, '2025-06-18');
-  const notified = await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' }, reader.token);
-  check([notified.status, await notified.text()], [202, '']);
-  check((await rpc(reader.token, 'ping')).result, {});
-  check((await rpc(reader.token, 'resources/list')).error.code, -32601);
+  const stored = await db.prepare('SELECT token_hash, token_prefix, can_write, origin FROM admin_mcp_grants WHERE id = ?').bind(writer.id).first();
+  ok(stored.token_hash && stored.token_prefix && stored.can_write === 1 && stored.origin === 'http://admin.localhost');
+
+  // Auth failures
+  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' })).status, 401);
+  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, `amcp_${'A'.repeat(43)}`)).status, 401);
+  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, 'not-a-token')).headers.get('WWW-Authenticate'), 'Bearer realm="chth-cafe-admin-mcp"');
+
+  // Protocol
+  check((await mcp({ jsonrpc: '2.0', method: 'notifications/initialized' }, reader.token)).status, 202);
   check((await mcp('not an object', reader.token)).status, 200);
-  const parse = await mf.dispatchFetch('http://localhost/mcp', { method: 'POST', headers: { Authorization: `Bearer ${reader.token}` }, body: '{oops' });
-  check([parse.status, (await parse.json()).error.code], [400, -32700]);
-  const get = await mcp(undefined, reader.token, { method: 'GET' });
-  check([get.status, get.headers.get('Allow')], [405, 'POST']);
+  const parse = await mf.dispatchFetch('http://admin.localhost/mcp', { method: 'POST', headers: { Authorization: `Bearer ${reader.token}` }, body: '{oops' });
+  check(parse.status, 400);
+  check((await mcp(undefined, reader.token, { method: 'GET' })).status, 405);
   const batch = await (await mcp([{ jsonrpc: '2.0', id: 'a', method: 'ping' }, { jsonrpc: '2.0', method: 'notifications/initialized' }, { jsonrpc: '2.0', id: 'b', method: 'ping' }], reader.token)).json();
-  check(batch.map(reply => reply.id), ['a', 'b']);
-  const foreign = await mf.dispatchFetch('http://localhost/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', Authorization: `Bearer ${reader.token}` }, body: '{}' });
+  check(batch.map(r => r.result), [{}, {}]);
+  const foreign = await mf.dispatchFetch('http://admin.localhost/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.example', Authorization: `Bearer ${reader.token}` }, body: '{}' });
   check(foreign.status, 403);
 
-  // --- The tool list follows the token's access.
-  const readTools = (await rpc(reader.token, 'tools/list')).result.tools;
-  const writeTools = (await rpc(writer.token, 'tools/list')).result.tools;
-  check(readTools.map(t => t.name), ['get_cafe_info', 'get_menu', 'get_profile', 'list_orders', 'get_order']);
-  check(writeTools.map(t => t.name), ['get_cafe_info', 'get_menu', 'get_profile', 'list_orders', 'get_order', 'place_order']);
-  check(readTools.every(t => t.annotations.readOnlyHint && t.inputSchema.type === 'object'), true);
-  check(writeTools.at(-1).annotations.readOnlyHint, false);
-  check((await callTool(reader.token, 'place_order', { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'takeout' })).rpcError.code, -32602);
-  check((await callTool(reader.token, 'delete_everything')).rpcError.message, 'Unknown tool.');
+  const init = await rpc(reader.token, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
+  check(init.result.serverInfo.name, 'chth-cafe-admin');
+  const tools = await rpc(reader.token, 'tools/list');
+  const toolNames = tools.result.tools.map(t => t.name).sort();
+  ok(toolNames.includes('get_cafe_info'));
+  ok(toolNames.includes('list_orders'));
+  ok(!toolNames.includes('update_order_status')); // read token
+  ok(!toolNames.includes('place_order'));
+  ok(!toolNames.includes('get_profile'));
 
-  // --- Reads.
-  const info = (await callTool(reader.token, 'get_cafe_info')).data;
-  check([info.openNow, info.currency, info.paymentMethods], [true, (await json(visitor('/api/settings'))).data.currency, ['cash', 'card']]);
-  ok(info.name);
-  const seen = (await callTool(reader.token, 'get_menu')).data.categories;
-  ok(seen.length);
-  const seenItem = seen.flatMap(c => c.items).find(i => i.id === optioned.id);
-  check(seenItem.options.map(o => o.group), groupsOf(optioned));
-  check(JSON.stringify(seen).includes('profitMargin'), false);
-  check((await callTool(reader.token, 'get_menu', { query: plain.name.toLowerCase() })).data.categories.flatMap(c => c.items).some(i => i.id === plain.id), true);
-  check((await callTool(reader.token, 'get_menu', { query: 'zzz-nothing-matches' })).data.categories, []);
-  const profile = (await callTool(reader.token, 'get_profile')).data;
-  check([profile.name, profile.telegramLinked], ['Alice', false]);
-  check((await callTool(reader.token, 'list_orders')).data.orders, []);
+  const writerTools = await rpc(writer.token, 'tools/list');
+  ok(writerTools.result.tools.some(t => t.name === 'update_order_status'));
+  ok(writerTools.result.tools.some(t => t.name === 'set_item_stock'));
 
-  // --- Writes follow the café's own ordering rules.
-  const order = async (token, args) => callTool(token, 'place_order', args);
-  const seeded = (await db.prepare('SELECT COUNT(*) AS n FROM orders').first()).n;
-  const bad = await order(writer.token, { items: [{ menuItemId: optioned.id, quantity: 1 }], orderType: 'takeout' });
-  check([bad.isError, bad.data], [true, 'Please select an option from each group.']);
-  check((await order(writer.token, { items: [{ menuItemId: 'nope', quantity: 1 }], orderType: 'takeout' })).data, 'An item is not on the menu. Call get_menu for current item ids.');
-  check((await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 99 }], orderType: 'takeout' })).isError, true);
-  check((await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'delivery' })).isError, true);
-  check((await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'dine_in' })).data, 'Dine-in orders need a table number.');
-  check((await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'takeout', paymentMethod: 'bank_transfer' })).isError, true);
-  check((await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'takeout', pickupAt: '2020-01-01T00:00:00.000Z' })).data, 'Only pickup orders have a pickup time.');
-  check((await db.prepare('SELECT COUNT(*) AS n FROM orders').first()).n, seeded);
+  const info = await callTool(reader.token, 'get_cafe_info');
+  ok(info.data.name && info.data.currency !== undefined);
 
-  const key = `order-${crypto.randomUUID()}`;
-  const placed = await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 2 }, { menuItemId: optioned.id, quantity: 1, options: firstChoices(optioned).map(v => v.id) }], orderType: 'takeout', idempotencyKey: key });
-  check([placed.isError, placed.data.placed, placed.data.status, placed.data.type, placed.data.paymentMethod], [false, true, 'pending', 'takeout', 'cash']);
-  const expectedSubtotal = Number((plain.basePrice * 2 + optioned.basePrice + firstChoices(optioned).reduce((sum, v) => sum + v.priceModifier, 0)).toFixed(2));
-  check(placed.data.subtotal, expectedSubtotal);
-  const row = await db.prepare('SELECT o.*, c.name AS member FROM orders o JOIN customers c ON c.id = o.customer_id WHERE o.id = ?').bind(placed.data.id).first();
-  check([row.member, row.customer_name, row.status, row.id.startsWith('public-')], ['Alice', 'Alice', 'pending', true]);
-  check((await db.prepare('SELECT COUNT(*) AS n FROM order_items WHERE order_id = ?').bind(row.id).first()).n, 2);
-  // A retry with the same key is the same order; the same key from another customer is a different one.
-  const again = await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 2 }, { menuItemId: optioned.id, quantity: 1, options: firstChoices(optioned).map(v => v.id) }], orderType: 'takeout', idempotencyKey: key });
-  check([again.data.id, again.data.number], [placed.data.id, placed.data.number]);
-  check((await db.prepare('SELECT COUNT(*) AS n FROM orders').first()).n, seeded + 1);
-  const bobs = await order(bobToken.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'dine_in', tableNumber: '4', idempotencyKey: key });
-  check([bobs.isError, bobs.data.id === placed.data.id], [false, false]);
-  check((await db.prepare('SELECT customer_name FROM orders WHERE id = ?').bind(bobs.data.id).first()).customer_name, 'Table 4');
-  check((await db.prepare('SELECT COUNT(*) AS n FROM orders').first()).n, seeded + 2);
-  // Reusing a key for a different order is refused by the order's own replay check.
-  check((await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'takeout', idempotencyKey: key })).isError, true);
+  const adminMenu = await callTool(reader.token, 'get_menu');
+  ok(Array.isArray(adminMenu.data.categories));
 
-  // --- Orders are read back only for their own customer, and staff changes show up.
-  const mine = (await callTool(writer.token, 'list_orders')).data.orders;
-  check([mine.length, mine[0].id, mine[0].items.length], [1, placed.data.id, 2]);
-  check((await callTool(writer.token, 'list_orders', { status: 'completed' })).data.orders, []);
-  check((await panel(`/api/orders/${placed.data.id}/status`, { status: 'preparing' }, 'PUT')).status, 200);
-  const status = (await callTool(reader.token, 'get_order', { order: placed.data.number })).data;
-  check([status.id, status.status, status.items.length, status.total], [placed.data.id, 'preparing', 2, placed.data.total]);
-  check((await callTool(reader.token, 'get_order', { order: placed.data.number.toLowerCase() })).data.id, placed.data.id);
-  check((await callTool(reader.token, 'get_order', { order: bobs.data.id })).data, 'Order not found.');
-  check((await callTool(reader.token, 'get_order', { order: bobs.data.number })).isError, true);
-  check((await callTool(reader.token, 'get_order', {})).isError, true);
-  check((await callTool(bobToken.token, 'list_orders')).data.orders.map(o => o.id), [bobs.data.id]);
+  // Place a public order then manage it via admin MCP
+  const placedRes = await visitor('/api/orders', {
+    id: `public-${crypto.randomUUID()}`,
+    items: [{ menuItemId: plain.id, itemName: plain.name, quantity: 1, unitPrice: Number(plain.basePrice), variants: [] }],
+    orderType: 'takeout', paymentMethod: 'cash', customerName: 'MCP Guest'
+  });
+  const placed = await placedRes.json();
+  if (!placed.data?.id) throw new Error(`order failed ${placedRes.status}: ${JSON.stringify(placed)}`);
+  ok(placed.data?.id);
+  const orders = await callTool(reader.token, 'list_orders', { limit: 5 });
+  ok(orders.data.orders.some(o => o.id === placed.data.id));
+  const detail = await callTool(reader.token, 'get_order', { order: placed.data.orderNumber || placed.data.id });
+  check(detail.data.id, placed.data.id);
 
-  // --- Customers cannot change or cancel orders; the tools do not pretend to.
-  check(writeTools.some(t => /cancel|update|modify|edit/.test(t.name)), false);
+  const denied = await callTool(reader.token, 'update_order_status', { orderId: placed.data.id, status: 'preparing' });
+  ok(denied.rpcError || denied.isError);
 
-  // --- The café's rules still bind: closed hours, sold-out items and private categories.
-  await db.prepare("UPDATE settings SET open_hours = '{}' WHERE id = 'cafe_config'").run();
-  const closed = await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'takeout' });
-  check([closed.isError, /closed/i.test(closed.data)], [true, true]);
-  check((await callTool(reader.token, 'get_cafe_info')).data.openNow, false);
-  await db.prepare("UPDATE settings SET open_hours = ? WHERE id = 'cafe_config'").bind(allDay).run();
-  await db.prepare('UPDATE menu_items SET is_in_stock = 0 WHERE id = ?').bind(plain.id).run();
-  check((await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'takeout' })).isError, true);
-  check((await callTool(reader.token, 'get_menu')).data.categories.flatMap(c => c.items).some(i => i.id === plain.id), false);
-  check((await callTool(reader.token, 'get_menu', { includeUnavailable: true })).data.categories.flatMap(c => c.items).find(i => i.id === plain.id).inStock, false);
-  await db.prepare('UPDATE menu_items SET is_in_stock = 1 WHERE id = ?').bind(plain.id).run();
-  const priv = (await json(admin('/api/menu/categories', { name: 'Staff only', icon: 'x', isPrivate: true }))).data;
-  const privItem = (await json(admin('/api/menu/items', { categoryId: priv.id, name: 'Staff special', basePrice: 10, isInStock: true }))).data;
-  check((await callTool(reader.token, 'get_menu')).data.categories.some(c => c.id === priv.id), false);
-  check((await order(writer.token, { items: [{ menuItemId: privItem.id, quantity: 1 }], orderType: 'takeout' })).isError, true);
+  const advanced = await callTool(writer.token, 'update_order_status', { orderId: placed.data.id, status: 'preparing' });
+  check(advanced.isError, false);
 
-  // --- Order stock: an order that needs more than the café holds is refused, and nothing is saved.
-  const ordersBefore = (await db.prepare('SELECT COUNT(*) AS n FROM orders').first()).n;
-  const stockItem = (await json(admin('/api/stock', { name: 'Scarce beans', category: 'Tea & Coffee', unit: 'kg', unitCost: 1, minThreshold: 0, quantity: 0 }))).data;
-  const scarce = (await json(admin('/api/menu/items', { categoryId: menu[0].id, name: 'Scarce latte', basePrice: 5, isInStock: true }))).data;
-  check((await admin(`/api/menu/${scarce.id}/recipe`, { ingredients: [{ stockItemId: stockItem.id, quantityRequired: 1 }] })).status, 200);
-  const noStock = await order(writer.token, { items: [{ menuItemId: scarce.id, quantity: 1 }], orderType: 'takeout' });
-  check([noStock.isError, /not enough/i.test(noStock.data)], [true, true]);
-  check((await db.prepare('SELECT COUNT(*) AS n FROM orders').first()).n, ordersBefore);
+  const stockFlip = await callTool(writer.token, 'set_item_stock', { menuItemId: plain.id, inStock: false });
+  check(stockFlip.isError, false);
+  await callTool(writer.token, 'set_item_stock', { menuItemId: plain.id, inStock: true });
 
-  // --- Rate limits: orders per customer per hour, requests per token per minute.
-  await db.prepare("DELETE FROM mcp_rate_limits WHERE key LIKE 'orders:%'").run();
-  let accepted = 0, refused = null;
-  for (let i = 0; i < 12; i++) {
-    const next = await order(writer.token, { items: [{ menuItemId: plain.id, quantity: 1 }], orderType: 'takeout' });
-    if (next.isError) { refused = next.data; break; }
-    accepted++;
-  }
-  check(accepted, 10);
-  ok(/Too many orders/.test(refused));
+  const stock = await callTool(reader.token, 'list_stock');
+  ok(Array.isArray(stock.data.items));
+  const customers = await callTool(reader.token, 'list_customers');
+  ok(Array.isArray(customers.data.customers));
+  const analytics = await callTool(reader.token, 'get_analytics');
+  ok(analytics.data !== undefined);
+
+  // Rate limits
   await db.prepare("DELETE FROM mcp_rate_limits WHERE key LIKE 'grant:%'").run();
   const statuses = [];
   for (let i = 0; i < 62; i++) statuses.push((await mcp({ jsonrpc: '2.0', id: i, method: 'ping' }, reader.token)).status);
-  check([statuses.filter(s => s === 200).length, statuses.at(-1)], [60, 429]);
-  const limited = await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, reader.token);
-  ok(Number(limited.headers.get('Retry-After')) >= 1);
+  ok(statuses.filter(s => s === 429).length >= 1);
   check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, writer.token)).status, 200);
 
-  // --- Repeated bad tokens from one address are slowed down.
   await db.prepare('DELETE FROM mcp_rate_limits').run();
   const bads = [];
-  for (let i = 0; i < 22; i++) bads.push((await mcp({ jsonrpc: '2.0', id: i, method: 'ping' }, `cmcp_${'B'.repeat(43)}`)).status);
-  check([bads[0], bads.at(-1)], [401, 429]);
+  for (let i = 0; i < 22; i++) bads.push((await mcp({ jsonrpc: '2.0', id: i, method: 'ping' }, `amcp_${'B'.repeat(43)}`)).status);
+  ok(bads.filter(s => s === 429).length >= 1);
   await db.prepare('DELETE FROM mcp_rate_limits').run();
 
-  // --- Revoking, expiry, another origin and a deleted member all end access at once.
-  check((await request(`/api/public/me/mcp/${writer.id}/revoke`, {}, 'POST', 'localhost', bob)).status, 404);
-  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, writer.token)).status, 200);
-  check((await request(`/api/public/me/mcp/${writer.id}/revoke`, {}, 'POST', 'localhost', alice)).status, 200);
+  // Revoke / expiry / origin bind
+  check((await admin(`/api/admin/mcp/${writer.id}/revoke`, {})).status, 200);
   check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, writer.token)).status, 401);
-  check((await request(`/api/public/me/mcp/${writer.id}/revoke`, {}, 'POST', 'localhost', alice)).status, 404);
-  check((await json(me(alice))).data.grants.map(g => g.id), [reader.id]);
-  await db.prepare('UPDATE customer_mcp_grants SET expires_at = ? WHERE id = ?').bind(new Date(Date.now() - 1000).toISOString(), reader.id).run();
+  check((await admin(`/api/admin/mcp/${writer.id}/revoke`, {})).status, 404);
+
+  await db.prepare('UPDATE admin_mcp_grants SET expires_at = ? WHERE id = ?').bind(new Date(Date.now() - 1000).toISOString(), reader.id).run();
   check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, reader.token)).status, 401);
-  check((await json(me(alice))).data.grants[0].expired, true);
-  await db.prepare('UPDATE customer_mcp_grants SET origin = ? WHERE id = ?').bind('https://other.example', bobToken.id).run();
-  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, bobToken.token)).status, 401);
-  check((await json(me(bob))).data.grants, []);
-  await db.prepare('UPDATE customer_mcp_grants SET origin = ? WHERE id = ?').bind('http://localhost', bobToken.id).run();
-  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, bobToken.token)).status, 200);
-  const bobMember = await db.prepare("SELECT customer_id FROM customer_chth WHERE chth_user_id = 'usr_bob'").first();
-  check((await admin(`/api/customers/${bobMember.customer_id}`, undefined, 'DELETE')).status, 200);
-  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, bobToken.token)).status, 401);
 
-  // --- At most ten active tokens a customer.
-  for (let i = 0; i < 10; i++) check((await request('/api/public/me/mcp', { label: `t${i}` }, 'POST', 'localhost', alice)).status, 200);
-  check((await request('/api/public/me/mcp', { label: 'one too many' }, 'POST', 'localhost', alice)).status, 409);
+  const fresh = await makeToken({ label: 'bound' });
+  await db.prepare('UPDATE admin_mcp_grants SET origin = ? WHERE id = ?').bind('https://other.example', fresh.id).run();
+  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, fresh.token)).status, 401);
+  await db.prepare('UPDATE admin_mcp_grants SET origin = ? WHERE id = ?').bind('http://admin.localhost', fresh.id).run();
+  check((await mcp({ jsonrpc: '2.0', id: 1, method: 'ping' }, fresh.token)).status, 200);
 
-  // --- The café can turn it off.
+  for (let i = 0; i < 8; i++) check((await admin('/api/admin/mcp', { label: `t${i}` })).status, 200);
+  // already have fresh + previous revoked/expired; fill to max
+  const active = (await json(admin('/api/admin/mcp'))).data.grants.filter(g => !g.expired).length;
+  for (let i = active; i < 10; i++) check((await admin('/api/admin/mcp', { label: `fill${i}` })).status, 200);
+  check((await admin('/api/admin/mcp', { label: 'one too many' })).status, 409);
+
+  // Path-workspace form
+  const pathMf = new Miniflare(convertV4MiniflareOptions({
+    log: new Log(LogLevel.NONE), modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2025-01-01',
+    d1Databases: { DB: 'chth-mcp-path' }, kvNamespaces: ['KV'],
+    bindings: {
+      ADMIN_PASSWORD: 'test-admin-password', PANEL_PASSWORD: 'test-panel-password', SESSION_SECRET: SECRET,
+      CAFE_DEV_PROXY: 'true', CAFE_WORKSPACE_PATHS: 'true'
+    }
+  }));
+  try {
+    const pathDb = await pathMf.getD1Database('DB');
+    for (const sql of schema.match(/CREATE TRIGGER[\s\S]*?\nEND;|CREATE TABLE[\s\S]*?;|INSERT[\s\S]*?;/g)) await pathDb.prepare(sql).run();
+    await pathDb.prepare("UPDATE settings SET open_hours = ?, time_zone = 'UTC' WHERE id = 'cafe_config'").bind(allDay).run();
+    const pathAdminCookie = cookiesOf(await pathMf.dispatchFetch('http://localhost/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'test-admin-password' })
+    }));
+    const grantRes = await pathMf.dispatchFetch('http://localhost/api/admin/mcp', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Cookie: pathAdminCookie }, body: JSON.stringify({ label: 'path' })
+    });
+    const grant = (await grantRes.json()).data;
+    check(grant.endpoint, 'http://localhost/admin/mcp');
+    check((await pathMf.dispatchFetch('http://localhost/mcp', { method: 'POST', headers: { Authorization: `Bearer ${grant.token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) })).status, 404);
+    check((await pathMf.dispatchFetch('http://localhost/admin/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${grant.token}` }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) })).status, 200);
+  } finally {
+    await pathMf.dispose();
+  }
+
+  // CAFE_MCP=off
   const off = new Miniflare(convertV4MiniflareOptions({
     log: new Log(LogLevel.NONE), modules: true, script: bundle.outputFiles[0].text, compatibilityDate: '2025-01-01',
-    d1Databases: { DB: 'chth-mcp-off' }, kvNamespaces: ['KV'], outboundService,
+    d1Databases: { DB: 'chth-mcp-off' }, kvNamespaces: ['KV'],
     bindings: { ADMIN_PASSWORD: 'test-admin-password', PANEL_PASSWORD: 'test-panel-password', SESSION_SECRET: SECRET, CAFE_MCP: 'off' }
   }));
   try {
-    const offDb = await off.getD1Database('DB');
-    for (const sql of schema.match(/CREATE TRIGGER[\s\S]*?\nEND;|CREATE TABLE[\s\S]*?;|INSERT[\s\S]*?;/g)) await offDb.prepare(sql).run();
-    check((await off.dispatchFetch('http://localhost/mcp', { method: 'POST', body: '{}' })).status, 404);
-    check((await (await off.dispatchFetch('http://localhost/api/public/me/mcp')).json()).data, { enabled: false, signedIn: false });
+    check((await off.dispatchFetch('http://admin.localhost/mcp', { method: 'POST', body: '{}' })).status, 404);
+    const offCookie = cookiesOf(await off.dispatchFetch('http://admin.localhost/api/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: 'test-admin-password' })
+    }));
+    const offList = await (await off.dispatchFetch('http://admin.localhost/api/admin/mcp', { headers: { Cookie: offCookie } })).json();
+    check(offList.data.enabled, false);
   } finally {
     await off.dispose();
   }

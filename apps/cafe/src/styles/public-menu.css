@@ -17,6 +17,71 @@
   color: var(--menu-ink);
 }
 
+/* First-visit branded loading: shown before the first public sync finishes. */
+.pm-splash {
+  min-height: min(88dvh, 760px);
+  display: grid;
+  place-items: center;
+  padding: clamp(20px, 5vw, 48px);
+}
+.pm-splash-card {
+  width: min(100%, 520px);
+  display: grid;
+  justify-items: center;
+  gap: var(--chth-space-12);
+  text-align: center;
+  padding: clamp(24px, 5vw, 42px);
+  border-radius: var(--chth-radius-32);
+  border: 1px solid var(--pm-line);
+  background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--pm-splash-accent) 18%, var(--menu-sheet)), var(--menu-sheet) 62%);
+}
+.pm-splash-logo {
+  width: clamp(70px, 18vw, 110px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  border-radius: var(--chth-radius-12);
+}
+.pm-splash-mark {
+  width: clamp(70px, 18vw, 110px);
+  aspect-ratio: 1;
+  border-radius: var(--chth-radius-20);
+  display: grid;
+  place-items: center;
+  font: 700 clamp(26px, 7vw, 42px)/1 var(--pm-display);
+  color: var(--menu-paper);
+  background: var(--pm-splash-accent);
+}
+.pm-splash-eyebrow {
+  color: var(--pm-splash-accent);
+  font: 700 var(--chth-text-11) var(--font-sans);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.pm-splash-name {
+  font: 600 clamp(34px, 8vw, 56px)/1 var(--pm-display);
+  letter-spacing: -.03em;
+}
+.pm-splash-copy {
+  color: var(--menu-muted);
+  max-width: 28ch;
+}
+.pm-splash-progress {
+  width: min(280px, 70vw);
+  height: 6px;
+  margin-top: var(--chth-space-8);
+  border-radius: var(--chth-radius-full);
+  background: color-mix(in srgb, var(--menu-ink) 10%, transparent);
+  overflow: hidden;
+}
+.pm-splash-progress > span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pm-splash-accent);
+  animation: pm-splash-load var(--chth-dur-1200) ease-in-out infinite;
+}
+
 /* Buttons shared across the page. */
 .pm-button {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--chth-space-8);
@@ -526,6 +591,11 @@ html .menu-paper-dialog .pm-checkout-field input:focus { border-color: var(--men
   0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
   55% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 1; }
   100% { transform: translate(var(--x), calc(var(--y) + 160px)) rotate(calc(var(--r) + 300deg)); opacity: 0; }
+}
+@keyframes pm-splash-load {
+  0% { transform: translateX(-120%); }
+  50% { transform: translateX(190%); }
+  100% { transform: translateX(260%); }
 }
 
 /* ── Layout below tablet ─────────────────────────────────── */

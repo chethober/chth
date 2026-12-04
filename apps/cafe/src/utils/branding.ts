@@ -28,6 +28,12 @@ export function applyFavicon(logoUrl?: string | null) {
 }
 
 export function brandTitle(cafeName: string | undefined, section?: string) {
-  const name = cafeName?.trim() || 'CHTH';
+  const name = cafeName?.trim() || 'Cafe';
   return section ? `${name} · ${section}` : name;
+}
+
+/** Keeps workspace/admin tabs product-branded while still naming the café being managed. */
+export function workspaceTitle(cafeName: string | undefined, section?: string) {
+  const name = cafeName?.trim() || 'Cafe';
+  return section ? `CHTH Cafe · ${name} ${section}` : `CHTH Cafe · ${name}`;
 }

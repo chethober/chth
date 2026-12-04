@@ -1,3 +1,5 @@
+import { timePickerHtml } from '../chth-kit/ui.js';
+
 // The Telegram reminder card in the profile tab. The card itself (title, switch, the "link
 // Telegram" button) is the CHTH kit's, rendered by GET /api/profile/notifications in the visitor's
 // language. The switch is kept at CHTH ID; this only loads the card and relays changes.
@@ -22,9 +24,10 @@ export function renderNotifyScript(): string {
       if (data.linked && data.enabled) {
         var row = document.createElement('label');
         row.className = 'flex items-center justify-between gap-3 mt-3 text-xs text-zinc-300';
-        row.innerHTML = '<span>ساعت یادآور (وقت تهران)</span><input type="time" id="notify-time" class="chth-input font-mono text-center" style="width:7rem">';
+        row.innerHTML = '<span>ساعت یادآور (وقت تهران)</span>${timePickerHtml('fa', { name: 'notify-time', id: 'notify-time', className: 'font-mono', label: 'Time' })}';
         body.appendChild(row);
-        row.querySelector('input').value = data.time || '20:00';
+        var notifyTime = row.querySelector('input');
+        if (notifyTime) notifyTime.value = data.time || '20:00';
       }
       card.classList.remove('hidden');
       var form = body.querySelector('[data-auth-notify]');

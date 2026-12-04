@@ -1467,9 +1467,9 @@
 :root[data-theme="light"] :is(.chth-dialog.chth-glass, .chth-glass--solid) { --chth-glass-bg: rgba(255, 255, 255, 0.94); }
 @media (prefers-color-scheme: light) { :root:not([data-theme]) :is(.chth-dialog.chth-glass, .chth-glass--solid) { --chth-glass-bg: rgba(255, 255, 255, 0.94); } }
 .chth-dialog::backdrop { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); background: rgb(0 0 0 / 0.45); }
-.chth-dialog[open] { animation: chth-dialog-in var(--chth-dur-250) var(--chth-ease-out); }
-.chth-dialog[open]::backdrop { animation: chth-fade-in var(--chth-dur-250) ease; }
-.chth-dialog.is-closing { opacity: 0; transform: scale(0.97); transition: opacity var(--chth-dur-150) ease, transform var(--chth-dur-150) ease; }
+.chth-dialog[open] { animation: chth-dialog-in var(--chth-dur-280) var(--chth-ease-out); }
+.chth-dialog[open]::backdrop { animation: chth-fade-in var(--chth-dur-220) ease; }
+.chth-dialog.is-closing { opacity: 0; transform: translateY(4px) scale(0.98); transition: opacity var(--chth-dur-200) ease, transform var(--chth-dur-200) var(--chth-ease-out); }
 .chth-dialog__frame { display: flex; flex-direction: column; max-height: inherit; }
 .chth-dialog__head { align-items: center; display: flex; gap: var(--chth-space-12); padding: var(--chth-space-18) var(--chth-space-20) var(--chth-space-8); }
 .chth-dialog__title { flex: 1; font-family: var(--chth-font-display); font-size: var(--chth-text-18); margin: 0; }
@@ -1480,7 +1480,11 @@
 .chth-dialog__close svg { height: 1rem; width: 1rem; }
 .chth-dialog__close:hover, .chth-dialog__close:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); opacity: 1; outline: none; }
 .chth-dialog__desc { font-size: var(--chth-text-14); margin: 0; opacity: 0.7; padding: 0 var(--chth-space-20); }
-.chth-dialog__body { font-size: var(--chth-text-14); line-height: 1.55; overflow-y: auto; padding: var(--chth-space-12) var(--chth-space-20); }
+.chth-dialog__body { font-size: var(--chth-text-14); line-height: 1.55; overflow-y: auto; padding: var(--chth-space-12) var(--chth-space-20); scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 22%, transparent) transparent; }
+.chth-dialog__body::-webkit-scrollbar { width: 8px; height: 8px; }
+.chth-dialog__body::-webkit-scrollbar-track { background: transparent; }
+.chth-dialog__body::-webkit-scrollbar-thumb { border-radius: var(--chth-radius-full); background: color-mix(in srgb, currentColor 20%, transparent); }
+.chth-dialog__body:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, currentColor 34%, transparent); }
 .chth-dialog__actions { display: flex; flex-wrap: wrap; gap: var(--chth-space-8); justify-content: flex-end; padding: var(--chth-space-8) var(--chth-space-20) var(--chth-space-20); }
 .chth-dialog__handle { display: none; }
 :root:has(.chth-dialog[open]) { overflow: hidden; }
@@ -1741,6 +1745,15 @@
 .chth-date__foot { border-top: 1px solid var(--chth-line); display: flex; justify-content: space-between; margin-top: var(--chth-space-8); padding-top: var(--chth-space-6); }
 .chth-date__link { border-radius: var(--chth-radius-sm); color: var(--chth-product-accent); font-size: var(--chth-text-13); font-weight: 600; padding: var(--chth-space-6) var(--chth-space-8); }
 .chth-date__link:disabled, .chth-date__nav:disabled { cursor: default; opacity: 0.3; }
+.chth-time {
+  align-items: center;
+  display: inline-flex;
+  gap: var(--chth-space-8);
+  position: relative;
+}
+.chth-time__icon { display: inline-grid; inset-inline-start: var(--chth-space-12); opacity: 0.65; pointer-events: none; position: absolute; }
+.chth-time__icon svg { height: 1.05rem; width: 1.05rem; }
+.chth-time__input { min-width: 9.5rem; padding-inline-start: calc(var(--chth-space-12) + 1.15rem + var(--chth-space-6)); }
 @media (hover: hover) and (pointer: fine) {
   .chth-date__nav:hover, .chth-date__day:hover:not(:disabled):not([aria-pressed="true"]), .chth-date__link:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
 }

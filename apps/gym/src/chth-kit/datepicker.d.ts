@@ -12,3 +12,10 @@ export interface DatePickerModel {
 }
 export function datePickerModel(locale: Locale, opts: DatePickerOptions): DatePickerModel;
 export function datePickerHtml(locale: Locale, opts: DatePickerOptions): string;
+export interface TimePickerOptions { name: string; id?: string; value?: string; step?: number; min?: string; max?: string; required?: boolean; disabled?: boolean; label?: string; className?: string }
+export interface TimePickerModel {
+  className: string;
+  input: { name: string; id: string | null; value: string; step: number | null; min: string | null; max: string | null; required: boolean; disabled: boolean; label: string };
+}
+export function timePickerModel(locale: Locale, opts: TimePickerOptions): TimePickerModel;
+export function timePickerHtml(locale: Locale, opts: TimePickerOptions): string;

@@ -528,10 +528,6 @@ class CafeStore {
     };
   }
 
-  public getKVCache() {
-    return this.state.kvCache;
-  }
-
   public getState(): CafeState {
     return this.state;
   }

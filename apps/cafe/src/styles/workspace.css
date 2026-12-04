@@ -837,37 +837,6 @@ html[data-motion='reduced'] .ws *, html[data-motion='reduced'] .ws *::before, ht
 /* Layout uses logical properties throughout; these are the few physical leftovers. */
 @media (max-width: 1023px) { [dir='rtl'] .ws-sidebar { transform: translateX(102%); } }
 [dir='rtl'] .ws-shell[data-drawer] .ws-sidebar { transform: none; }
-
-/* ------------------------------------------------ Picker component gallery */
-.picker-grid {
-  display: grid;
-  gap: var(--chth-space-16);
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-}
-.picker-open-preview .chth-date__button { width: 100%; }
-.picker-open-preview .chth-date__panel {
-  position: static !important;
-  inset: auto !important;
-  display: block !important;
-  margin-top: var(--chth-space-8);
-  width: min(320px, 100%);
-}
-.picker-motion {
-  align-items: center;
-  display: inline-flex;
-  gap: var(--chth-space-8);
-  padding: var(--chth-space-10) var(--chth-space-12);
-  border-radius: var(--ws-radius-sm);
-  border: 1px solid var(--ws-rule);
-  background: var(--ws-surface);
-}
-.picker-error-control :is(.chth-date__native, .chth-time__input),
-.picker-error-control.chth-date .chth-date__native,
-.picker-error-control.chth-time .chth-time__input {
-  border-color: #f43f5e !important;
-  background: color-mix(in srgb, #f43f5e 6%, var(--ws-surface)) !important;
-  box-shadow: 0 0 0 2px color-mix(in srgb, #f43f5e 42%, transparent) !important;
-}
 [dir='rtl'] .ws-chips { mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
 [dir='rtl'] .ws :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left, .lucide-arrow-up-right, .lucide-panel-left-close, .lucide-panel-left-open, .lucide-log-out, .lucide-send) { transform: scaleX(-1); }
 :root[dir='rtl'] .ws { --ws-display: var(--chth-font-rtl); }

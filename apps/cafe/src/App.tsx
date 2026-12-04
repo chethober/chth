@@ -36,7 +36,6 @@ import { CustomerClub } from './components/CustomerClub';
 import { EventManager } from './components/EventManager';
 import { KitchenDisplay } from './components/KitchenDisplay';
 import { Promotions } from './components/Promotions';
-import { PickerComponentShowcase } from './components/PickerComponentShowcase';
 import { Button, Field, Input, LanguageSelect, Notice, NavItem, WorkspaceShell } from './ui';
 import { currentWorkspace, workspaceHome } from './utils/workspace';
 import { applyDocumentLocale, detectLocale, getLocale, loadStaffStrings, setLocale, tr, useLocale, useStrings, useT } from './i18n';
@@ -78,8 +77,6 @@ function wasSignedIn() {
 }
 
 export const App: React.FC = () => {
-  const params = new URLSearchParams(typeof window !== 'undefined' ? window.location.search : '');
-  const componentScreen = params.get('components') === 'pickers';
   // Each SPA is selected by its subdomain, or by its path on hosts with CAFE_WORKSPACE_PATHS.
   const workspace = currentWorkspace();
   const isAdminView = workspace === 'admin';
@@ -249,10 +246,6 @@ export const App: React.FC = () => {
     setFirstVisitSplashSeen(true);
     try { localStorage.setItem('chth_public_menu_seen', '1'); } catch { /* storage unavailable */ }
   }, [isWorkspace, firstVisitSplashSeen, splashReady]);
-
-  if (componentScreen) {
-    return <div className="ws app-shell min-h-dvh"><main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full"><PickerComponentShowcase /></main></div>;
-  }
 
   /* ------------------------------------------------------------ Workspace */
   if (isWorkspace) {

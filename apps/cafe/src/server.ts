@@ -1864,11 +1864,6 @@ app.delete('/api/tasks/:id', async (c) => {
   return c.json({ success: c.env?.DB ? true : deleted });
 });
 
-app.get('/api/kv-cache', async (c) => {
-  const snapshot = store.getKVCache();
-  return c.json({ data: snapshot });
-});
-
 // --- Telegram Test & Daily Financial Report ---
 app.post('/api/telegram/test', async (c) => {
   const body = await c.req.json().catch(() => ({}));

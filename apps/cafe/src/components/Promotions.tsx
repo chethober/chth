@@ -15,6 +15,23 @@ export const weekdayName = (day: number, width: 'short' | 'long' = 'short') =>
 
 type Draft = Omit<Promotion, 'id' | 'createdAt' | 'updatedAt' | 'value'> & { id?: string; value: string };
 const EMPTY: Draft = { name: '', kind: 'percent', value: '', categoryIds: [], itemIds: [], days: [], startTime: '', endTime: '', startsOn: '', endsOn: '', active: true };
+const PRESETS: Array<{ id: string; label: string; apply: (draft: Draft) => Draft }> = [
+  {
+    id: 'weekday-happy-hour',
+    label: 'Weekday happy hour',
+    apply: draft => ({ ...draft, name: draft.name || tr('Weekday happy hour'), kind: 'percent', value: draft.value || '20', days: [1, 2, 3, 4, 5], startTime: '15:00', endTime: '17:00' })
+  },
+  {
+    id: 'weekend-brunch',
+    label: 'Weekend brunch',
+    apply: draft => ({ ...draft, name: draft.name || tr('Weekend brunch offer'), kind: 'percent', value: draft.value || '15', days: [5, 6], startTime: '09:00', endTime: '12:30' })
+  },
+  {
+    id: 'closing-last-call',
+    label: 'Last-call drinks',
+    apply: draft => ({ ...draft, name: draft.name || tr('Last-call drinks'), kind: 'fixed', value: draft.value || '1.50', days: [], startTime: '20:00', endTime: '22:30' })
+  }
+];
 
 /** Where a promotion stands right now, for its badge. */
 function promotionState(p: Promotion, now: Date, timeZone: string): { label: string; tone: 'positive' | 'info' | 'neutral' | 'danger' } {
@@ -151,6 +168,17 @@ export function Promotions({ settings, categories, menuItems, promotions, onChan
         {draft && <>
           {error && <Notice tone="danger">{error}</Notice>}
           <Field label={tr('Name')} hint={tr('Shown to customers, e.g. Happy hour')}>{(id, hint) => <Input id={id} aria-describedby={hint} autoFocus required maxLength={100} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} />}</Field>
+          <div className="ws-field">
+            <span className="ws-label">{tr('Quick start')}</span>
+            <div className="ws-chips" role="group" aria-label={tr('Promotion presets')}>
+              {PRESETS.map(preset => (
+                <button key={preset.id} type="button" className="chth-chip" onClick={() => setDraft(preset.apply(draft))}>
+                  {tr(preset.label)}
+                </button>
+              ))}
+            </div>
+            <span className="ws-hint">{tr('Apply a preset, then fine-tune discount, dates, and menu scope.')}</span>
+          </div>
           <div className="ws-form-row cols-2">
             <Field label={tr('Discount')} aside={<Segmented label={tr('Discount type')} value={draft.kind} onChange={kind => setDraft({ ...draft, kind })} options={[{ value: 'percent', label: '%' }, { value: 'fixed', label: settings.currency }]} />}>{id => (
               <AffixInput id={id} affix={draft.kind === 'percent' ? '%' : settings.currency} type="number" inputMode="decimal" min="0" step="0.01" max={draft.kind === 'percent' ? 100 : undefined} required value={draft.value} onChange={e => setDraft({ ...draft, value: e.target.value })} />

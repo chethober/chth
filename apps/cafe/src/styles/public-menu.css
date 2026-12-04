@@ -13,9 +13,10 @@
 }
 .pm {
   display: flex; flex-direction: column; gap: var(--chth-space-28);
-  padding-bottom: 7rem;
+  padding-bottom: calc(var(--chth-space-24) + env(safe-area-inset-bottom, 0px));
   color: var(--menu-ink);
 }
+.pm.has-cart { padding-bottom: 7rem; }
 
 /* First-visit branded loading: shown before the first public sync finishes. */
 .pm-splash {
@@ -353,6 +354,7 @@ html .app-shell .pm .pm-search input:focus { border-color: var(--menu-accent) !i
 
 /* ── Sections and cards ──────────────────────────────────── */
 .pm-sections { display: flex; flex-direction: column; gap: var(--chth-space-48); }
+.pm-sections.is-refreshing { animation: pm-sections-refresh var(--chth-dur-200) var(--ease-out); }
 .pm-section-head { display: flex; align-items: center; gap: var(--chth-space-12); margin-bottom: var(--chth-space-18); }
 .pm-section-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--chth-radius-lg); background: color-mix(in srgb, var(--menu-accent) 20%, var(--menu-sheet)); color: var(--menu-accent); transform: rotate(-6deg); }
 .pm-section-head h2 { font: 600 clamp(26px, 3.4vw, 38px)/1.1 var(--pm-display); letter-spacing: -.02em; }
@@ -551,6 +553,7 @@ html .menu-paper-dialog .pm-checkout-note-input:focus {
 .pm-checkout-group > legend, .pm-checkout-field > span { display: block; margin-bottom: var(--chth-space-10); font: 600 var(--chth-text-18) var(--pm-display); }
 .pm-checkout-choices { display: grid; grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr)); gap: var(--chth-space-8); }
 .pm-checkout-choices .pm-chip { justify-content: center; min-height: 46px; padding: 0 var(--chth-space-8); font-size: var(--chth-text-14); }
+.pm-checkout-choices .pm-chip small { display: block; margin-top: 2px; font-size: var(--chth-text-10); opacity: .8; }
 .pm-checkout-field { display: block; }
 .pm-checkout-field input { width: 100%; min-height: 52px; padding: 0 var(--chth-space-20); border-radius: var(--chth-radius-full); border: 1px solid; font-size: var(--chth-text-16); transition: border-color var(--chth-dur-150) ease, box-shadow var(--chth-dur-150) ease; }
 html .menu-paper-dialog .pm-checkout-field input:focus { border-color: var(--menu-accent) !important; box-shadow: 0 0 0 4px color-mix(in srgb, var(--menu-accent) 22%, transparent); outline: none; }
@@ -597,6 +600,10 @@ html .menu-paper-dialog .pm-checkout-field input:focus { border-color: var(--men
   50% { transform: translateX(190%); }
   100% { transform: translateX(260%); }
 }
+@keyframes pm-sections-refresh {
+  from { opacity: .66; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 /* ── Layout below tablet ─────────────────────────────────── */
 @media (max-width: 767px) {
@@ -625,7 +632,7 @@ html .menu-paper-dialog .pm-checkout-field input:focus { border-color: var(--men
 /* Persian and Arabic use the CHTH RTL font. */
 :root[dir='rtl'] .public-menu, :root[dir='rtl'] .chth-footer { font-family: var(--chth-font-rtl); }
 :root[dir='rtl'] .public-menu :is(h1, h2, h3) { font-family: var(--chth-font-rtl); }
-.chth-footer { color: var(--menu-ink); --chth-line: var(--pm-line); --chth-product-accent: var(--menu-accent); margin-top: var(--chth-space-32); padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
+.chth-footer { color: var(--menu-ink); --chth-line: var(--pm-line); --chth-product-accent: var(--menu-accent); margin-top: var(--chth-space-32); padding-bottom: env(safe-area-inset-bottom, 0px); }
 :root[dir='rtl'] .public-menu :is(.pm-tagline, em, i) { font-style: normal; }
 [dir='rtl'] .pm-rail-scroller { mask-image: linear-gradient(to left, transparent, #000 12px, #000 calc(100% - 32px), transparent); }
 [dir='rtl'] .public-menu :is(.lucide-chevron-right, .lucide-chevron-left, .lucide-arrow-right, .lucide-arrow-left, .lucide-arrow-up-right, .lucide-send) { transform: scaleX(-1); }

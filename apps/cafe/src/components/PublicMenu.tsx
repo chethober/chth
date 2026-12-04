@@ -212,6 +212,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const [orderError, setOrderError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confetti, setConfetti] = useState(0);
+  const [listRefreshing, setListRefreshing] = useState(false);
   const [now, setNow] = useState(() => new Date());
   const submittingRef = useRef(false);
   const submissionRef = useRef<{ signature: string; id: string } | null>(null);
@@ -285,6 +286,12 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const loyalty = parseLoyalty(settings.loyalty);
   const clubOn = loyalty.enabled && (stampsOn(loyalty) || pointsOn(loyalty));
   const pickup = usePickupSlots(isCartOpen && orderType === 'pickup');
+  const nextPickupSlot = pickup.slots.find(slot => slot.remaining > 0);
+  useEffect(() => {
+    setListRefreshing(true);
+    const timer = window.setTimeout(() => setListRefreshing(false), 180);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery, dietaryFilter, excludedAllergen, courseFilter, onlyInStock]);
   useEffect(() => { if (pickupAt && pickup.enabled && !pickup.slots.some(slot => slot.at === pickupAt && slot.remaining > 0)) setPickupAt(''); }, [pickup.slots, pickup.enabled, pickupAt]);
   const greeting = t(greetingFor(now, settings.timeZone || 'Asia/Tehran'));
   const money = (amount: number) => isolateNumber(formatMoney(amount, settings.currency, { trimZeros: true }));
@@ -643,7 +650,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   };
 
   return (
-    <div className="public-menu pm" id="menu-top">
+    <div className={`public-menu pm ${cartCount > 0 ? 'has-cart' : ''}`} id="menu-top">
       <Confetti burst={confetti} />
       {account?.signedIn && <AccountDialog account={account} refresh={refreshAccount} open={accountOpen} onClose={() => setAccountOpen(false)} cafeName={settings.cafeName} />}
 
@@ -783,7 +790,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         <h2>{query ? t('Nothing matches “{query}”.', { query: searchQuery.trim() }) : t('Nothing on this page yet.')}</h2>
         <p>{t(query ? 'Try a shorter word, or clear your search and filters.' : 'Try resetting your filters.')}</p>
         <button type="button" className="pm-button" onClick={resetFilters}>{t('Reset filters')}</button>
-      </div> : <div className="pm-sections">
+      </div> : <div className={`pm-sections ${listRefreshing ? 'is-refreshing' : ''}`}>
         {showcase && <section id="section-showcase" aria-labelledby="category-showcase" className="pm-section pm-showcase">
           <header className="pm-section-head">
             <span className="pm-section-icon"><Star size={22} /></span>
@@ -899,9 +906,12 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
               <div className="pm-checkout-choices pm-slot-choices">
                 <button type="button" aria-pressed={!pickupAt} onClick={() => setPickupAt('')} className="pm-chip">{t('As soon as possible')}</button>
                 {pickup.slots.map(slot => <button type="button" key={slot.at} aria-pressed={pickupAt === slot.at} disabled={slot.remaining < 1} onClick={() => setPickupAt(slot.at)} className="pm-chip"
-                  aria-label={slot.remaining < 1 ? t('{time}, full', { time: slot.label }) : slot.label}><bdi dir="ltr">{slot.label}</bdi></button>)}
+                  aria-label={slot.remaining < 1 ? t('{time}, full', { time: slot.label }) : t('{time}, {count} left', { time: slot.label, count: slot.remaining })}>
+                  <bdi dir="ltr">{slot.label}</bdi>{slot.remaining > 0 ? <small>{t('{count} left', { count: slot.remaining })}</small> : <small>{t('Full')}</small>}
+                </button>)}
               </div>
               {pickup.slots.length === 0 && !pickup.loading && <p className="pm-checkout-fine">{t('No more pickup times today. We’ll have it ready as soon as we can.')}</p>}
+              {!!nextPickupSlot && !pickupAt && <p className="pm-checkout-fine">{t('Next available: {time} ({count} left)', { time: nextPickupSlot.label, count: nextPickupSlot.remaining })}</p>}
             </fieldset>}
             {clubOn && signedIn && <p className="pm-checkout-fine pm-checkout-club"><Award size={15} aria-hidden="true" /> {t('Signed in: this order counts toward your club balance.')}</p>}
             {clubOn && !signedIn && <label className="pm-checkout-field"><span><Award size={15} aria-hidden="true" /> {t('Club member? Your phone number')}</span>

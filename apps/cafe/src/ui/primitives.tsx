@@ -217,6 +217,15 @@ export function Field({ label, hint, error, optional, aside, className, children
 export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
   return <input ref={ref} className={cx('chth-input', className)} {...rest} />;
 });
+export const DatePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function DatePickerInput({ className, ...rest }, ref) {
+  return <span className={cx('chth-date', className)}><input ref={ref} type="date" className="chth-input chth-date__native" {...rest} /></span>;
+});
+export const TimePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function TimePickerInput({ className, ...rest }, ref) {
+  return <span className={cx('chth-time', className)}>
+    <span className="chth-time__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
+    <input ref={ref} type="time" className="chth-input chth-time__input" {...rest} />
+  </span>;
+});
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, ...rest }, ref) {
   return <span className="chth-select-wrap"><select ref={ref} className={cx('chth-select', className)} {...rest} /></span>;
 });

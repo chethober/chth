@@ -3,7 +3,7 @@ import { BadgePercent, CalendarClock, Clock, Pencil, Plus, Send, Trash2 } from '
 import { CategorySelect, MenuItemSelect, SettingsSelect } from '../db/schema';
 import { store } from '../db/store';
 import {
-  AffixInput, Badge, Button, Card, Checkbox, ConfirmDialog, EmptyState, Field, FormDialog, IconButton, Input, List, ListItem, Notice, Page, PageHeader,
+  AffixInput, Badge, Button, Card, Checkbox, ConfirmDialog, DatePickerInput, EmptyState, Field, FormDialog, IconButton, Input, List, ListItem, Notice, Page, PageHeader, TimePickerInput,
   Segmented, Stat, StatGrid, Switch, ToggleRow, money, plural
 } from '../ui';
 import { cafeClock, describePromotion, promotionError, promotionHours, promotionLive, type Promotion } from '../utils/promotions';
@@ -195,12 +195,12 @@ export function Promotions({ settings, categories, menuItems, promotions, onChan
             <span className="ws-hint">{draft.days.length ? dayList(draft.days) : tr('None picked: every day')}</span>
           </div>
           <div className="ws-form-row cols-2">
-            <Field label={tr('From')} optional hint={tr('Leave both times empty for all day. An end before the start runs past midnight.')}>{(id, hint) => <Input id={id} aria-describedby={hint} type="time" value={draft.startTime} onChange={e => setDraft({ ...draft, startTime: e.target.value })} />}</Field>
-            <Field label={tr('Until')} optional>{id => <Input id={id} type="time" value={draft.endTime} onChange={e => setDraft({ ...draft, endTime: e.target.value })} />}</Field>
+            <Field label={tr('From')} optional hint={tr('Leave both times empty for all day. An end before the start runs past midnight.')}>{(id, hint) => <TimePickerInput id={id} aria-describedby={hint} value={draft.startTime} onChange={e => setDraft({ ...draft, startTime: e.target.value })} />}</Field>
+            <Field label={tr('Until')} optional>{id => <TimePickerInput id={id} value={draft.endTime} onChange={e => setDraft({ ...draft, endTime: e.target.value })} />}</Field>
           </div>
           <div className="ws-form-row cols-2">
-            <Field label={tr('First day')} optional>{id => <Input id={id} type="date" value={draft.startsOn} onChange={e => setDraft({ ...draft, startsOn: e.target.value })} />}</Field>
-            <Field label={tr('Last day')} optional>{id => <Input id={id} type="date" min={draft.startsOn || undefined} value={draft.endsOn} onChange={e => setDraft({ ...draft, endsOn: e.target.value })} />}</Field>
+            <Field label={tr('First day')} optional>{id => <DatePickerInput id={id} value={draft.startsOn} onChange={e => setDraft({ ...draft, startsOn: e.target.value })} />}</Field>
+            <Field label={tr('Last day')} optional>{id => <DatePickerInput id={id} min={draft.startsOn || undefined} value={draft.endsOn} onChange={e => setDraft({ ...draft, endsOn: e.target.value })} />}</Field>
           </div>
           <details className="ws-translations" open={draft.categoryIds.length + draft.itemIds.length > 0 || undefined}>
             <summary><BadgePercent aria-hidden="true" /><span>{tr('Applies to')}</span><span className="ws-hint">{covers(draft)}</span></summary>

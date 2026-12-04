@@ -12,7 +12,7 @@ import {
 } from '../utils/events';
 import {
   Badge, Button, Card, Chips, ConfirmDialog, Dialog, EmptyState, Field, FormDialog, IconButton, Input, KeyValue, List, ListItem, Notice, Page, PageHeader,
-  SearchInput, Segmented, Select, Stat, StatGrid, Textarea, ToggleRow, formatDateTime, plural
+  DatePickerInput, SearchInput, Segmented, Select, Stat, StatGrid, Textarea, TimePickerInput, ToggleRow, formatDateTime, plural
 } from '../ui';
 import { ImageUpload } from './ImageUpload';
 import { EventCalendar, occurrenceTone } from './EventCalendar';
@@ -115,13 +115,13 @@ function EventFormDialog({ open, onClose, initial, editingId, tags, cal, onSaved
       </div>
 
       <div className="ws-form-row cols-2">
-        <Field label={tr('Starts')} hint={inCalendar(form.startDate)}>{(id, hint) => <Input id={id} aria-describedby={hint} type="date" required value={form.startDate} onChange={e => edit({ startDate: e.target.value, endDate: form.endDate < e.target.value || !multiDay ? e.target.value : form.endDate })} />}</Field>
-        <Field label={tr('Ends')} optional hint={multiDay ? inCalendar(form.endDate) : tr('Same day')}>{(id, hint) => <Input id={id} aria-describedby={hint} type="date" min={form.startDate} value={form.endDate} onChange={e => edit({ endDate: e.target.value || form.startDate })} />}</Field>
+        <Field label={tr('Starts')} hint={inCalendar(form.startDate)}>{(id, hint) => <DatePickerInput id={id} aria-describedby={hint} required value={form.startDate} onChange={e => edit({ startDate: e.target.value, endDate: form.endDate < e.target.value || !multiDay ? e.target.value : form.endDate })} />}</Field>
+        <Field label={tr('Ends')} optional hint={multiDay ? inCalendar(form.endDate) : tr('Same day')}>{(id, hint) => <DatePickerInput id={id} aria-describedby={hint} min={form.startDate} value={form.endDate} onChange={e => edit({ endDate: e.target.value || form.startDate })} />}</Field>
       </div>
       <ToggleRow title={tr('All day')} description={tr('No start or end time')} checked={form.allDay} onChange={allDay => edit({ allDay })} />
       {!form.allDay && <div className="ws-form-row cols-2">
-        <Field label={tr('Start time')}>{id => <Input id={id} type="time" required value={form.startTime} onChange={e => edit({ startTime: e.target.value })} />}</Field>
-        <Field label={tr('End time')} optional>{id => <Input id={id} type="time" value={form.endTime} onChange={e => edit({ endTime: e.target.value })} />}</Field>
+        <Field label={tr('Start time')}>{id => <TimePickerInput id={id} required value={form.startTime} onChange={e => edit({ startTime: e.target.value })} />}</Field>
+        <Field label={tr('End time')} optional>{id => <TimePickerInput id={id} value={form.endTime} onChange={e => edit({ endTime: e.target.value })} />}</Field>
       </div>}
 
       <Field label={tr('Repeats')}>{() => (
@@ -131,7 +131,7 @@ function EventFormDialog({ open, onClose, initial, editingId, tags, cal, onSaved
       )}</Field>
       {form.recurrence !== 'none' && (
         <Field label={tr('Repeat until')} optional hint={form.recurrenceUntil ? inCalendar(form.recurrenceUntil) : tr('{describeRecurrence}, with no end date. Monthly repeats skip months without that day.', { describeRecurrence: describeRecurrence({ ...form, id: '', telegramPostedAt: '', createdAt: '', updatedAt: '' }, cal.calendar) })}>{(id, hint) => (
-          <Input id={id} aria-describedby={hint} type="date" min={form.startDate} value={form.recurrenceUntil} onChange={e => edit({ recurrenceUntil: e.target.value })} />
+          <DatePickerInput id={id} aria-describedby={hint} min={form.startDate} value={form.recurrenceUntil} onChange={e => edit({ recurrenceUntil: e.target.value })} />
         )}</Field>
       )}
 

@@ -202,6 +202,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const [orderType, setOrderType] = useState<'dine_in' | 'takeout' | 'pickup'>(() => tableFromSearch() ? 'dine_in' : 'dine_in');
   const [paymentMethod, setPaymentMethod] = useState<'cash' | 'card'>('card');
   const [pickupAt, setPickupAt] = useState('');
+  const [pickupWheel, setPickupWheel] = useState<{ hour: string; minute: string; period: 'AM' | 'PM' }>({ hour: '', minute: '', period: 'AM' });
   const [clubPhone, setClubPhone] = useState('');
   const [guestNote, setGuestNote] = useState('');
   const [usual, setUsual] = useState<UsualOrder | null>(null);
@@ -287,12 +288,40 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const clubOn = loyalty.enabled && (stampsOn(loyalty) || pointsOn(loyalty));
   const pickup = usePickupSlots(isCartOpen && orderType === 'pickup');
   const nextPickupSlot = pickup.slots.find(slot => slot.remaining > 0);
+  const pickupChoices = useMemo(() => pickup.slots
+    .filter(slot => slot.remaining > 0)
+    .map(slot => {
+      const local = new Date(slot.at);
+      const hour24 = local.getHours();
+      const minuteNum = local.getMinutes();
+      return {
+        ...slot,
+        period: hour24 >= 12 ? 'PM' as const : 'AM' as const,
+        hour: String(hour24 % 12 || 12).padStart(2, '0'),
+        minute: String(minuteNum).padStart(2, '0')
+      };
+    }), [pickup.slots]);
+  const pickupHours = useMemo(() => [...new Set(pickupChoices.map(slot => slot.hour))], [pickupChoices]);
+  const pickupMinutes = useMemo(() => [...new Set(pickupChoices.map(slot => slot.minute))], [pickupChoices]);
+  const pickupPeriods = useMemo(() => [...new Set(pickupChoices.map(slot => slot.period))], [pickupChoices]);
   useEffect(() => {
     setListRefreshing(true);
     const timer = window.setTimeout(() => setListRefreshing(false), 180);
     return () => window.clearTimeout(timer);
   }, [searchQuery, dietaryFilter, excludedAllergen, courseFilter, onlyInStock]);
   useEffect(() => { if (pickupAt && pickup.enabled && !pickup.slots.some(slot => slot.at === pickupAt && slot.remaining > 0)) setPickupAt(''); }, [pickup.slots, pickup.enabled, pickupAt]);
+  useEffect(() => {
+    if (!pickupChoices.length) return;
+    const selected = pickupChoices.find(slot => slot.at === pickupAt);
+    if (selected) {
+      setPickupWheel({ hour: selected.hour, minute: selected.minute, period: selected.period });
+      return;
+    }
+    if (!pickupWheel.hour) {
+      const first = pickupChoices[0];
+      setPickupWheel({ hour: first.hour, minute: first.minute, period: first.period });
+    }
+  }, [pickupAt, pickupChoices]); // eslint-disable-line react-hooks/exhaustive-deps
   const greeting = t(greetingFor(now, settings.timeZone || 'Asia/Tehran'));
   const money = (amount: number) => isolateNumber(formatMoney(amount, settings.currency, { trimZeros: true }));
   const query = searchQuery.trim().toLocaleLowerCase();
@@ -905,11 +934,42 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
             {orderType === 'pickup' && pickup.enabled && <fieldset className="pm-checkout-group"><legend>{t('Pickup time')}</legend>
               <div className="pm-checkout-choices pm-slot-choices">
                 <button type="button" aria-pressed={!pickupAt} onClick={() => setPickupAt('')} className="pm-chip">{t('As soon as possible')}</button>
-                {pickup.slots.map(slot => <button type="button" key={slot.at} aria-pressed={pickupAt === slot.at} disabled={slot.remaining < 1} onClick={() => setPickupAt(slot.at)} className="pm-chip"
-                  aria-label={slot.remaining < 1 ? t('{time}, full', { time: slot.label }) : t('{time}, {count} left', { time: slot.label, count: slot.remaining })}>
-                  <bdi dir="ltr">{slot.label}</bdi>{slot.remaining > 0 ? <small>{t('{count} left', { count: slot.remaining })}</small> : <small>{t('Full')}</small>}
-                </button>)}
               </div>
+              {!!pickupChoices.length && <div className="pm-time-wheel-wrap">
+                <div className={`pm-time-wheel ${pickupAt ? 'is-active' : ''}`}>
+                  <label className="sr-only" htmlFor="pickup-hour">{t('Hour')}</label>
+                  <select id="pickup-hour" value={pickupWheel.hour} onChange={event => {
+                    const hour = event.target.value;
+                    setPickupWheel(previous => ({ ...previous, hour }));
+                    const slot = pickupChoices.find(candidate => candidate.hour === hour && candidate.minute === pickupWheel.minute && candidate.period === pickupWheel.period) || pickupChoices.find(candidate => candidate.hour === hour);
+                    if (slot) setPickupAt(slot.at);
+                  }}>
+                    {pickupHours.map(hour => <option key={hour} value={hour}>{hour}</option>)}
+                  </select>
+                  <span aria-hidden="true">:</span>
+                  <label className="sr-only" htmlFor="pickup-minute">{t('Minute')}</label>
+                  <select id="pickup-minute" value={pickupWheel.minute} onChange={event => {
+                    const minute = event.target.value;
+                    setPickupWheel(previous => ({ ...previous, minute }));
+                    const slot = pickupChoices.find(candidate => candidate.hour === pickupWheel.hour && candidate.minute === minute && candidate.period === pickupWheel.period) || pickupChoices.find(candidate => candidate.minute === minute);
+                    if (slot) setPickupAt(slot.at);
+                  }}>
+                    {pickupMinutes.map(minute => <option key={minute} value={minute}>{minute}</option>)}
+                  </select>
+                  <label className="sr-only" htmlFor="pickup-period">{t('AM/PM')}</label>
+                  <select id="pickup-period" value={pickupWheel.period} onChange={event => {
+                    const period = event.target.value as 'AM' | 'PM';
+                    setPickupWheel(previous => ({ ...previous, period }));
+                    const slot = pickupChoices.find(candidate => candidate.hour === pickupWheel.hour && candidate.minute === pickupWheel.minute && candidate.period === period) || pickupChoices.find(candidate => candidate.period === period);
+                    if (slot) setPickupAt(slot.at);
+                  }}>
+                    {pickupPeriods.map(period => <option key={period} value={period}>{period}</option>)}
+                  </select>
+                </div>
+                <p className="pm-checkout-fine">
+                  {pickupAt ? t('Selected: {time}', { time: pickupChoices.find(slot => slot.at === pickupAt)?.label || pickupAt }) : t('Choose a time only if you need it')}
+                </p>
+              </div>}
               {pickup.slots.length === 0 && !pickup.loading && <p className="pm-checkout-fine">{t('No more pickup times today. We’ll have it ready as soon as we can.')}</p>}
               {!!nextPickupSlot && !pickupAt && <p className="pm-checkout-fine">{t('Next available: {time} ({count} left)', { time: nextPickupSlot.label, count: nextPickupSlot.remaining })}</p>}
             </fieldset>}

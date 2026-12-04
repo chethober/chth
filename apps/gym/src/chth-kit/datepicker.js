@@ -38,7 +38,7 @@ export function datePickerModel(locale, opts) {
     empty: !value,
     time: opts.time ? { name: opts.time.name, value: opts.time.value ?? '', step: opts.time.step ?? null, label: t('time') } : null,
     strings: { choose: opts.placeholder ?? t('chooseDate'), prev: t('prevMonth'), next: t('nextMonth'), today: t('today'), clear: t('clear') },
-    icon: ICON.calendar, chevron: ICON.chevron,
+    icon: ICON.clock, chevron: ICON.chevron,
   };
 }
 
@@ -51,4 +51,32 @@ export function datePickerHtml(locale, opts) {
     + `<span class="chth-date__icon" aria-hidden="true">${m.icon}</span><span class="chth-date__text">${esc(m.text)}</span></button>`
     + (m.time ? `<input type="time" class="chth-input chth-date__time" name="${esc(m.time.name)}"${attr('value', m.time.value || null)}${attr('step', m.time.step)}${attr('disabled', i.disabled)} aria-label="${esc(m.time.label)}">` : '')
     + '</div>';
+}
+
+/**
+ * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
+ * @param {{ name: string, id?: string, value?: string, step?: number, min?: string, max?: string, required?: boolean, disabled?: boolean, label?: string, className?: string }} opts
+ */
+export function timePickerModel(locale, opts) {
+  const t = translator(UI_STRINGS, locale);
+  return {
+    className: cls('chth-time', opts.className),
+    input: {
+      name: opts.name,
+      id: opts.id ?? null,
+      value: opts.value ?? '',
+      step: opts.step ?? null,
+      min: opts.min ?? null,
+      max: opts.max ?? null,
+      required: !!opts.required,
+      disabled: !!opts.disabled,
+      label: opts.label ?? ((t('time') || '').length > 1 ? t('time') : 'Time')
+    }
+  };
+}
+
+export function timePickerHtml(locale, opts) {
+  const m = timePickerModel(locale, opts);
+  const i = m.input;
+  return `<span class="${m.className}"><input type="time" class="chth-input chth-time__input"${attr('id', i.id)} name="${esc(i.name)}"${attr('value', i.value || null)}${attr('step', i.step)}${attr('min', i.min)}${attr('max', i.max)}${attr('required', i.required)}${attr('disabled', i.disabled)} aria-label="${esc(i.label)}"></span>`;
 }

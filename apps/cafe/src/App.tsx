@@ -22,8 +22,9 @@ import {
 import { store } from './db/store';
 import { api } from './services/api';
 import { applyAppearance } from './utils/appearance';
-import { applyFavicon, brandTitle } from './utils/branding';
+import { applyFavicon, brandTitle, workspaceTitle } from './utils/branding';
 import { PublicMenu } from './components/PublicMenu';
+import { PublicMenuSplash } from './components/PublicMenuSplash';
 import { SettingsPanel } from './components/SettingsPanel';
 import { TimeTracker } from './components/TimeTracker';
 import { FinancialTracker } from './components/FinancialTracker';
@@ -90,6 +91,11 @@ export const App: React.FC = () => {
 
   const [adminTab, setAdminTab] = usePersistentState<AdminTab>('chth_admin_last_tab', ADMIN_TABS, 'financials');
   const [panelSection, setPanelSection] = usePersistentState<PanelSection>('chth_panel_last_tab', PANEL_SECTIONS, 'orders');
+  const [firstVisitSplashSeen, setFirstVisitSplashSeen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    try { return localStorage.getItem('chth_public_menu_seen') === '1'; } catch { return true; }
+  });
+  const [splashReady, setSplashReady] = useState(false);
 
   // Theme (Light/Dark mode) state
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -211,10 +217,42 @@ export const App: React.FC = () => {
   useEffect(() => { applyAppearance(settings.appearance); }, [settings.appearance]);
 
   useEffect(() => {
-    document.title = brandTitle(settings.cafeName, isAdminView ? 'Admin' : isPanelView ? 'Daily panel' : undefined);
+    if (isAdminView) {
+      document.title = workspaceTitle(settings.cafeName, 'admin');
+      return;
+    }
+    if (isPanelView) {
+      document.title = workspaceTitle(settings.cafeName, 'daily panel');
+      return;
+    }
+    document.title = brandTitle(settings.cafeName, 'menu');
   }, [settings.cafeName, isAdminView, isPanelView]);
 
   useEffect(() => { applyFavicon(settings.logoUrl); }, [settings.logoUrl]);
+
+  useEffect(() => {
+    if (isWorkspace || firstVisitSplashSeen) { setSplashReady(true); return; }
+    const readyNow = store.isInitialSyncResolved();
+    if (readyNow) {
+      const timer = window.setTimeout(() => setSplashReady(true), 850);
+      return () => window.clearTimeout(timer);
+    }
+    setSplashReady(false);
+    return;
+  }, [isWorkspace, firstVisitSplashSeen]);
+
+  useEffect(() => {
+    if (isWorkspace || firstVisitSplashSeen || splashReady) return;
+    if (!store.isInitialSyncResolved()) return;
+    const timer = window.setTimeout(() => setSplashReady(true), 850);
+    return () => window.clearTimeout(timer);
+  }, [isWorkspace, firstVisitSplashSeen, splashReady]);
+
+  useEffect(() => {
+    if (isWorkspace || firstVisitSplashSeen || !splashReady) return;
+    setFirstVisitSplashSeen(true);
+    try { localStorage.setItem('chth_public_menu_seen', '1'); } catch { /* storage unavailable */ }
+  }, [isWorkspace, firstVisitSplashSeen, splashReady]);
 
   /* ------------------------------------------------------------ Workspace */
   if (isWorkspace) {
@@ -358,7 +396,9 @@ export const App: React.FC = () => {
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex-1 w-full">
         {store.pendingSaves > 0 && <p role="status" className="mb-4 rounded-xl border border-amber-500/30 p-3 text-amber-400">{tr('Saving {pendingSaves} change(s)…', { pendingSaves: store.pendingSaves })}</p>}
         {store.saveError && <div role="alert" className="mb-4 rounded-xl border border-rose-500/40 p-4 text-rose-300">{store.saveError}<button type="button" onClick={() => store.dismissSaveError()} className="ms-4 underline">{tr('Dismiss')}</button></div>}
-        <PublicMenu settings={settings} categories={categories} menuItems={menuItems} menuVariants={menuVariants} promotions={promotions} onOrderCreated={refresh} theme={theme} />
+        {splashReady || firstVisitSplashSeen
+          ? <PublicMenu settings={settings} categories={categories} menuItems={menuItems} menuVariants={menuVariants} promotions={promotions} onOrderCreated={refresh} theme={theme} />
+          : <PublicMenuSplash settings={settings} />}
       </main>
     </div>
   );

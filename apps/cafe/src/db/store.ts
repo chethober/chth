@@ -97,6 +97,7 @@ class CafeStore {
   private queued: QueuedRequest[] = [];
   private flushing: Promise<void> | null = null;
   private syncedFromServer = false;
+  private initialSyncResolved = false;
 
   constructor() {
     this.state = this.loadFromStorage();
@@ -288,7 +289,17 @@ class CafeStore {
       this.lastSyncKey = incomplete ? '' : syncKey;
     } catch (e) {
       console.warn('syncFromAPI error:', e);
+    } finally {
+      if (!this.initialSyncResolved) {
+        this.initialSyncResolved = true;
+        this.notify();
+      }
     }
+  }
+
+  /** True once the first sync attempt (success or failure) finished on this device. */
+  public isInitialSyncResolved(): boolean {
+    return this.initialSyncResolved;
   }
 
   // --- Offline: the last sync and queued changes live in IndexedDB on this device. ---
@@ -444,9 +455,7 @@ class CafeStore {
           telegramBotToken: '', telegramChatId: ''
         };
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...initialState.settings, telegramBotToken: '', telegramChatId: '' }));
-        if (!initialState.settings.cafeName || initialState.settings.cafeName.includes('Velvet')) {
-          initialState.settings.cafeName = 'CHTH';
-        }
+        if (!initialState.settings.cafeName?.trim()) initialState.settings.cafeName = 'Your cafe';
       }
     } catch (e) {
       console.warn('Failed to load settings from local storage:', e);

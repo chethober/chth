@@ -30,9 +30,9 @@ const PRESET_ACCENTS = [
 ];
 /** The page's sections — shown as a fixed list to the right of Settings content (not in the sidebar). */
 export const SETTINGS_SECTIONS = [
-  { id: 'details', get label() { return tr('Café details'); }, icon: Store },
+  { id: 'branding', get label() { return tr('Branding'); }, icon: Palette },
+  { id: 'details', get label() { return tr('Operations'); }, icon: Store },
   { id: 'hours', get label() { return tr('Opening hours'); }, icon: CalendarClock },
-  { id: 'appearance', get label() { return tr('Appearance'); }, icon: Palette },
   { id: 'notifications', get label() { return tr('Notifications'); }, icon: Send },
   { id: 'agents', get label() { return tr('AI agents'); }, icon: Bot },
   { id: 'qr', get label() { return tr('Menu QR code'); }, icon: QrCode },
@@ -159,7 +159,7 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
 
   return (
     <Page>
-      <PageHeader title={tr('Settings')} description={tr('Café details, the shared look of the menu and workspace, and Telegram alerts.')} />
+      <PageHeader title={tr('Settings')} description={tr('Brand your public menu, then tune operations, alerts, and sign-in for the team.')} />
 
       <div className="ws-settings-layout">
         <div className="ws-settings-body ws-page" style={{ animation: 'none' }}>
@@ -167,10 +167,17 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
             <fieldset disabled={saving} className="ws-fieldset ws-page" style={{ animation: 'none' }}>
               <legend className="sr-only">{tr('Café settings')}</legend>
 
-              <section id="settings-details" className="ws-section" aria-label={tr('Café details')}>
-                <Card title={tr('Café details')} description={tr('Shown on the public menu and receipts.')}>
+              <section id="settings-branding" className="ws-section" aria-label={tr('Branding')}>
+                <Card title={tr('Brand identity')} description={tr('How guests see your café on the public menu, receipts, and browser tab.')}>
                   <div className="ws-form">
-                    <ImageUpload label={tr('Logo')} value={formData.logoUrl || ''} disabled={saving} onChange={logoUrl => edit({ logoUrl })} />
+                    <div className="ws-form-row cols-2">
+                      <ImageUpload label={tr('Logo / mark')} value={formData.logoUrl || ''} disabled={saving} onChange={logoUrl => edit({ logoUrl })} />
+                      <div className="ws-panel" aria-live="polite">
+                        <div className="ws-hint" style={{ marginBottom: 6 }}>{tr('Public tab title preview')}</div>
+                        <strong>{formData.cafeName || tr('Your café')}</strong>
+                        <div className="ws-hint">{tr('{name} · menu', { name: formData.cafeName || tr('Your café') })}</div>
+                      </div>
+                    </div>
                     <Field label={tr('Café name')}>{id => <Input id={id} required value={formData.cafeName} onChange={e => edit({ cafeName: e.target.value })} />}</Field>
                     <Field label={tr('About line')} optional hint={tr('Shown under the café name on the public menu. Leave blank for the default.')}>{(id, hint) => (
                       <Input id={id} aria-describedby={hint} maxLength={160} value={formData.tagline || ''} onChange={e => edit({ tagline: e.target.value })} placeholder={tr('Find your usual. Find a new usual.')} />
@@ -178,6 +185,50 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
                     <Field label={tr('Today’s specials')} optional hint={tr('Staff shout-out under the about line. Leave blank to hide.')}>{(id, hint) => (
                       <Input id={id} aria-describedby={hint} maxLength={200} value={formData.shoutOut || ''} onChange={e => edit({ shoutOut: e.target.value })} placeholder={tr('e.g. Saffron latte · pistachio bun')} />
                     )}</Field>
+                  </div>
+                </Card>
+                <Card title={tr('Brand colors')} description={tr('Primary and secondary tones used across menu highlights and workspace accents.')}>
+                  <div className="ws-form">
+                    <div className="ws-chips" role="group" aria-label={tr('Preset accents')} style={{ flexWrap: 'wrap', mask: 'none', WebkitMask: 'none', paddingInlineEnd: 2 }}>
+                      {PRESET_ACCENTS.map(c => (
+                        <button key={c.hex} type="button" className="chth-chip" aria-pressed={formData.brandPrimary.toLowerCase() === c.hex.toLowerCase()} onClick={() => edit({ brandPrimary: c.hex })}>
+                          <span className="ws-swatch" style={{ background: c.hex, borderRadius: '50%' }} aria-hidden="true" />{c.name}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="ws-form-row cols-2">
+                      <Field label={tr('Primary color')}>{id => (
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <Input id={id} className="mono" value={formData.brandPrimary} onChange={e => edit({ brandPrimary: e.target.value })} style={{ maxWidth: 180 }} />
+                          <input type="color" aria-label={tr('Pick primary color')} value={/^#[0-9a-f]{6}$/i.test(formData.brandPrimary) ? formData.brandPrimary : '#059669'} onChange={e => edit({ brandPrimary: e.target.value })}
+                            style={{ width: 'var(--ws-control)', height: 'var(--ws-control)', border: '1px solid var(--ws-rule-strong)', borderRadius: 'var(--ws-radius)', padding: 2, background: 'var(--ws-bg)', cursor: 'pointer' }} />
+                        </div>
+                      )}</Field>
+                      <Field label={tr('Secondary color')} optional>{id => (
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <Input id={id} className="mono" value={formData.brandSecondary || ''} onChange={e => edit({ brandSecondary: e.target.value })} style={{ maxWidth: 180 }} />
+                          <input type="color" aria-label={tr('Pick secondary color')} value={/^#[0-9a-f]{6}$/i.test(formData.brandSecondary || '') ? (formData.brandSecondary as string) : '#064e3b'} onChange={e => edit({ brandSecondary: e.target.value })}
+                            style={{ width: 'var(--ws-control)', height: 'var(--ws-control)', border: '1px solid var(--ws-rule-strong)', borderRadius: 'var(--ws-radius)', padding: 2, background: 'var(--ws-bg)', cursor: 'pointer' }} />
+                        </div>
+                      )}</Field>
+                    </div>
+                    <div className="ws-panel" style={{ borderColor: 'var(--ws-rule-strong)' }}>
+                      <div className="ws-hint" style={{ marginBottom: 8 }}>{tr('First-visit loading preview')}</div>
+                      <div style={{ borderRadius: 14, border: '1px solid var(--ws-rule)', padding: 14, background: `linear-gradient(135deg, color-mix(in srgb, ${formData.brandPrimary || '#059669'} 16%, var(--ws-surface)), var(--ws-surface))` }}>
+                        <strong>{formData.cafeName || tr('Your café')}</strong>
+                        <div className="ws-hint">{formData.tagline?.trim() || tr('Fresh brews and daily favorites')}</div>
+                      </div>
+                    </div>
+                  </div>
+                </Card>
+                <AppearanceEditor appearance={appearance} cafeName={formData.cafeName} currency={formData.currency} accent={formData.brandPrimary} disabled={saving}
+                  onChange={updateAppearance}
+                  onPreset={preset => edit(prev => ({ ...prev, brandPrimary: preset.accent, appearance: JSON.stringify({ ...parseAppearance(prev.appearance), ...preset.appearance }) }))} />
+              </section>
+
+              <section id="settings-details" className="ws-section" aria-label={tr('Operations')}>
+                <Card title={tr('Contact and receipts')} description={tr('Public contact details and business basics.')}>
+                  <div className="ws-form">
                     <div className="ws-form-row cols-2">
                       <Field label={tr('Address')} optional>{id => <Input id={id} value={formData.address || ''} onChange={e => edit({ address: e.target.value })} />}</Field>
                       <Field label={tr('Phone')} optional>{id => <Input id={id} type="tel" value={formData.contactPhone || ''} onChange={e => edit({ contactPhone: e.target.value })} />}</Field>
@@ -229,30 +280,6 @@ export const SettingsPanel: React.FC<SettingsPanelProps> = ({ settings, onSettin
                         </Select>
                       )}</Field>
                     </div>}
-                  </div>
-                </Card>
-              </section>
-
-              <section id="settings-appearance" className="ws-section" aria-label={tr('Appearance')}>
-                <AppearanceEditor appearance={appearance} cafeName={formData.cafeName} currency={formData.currency} accent={formData.brandPrimary} disabled={saving}
-                  onChange={updateAppearance}
-                  onPreset={preset => edit(prev => ({ ...prev, brandPrimary: preset.accent, appearance: JSON.stringify({ ...parseAppearance(prev.appearance), ...preset.appearance }) }))} />
-                <Card title={tr('Accent color')} description={tr('Used for highlights, links, and the selected state across the café.')}>
-                  <div className="ws-form">
-                    <div className="ws-chips" role="group" aria-label={tr('Preset accents')} style={{ flexWrap: 'wrap', mask: 'none', WebkitMask: 'none', paddingInlineEnd: 2 }}>
-                      {PRESET_ACCENTS.map(c => (
-                        <button key={c.hex} type="button" className="chth-chip" aria-pressed={formData.brandPrimary.toLowerCase() === c.hex.toLowerCase()} onClick={() => edit({ brandPrimary: c.hex })}>
-                          <span className="ws-swatch" style={{ background: c.hex, borderRadius: '50%' }} aria-hidden="true" />{c.name}
-                        </button>
-                      ))}
-                    </div>
-                    <Field label={tr('Custom color')}>{id => (
-                      <div style={{ display: 'flex', gap: 8 }}>
-                        <Input id={id} className="mono" value={formData.brandPrimary} onChange={e => edit({ brandPrimary: e.target.value })} style={{ maxWidth: 180 }} />
-                        <input type="color" aria-label={tr('Pick accent color')} value={/^#[0-9a-f]{6}$/i.test(formData.brandPrimary) ? formData.brandPrimary : '#059669'} onChange={e => edit({ brandPrimary: e.target.value })}
-                          style={{ width: 'var(--ws-control)', height: 'var(--ws-control)', border: '1px solid var(--ws-rule-strong)', borderRadius: 'var(--ws-radius)', padding: 2, background: 'var(--ws-bg)', cursor: 'pointer' }} />
-                      </div>
-                    )}</Field>
                   </div>
                 </Card>
               </section>

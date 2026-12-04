@@ -610,6 +610,19 @@ button.ws-stat:active { transform: scale(.98); transition-duration: var(--chth-d
 .ws-dialog-head h2 { font-size: var(--chth-text-24); font-weight: 600; letter-spacing: -.02em; line-height: 1.15; }
 .ws-dialog-head p { margin: var(--chth-space-4) 0 0; font-size: var(--chth-text-13); color: var(--ws-muted); }
 .ws-dialog-body { padding: var(--chth-space-4) var(--chth-space-24) var(--chth-space-20); overflow-y: auto; overscroll-behavior: contain; flex: 1; }
+.ws-dialog-body,
+.ws-list[data-scroll] {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ws-ink) 20%, transparent) transparent;
+}
+.ws-dialog-body::-webkit-scrollbar,
+.ws-list[data-scroll]::-webkit-scrollbar { width: 8px; height: 8px; }
+.ws-dialog-body::-webkit-scrollbar-track,
+.ws-list[data-scroll]::-webkit-scrollbar-track { background: transparent; }
+.ws-dialog-body::-webkit-scrollbar-thumb,
+.ws-list[data-scroll]::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ws-ink) 22%, transparent); border-radius: var(--chth-radius-full); }
+.ws-dialog-body:hover::-webkit-scrollbar-thumb,
+.ws-list[data-scroll]:hover::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--ws-ink) 34%, transparent); }
 .ws-dialog-foot { display: flex; align-items: center; justify-content: flex-end; gap: var(--chth-space-8); flex-wrap: wrap; padding: var(--chth-space-14) var(--chth-space-24); border-top: 1px solid var(--ws-rule); background: var(--ws-surface); border-radius: 0 0 var(--ws-radius-xl) var(--ws-radius-xl); }
 .ws-dialog-foot > .ws-spacer { margin-inline-end: auto; }
 @keyframes ws-fade-in { from { opacity: 0; } }

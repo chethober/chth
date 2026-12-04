@@ -182,12 +182,30 @@
   }
 }
 
+@keyframes fadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(2px); }
+}
+
+@keyframes scaleDown {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.985); }
+}
+
 .animate-fade-in {
   animation: fadeIn var(--chth-dur-200) ease-out forwards;
 }
 
 .animate-scale-up {
   animation: scaleUp var(--chth-dur-200) ease-out forwards;
+}
+
+.animate-fade-out {
+  animation: fadeOut var(--chth-dur-150) ease-in forwards;
+}
+
+.animate-scale-down {
+  animation: scaleDown var(--chth-dur-150) ease-in forwards;
 }
 
 /* Custom scrollbars */

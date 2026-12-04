@@ -24,12 +24,29 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = React.useState(isOpen);
+  const [closing, setClosing] = React.useState(false);
   const closeRef = useRef(onClose);
   const closeDisabledRef = useRef(closeDisabled);
   closeRef.current = onClose;
   closeDisabledRef.current = closeDisabled;
   useEffect(() => {
-    if (!isOpen) return;
+    if (isOpen) {
+      setVisible(true);
+      setClosing(false);
+      return;
+    }
+    if (!visible) return;
+    setClosing(true);
+    const timer = window.setTimeout(() => {
+      setVisible(false);
+      setClosing(false);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, visible]);
+
+  useEffect(() => {
+    if (!visible) return;
     const previousFocus = document.activeElement as HTMLElement | null;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -60,9 +77,9 @@ export const Modal: React.FC<ModalProps> = ({
       document.body.style.overflow = previousOverflow;
       if (previousFocus?.isConnected) previousFocus.focus();
     };
-  }, [isOpen]);
+  }, [visible]);
 
-  if (!isOpen || typeof document === 'undefined') return null;
+  if (!visible || typeof document === 'undefined') return null;
 
   return createPortal(
     <div
@@ -71,7 +88,7 @@ export const Modal: React.FC<ModalProps> = ({
           onClose();
         }
       }}
-      className={`${appearance === 'paper' ? 'menu-modal-backdrop' : ''} fixed inset-0 z-[9999] bg-zinc-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-hidden animate-fade-in`}
+      className={`${appearance === 'paper' ? 'menu-modal-backdrop' : ''} fixed inset-0 z-[9999] bg-zinc-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-hidden ${closing ? 'animate-fade-out' : 'animate-fade-in'}`}
       style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100dvh' }}
     >
       <div
@@ -81,7 +98,7 @@ export const Modal: React.FC<ModalProps> = ({
         aria-labelledby={titleId}
         aria-busy={closeDisabled}
         tabIndex={-1}
-        className={`${appearance === 'paper' ? 'menu-paper-dialog' : 'glass-panel-classy p-5 sm:p-6 rounded-3xl border border-zinc-800/90 shadow-2xl text-xs'} ${maxWidth} w-full max-h-[85dvh] overflow-y-auto overscroll-contain space-y-4 animate-scale-up relative my-auto`}
+        className={`${appearance === 'paper' ? 'menu-paper-dialog' : 'glass-panel-classy p-5 sm:p-6 rounded-3xl border border-zinc-800/90 shadow-2xl text-xs'} ${maxWidth} w-full max-h-[85dvh] overflow-y-auto overscroll-contain space-y-4 ${closing ? 'animate-scale-down' : 'animate-scale-up'} relative my-auto`}
       >
         <div className={appearance === 'paper' ? 'menu-dialog-head' : 'flex justify-between items-center text-sm font-bold text-zinc-100 border-b border-zinc-800 pb-3'}>
           <div id={titleId} className="flex items-center gap-2 font-black">{title}</div>

@@ -207,6 +207,7 @@ export const App: React.FC = () => {
   const stockItems = store.getStockItems();
   const customers = store.getCustomers();
   const promotions = store.getPromotions();
+  const initialSyncResolved = store.isInitialSyncResolved();
 
   // Dynamically update CSS root variables for brand theme
   useEffect(() => {
@@ -232,21 +233,13 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (isWorkspace || firstVisitSplashSeen) { setSplashReady(true); return; }
-    const readyNow = store.isInitialSyncResolved();
-    if (readyNow) {
+    if (initialSyncResolved) {
       const timer = window.setTimeout(() => setSplashReady(true), 850);
       return () => window.clearTimeout(timer);
     }
     setSplashReady(false);
     return;
-  }, [isWorkspace, firstVisitSplashSeen]);
-
-  useEffect(() => {
-    if (isWorkspace || firstVisitSplashSeen || splashReady) return;
-    if (!store.isInitialSyncResolved()) return;
-    const timer = window.setTimeout(() => setSplashReady(true), 850);
-    return () => window.clearTimeout(timer);
-  }, [isWorkspace, firstVisitSplashSeen, splashReady]);
+  }, [isWorkspace, firstVisitSplashSeen, initialSyncResolved]);
 
   useEffect(() => {
     if (isWorkspace || firstVisitSplashSeen || !splashReady) return;

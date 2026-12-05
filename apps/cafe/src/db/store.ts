@@ -133,6 +133,8 @@ class CafeStore {
   }
 
   public clearPrivateData() {
+    // A later sign-in at the same data version must fetch the private tables again.
+    this.lastSyncKey = '';
     this.state.staff = []; this.state.shifts = []; this.state.orders = [];
     this.state.orderItems = []; this.state.expenses = []; this.state.tasks = [];
     this.state.stockItems = []; this.state.recipes = []; this.state.customers = [];
@@ -466,9 +468,10 @@ class CafeStore {
   private getInitialState(): CafeState {
     return {
       settings: { ...initialSettings },
-      categories: [...initialCategories],
-      menuItems: [...initialMenuItems],
-      menuVariants: [...initialMenuVariants],
+      // Avoid showing showcase catalogue data while a new café is syncing.
+      categories: [],
+      menuItems: [],
+      menuVariants: [],
       staff: [],
       shifts: [],
       orders: [],
@@ -485,6 +488,9 @@ class CafeStore {
 
   public resetToDemoData(): void {
     this.state = this.getInitialState();
+    this.state.categories = [...initialCategories];
+    this.state.menuItems = [...initialMenuItems];
+    this.state.menuVariants = [...initialMenuVariants];
     this.refreshKVCache();
     this.saveToStorage();
   }

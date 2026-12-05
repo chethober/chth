@@ -82,7 +82,7 @@ export function renderWeeklyPlanStyles(): string {
           background-color var(--dur-fast) ease;
       }
       /* dir=auto lets a Latin title truncate at its own end; text stays right-aligned with the RTL UI */
-      .wp-chip .wp-chip-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; text-align: right; }
+      .wp-chip .wp-chip-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; text-align: start; }
       .wp-chip .wp-chip-meta { color: var(--text-3); font-size: var(--chth-text-11); font-weight: 500; white-space: nowrap; }
       .wp-chip .wp-grip { color: var(--text-3); flex-shrink: 0; }
       .wp-chip:active, .wp-chip.is-pressing { transform: scale(0.97); }
@@ -500,7 +500,7 @@ export function renderWeeklyPlanClientScript(): string {
       const more = ids.length > 1 ? '<span class="text-zinc-400 font-normal text-xs shrink-0 whitespace-nowrap">+' + toPersianDigits(ids.length - 1) + '</span>' : '';
       el.innerHTML = '<div class="flex items-center gap-3 min-w-0">' +
           '<div class="icon-box icon-box-emerald w-10 h-10 shrink-0"><i data-lucide="dumbbell" class="w-5 h-5"></i></div>' +
-          '<div class="min-w-0"><p class="text-11 text-zinc-400">امروز، ' + WP_DAY_NAMES[todayIdx] + '</p><p class="text-sm font-bold text-white flex min-w-0 gap-1"><span class="truncate min-w-0 text-right" dir="auto">' + wpEsc(r.title) + '</span>' + more + '</p></div>' +
+          '<div class="min-w-0"><p class="text-11 text-zinc-400">امروز، ' + WP_DAY_NAMES[todayIdx] + '</p><p class="text-sm font-bold text-white flex min-w-0 gap-1"><span class="truncate min-w-0 text-start" dir="auto">' + wpEsc(r.title) + '</span>' + more + '</p></div>' +
         '</div>' +
         '<button type="button" onclick="startRoutineWorkout(\\'' + wpEsc(r.id) + '\\')" class="chth-btn chth-btn--primary chth-btn--sm shrink-0"><i data-lucide="play" class="w-3.5 h-3.5 fill-current"></i><span>شروع تمرین</span></button>';
     }

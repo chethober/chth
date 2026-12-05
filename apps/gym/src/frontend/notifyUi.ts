@@ -22,9 +22,9 @@ export function renderNotifyScript(): string {
       if (!data || !data.available && !data.html) { card.classList.add('hidden'); return; }
       body.innerHTML = data.html;
       if (data.linked && data.enabled) {
-        var row = document.createElement('label');
-        row.className = 'flex items-center justify-between gap-3 mt-3 text-xs text-zinc-300';
-        row.innerHTML = '<span>ساعت یادآور (وقت تهران)</span>${timePickerHtml('fa', { name: 'notify-time', id: 'notify-time', className: 'font-mono', label: 'Time' })}';
+        var row = document.createElement('div');
+        row.className = 'mt-3 text-xs text-zinc-300';
+        row.innerHTML = '${timePickerHtml('fa', { name: 'notify-time', id: 'notify-time', className: 'font-mono', label: 'ساعت یادآور (وقت تهران)' })}';
         body.appendChild(row);
         var notifyTime = row.querySelector('input');
         if (notifyTime) notifyTime.value = data.time || '20:00';

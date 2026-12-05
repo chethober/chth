@@ -82,14 +82,11 @@ export function languageSwitcher(locale: Locale): string {
   return languageMenuHtml(locale);
 }
 
-// LTR pages: the app's few physical left/right classes were written for RTL, so mirror them.
-const LTR_FIXES = `html[dir="ltr"] .text-left{text-align:right}html[dir="ltr"] .text-right{text-align:left}
-html[dir="ltr"] .ml-1{margin-left:0;margin-right:var(--chth-space-4)}html[dir="ltr"] .mr-1{margin-right:0;margin-left:var(--chth-space-4)}
-html[dir="ltr"] .left-2{left:auto;right:.5rem}html[dir="ltr"] .right-2{right:auto;left:.5rem}
-`;
+// Markup uses logical utilities (text-start, ms-*, start-*), so LTR needs no mirror rules.
+const LTR_FIXES = '';
 
-// The shared footer and language menu, in the app's (and public pages') colors.
-const KIT_COLORS = `html{--chth-product-accent:var(--accent);--chth-line:var(--line-strong);--chth-menu-bg:var(--surface);--chth-menu-ink:var(--text)}
+// The chosen accent paints kit product fills. Brand amber (--chth-accent, --chth-focus) is left alone.
+const KIT_COLORS = `html{--chth-product-accent:var(--accent);--chth-product-accent-hover:var(--accent-hover);--chth-product-on-accent:var(--on-accent);--chth-menu-bg:var(--surface);--chth-menu-ink:var(--text)}
 .chth-lang-menu>summary{color:var(--text-2)}.chth-lang-menu[open]>summary{color:var(--accent-text)}
 .chth-footer{color:var(--text-2)}.chth-footer__brand{opacity:1}
 /* The navbar's icons (theme, globe) in the gym's --text-2, all painted by one variable */
@@ -198,7 +195,9 @@ export function clientScript(locale: Locale): string {
 
 /** Brand stylesheet, LTR fixes and the browser translator, for the page's <head>. */
 export function headExtras(locale: Locale): string {
-  return `<style>${BRAND_CSS}${LTR_FIXES}${KIT_COLORS}</style>${clientScript(locale)}`;
+  // Brand CSS is inlined, so its font urls (written next to brand.css) are rooted at the site.
+  const brandCss = BRAND_CSS.replaceAll('url("fonts/', 'url("/chth-fonts/');
+  return `<style>${brandCss}${LTR_FIXES}${KIT_COLORS}</style>${clientScript(locale)}`;
 }
 
 /**

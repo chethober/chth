@@ -308,7 +308,15 @@ export function loginCardModel(locale, opts = {}) {
     guestLabel: cafe ? t('guest') : null,
     providers: { google: t('google'), telegram: t('telegram') },
     hints: { bot: t('botHint'), webview: t('wvHint'), copyLink: t('copyLink') },
-    legal: { text: t('legal'), terms: t('terms'), privacy: t('privacy'), termsHref: TERMS_URL, privacyHref: PRIVACY_URL, noNotify: t('noNotify') },
+    legal: {
+      // The translator fills every {word} it is given, and `tr` always passes {bot}, so {terms}
+      // and {privacy} would be wiped before the links are written. Read the template raw.
+      text: AUTH_STRINGS.legal[locale] ?? AUTH_STRINGS.legal.en,
+      terms: t('terms'), privacy: t('privacy'), noNotify: t('noNotify'),
+      // A missing href keeps the word in the sentence. An empty string is missing; omitting the option uses the CHTH pages.
+      termsHref: opts.termsHref === undefined ? TERMS_URL : (opts.termsHref || null),
+      privacyHref: opts.privacyHref === undefined ? PRIVACY_URL : (opts.privacyHref || null),
+    },
     approve: opts.approve ? {
       ...opts.approve, waiting: t('waiting'), codeLabel: t('code'), openBot: t('openBot'), qrNote: t('qr'), another: t('another'),
     } : null,
@@ -348,9 +356,12 @@ function headHtml(m, { badges = true } = {}) {
   return `<div class="chth-auth__head">${caller}${lead}<h1 class="chth-auth__title">${esc(m.title)}</h1><p class="chth-auth__sub">${esc(m.sub)}</p></div>`;
 }
 
+const legalLink = (href, label) => (href ? `<a href="${esc(href)}">${esc(label)}</a>` : esc(label));
+
 function legalHtml(m) {
   const l = m.legal;
-  const line = fill(esc(l.text), { terms: `<a href="${esc(l.termsHref)}">${esc(l.terms)}</a>`, privacy: `<a href="${esc(l.privacyHref)}">${esc(l.privacy)}</a>` });
+  if (!l?.text) return '';
+  const line = fill(esc(l.text), { terms: legalLink(l.termsHref, l.terms), privacy: legalLink(l.privacyHref, l.privacy) });
   return `<p class="chth-auth__legal">${line}<br><span>${esc(l.noNotify)}</span></p>`;
 }
 

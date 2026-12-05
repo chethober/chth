@@ -4,7 +4,7 @@
 //
 // Bump VERSION whenever this file's caching changes, so installed apps drop the old caches.
 // The page itself is fetched network-first, so app updates reach users without a bump.
-const VERSION = 'v3';
+const VERSION = 'v4';
 const SHELL_CACHE = 'shell-' + VERSION;
 const MEDIA_CACHE = 'media-' + VERSION;
 // Not versioned: the user's last reads must survive a worker update made while offline
@@ -16,7 +16,8 @@ const NEVER_CACHED_API = [/^\/api\/auth\//, /^\/api\/profile\/notifications/, /^
 // Past this, a slow connection is treated as offline and the cached copy is used
 const API_TIMEOUT_MS = 6000;
 const SHELL_TIMEOUT_MS = 4000;
-const PRECACHE = ['/', '/icons/site.webmanifest', '/icons/icon-192x192.png', '/icons/icon-512x512.png', '/icons/icon-maskable-512x512.png', '/icons/favicon.svg'];
+const FONTS = ['arabic', 'latin'].flatMap(subset => [400, 600, 700].map(weight => `/chth-fonts/vazirmatn-${subset}-${weight}.woff2`));
+const PRECACHE = ['/', '/icons/site.webmanifest', '/icons/icon-192x192.png', '/icons/icon-512x512.png', '/icons/icon-maskable-512x512.png', '/icons/favicon.svg', ...FONTS];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -107,6 +108,10 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(networkFirst(request, SHELL_CACHE, { cacheKey: '/', timeout: SHELL_TIMEOUT_MS }));
       return;
     }
+    if (url.pathname.startsWith('/chth-fonts/') || url.pathname.startsWith('/chth-flags/')) {
+      event.respondWith(cacheFirst(request, SHELL_CACHE));
+      return;
+    }
     if (url.pathname.startsWith('/gifs/') || url.pathname.startsWith('/icons/') || url.pathname.startsWith('/screenshots/')) {
       event.respondWith(cacheFirst(request, MEDIA_CACHE));
     }
@@ -130,7 +135,7 @@ self.addEventListener('message', (event) => {
       try { url = new URL(raw); } catch (e) { continue; }
       const sameOrigin = url.origin === self.location.origin;
       const isMedia = sameOrigin && (url.pathname.startsWith('/gifs/') || url.pathname.startsWith('/icons/'));
-      const isShell = (sameOrigin && (url.pathname === '/' || url.pathname === '/icons/site.webmanifest')) || CDN_HOSTS.includes(url.hostname);
+      const isShell = (sameOrigin && (url.pathname === '/' || url.pathname === '/icons/site.webmanifest' || url.pathname.startsWith('/chth-fonts/') || url.pathname.startsWith('/chth-flags/'))) || CDN_HOSTS.includes(url.hostname);
       if (!isMedia && !isShell) continue;
       const cache = isMedia ? media : shell;
       const key = sameOrigin && url.pathname === '/' ? '/' : url.href;

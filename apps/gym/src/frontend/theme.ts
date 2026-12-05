@@ -1,27 +1,17 @@
 // ============================================================================
-// Design System for جسم و اندیشه — "Iron & Ember"
-// Graphite neutrals, one accent (the CHTH grey by default, user-selectable), one font (Vazirmatn).
+// Design System for جسم و اندیشه
+// Surfaces, type and status colours come from the CHTH kit (v2 tokens).
+// The gym keeps the kit's product accent (--chth-gym-accent, zinc) as the
+// default fill. People can still pick another accent. The brand amber
+// (--chth-accent, --chth-accent-text, --chth-focus) stays the kit's: fills
+// that are the brand, and the focus ring, which is darker on a light page.
 //
 // Appearance preferences live as data-* attributes on <html>: data-accent,
 // data-text, data-radius, data-motion. Markup names roles (text-accent,
 // badge-emerald, btn-primary); only the tokens here decide the colors.
-//
-// Rule of the system: components own their surface (background, border,
-// radius, shadow); Tailwind utilities only handle layout and spacing.
-// Component selectors are written as `html .x` so they win over any stray
-// rounded-*/border-*/bg-* utility left on an element.
+// Kit components (buttons, fields, chips, switches, steppers) keep the kit's
+// own CSS. This file only sets the tokens they read, plus gym-only pieces.
 // ============================================================================
-
-export const THEME = {
-  colors: {
-    grey: { 300: '#D4D4D8', 200: '#E4E4E7', 800: '#27272A', 700: '#3F3F46' },
-    graphite: { 950: '#0E0F11', 900: '#16181B', 800: '#1D2024', 700: '#2A2E33' },
-    paper: { 50: '#FFFFFF', 100: '#F6F6F4', 200: '#EEEEEB' },
-  },
-  typography: {
-    fontFamily: "'Vazirmatn', system-ui, sans-serif",
-  },
-};
 
 // User-selectable accents. Each is tuned per mode: `accent` fills buttons,
 // `text` is the readable-on-surface variant, `on` is text placed on `accent`.
@@ -29,7 +19,8 @@ export const THEME = {
 type AccentTone = { accent: string; hover: string; text: string; on: string };
 export const ACCENTS: { id: string; name: string; dark: AccentTone; light: AccentTone }[] = [
   {
-    // The default: the CHTH grey (chth-kit tokens.json, gym). The others are kept for people who pick them.
+    // The kit's gym product accent (tokens.products.gym), not the brand amber.
+    // Favicon swatches need a literal colour; the page itself reads --chth-gym-accent.
     id: 'mono', name: 'خنثی',
     dark: { accent: '#D4D4D8', hover: '#E4E4E7', text: '#E4E4E7', on: '#09090B' },
     light: { accent: '#27272A', hover: '#3F3F46', text: '#27272A', on: '#FAFAFA' },
@@ -87,28 +78,30 @@ export const FOUNDATION_TOKENS = `        --font-sans: var(--chth-font-rtl);
         --dur-fast: var(--chth-dur-fast);
         --dur-base: var(--chth-dur-base);`;
 
-export const DARK_SURFACE_TOKENS = `        --bg: #0E0F11;
-        --bg-sunken: #0A0B0D;
-        --surface: #16181B;
-        --surface-2: #1D2024;
-        --surface-3: #24282D;
-        --line: rgba(255, 255, 255, 0.07);
-        --line-strong: rgba(255, 255, 255, 0.13);
-        --text: #F2F2F0;
-        --text-2: #A1A1A6;
-        --text-3: #6E6F75;`;
+// Always-dark surfaces (the /programs pages). These names do not flip with data-theme.
+export const DARK_SURFACE_TOKENS = `        --bg: var(--chth-ink);
+        --bg-sunken: var(--chth-ink);
+        --surface: var(--chth-ink-soft);
+        --surface-2: color-mix(in srgb, var(--chth-ink-soft) 78%, var(--chth-paper));
+        --surface-3: color-mix(in srgb, var(--chth-ink-soft) 58%, var(--chth-paper));
+        --line: color-mix(in srgb, var(--chth-paper) 14%, transparent);
+        --line-strong: color-mix(in srgb, var(--chth-paper) 24%, transparent);
+        --text: var(--chth-paper);
+        --text-2: color-mix(in srgb, var(--chth-paper) 68%, var(--chth-ink));
+        --text-3: color-mix(in srgb, var(--chth-paper) 46%, var(--chth-ink));`;
 
-// The paper surfaces of html.light, for public pages that switch theme inside their own scope.
-export const LIGHT_SURFACE_TOKENS = `        --bg: #F6F6F4;
-        --bg-sunken: #EEEEEB;
-        --surface: #FFFFFF;
-        --surface-2: #F4F4F1;
-        --surface-3: #ECECE8;
-        --line: rgba(16, 17, 19, 0.08);
-        --line-strong: rgba(16, 17, 19, 0.15);
-        --text: #111214;
-        --text-2: #55575C;
-        --text-3: #85878C;`;
+// Paper surfaces for a scope under html.light (the landing). Literal kit paper and ink, so a
+// dark data-theme on the same page cannot turn this scope dark again.
+export const LIGHT_SURFACE_TOKENS = `        --bg: var(--chth-paper);
+        --bg-sunken: var(--chth-paper-soft);
+        --surface: var(--chth-paper);
+        --surface-2: var(--chth-paper-soft);
+        --surface-3: color-mix(in srgb, var(--chth-paper) 86%, var(--chth-ink));
+        --line: color-mix(in srgb, var(--chth-ink) 12%, transparent);
+        --line-strong: color-mix(in srgb, var(--chth-ink) 20%, transparent);
+        --text: var(--chth-ink);
+        --text-2: color-mix(in srgb, var(--chth-ink) 64%, var(--chth-paper));
+        --text-3: color-mix(in srgb, var(--chth-ink) 42%, var(--chth-paper));`;
 
 // Text size and corner preferences. Shared so public pages honor the same settings.
 export const PREF_OPTIONS = { text: ['sm', 'md', 'lg', 'xl'], radius: ['sharp', 'md', 'round'], motion: ['full', 'reduce'] };
@@ -183,15 +176,22 @@ export function renderThemeStyles(): string {
               },
               // Secondary tag hue: cool steel, never competes with the accent
               cyan: {
-                50: '#F1F5F9', 100: '#E2E8F0', 200: '#CBD5E1', 300: '#A9B8CC', 400: '#8FA3BD',
-                500: '#6B819E', 600: '#52657F', 700: '#3F4E63', 800: '#2E3949', 900: '#1F2733', 950: '#141A22'
+                50: 'var(--chth-paper)', 100: 'var(--chth-paper-soft)', 200: 'color-mix(in srgb, var(--chth-info-text) 28%, var(--chth-paper))',
+                300: 'color-mix(in srgb, var(--chth-info-text) 48%, var(--chth-paper))', 400: 'var(--chth-info-text)',
+                500: 'var(--chth-info-text)', 600: 'var(--chth-telegram-fill)', 700: 'var(--chth-telegram-fill)',
+                800: 'color-mix(in srgb, var(--chth-telegram-fill) 70%, var(--chth-ink))', 900: 'var(--chth-ink-soft)', 950: 'var(--chth-ink)'
               },
               zinc: {
-                50: '#F6F6F4', 100: '#EEEEEB', 200: '#DEDEDA', 300: '#C4C4C0', 400: '#A1A1A6',
-                500: '#7A7A80', 600: '#5A5B60', 700: '#2A2E33', 800: '#1D2024', 900: '#16181B', 950: '#0E0F11'
+                50: 'var(--chth-paper)', 100: 'var(--chth-paper-soft)',
+                200: 'color-mix(in srgb, var(--chth-paper) 72%, var(--chth-ink))',
+                300: 'color-mix(in srgb, var(--chth-paper) 55%, var(--chth-ink))',
+                400: 'var(--chth-muted)', 500: 'color-mix(in srgb, var(--chth-muted) 70%, var(--chth-ink))',
+                600: 'color-mix(in srgb, var(--chth-ink) 55%, var(--chth-paper))',
+                700: 'color-mix(in srgb, var(--chth-ink-soft) 72%, var(--chth-paper))',
+                800: 'var(--chth-ink-soft)', 900: 'var(--chth-ink-soft)', 950: 'var(--chth-ink)'
               },
-              amber: { 300: '#F8CF79', 400: '#F5B83D', 500: '#E0A21F', 600: '#B7791F' },
-              rose: { 300: '#F8A0A3', 400: '#F2555A', 500: '#E5484D', 600: '#DC2626' },
+              amber: { 300: 'color-mix(in srgb, var(--chth-accent) 70%, var(--chth-paper))', 400: 'var(--chth-accent)', 500: 'var(--chth-accent-hover)', 600: 'var(--chth-accent-text)' },
+              rose: { 300: 'color-mix(in srgb, var(--chth-danger-text) 55%, var(--chth-paper))', 400: 'var(--chth-danger-text)', 500: 'var(--chth-danger)', 600: 'var(--chth-danger-fill)' },
             }
           }
         }
@@ -205,76 +205,49 @@ export function renderThemeStyles(): string {
         ${FOUNDATION_TOKENS}
       }
 
-      /* Dark: graphite */
-      :root, html.dark {
+      /* Surfaces follow data-theme. The kit flips --chth-surface, --chth-fg, --chth-muted,
+         status text and the gym product accent. Programs stay dark via DARK_SURFACE_TOKENS. */
+      :root {
         color-scheme: dark;
-        ${DARK_SURFACE_TOKENS}
+        --bg: var(--chth-surface);
+        --bg-sunken: color-mix(in srgb, var(--chth-surface) 86%, var(--chth-ink));
+        --surface: var(--chth-surface-raised);
+        --surface-2: color-mix(in srgb, var(--chth-surface-raised) 84%, var(--chth-fg));
+        --surface-3: var(--chth-disabled-bg);
+        --line: var(--chth-line);
+        --line-strong: var(--chth-line-strong);
+        --text: var(--chth-fg);
+        --text-2: var(--chth-muted);
+        --text-3: color-mix(in srgb, var(--chth-muted) 68%, var(--chth-surface));
 
-        --accent: #D4D4D8;
-        --accent-hover: #E4E4E7;
-        --accent-text: #E4E4E7;
-        --on-accent: #09090B;
+        /* Product accent (zinc). A chosen swatch overrides these. Amber stays --chth-accent. */
+        --accent: var(--chth-gym-accent);
+        --accent-hover: var(--chth-gym-accent-hover);
+        --accent-text: var(--chth-gym-accent);
+        --on-accent: var(--chth-gym-on-accent);
 
-        --done: #3FCF8E;
-        --done-soft: rgba(63, 207, 142, 0.12);
-        --done-line: rgba(63, 207, 142, 0.45);
-        --gold: #F5B83D;
-        --gold-soft: rgba(245, 184, 61, 0.13);
-        --danger: #F2555A;
-        --danger-soft: rgba(242, 85, 90, 0.12);
-        --steel: #A9B8CC;
-        --steel-soft: rgba(143, 163, 189, 0.13);
+        --done: var(--chth-success-text);
+        --done-soft: var(--chth-success-soft);
+        --done-line: color-mix(in srgb, var(--chth-success-text) 45%, transparent);
+        --gold: var(--chth-accent-text);
+        --gold-soft: color-mix(in srgb, var(--chth-accent) 16%, transparent);
+        --danger: var(--chth-danger-text);
+        --danger-soft: var(--chth-danger-soft);
+        --steel: var(--chth-info-text);
+        --steel-soft: var(--chth-telegram-soft);
 
-        --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.03);
-        --shadow-control: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 1px 2px rgba(0, 0, 0, 0.3);
-        --shadow-pop: 0 0 0 1px rgba(255, 255, 255, 0.06), 0 16px 40px -12px rgba(0, 0, 0, 0.7);
-        --backdrop: rgba(5, 6, 7, 0.7);
+        --shadow-card: var(--chth-shadow-sm);
+        --shadow-control: var(--chth-shadow-sm);
+        --shadow-pop: var(--chth-shadow-lg);
+        --backdrop: var(--chth-overlay);
 
-        --plate-yellow: #F5B83D;
-        --plate-green: #A1A1A6;
-        --plate-white: #5A5B60;
-        --color-bar: #7A7A80;
+        --plate-yellow: var(--chth-accent);
+        --plate-green: var(--chth-muted);
+        --plate-white: color-mix(in srgb, var(--chth-muted) 70%, var(--chth-surface));
+        --color-bar: var(--chth-muted);
       }
-
-      /* Light: paper */
-      html.light {
-        color-scheme: light;
-        --bg: #F6F6F4;
-        --bg-sunken: #EEEEEB;
-        --surface: #FFFFFF;
-        --surface-2: #F4F4F1;
-        --surface-3: #ECECE8;
-        --line: rgba(16, 17, 19, 0.08);
-        --line-strong: rgba(16, 17, 19, 0.15);
-        --text: #111214;
-        --text-2: #55575C;
-        --text-3: #85878C;
-
-        --accent: #27272A;
-        --accent-hover: #3F3F46;
-        --accent-text: #27272A;
-        --on-accent: #FAFAFA;
-
-        --done: #16A34A;
-        --done-soft: rgba(22, 163, 74, 0.09);
-        --done-line: rgba(22, 163, 74, 0.45);
-        --gold: #B7791F;
-        --gold-soft: rgba(224, 162, 31, 0.13);
-        --danger: #DC2626;
-        --danger-soft: rgba(220, 38, 38, 0.08);
-        --steel: #52657F;
-        --steel-soft: rgba(82, 101, 127, 0.1);
-
-        --shadow-card: 0 1px 2px rgba(16, 17, 19, 0.04), 0 1px 1px rgba(16, 17, 19, 0.02);
-        --shadow-control: 0 1px 2px rgba(16, 17, 19, 0.06);
-        --shadow-pop: 0 0 0 1px rgba(16, 17, 19, 0.06), 0 16px 40px -12px rgba(16, 17, 19, 0.25);
-        --backdrop: rgba(17, 18, 20, 0.4);
-
-        --plate-yellow: #E0A21F;
-        --plate-green: #85878C;
-        --plate-white: #C4C4C0;
-        --color-bar: #A1A1A6;
-      }
+      html.dark { color-scheme: dark; }
+      html.light { color-scheme: light; }
 
       /* Accent presets (ember is the default above) */${renderAccentTokens()}
 
@@ -289,7 +262,7 @@ export function renderThemeStyles(): string {
       }
       :root, html.dark, html.light {
         --plate-red: var(--accent);
-        --plate-blue: color-mix(in srgb, var(--accent) 82%, #000);
+        --plate-blue: color-mix(in srgb, var(--accent) 82%, var(--chth-ink));
         --viz-1: var(--accent);
         --viz-1-hover: var(--accent-hover);
       }
@@ -448,114 +421,30 @@ export function renderThemeStyles(): string {
       /* Retired effects */
       .glow-emerald, .glow-gold, .glow-cyan, .glow-purple, .glow-rose { box-shadow: none !important; }
 
-      /* ==========================================================================
-         4. Buttons
-         Three sizes by height, five variants. Press = scale(0.97).
-         ========================================================================== */
-      html .chth-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: var(--chth-space-8);
-        height: var(--h-md);
-        padding: 0 var(--chth-space-16);
-        font-size: var(--chth-text-14);
-        font-weight: 600;
-        line-height: 1;
-        white-space: nowrap;
-        border-radius: var(--r-md);
-        border: 1px solid transparent;
-        cursor: pointer;
-        user-select: none;
-        -webkit-user-select: none;
-        transition:
-          transform var(--dur-press) var(--ease-out),
-          background-color var(--dur-fast) ease,
-          border-color var(--dur-fast) ease,
-          color var(--dur-fast) ease,
-          box-shadow var(--dur-fast) ease;
-      }
-      html .chth-btn:active { transform: scale(0.97); }
-      html .chth-btn:disabled, html .chth-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+      /* Buttons, fields, chips, switches, steppers and badges are the kit's.
+         These rules only cover gym-only variants and the tokens the kit reads.
+         The focus ring stays --chth-focus (amber, darker on a light page). */
       html .chth-btn i[data-lucide], html .chth-btn svg { width: 1rem; height: 1rem; flex-shrink: 0; }
-
-      html .chth-btn--sm { height: var(--h-sm); padding: 0 var(--chth-space-12); font-size: var(--chth-text-13); gap: var(--chth-space-6); border-radius: var(--r-sm); }
       html .chth-btn--sm i[data-lucide], html .chth-btn--sm svg { width: 0.875rem; height: 0.875rem; }
-      html .chth-btn--md { height: var(--h-md); padding: 0 var(--chth-space-16); font-size: var(--chth-text-14); }
-      html .chth-btn--lg { height: var(--h-lg); padding: 0 var(--chth-space-22); font-size: var(--chth-text-15); }
-      html .chth-btn--block { width: 100%; }
-
-      html .chth-btn--primary {
-        background: var(--accent);
-        color: var(--on-accent) !important;
-        border-color: transparent;
-        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 1px 2px rgba(0, 0, 0, 0.2);
-      }
-      html .chth-btn--secondary {
-        background: var(--surface-2);
-        color: var(--accent-text) !important;
-        border-color: var(--accent-line);
-        box-shadow: var(--shadow-control);
-      }
-      html.light .chth-btn--secondary { background: var(--surface); }
-      html .chth-btn--ghost {
-        background: transparent;
-        color: var(--accent-text);
-        border-color: transparent;
-      }
-      html .chth-btn--danger {
-        background: var(--danger-soft);
-        color: var(--danger) !important;
-        border-color: transparent;
-      }
       html .chth-btn--dashed {
         background: transparent;
         color: var(--text-2);
         border: 1px dashed var(--line-strong);
       }
-
       @media (hover: hover) and (pointer: fine) {
-        html .chth-btn--primary:hover { background: var(--accent-hover); }
-        html .chth-btn--secondary:hover { background: var(--surface-3); }
-        html.light .chth-btn--secondary:hover { background: var(--surface-2); }
-        html .chth-btn--ghost:hover { background: var(--surface-2); color: var(--text); }
-        html .chth-btn--danger:hover { background: var(--danger); color: #fff !important; }
         html .chth-btn--dashed:hover { border-color: var(--accent-line); color: var(--accent-text); background: var(--accent-soft); }
       }
-
-      /* Icon buttons: square, same heights as text buttons */
-      html .chth-btn--icon, html .chth-btn--icon-sm {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-        padding: 0;
-        width: 2.25rem;
-        height: 2.25rem;
-        border-radius: var(--r-md);
-        cursor: pointer;
-        transition:
-          transform var(--dur-press) var(--ease-out),
-          background-color var(--dur-fast) ease,
-          color var(--dur-fast) ease;
-      }
-      html .chth-btn--icon-sm { width: var(--h-sm); height: var(--h-sm); border-radius: var(--r-sm); }
-      html .chth-btn--icon:active, html .chth-btn--icon-sm:active { transform: scale(0.94); }
-      html .chth-btn--icon:not(.chth-btn--secondary):not(.chth-btn--danger):not(.chth-btn--primary),
-      html .chth-btn--icon-sm:not(.chth-btn--secondary):not(.chth-btn--danger):not(.chth-btn--primary) { color: var(--accent-text); }
-      html .chth-btn--icon.chth-btn--danger, html .chth-btn--icon-sm.chth-btn--danger { color: var(--danger); }
+      html .chth-btn--icon-sm { width: var(--h-sm); height: var(--h-sm); }
       html .chth-btn--icon-danger { color: var(--text-3) !important; }
       @media (hover: hover) and (pointer: fine) {
         html .chth-btn--icon-danger:hover { background: var(--danger-soft) !important; color: var(--danger) !important; }
       }
 
-      /* The account chip in the CHTH navbar: round, like the icons beside it */
       html .chth-nav__auth { display: flex; align-items: center; gap: var(--chth-space-2); }
       html .chth-nav__auth .account-chip { border-radius: var(--chth-radius-full); }
-      html .chth-nav__auth .chth-btn--icon { width: 2rem; height: 2rem; border-radius: var(--chth-radius-full); }
+      html .chth-nav__auth .chth-btn--icon { width: 2rem; height: 2rem; }
       @media (max-width: 640px) { html .chth-nav__auth .account-chip > span:not(.chth-avatar) { display: none; } }
 
-      /* Text link button */
       html .link-btn {
         display: inline-flex;
         align-items: center;
@@ -568,65 +457,6 @@ export function renderThemeStyles(): string {
       }
       @media (hover: hover) and (pointer: fine) {
         html .link-btn:hover { opacity: 0.75; }
-      }
-
-      /* ==========================================================================
-         5. Selection controls: segmented, chips, option cards, switch
-         ========================================================================== */
-      html .chth-seg {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--chth-space-2);
-        padding: var(--chth-space-2);
-        background: var(--bg-sunken);
-        border: 1px solid var(--line);
-        border-radius: var(--r-md);
-      }
-      html.light .chth-seg { background: var(--surface-3); }
-      html .chth-seg .chth-seg__item {
-        height: 1.75rem;
-        padding: 0 var(--chth-space-14);
-        font-size: var(--chth-text-13);
-        font-weight: 500;
-        color: var(--text-2);
-        border-radius: max(2px, calc(var(--r-md) - 3px));
-        transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out);
-      }
-      html .chth-seg .chth-seg__item:active { transform: scale(0.97); }
-      html .chth-seg .chth-seg__item.is-active {
-        background: var(--accent-soft);
-        color: var(--accent-text);
-        font-weight: 600;
-        box-shadow: var(--shadow-control);
-      }
-      html.light .chth-seg .chth-seg__item.is-active { background: var(--accent-soft); }
-      @media (hover: hover) and (pointer: fine) {
-        html .chth-seg .chth-seg__item:not(.is-active):hover { color: var(--text); }
-      }
-
-      html .chth-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--chth-space-6);
-        height: 1.875rem;
-        padding: 0 var(--chth-space-12);
-        font-size: var(--chth-text-13);
-        font-weight: 500;
-        color: var(--text-2);
-        background: var(--surface);
-        border: 1px solid var(--line-strong);
-        border-radius: var(--r-full);
-        transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out);
-      }
-      html .chth-chip:active { transform: scale(0.96); }
-      html .chth-chip.is-selected {
-        background: var(--accent);
-        border-color: var(--accent);
-        color: var(--on-accent);
-        font-weight: 600;
-      }
-      @media (hover: hover) and (pointer: fine) {
-        html .chth-chip:not(.is-selected):hover { border-color: var(--text-3); color: var(--text); }
       }
 
       /* Option card: a large selectable tile (theme picker) */
@@ -699,20 +529,16 @@ export function renderThemeStyles(): string {
       .pref-label { font-size: var(--chth-text-13); font-weight: 600; color: var(--text); }
       .pref-hint { font-size: var(--chth-text-12); color: var(--text-3); }
 
-      /* The CHTH kit's components (buttons, badges, fields, chips, segmented controls, steppers,
-         switches; chth-kit/brand.css) take the gym's accent, palette and corner preference here.
-         The rules in this file are the gym's own look on top of the kit's classes. */
+      /* Corner preference and the chosen accent. Status colours stay the kit's WCAG pairs.
+         Focus stays the brand ring, not the product fill. */
       html {
+        --chth-product-accent: var(--accent);
         --chth-product-accent-hover: var(--accent-hover);
         --chth-product-on-accent: var(--on-accent);
         --chth-product-accent-soft: var(--accent-soft);
-        --chth-success: var(--done); --chth-success-soft: var(--done-soft);
-        --chth-danger: var(--danger); --chth-danger-soft: var(--danger-soft);
-        --chth-warning: var(--gold); --chth-warning-soft: var(--gold-soft);
-        --chth-telegram: var(--steel); --chth-telegram-soft: var(--steel-soft);
         --chth-btn-radius: var(--r-md);
         --chth-field-radius: var(--r-md);
-        --chth-field-focus: var(--accent);
+        --chth-field-focus: var(--chth-focus);
         --chth-field-h: var(--h-md);
         --chth-field-font: var(--chth-text-14);
         --chth-chip-radius: var(--r-full);
@@ -722,108 +548,22 @@ export function renderThemeStyles(): string {
         --chth-card-radius: var(--r-lg);
       }
       @media (pointer: coarse) { html { --chth-field-font: var(--chth-text-16); } }
-      /* The segmented thumb: the gym's soft accent chip, sliding */
-      html .chth-seg__thumb { background: var(--accent-soft); box-shadow: var(--shadow-control); border-radius: max(2px, calc(var(--r-md) - 3px)); top: var(--chth-space-2); bottom: var(--chth-space-2); }
-      html .chth-seg { position: relative; }
-      html .chth-seg .chth-seg__item { opacity: 1; min-height: 0; }
-      /* The gym's smaller switch, its thumb white on a coloured accent */
-      html .chth-switch__track { width: 2.375rem; height: 1.375rem; }
-      html .chth-switch__thumb { width: 1rem; height: 1rem; inset-block-start: 2px; inset-inline-start: 2px; }
-      html .chth-switch__input:checked + .chth-switch__track .chth-switch__thumb { transform: translateX(1rem); background: #fff; }
-      html[dir="rtl"] .chth-switch__input:checked + .chth-switch__track .chth-switch__thumb { transform: translateX(-1rem); }
-      html[data-accent="mono"] .chth-switch__input:checked + .chth-switch__track .chth-switch__thumb { background: var(--on-accent); }
-      html .chth-stepper__input { width: auto; }
-      html .chth-chip, html .chth-badge { min-height: 0; }
-      /* The switch: the gym's neutral track, its accent when on */
-      html .chth-switch__track { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
-      html .chth-switch__input:checked + .chth-switch__track { box-shadow: none; }
 
-      /* ==========================================================================
-         6. Badges
-         ========================================================================== */
-      html .chth-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--chth-space-4);
-        height: 1.375rem;
-        padding: 0 var(--chth-space-8);
-        border-radius: var(--r-xs);
-        font-size: var(--chth-text-11);
-        font-weight: 600;
-        line-height: 1;
-        white-space: nowrap;
-        border: 1px solid transparent;
-        background: var(--surface-3);
-        color: var(--text-2);
-      }
-      html .chth-badge i[data-lucide] { width: 0.75rem; height: 0.75rem; }
-      /* A badge carrying data (BMI + category) may wrap instead of overflowing on narrow phones */
       html .chth-badge.chth-badge--wrap { height: auto; min-height: 1.375rem; padding-block: var(--chth-space-4); white-space: normal; line-height: 1.4; }
-      html .chth-badge--accent { background: var(--accent-soft); color: var(--accent-text); }
-      html .chth-badge--info, html .chth-badge--info { background: var(--steel-soft); color: var(--steel); }
-      html .chth-badge--warning, html .chth-badge--warning { background: var(--gold-soft); color: var(--gold); }
-      html .chth-badge--danger { background: var(--danger-soft); color: var(--danger); }
-      html .chth-badge--success { background: var(--done-soft); color: var(--done); }
-      html .chth-badge--neutral, html .chth-badge--neutral { background: var(--surface-3); color: var(--text-2); }
-      html .chth-badge--live { background: var(--danger); color: #fff; }
-      /* Badges sitting on top of imagery */
+      html .chth-badge--live { background: var(--chth-danger-fill); color: var(--chth-on-danger); }
       html .chth-badge--overlay {
-        background: rgba(14, 15, 17, 0.72) !important;
-        color: #F2F2F0 !important;
+        background: color-mix(in srgb, var(--chth-ink) 72%, transparent) !important;
+        color: var(--chth-paper) !important;
         backdrop-filter: blur(8px);
         -webkit-backdrop-filter: blur(8px);
       }
 
-      /* ==========================================================================
-         7. Form Controls
-         One height (40px), one radius, one focus ring.
-         ========================================================================== */
       .field { display: flex; flex-direction: column; gap: var(--chth-space-6); }
-
-      html .chth-field__label {
-        display: block;
-        font-size: var(--chth-text-13);
-        font-weight: 500;
-        color: var(--text-2);
-        margin-bottom: var(--chth-space-6);
-      }
-
-      html .chth-input, html .chth-select, html .chth-textarea {
-        width: 100%;
-        height: var(--h-md);
-        padding: 0 var(--chth-space-14);
-        font-size: var(--chth-text-14);
-        color: var(--text);
-        background-color: var(--bg-sunken);
-        border: 1px solid var(--line-strong);
-        border-radius: var(--r-md);
-        box-shadow: none;
-        transition: border-color var(--dur-fast) ease, box-shadow var(--dur-fast) ease, background-color var(--dur-fast) ease;
-      }
-      html.light .chth-input, html.light .chth-select, html.light .chth-textarea {
-        background-color: var(--surface);
-        box-shadow: var(--shadow-control);
-      }
-      html .chth-textarea { height: auto; min-height: 5.5rem; padding: var(--chth-space-10) var(--chth-space-14); }
-      html .chth-input--sm { height: var(--h-sm); font-size: var(--chth-text-13); padding: 0 var(--chth-space-10); border-radius: var(--r-sm); }
-
-      @media (hover: hover) and (pointer: fine) {
-        html .chth-input:hover:not(:focus), html .chth-select:hover:not(:focus), html .chth-textarea:hover:not(:focus) {
-          border-color: var(--text-3);
-        }
-      }
-      html .chth-input:focus, html .chth-select:focus, html .chth-textarea:focus {
-        outline: none;
-        border-color: var(--accent);
-        box-shadow: 0 0 0 3px var(--accent-soft);
-      }
-      html .chth-input::placeholder, html .chth-textarea::placeholder { color: var(--text-3); }
       html .chth-input[type="number"] { font-variant-numeric: tabular-nums; }
       html .chth-input[type="number"]::-webkit-inner-spin-button,
       html .chth-input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
       html .chth-input[type="number"] { -moz-appearance: textfield; }
 
-      /* Input with leading icon (search) */
       .input-icon { position: relative; }
       .input-icon > i[data-lucide], .input-icon > svg {
         position: absolute;
@@ -837,20 +577,6 @@ export function renderThemeStyles(): string {
       }
       html .input-icon > .chth-input { padding-inline-start: var(--chth-space-40); }
 
-      /* Native select with our own chevron, placed for RTL */
-      html .chth-select, html select.chth-input {
-        appearance: none;
-        -webkit-appearance: none;
-        cursor: pointer;
-        padding-inline-end: var(--chth-space-36);
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2385878C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
-        background-repeat: no-repeat;
-        background-size: 1rem;
-        background-position: left 0.75rem center;
-      }
-      [dir="ltr"] .chth-select { background-position: right 0.75rem center; }
-
-      /* Range */
       html .range {
         -webkit-appearance: none;
         appearance: none;
@@ -866,65 +592,19 @@ export function renderThemeStyles(): string {
         -webkit-appearance: none;
         width: 16px; height: 16px; margin-top: calc(-1 * var(--chth-space-6));
         border-radius: 50%;
-        background: #fff;
+        background: var(--chth-thumb);
         border: 2px solid var(--accent);
-        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+        box-shadow: var(--chth-shadow-sm);
         transition: transform var(--dur-press) var(--ease-out);
       }
       html .range::-moz-range-thumb {
         width: 12px; height: 12px;
         border-radius: 50%;
-        background: #fff;
+        background: var(--chth-thumb);
         border: 2px solid var(--accent);
       }
       html .range:active::-webkit-slider-thumb { transform: scale(1.15); }
-
       input[type="checkbox"], input[type="radio"] { accent-color: var(--accent); }
-
-      /* Stepper: − value + */
-      html .chth-stepper {
-        display: inline-flex;
-        align-items: center;
-        gap: var(--chth-space-4);
-        height: var(--h-sm);
-        padding: 0 var(--chth-space-4);
-        background: var(--surface);
-        border: 1px solid var(--line-strong);
-        border-radius: var(--r-sm);
-        flex-shrink: 0;
-      }
-      html.light .chth-stepper { box-shadow: var(--shadow-control); }
-      html .chth-stepper__label {
-        font-size: var(--chth-text-12);
-        color: var(--text-3);
-        padding-inline: var(--chth-space-4);
-      }
-      html .chth-stepper__input {
-        min-width: 2rem;
-        text-align: center;
-        font-size: var(--chth-text-14);
-        font-weight: 700;
-        color: var(--text);
-        font-variant-numeric: tabular-nums;
-      }
-      html .chth-stepper__unit { font-size: var(--chth-text-11); color: var(--text-3); padding-inline-end: var(--chth-space-4); }
-      html .chth-stepper__btn {
-        width: 1.5rem;
-        height: 1.5rem;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: 700;
-        line-height: 1;
-        border-radius: var(--r-xs);
-        color: var(--accent-text);
-        background: var(--surface-3);
-        transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out);
-      }
-      html .chth-stepper__btn:active { transform: scale(0.9); }
-      @media (hover: hover) and (pointer: fine) {
-        html .chth-stepper__btn:hover { background: var(--accent-soft); color: var(--accent-text); }
-      }
 
       /* ==========================================================================
          8. Icon Boxes & Avatars
@@ -950,7 +630,7 @@ export function renderThemeStyles(): string {
       html .thumb {
         flex-shrink: 0;
         object-fit: cover;
-        background: #fff;
+        background: var(--chth-paper);
         border: 1px solid var(--line);
         border-radius: var(--r-sm);
       }
@@ -1077,7 +757,7 @@ export function renderThemeStyles(): string {
         height: 2.5rem;
         flex-shrink: 0;
         object-fit: cover;
-        background: #fff;
+        background: var(--chth-paper);
         border: 1px solid var(--line);
         border-radius: var(--r-sm);
       }
@@ -1203,7 +883,7 @@ export function renderThemeStyles(): string {
         align-items: center;
         justify-content: center;
         aspect-ratio: 16 / 10;
-        background: #fff;
+        background: var(--chth-paper);
         border: 1px solid var(--line);
         border-radius: var(--r-lg);
         overflow: hidden;
@@ -1225,7 +905,7 @@ export function renderThemeStyles(): string {
         transition: background-color var(--dur-fast) ease, border-color var(--dur-fast) ease, transform var(--dur-press) var(--ease-out);
       }
       .check-btn:active { transform: scale(0.92); }
-      .check-btn.completed { background: var(--done); border-color: var(--done); color: #fff; }
+      .check-btn.completed { background: var(--chth-success-fill); border-color: var(--chth-success-fill); color: var(--chth-on-success); }
 
       /* Calendar day tiles */
       html .day-tile {
@@ -1345,12 +1025,11 @@ export function renderThemeStyles(): string {
         position: fixed;
         z-index: 40;
         bottom: calc(0.75rem + env(safe-area-inset-bottom));
-        left: 0.75rem;
-        right: 0.75rem;
+        inset-inline: 0.75rem;
         color: var(--text);
       }
       @media (min-width: 768px) {
-        .app-bottomnav { left: calc(50% - min(17rem, 50% - 1rem)); right: calc(50% - min(17rem, 50% - 1rem)); bottom: 1rem; }
+        .app-bottomnav { inset-inline: calc(50% - min(17rem, 50% - 1rem)); bottom: 1rem; }
       }
       .nav-mobile-btn {
         flex: 1;
@@ -1427,8 +1106,8 @@ export function renderThemeStyles(): string {
          ========================================================================== */
       html.light .text-white { color: var(--text) !important; }
       html.light .text-zinc-100 { color: var(--text) !important; }
-      html.light .text-zinc-200 { color: #26282C !important; }
-      html.light .text-zinc-300 { color: #3E4045 !important; }
+      html.light .text-zinc-200 { color: var(--text) !important; }
+      html.light .text-zinc-300 { color: var(--text-2) !important; }
       html.light .text-zinc-400 { color: var(--text-2) !important; }
       html.light .text-zinc-500 { color: var(--text-3) !important; }
       html.light .text-amber-300, html.light .text-amber-400 { color: var(--gold) !important; }
@@ -1469,15 +1148,15 @@ export function renderThemeStyles(): string {
       .vcol-plot { position: relative; height: 11rem; margin-top: var(--chth-space-20); }
       .vcol-grid {
         position: absolute;
-        left: var(--axis);
-        right: 0;
+        inset-inline-end: var(--axis);
+        inset-inline-start: 0;
         height: 0;
         border-top: 1px solid var(--line);
       }
       .vcol-grid.is-base { border-top-color: var(--line-strong); }
       .vcol-tick {
         position: absolute;
-        right: calc(100% + 0.5rem);
+        inset-inline-start: calc(100% + 0.5rem);
         top: 0;
         transform: translateY(-50%);
         font-size: var(--chth-text-11);
@@ -1487,7 +1166,9 @@ export function renderThemeStyles(): string {
       }
       .vcol-cols {
         position: absolute;
-        inset: 0 0 0 var(--axis);
+        inset-block: 0;
+        inset-inline-start: 0;
+        inset-inline-end: var(--axis);
         display: flex;
         align-items: stretch;
       }
@@ -1524,7 +1205,7 @@ export function renderThemeStyles(): string {
       }
       .vcol-x {
         display: flex;
-        padding-left: var(--axis);
+        padding-inline-end: var(--axis);
         margin-top: var(--chth-space-8);
       }
       .vcol-x span {

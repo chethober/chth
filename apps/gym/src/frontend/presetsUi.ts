@@ -551,7 +551,7 @@ export function renderPresetsClientScript(): string {
                 '<span class="chth-badge chth-badge--neutral">' + ex.equipment_fa + '</span>' +
               '</div>' +
             '</div>' +
-            '<div class="flex items-center gap-1.5 shrink-0 text-left">' +
+            '<div class="flex items-center gap-1.5 shrink-0 text-end">' +
               '<span class="text-accent font-mono font-bold text-xs">' + toPersianDigits(ex.target_sets) + '×' + toPersianDigits(ex.target_reps) + '</span>' +
               '<span class="chth-badge font-mono">' + toPersianDigits(ex.rest_seconds) + 'ث</span>' +
             '</div>' +

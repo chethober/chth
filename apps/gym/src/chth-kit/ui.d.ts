@@ -36,6 +36,7 @@ export function dropzoneHtml(locale: Locale, opts?: DropzoneOptions): string;
 declare global {
   interface HTMLElementEventMap { 'chth:files': CustomEvent<{ files: File[] }> }
 }
+export function timePickerHtml(locale: Locale, opts?: { name?: string; id?: string; value?: string; label?: string; disabled?: boolean; className?: string }): string;
 export * from './controls.js';
 export * from './overlays.js';
 export * from './display.js';

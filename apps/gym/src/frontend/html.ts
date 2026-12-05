@@ -76,12 +76,12 @@ export function renderAppHtml(): string {
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/icons/site.webmanifest">
 
-  <!-- Fonts: Vazirmatn variable for text; Lalezar (Persian/Arabic) and Anton (Latin, Oswald for Cyrillic) for the landing display type; JetBrains Mono for its index labels -->
+  <!-- Vazirmatn is the kit's self-hosted face. Lalezar, Anton and Oswald are the landing display type; JetBrains Mono labels the index. -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300..900&family=Lalezar&family=Anton&family=Oswald:wght@500&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
-  <meta name="theme-color" content="#0E0F11" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#F6F6F4" media="(prefers-color-scheme: light)">
+  <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Anton&family=Oswald:wght@500&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   ${renderInstallHead()}
 
   <!-- Tailwind CSS CDN -->
@@ -1991,8 +1991,8 @@ ${renderAgentsCard()}
       const guide = ex?.instructions_fa || ex?.instructions_en || '';
 
       // The same tags as the movement card in the library
-      const tags = ex ? \`<span class="absolute top-2 right-2 chth-badge chth-badge--overlay">\${ex.category_fa || ''}</span>
-        <span class="absolute top-2 left-2 chth-badge chth-badge--overlay">\${ex.equipment_fa || ''}</span>\` : '';
+      const tags = ex ? \`<span class="absolute top-2 start-2 chth-badge chth-badge--overlay">\${ex.category_fa || ''}</span>
+        <span class="absolute top-2 end-2 chth-badge chth-badge--overlay">\${ex.equipment_fa || ''}</span>\` : '';
       document.getElementById('ex-sheet-media').innerHTML = (gif
         ? \`<img src="\${gif}" alt="\${escapeHtml(item.name_fa)}" decoding="async" onerror="this.parentElement.classList.add('hidden')">\`
         : (ex ? renderExerciseMuscleMap(ex) : '')) + tags;
@@ -2651,7 +2651,7 @@ ${renderAgentsCard()}
             <div class="min-w-0 truncate">
               <h5 class="font-bold text-white text-xs truncate">
                 <span>\${escapeHtml(item.name_fa)}</span>
-                \${item.name_en ? \`<span dir="ltr" class="text-10 text-zinc-400 font-normal mr-1">(\${escapeHtml(item.name_en)})</span>\` : ''}
+                \${item.name_en ? \`<span dir="ltr" class="text-10 text-zinc-400 font-normal ms-1">(\${escapeHtml(item.name_en)})</span>\` : ''}
               </h5>
             </div>
           </div>
@@ -3151,10 +3151,10 @@ ${renderAgentsCard()}
               class="w-full h-full object-contain"
               onerror="this.src='https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/Barbell_Bench_Press_-_Medium_Grip/0.jpg'"
             >\` : renderExerciseMuscleMap(ex)}
-            <span class="absolute top-2 right-2 chth-badge chth-badge--overlay">
+            <span class="absolute top-2 start-2 chth-badge chth-badge--overlay">
               \${ex.category_fa}
             </span>
-            <span class="absolute top-2 left-2 chth-badge chth-badge--overlay">
+            <span class="absolute top-2 end-2 chth-badge chth-badge--overlay">
               \${ex.equipment_fa}
             </span>
           </div>
@@ -3186,7 +3186,7 @@ ${renderAgentsCard()}
                   </span>
                   <svg class="w-3.5 h-3.5 transition group-open/guide:rotate-180 text-zinc-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
                 </summary>
-                <div class="pt-2 text-zinc-300 whitespace-pre-line leading-relaxed divider-top mt-2 max-h-36 overflow-y-auto pr-1" \${ex.instructions_fa ? '' : 'dir="ltr"'}>\${ex.instructions_fa || ex.instructions_en || ''}</div>
+                <div class="pt-2 text-zinc-300 whitespace-pre-line leading-relaxed divider-top mt-2 max-h-36 overflow-y-auto pe-1" \${ex.instructions_fa ? '' : 'dir="ltr"'}>\${ex.instructions_fa || ex.instructions_en || ''}</div>
               </details>
             </div>
 
@@ -3272,7 +3272,7 @@ ${renderAgentsCard()}
             \${ex.gif_url ? \`<img src="\${ex.gif_url}" class="thumb w-9 h-9" alt="">\` : \`<div class="icon-box icon-box-emerald w-9 h-9 shrink-0"><i data-lucide="dumbbell" class="w-4 h-4"></i></div>\`}
             <div>
               <h5 class="font-bold text-xs text-white">\${escapeHtml(ex.name_fa)}</h5>
-              <p dir="ltr" class="text-10 text-zinc-400 text-right">\${escapeHtml(ex.name_en)}</p>
+              <p class="text-10 text-zinc-400 text-start"><bdi dir="ltr">\${escapeHtml(ex.name_en)}</bdi></p>
             </div>
           </div>
           <button onclick="addSelectedExToWorkout('\${ex.id}')" class="chth-btn chth-btn--primary chth-btn--sm">
@@ -3679,7 +3679,7 @@ ${renderAgentsCard()}
                 <p class="text-10 text-zinc-400">\${dateStr} • \${toPersianDigits(durationMin)} دقیقه</p>
               </div>
             </div>
-            <div class="text-left shrink-0">
+            <div class="text-end shrink-0">
               <span class="text-xs font-mono font-bold text-accent whitespace-nowrap">\${formatKg(w.total_volume_kg)} kg</span>
               <p class="text-10 text-zinc-400">\${toPersianDigits(w.set_logs ? w.set_logs.length : 0)} ست</p>
             </div>
@@ -3728,7 +3728,7 @@ ${renderAgentsCard()}
           <div class="card-glass-subtle p-3 flex items-center justify-between gap-3">
             <div class="min-w-0">
               <h4 class="font-bold text-xs text-white text-wrap-safe">\${userText(r.title)}</h4>
-              <p class="text-10 text-zinc-400">\${isToday(r) ? '<span class="chth-badge chth-badge--accent ml-1">امروز</span>' : ''}\${toPersianDigits(r.exercises ? r.exercises.length : 0)} حرکت</p>
+              <p class="text-10 text-zinc-400">\${isToday(r) ? '<span class="chth-badge chth-badge--accent me-1">امروز</span>' : ''}\${toPersianDigits(r.exercises ? r.exercises.length : 0)} حرکت</p>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
               <button onclick="shareRoutine(this.dataset.id, this.dataset.title)" data-id="\${escapeHtml(r.id)}" data-title="\${escapeHtml(r.title)}" aria-label="اشتراک‌گذاری" data-chth-tip="اشتراک‌گذاری" class="chth-btn chth-btn--secondary chth-btn--icon-sm">
@@ -4175,7 +4175,7 @@ ${renderAgentsCard()}
                   \${pr.exercise_name_en ? \`<span dir="ltr" class="text-10 text-zinc-400 font-normal">(\${escapeHtml(pr.exercise_name_en)})</span>\` : ''}
                 </h4>
               </div>
-              <div class="text-left shrink-0">
+              <div class="text-end shrink-0">
                 <span class="text-base md:text-lg font-black font-mono text-accent whitespace-nowrap">\${formatKg(pr.max_weight_kg)} kg</span>
                 <p class="text-10 text-zinc-400">\${toPersianDigits(pr.reps_at_max)} تکرار</p>
                 \${pr.est_1rm ? \`<p class="text-10 text-zinc-400 whitespace-nowrap" title="یک تکرار بیشینه تخمینی (فرمول اپلی)">۱RM تخمینی: <span class="font-mono text-zinc-200">\${toPersianDigits(Math.round(pr.est_1rm * 2) / 2)}</span></p>\` : ''}
@@ -4207,7 +4207,7 @@ ${renderAgentsCard()}
                     <h4 class="font-bold text-xs md:text-sm text-white text-wrap-safe">\${userText(w.title)}</h4>
                     <p class="text-10 text-zinc-400">\${dateStr} • \${toPersianDigits(durationMin)} دقیقه</p>
                   </div>
-                  <div class="text-left shrink-0">
+                  <div class="text-end shrink-0">
                     <span class="text-xs md:text-sm font-bold font-mono text-accent whitespace-nowrap">\${formatKg(w.total_volume_kg)} kg</span>
                   </div>
                 </div>

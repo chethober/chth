@@ -90,7 +90,7 @@ export function renderPublicPatterns(scope: string): string {
       --shadow-control:inset 0 1px 0 rgba(255,255,255,0.7),0 1px 2px rgba(16,17,19,0.08);
     }
     ${scope} ::selection { background:var(--accent); color:var(--on-accent); }
-    ${scope} :is(a,button):focus-visible { outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--r-sm); }
+    ${scope} :is(a,button):focus-visible { outline:var(--chth-focus-width, 2px) solid var(--chth-focus); outline-offset:var(--chth-focus-offset, 2px); border-radius:var(--r-sm); }
     ${scope} :is(h1,h2,h3) { text-wrap:balance; }
 
     /* Button: the app's .chth-btn--lg, with .chth-btn--secondary as the outline variant */

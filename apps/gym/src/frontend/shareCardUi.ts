@@ -1,9 +1,18 @@
 // The image a finished workout is shared as: a summary card (date, title, exercises, body map) or a
 // stats card (volume, time, sets, body map), drawn on a canvas from the CHTH kit's tokens.
 import { BRAND, productTheme } from '../chth-kit/brand.js';
-import { buttonHtml, copyButtonHtml, switchHtml } from '../chth-kit/controls.js';
+import { buttonHtml as buttonHtmlRaw, copyButtonHtml as copyButtonHtmlRaw, switchHtml as switchHtmlRaw } from '../chth-kit/controls.js';
 import { ICON } from '../chth-kit/html.js';
+import type { Locale } from '../chth-kit/locales.js';
 import { BRAND_MARK_SVG } from './components';
+
+// The generated .d.ts still describes the legacy call. The kit's JS accepts (locale, { variant, tone }).
+type Variant = 'solid' | 'soft' | 'outline' | 'ghost';
+type Tone = 'neutral' | 'accent' | 'danger' | 'success' | 'warning' | 'info';
+const call = (fn: unknown, locale: Locale, opts: object) => (fn as (a: unknown, b?: unknown) => string)(locale, opts);
+const buttonHtml = (locale: Locale, opts: { label: string; variant: Variant; tone: Tone; icon?: string; size?: 'sm' | 'md' | 'lg'; attrs?: Record<string, string> }) => call(buttonHtmlRaw, locale, opts);
+const switchHtml = (locale: Locale, opts: { id?: string; label: string; checked?: boolean }) => call(switchHtmlRaw, locale, opts);
+const copyButtonHtml = (locale: Locale, opts: { from?: string; label?: string; variant?: Variant; tone?: Tone; size?: 'sm' | 'md' | 'lg' }) => call(copyButtonHtmlRaw, locale, opts);
 
 const DOWNLOAD_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>';
 
@@ -48,13 +57,13 @@ export function renderShareCardSection(): string {
       <button type="button" role="radio" aria-checked="false" data-share-layout="stats" class="chth-seg__item flex-1">آمار</button>
     </div>
     <div>
-      ${switchHtml({ id: 'share-card-map', label: 'نمایش نقشه عضلات', checked: true })}
-      ${switchHtml({ id: 'share-card-volume', label: 'نمایش حجم تمرین', checked: true })}
+      ${switchHtml('fa', { id: 'share-card-map', label: 'نمایش نقشه عضلات', checked: true })}
+      ${switchHtml('fa', { id: 'share-card-volume', label: 'نمایش حجم تمرین', checked: true })}
     </div>
     <div class="flex flex-wrap gap-2">
-      ${buttonHtml({ label: 'اشتراک‌گذاری', variant: 'primary', icon: ICON.share, attrs: { onclick: 'shareWorkoutResult()' } })}
-      ${buttonHtml({ label: 'ذخیره تصویر', variant: 'secondary', icon: DOWNLOAD_ICON, attrs: { onclick: 'saveWorkoutImage()' } })}
-      ${copyButtonHtml('fa', { from: '#workout-recap-text', label: 'کپی متن', variant: 'ghost', size: 'md' })}
+      ${buttonHtml('fa', { label: 'اشتراک‌گذاری', variant: 'solid', tone: 'accent', icon: ICON.share, attrs: { onclick: 'shareWorkoutResult()' } })}
+      ${buttonHtml('fa', { label: 'ذخیره تصویر', variant: 'outline', tone: 'neutral', icon: DOWNLOAD_ICON, attrs: { onclick: 'saveWorkoutImage()' } })}
+      ${copyButtonHtml('fa', { from: '#workout-recap-text', label: 'کپی متن', variant: 'ghost', tone: 'neutral', size: 'md' })}
     </div>
   </div>`;
 }

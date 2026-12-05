@@ -179,9 +179,11 @@ every CHTH site); otherwise the browser's languages decide, with Persian as the 
 
 ## CHTH kit and hub
 
-`src/chth-kit/` is generated from the shared CHTH kit (brand tokens, logo, languages, product
+`src/chth-kit/` is generated from the shared CHTH kit v2 (brand tokens, logo, languages, product
 links, and the CHTH shell: the navbar, footer, theme toggle, toasts, banner and essential-cookies
-notice): don't edit it here. The landing, `/programs` and the app all open with the shared CHTH
+notice): don't edit it here. The kit's brand accent is amber. Gym keeps the kit's own product
+accent (`--chth-gym-accent`, zinc) as the default fill, and people can still pick another colour
+in Profile. Focus rings use the brand amber, darker on a light page (`--chth-accent-text`). The landing, `/programs` and the app all open with the shared CHTH
 navbar (`<!--chth-nav:…-->`, filled in per language by `finishPage()`); in the app the account
 chip sits in it and the tabs are the bottom bar, a floating dock on wider screens.
 `showNotification()` shows the shared toasts. The optional CHTH hub integration (`src/hub.ts`) reports

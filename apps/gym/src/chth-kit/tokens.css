@@ -4,15 +4,54 @@
   --chth-ink-soft: #18181b;
   --chth-paper: #fafafa;
   --chth-paper-soft: #f4f4f5;
-  --chth-muted: #71717a;
+  --chth-muted: #a1a1aa;
   --chth-line: rgba(161, 161, 170, 0.24);
-  --chth-accent: #d4d4d8;
-  --chth-accent-hover: #e4e4e7;
-  --chth-on-accent: #09090b;
+  --chth-accent: #f5b83d;
+  --chth-accent-hover: #f8c96a;
+  --chth-on-accent: #1a1204;
   --chth-success: #10b981;
   --chth-warning: #f59e0b;
   --chth-danger: #f43f5e;
   --chth-telegram: #2ca5e0;
+  --chth-accent-text: #f5b83d;
+  --chth-accent-line: #f5b83d;
+  --chth-success-text: #10b981;
+  --chth-success-fill: #047857;
+  --chth-on-success: #ffffff;
+  --chth-warning-text: #f59e0b;
+  --chth-warning-fill: #f59e0b;
+  --chth-on-warning: #1c1406;
+  --chth-danger-text: #f43f5e;
+  --chth-danger-fill: #e11d48;
+  --chth-on-danger: #ffffff;
+  --chth-info: #2ca5e0;
+  --chth-info-text: #2ca5e0;
+  --chth-telegram-fill: #0369a1;
+  --chth-on-telegram: #ffffff;
+  --chth-focus: #f5b83d;
+  --chth-surface: #09090b;
+  --chth-surface-raised: #18181b;
+  --chth-fg: #fafafa;
+  --chth-disabled-fg: #a1a1aa;
+  --chth-disabled-bg: #27272a;
+  --chth-thumb: #fafafa;
+  --chth-on-solid: #ffffff;
+  --chth-glass-bg: rgba(28, 28, 32, 0.6);
+  --chth-glass-rim: rgba(255, 255, 255, 0.14);
+  --chth-glass-shine: rgba(255, 255, 255, 0.22);
+  --chth-glass-shadow: 0 12px 32px -14px rgba(0, 0, 0, 0.6);
+  --chth-glass-edge: rgba(255, 255, 255, 0.04);
+  --chth-nav-ring: rgba(255, 255, 255, 0.09);
+  --chth-overlay: rgb(0 0 0 / 0.45);
+  --chth-accent-v1: #d4d4d8;
+  --chth-accent-hover-v1: #e4e4e7;
+  --chth-on-accent-v1: #09090b;
+  --chth-muted-v1: #71717a;
+  --chth-danger-v1: #f43f5e;
+  --chth-line-strong: rgba(228, 228, 231, 0.72);
+  --chth-glass-bg-solid: rgba(24, 24, 27, 0.96);
+  --chth-auth-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25), 0 8px 10px -6px rgba(0, 0, 0, 0.25);
+  --chth-nav-surface: rgba(24, 24, 27, 0.94);
   --chth-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --chth-font-display: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
   --chth-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -133,6 +172,23 @@
   --chth-product-accent-hover: var(--chth-accent-hover);
   --chth-product-on-accent: var(--chth-on-accent);
   --chth-product-accent-soft: color-mix(in srgb, var(--chth-product-accent) 14%, transparent);
+  --chth-type-xs: 0.75rem;
+  --chth-type-sm: 0.875rem;
+  --chth-type-md: 1rem;
+  --chth-type-lg: 1.125rem;
+  --chth-type-xl: 1.25rem;
+  --chth-type-2xl: 1.5rem;
+  --chth-type-3xl: 2rem;
+  --chth-button-radius: var(--chth-radius-full);
+  --chth-button-height-sm: var(--chth-space-32);
+  --chth-button-height-md: var(--chth-space-40);
+  --chth-button-height-lg: var(--chth-space-48);
+  --chth-field-radius: var(--chth-radius-md);
+  --chth-field-height: var(--chth-space-44);
+  --chth-field-font: var(--chth-text-16);
+  --chth-focus-width: 2px;
+  --chth-focus-offset: 2px;
+  --chth-control-size: 2.25rem;
 }
 
 [data-chth-product="cafe"] {
@@ -171,10 +227,41 @@
 }
 
 :root[data-theme="light"] {
-  --chth-accent: #27272a;
-  --chth-accent-hover: #3f3f46;
-  --chth-on-accent: #fafafa;
-  --chth-line: rgba(82, 82, 91, 0.2);
+  --chth-accent: #f5b83d;
+  --chth-accent-hover: #e0a22a;
+  --chth-on-accent: #1a1204;
+  --chth-line: rgba(82, 82, 91, 0.28);
+  --chth-accent-text: #7a4e00;
+  --chth-accent-line: #7a4e00;
+  --chth-focus: #7a4e00;
+  --chth-muted: #52525b;
+  --chth-fg: #09090b;
+  --chth-surface: #fafafa;
+  --chth-surface-raised: #f4f4f5;
+  --chth-success: #047857;
+  --chth-success-text: #047857;
+  --chth-warning: #92400e;
+  --chth-warning-text: #92400e;
+  --chth-danger: #be123c;
+  --chth-danger-text: #be123c;
+  --chth-telegram: #0369a1;
+  --chth-info: #0369a1;
+  --chth-info-text: #0369a1;
+  --chth-disabled-fg: #3f3f46;
+  --chth-disabled-bg: #e4e4e7;
+  --chth-glass-bg: rgba(255, 255, 255, 0.72);
+  --chth-glass-rim: rgba(255, 255, 255, 0.9);
+  --chth-glass-shine: rgba(255, 255, 255, 0.95);
+  --chth-glass-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.28);
+  --chth-glass-edge: rgba(0, 0, 0, 0.04);
+  --chth-nav-ring: rgba(0, 0, 0, 0.08);
+  --chth-accent-v1: #27272a;
+  --chth-accent-hover-v1: #3f3f46;
+  --chth-on-accent-v1: #fafafa;
+  --chth-line-strong: rgba(24, 24, 27, 0.5);
+  --chth-glass-bg-solid: rgba(255, 255, 255, 0.96);
+  --chth-auth-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+  --chth-nav-surface: rgba(255, 255, 255, 0.94);
   --chth-cafe-accent: #292524;
   --chth-cafe-accent-hover: #44403c;
   --chth-cafe-on-accent: #fafaf9;
@@ -193,10 +280,41 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
-    --chth-accent: #27272a;
-    --chth-accent-hover: #3f3f46;
-    --chth-on-accent: #fafafa;
-    --chth-line: rgba(82, 82, 91, 0.2);
+    --chth-accent: #f5b83d;
+    --chth-accent-hover: #e0a22a;
+    --chth-on-accent: #1a1204;
+    --chth-line: rgba(82, 82, 91, 0.28);
+    --chth-accent-text: #7a4e00;
+    --chth-accent-line: #7a4e00;
+    --chth-focus: #7a4e00;
+    --chth-muted: #52525b;
+    --chth-fg: #09090b;
+    --chth-surface: #fafafa;
+    --chth-surface-raised: #f4f4f5;
+    --chth-success: #047857;
+    --chth-success-text: #047857;
+    --chth-warning: #92400e;
+    --chth-warning-text: #92400e;
+    --chth-danger: #be123c;
+    --chth-danger-text: #be123c;
+    --chth-telegram: #0369a1;
+    --chth-info: #0369a1;
+    --chth-info-text: #0369a1;
+    --chth-disabled-fg: #3f3f46;
+    --chth-disabled-bg: #e4e4e7;
+    --chth-glass-bg: rgba(255, 255, 255, 0.72);
+    --chth-glass-rim: rgba(255, 255, 255, 0.9);
+    --chth-glass-shine: rgba(255, 255, 255, 0.95);
+    --chth-glass-shadow: 0 12px 32px -16px rgba(0, 0, 0, 0.28);
+    --chth-glass-edge: rgba(0, 0, 0, 0.04);
+    --chth-nav-ring: rgba(0, 0, 0, 0.08);
+    --chth-accent-v1: #27272a;
+    --chth-accent-hover-v1: #3f3f46;
+    --chth-on-accent-v1: #fafafa;
+    --chth-line-strong: rgba(24, 24, 27, 0.5);
+    --chth-glass-bg-solid: rgba(255, 255, 255, 0.96);
+    --chth-auth-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+    --chth-nav-surface: rgba(255, 255, 255, 0.94);
     --chth-cafe-accent: #292524;
     --chth-cafe-accent-hover: #44403c;
     --chth-cafe-on-accent: #fafaf9;
@@ -217,3 +335,11 @@
 
 /* Persian and Arabic pages use the RTL font wherever the brand sans font is used. */
 :root:lang(fa), :root:lang(ar), [dir="rtl"] { --chth-font-sans: var(--chth-font-rtl); --chth-font-display: var(--chth-font-rtl); }
+
+/* Vazirmatn, self-hosted (OFL). Arabic covers Persian; Latin covers mixed strings. */
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:400;font-display:swap;src:url("fonts/vazirmatn-arabic-400.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D;}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:600;font-display:swap;src:url("fonts/vazirmatn-arabic-600.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D;}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:700;font-display:swap;src:url("fonts/vazirmatn-arabic-700.woff2") format("woff2");unicode-range:U+0600-06FF,U+0750-077F,U+08A0-08FF,U+FB50-FDFF,U+FE70-FEFF,U+200C-200D;}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:400;font-display:swap;src:url("fonts/vazirmatn-latin-400.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF;}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:600;font-display:swap;src:url("fonts/vazirmatn-latin-600.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF;}
+@font-face{font-family:'Vazirmatn';font-style:normal;font-weight:700;font-display:swap;src:url("fonts/vazirmatn-latin-700.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF;}

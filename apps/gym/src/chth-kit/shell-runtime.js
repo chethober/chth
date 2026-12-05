@@ -10,6 +10,11 @@
   var w = window, d = document, root = d.documentElement;
   var THEME_KEY = 'chth_theme';
   var reduced = function () { return w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches; };
+  // Physical x of a highlight, rewritten so inset-inline-start: 0 plus translateX lands on it in RTL too.
+  var shiftX = function (host, physicalLeft, width) {
+    if (w.getComputedStyle(host).direction !== 'rtl') return physicalLeft;
+    return physicalLeft - host.clientWidth + width;
+  };
   var store = {
     get: function (k) { try { return w.localStorage.getItem(k); } catch (e) { return null; } },
     set: function (k, v) { try { w.localStorage.setItem(k, v); } catch (e) { /* private mode */ } },
@@ -429,7 +434,7 @@
       if (!item) { glider.style.opacity = '0'; return; }
       glider.style.opacity = '1';
       glider.style.width = item.offsetWidth + 'px';
-      glider.style.transform = 'translateX(' + item.offsetLeft + 'px)';
+      glider.style.transform = 'translateX(' + shiftX(bar, item.offsetLeft, item.offsetWidth) + 'px)';
     }
     // A pointer's x in the bar's own (untransformed) coordinates.
     function local(x) {
@@ -461,7 +466,7 @@
       var w0 = item.offsetWidth * 1.08;
       var left = Math.min(Math.max(x - w0 / 2, 4), bar.offsetWidth - w0 - 4);
       glider.style.width = w0 + 'px';
-      glider.style.transform = 'translateX(' + left + 'px)';
+      glider.style.transform = 'translateX(' + shiftX(bar, left, w0) + 'px)';
       if (item !== hovered) {
         if (hovered) hovered.classList.remove('is-scrub');
         hovered = item;

@@ -103,7 +103,7 @@ export function renderToastAndDialogs(): string {
       head: `
         <div class="chth-dialog__title min-w-0">
           <h2 id="ex-sheet-title" class="text-base font-black"></h2>
-          <p id="ex-sheet-subtitle" class="text-11 text-zinc-400 font-mono mt-0.5 text-right font-normal" dir="ltr"></p>
+          <p id="ex-sheet-subtitle" class="text-11 text-zinc-400 font-mono mt-0.5 text-start font-normal"></p>
         </div>`,
       bodyClass: 'ex-sheet-body space-y-4',
       body: `
@@ -176,12 +176,12 @@ export function renderToastAndDialogs(): string {
       bodyClass: 'text-center space-y-4',
       body: `
         <h3 id="share-qr-title" class="font-bold text-sm truncate"></h3>
-        <div class="bg-white p-3 rounded-[var(--r-lg)] mx-auto w-fit border border-[color:var(--line)]">
+        <div class="bg-[var(--chth-paper)] p-3 rounded-[var(--r-lg)] mx-auto w-fit border border-[color:var(--line)]">
           <img id="share-qr-img" class="w-48 h-48 block mx-auto rounded-lg" src="" alt="QR Code">
         </div>
         <div class="flex items-center gap-1.5">
           <input type="text" id="share-qr-url" readonly class="chth-input chth-input--sm font-mono select-all" dir="ltr" aria-label="لینک برنامه">
-          ${copyButtonHtml('fa', { from: '#share-qr-url', label: 'کپی لینک', variant: 'primary', className: 'shrink-0' })}
+          ${(copyButtonHtml as (locale: string, opts: object) => string)('fa', { from: '#share-qr-url', label: 'کپی لینک', variant: 'solid', tone: 'accent', className: 'shrink-0' })}
         </div>`,
       actions: `<button type="button" data-chth-close="cancel" class="chth-btn chth-btn--secondary chth-btn--md">بستن</button>`,
     })}

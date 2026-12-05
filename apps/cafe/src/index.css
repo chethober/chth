@@ -32,15 +32,16 @@
 
 @layer base {
   :root {
-    --brand-primary: #f59e0b;
-    --brand-primary-hover: #d97706;
-    --brand-secondary: #78350f;
-    --brand-light: #fef3c7;
-    --brand-dark: #451a03;
-    --brand-glow: rgba(245, 158, 11, 0.2);
+    /* CHTH brand amber. A café's saved colour overrides --brand-primary on <html>. */
+    --brand-primary: var(--chth-accent);
+    --brand-primary-hover: var(--chth-accent-hover);
+    --brand-secondary: var(--chth-accent-text);
+    --brand-light: color-mix(in srgb, var(--chth-accent) 24%, var(--chth-paper));
+    --brand-dark: var(--chth-on-accent);
+    --brand-glow: color-mix(in srgb, var(--chth-accent) 20%, transparent);
 
     --accent-emerald: var(--chth-success);
-    --accent-indigo: #6366f1;
+    --accent-indigo: var(--chth-info);
     --accent-rose: var(--chth-danger);
     --accent-amber: var(--chth-warning);
 
@@ -51,8 +52,8 @@
 
   body {
     font-family: var(--font-sans);
-    background-color: var(--menu-paper, #09090b);
-    color: var(--menu-ink, #f4f4f5);
+    background-color: var(--menu-paper, var(--chth-ink));
+    color: var(--menu-ink, var(--chth-fg));
     overflow-x: hidden;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -127,8 +128,8 @@
 
 /* Dynamic Brand Primary Button styling */
 .btn-brand {
-  background: var(--brand-primary, #f59e0b);
-  color: #09090b;
+  background: var(--brand-primary, var(--chth-accent));
+  color: var(--chth-on-accent);
   font-weight: 700;
   transition: transform var(--chth-dur-150) var(--ease-out), filter var(--chth-dur-150) ease;
 }
@@ -144,19 +145,19 @@
 }
 
 .brand-text {
-  color: var(--brand-primary, #f59e0b) !important;
+  color: var(--chth-accent-text) !important;
 }
 
 .brand-bg {
-  background-color: var(--brand-primary, #f59e0b) !important;
+  background-color: var(--brand-primary, var(--chth-accent)) !important;
 }
 
 .brand-border {
-  border-color: var(--brand-primary, #f59e0b) !important;
+  border-color: var(--brand-primary, var(--chth-accent)) !important;
 }
 
 .brand-glow {
-  box-shadow: 0 0 20px -5px var(--brand-primary, #f59e0b);
+  box-shadow: 0 0 20px -5px var(--brand-primary, var(--chth-accent));
 }
 
 /* Fast Animations */

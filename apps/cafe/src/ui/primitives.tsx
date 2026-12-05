@@ -1,7 +1,14 @@
-import React, { useId, useLayoutEffect, useRef, useState } from 'react';
-import { AlertCircle, CheckCircle2, Info, AlertTriangle, Search, X, Minus, Plus } from 'lucide-react';
-import { initials, nameHue } from '../chth-kit/ui.js';
-import { tr, useStrings } from '../i18n';
+import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { AlertCircle, CheckCircle2, Info, AlertTriangle, Search, X } from 'lucide-react';
+import { formatTime } from '../chth-kit/contract.js';
+import { datePickerHtml } from '../chth-kit/datepicker.js';
+import { Avatar as KitAvatar, Checkbox as KitCheckbox, Progress as KitProgress, Stepper as KitStepper } from '../chth-kit/react.js';
+import {
+  buttonModel, chipModel, emptyStateModel, segmentedModel, stepperModel, switchModel,
+} from '../chth-kit/ui.js';
+import { tr, useLocale } from '../i18n';
+
+const FieldInvalid = React.createContext(false);
 
 type Tone = 'neutral' | 'positive' | 'danger' | 'warning' | 'info' | 'accent';
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
@@ -17,22 +24,36 @@ interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   loading?: boolean;
 }
 
-/** The CHTH kit's button (chth-kit/controls.js); accent, tonal and danger-ghost are the café's own variants. */
+/**
+ * The kit button. `buttonModel` is the same contract as `chth-kit/react.js`'s Button.
+ * That wrapper only accepts an SVG string for `icon`; café buttons pass Lucide nodes, so the
+ * icon slot stays a React child on the classes the model returns (variant + tone, including
+ * the café names accent, tonal and danger-ghost).
+ */
 export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
   { variant = 'secondary', size = 'md', icon, block, loading, className, children, type = 'button', disabled, ...rest },
   ref
 ) {
+  const label = typeof children === 'string' || typeof children === 'number' ? String(children) : '';
+  const model = buttonModel({
+    label: label || (icon ? '' : ' '),
+    variant, size, block, loading, disabled,
+    className: cx(!label && !!icon && 'chth-btn--icon', className),
+    type,
+    // The kit's .d.ts still lists the four old names. accent, tonal and danger-ghost are accepted at runtime.
+  } as Parameters<typeof buttonModel>[0]);
+  const showLabel = children !== undefined && children !== null && children !== false && children !== '';
   return (
     <button
       ref={ref}
-      type={type}
-      className={cx('chth-btn', `chth-btn--${variant}`, `chth-btn--${size}`, block && 'chth-btn--block', loading && 'is-loading', className)}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
+      type={model.type as 'button' | 'submit' | 'reset'}
+      className={model.className}
+      disabled={model.disabled || undefined}
+      aria-busy={model.loading || undefined}
       {...rest}
     >
       {icon && <span className="chth-btn__icon" aria-hidden="true">{icon}</span>}
-      {children !== undefined && children !== null && children !== false && <span className="chth-btn__label">{children}</span>}
+      {showLabel && <span className="chth-btn__label">{children}</span>}
     </button>
   );
 });
@@ -162,12 +183,14 @@ export function Badge({ tone = 'neutral', dot, icon, children }: { tone?: Tone |
 /* ------------------------------------------------------------------ Notice */
 
 const NOTICE_ICONS = { neutral: Info, info: Info, positive: CheckCircle2, danger: AlertCircle, warning: AlertTriangle, accent: Info };
+const NOTICE_KIT: Record<Tone, string> = { neutral: '', positive: 'success', danger: 'danger', warning: 'warning', info: 'info', accent: 'accent' };
 export function Notice({ tone = 'info', children, action, role }: { tone?: Tone; children: React.ReactNode; action?: React.ReactNode; role?: 'status' | 'alert' }) {
   const Icon = NOTICE_ICONS[tone];
+  const kit = NOTICE_KIT[tone];
   return (
-    <div className="ws-notice" data-tone={tone} role={role ?? (tone === 'danger' ? 'alert' : 'status')}>
+    <div className={cx('chth-notice', 'ws-notice', kit && `chth-notice--${kit}`)} data-tone={tone} role={role ?? (tone === 'danger' || tone === 'warning' ? 'alert' : 'status')}>
       <Icon aria-hidden="true" />
-      <div>{children}</div>
+      <div className="chth-notice__body">{children}</div>
       {action}
     </div>
   );
@@ -176,10 +199,11 @@ export function Notice({ tone = 'info', children, action, role }: { tone?: Tone;
 /* ------------------------------------------------------------------- Empty */
 
 export function EmptyState({ icon, title, description, action }: { icon?: React.ReactNode; title: string; description?: React.ReactNode; action?: React.ReactNode }) {
+  const model = emptyStateModel({ title, text: typeof description === 'string' ? description : undefined });
   return (
-    <div className="chth-empty">
+    <div className={model.className}>
       {icon && <div className="chth-empty__icon" aria-hidden="true">{icon}</div>}
-      <p className="chth-empty__title">{title}</p>
+      <p className="chth-empty__title">{model.title}</p>
       {description && <p className="chth-empty__text">{description}</p>}
       {action}
     </div>
@@ -202,35 +226,118 @@ export function Field({ label, hint, error, optional, aside, className, children
   const id = useId();
   const hintId = hint || error ? `${id}-hint` : undefined;
   return (
-    <div className={cx('chth-field', error && 'is-invalid', className)}>
-      <label htmlFor={id} className="chth-field__label ws-label">
-        <span>{label}{optional && <span className="chth-field__optional">{' '}{tr('(optional)')}</span>}</span>
-        {aside}
-      </label>
-      {children(id, hintId)}
-      {error ? <p id={hintId} className="chth-field__error">{error}</p> : hint ? <p id={hintId} className="chth-field__hint">{hint}</p> : null}
-    </div>
+    <FieldInvalid.Provider value={!!error}>
+      <div className={cx('chth-field', error && 'is-invalid', className)}>
+        <label htmlFor={id} className="chth-field__label ws-label">
+          <span>{label}{optional && <span className="chth-field__optional">{' '}{tr('(optional)')}</span>}</span>
+          {aside}
+        </label>
+        {children(id, hintId)}
+        {error ? <p id={hintId} className="chth-field__error">{error}</p> : hint ? <p id={hintId} className="chth-field__hint">{hint}</p> : null}
+      </div>
+    </FieldInvalid.Provider>
   );
 }
 
-// The kit's fields (chth-kit/controls.js), in the café's shapes (workspace.css sets the hooks).
-export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
-  return <input ref={ref} className={cx('chth-input', className)} {...rest} />;
+function invalidProp(explicit: React.AriaAttributes['aria-invalid'], fromField: boolean) {
+  if (explicit != null) return explicit;
+  return fromField ? true : undefined;
+}
+
+// The kit's fields. Date and time use the kit pickers (Jalali on fa, locale week start, 24h digits).
+export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input({ className, 'aria-invalid': ariaInvalid, ...rest }, ref) {
+  const invalid = React.useContext(FieldInvalid);
+  return <input ref={ref} className={cx('chth-input', className)} aria-invalid={invalidProp(ariaInvalid, invalid)} {...rest} />;
 });
-export const DatePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function DatePickerInput({ className, ...rest }, ref) {
-  return <span className={cx('chth-date', className)}><input ref={ref} type="date" className="chth-input chth-date__native" {...rest} /></span>;
+
+export const DatePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function DatePickerInput({ className, value, onChange, id, min, max, required, disabled, name, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': ariaInvalid }, ref) {
+  const locale = useLocale();
+  const invalid = React.useContext(FieldInvalid);
+  const hostRef = useRef<HTMLDivElement>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+  const valueStr = typeof value === 'string' ? value : '';
+  const stamp = [locale, id, min, max, required ? 1 : 0, disabled ? 1 : 0, className, name, ariaLabel, describedBy, invalid ? 1 : 0].join('\n');
+  useLayoutEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    host.innerHTML = datePickerHtml(locale, {
+      name: typeof name === 'string' && name ? name : (id || 'date'),
+      id, value: valueStr, min: typeof min === 'string' ? min : undefined, max: typeof max === 'string' ? max : undefined,
+      required: !!required, disabled: !!disabled, className: className || undefined,
+      label: typeof ariaLabel === 'string' ? ariaLabel : undefined,
+    });
+    const input = host.querySelector('input.chth-date__native');
+    if (input instanceof HTMLInputElement) {
+      if (describedBy) input.setAttribute('aria-describedby', String(describedBy));
+      if (invalidProp(ariaInvalid, invalid)) input.setAttribute('aria-invalid', 'true');
+      if (typeof ref === 'function') ref(input);
+      else if (ref) ref.current = input;
+    }
+    window.chthUi?.scan(host);
+    // The open calendar is appended by the kit script; rebuilding on every value change would close it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stamp]);
+  useLayoutEffect(() => {
+    const input = hostRef.current?.querySelector('input.chth-date__native');
+    if (!(input instanceof HTMLInputElement) || input.value === valueStr) return;
+    input.value = valueStr;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  }, [valueStr]);
+  useEffect(() => {
+    const host = hostRef.current;
+    if (!host) return;
+    const handler = (event: Event) => {
+      const target = event.target;
+      if (!(target instanceof HTMLInputElement) || !target.classList.contains('chth-date__native')) return;
+      onChangeRef.current?.({ target, currentTarget: target } as React.ChangeEvent<HTMLInputElement>);
+    };
+    host.addEventListener('change', handler);
+    return () => host.removeEventListener('change', handler);
+  }, []);
+  return <div ref={hostRef} style={{ display: 'contents' }} />;
 });
-export const TimePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function TimePickerInput({ className, ...rest }, ref) {
-  return <span className={cx('chth-time', className)}>
-    <span className="chth-time__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg></span>
-    <input ref={ref} type="time" className="chth-input chth-time__input" {...rest} />
-  </span>;
+
+export const TimePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function TimePickerInput({ className, value, onChange, id, required, disabled, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': ariaInvalid, ...rest }, ref) {
+  const locale = useLocale();
+  const invalid = React.useContext(FieldInvalid);
+  const valueStr = typeof value === 'string' ? value.slice(0, 5) : '';
+  const text = formatTime(valueStr, locale);
+  const label = typeof ariaLabel === 'string' ? ariaLabel : tr('Time');
+  const open = (input: HTMLInputElement | null) => {
+    if (!input || input.disabled) return;
+    try { input.showPicker(); } catch { input.focus(); }
+  };
+  return (
+    <div className={cx('chth-date', 'chth-time', 'is-enhanced', className)}>
+      <input
+        ref={ref}
+        type="time"
+        className="chth-input chth-date__time"
+        id={id}
+        value={valueStr}
+        required={required}
+        disabled={disabled}
+        aria-label={label}
+        aria-describedby={describedBy}
+        aria-invalid={invalidProp(ariaInvalid, invalid)}
+        onChange={onChange}
+        onFocus={event => open(event.currentTarget)}
+        {...rest}
+      />
+      <button type="button" className={cx('chth-input', 'chth-date__time-face', !text && 'is-empty')} dir="ltr" disabled={disabled} onClick={event => open(event.currentTarget.parentElement?.querySelector('input') ?? null)}>
+        <span className="chth-date__time-text">{text || label}</span>
+      </button>
+    </div>
+  );
 });
-export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, ...rest }, ref) {
-  return <span className="chth-select-wrap"><select ref={ref} className={cx('chth-select', className)} {...rest} /></span>;
+export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, 'aria-invalid': ariaInvalid, ...rest }, ref) {
+  const invalid = React.useContext(FieldInvalid);
+  return <span className="chth-select-wrap"><select ref={ref} className={cx('chth-select', className)} aria-invalid={invalidProp(ariaInvalid, invalid)} {...rest} /></span>;
 });
-export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
-  return <textarea ref={ref} className={cx('chth-textarea', className)} {...rest} />;
+export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, 'aria-invalid': ariaInvalid, ...rest }, ref) {
+  const invalid = React.useContext(FieldInvalid);
+  return <textarea ref={ref} className={cx('chth-textarea', className)} aria-invalid={invalidProp(ariaInvalid, invalid)} {...rest} />;
 });
 
 /** Text field with a leading symbol (e.g. currency). */
@@ -261,9 +368,10 @@ export function SearchInput({ value, onChange, placeholder = 'Search', label = '
 
 /** The kit's switch, without a visible label (the row around it says what it is). */
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
+  const model = switchModel({ label, checked, disabled });
   return (
-    <label className="chth-switch chth-switch--bare">
-      <input type="checkbox" role="switch" className="chth-switch__input" aria-label={label} checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
+    <label className={model.className}>
+      <input type="checkbox" role="switch" className="chth-switch__input" id={model.id} aria-label={label} checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
       <span className="chth-switch__track" aria-hidden="true"><span className="chth-switch__thumb" /></span>
     </label>
   );
@@ -272,24 +380,33 @@ export function Switch({ checked, onChange, label, disabled }: { checked: boolea
 export function ToggleRow({ title, description, icon, checked, onChange, disabled }: {
   title: string; description?: string; icon?: React.ReactNode; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean;
 }) {
-  const hintId = useId();
+  const model = switchModel({ label: title, hint: description, checked, disabled, className: 'ws-toggle-row' });
   return (
-    <label className="chth-switch ws-toggle-row">
+    <label className={model.className} htmlFor={model.id}>
       <span style={{ display: 'flex', gap: 12, alignItems: 'flex-start', minWidth: 0 }}>
         {icon && <span style={{ color: 'var(--ws-muted)', marginTop: 2 }}>{icon}</span>}
-        <span className="chth-switch__text"><strong className="chth-switch__label">{title}</strong>{description && <span className="chth-switch__hint" id={hintId}>{description}</span>}</span>
+        <span className="chth-switch__text">
+          <span className="chth-switch__label">{model.label}</span>
+          {model.hint && <span className="chth-switch__hint" id={model.hint.id}>{model.hint.text}</span>}
+        </span>
       </span>
-      <input type="checkbox" role="switch" className="chth-switch__input" checked={checked} disabled={disabled} aria-describedby={description ? hintId : undefined} onChange={e => onChange(e.target.checked)} />
+      <input type="checkbox" role="switch" className="chth-switch__input" id={model.id} checked={checked} disabled={disabled} aria-describedby={model.hint?.id} onChange={e => onChange(e.target.checked)} />
       <span className="chth-switch__track" aria-hidden="true"><span className="chth-switch__thumb" /></span>
     </label>
   );
 }
 
 export function Checkbox({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: React.ReactNode }) {
+  const locale = useLocale();
+  const invalid = React.useContext(FieldInvalid);
+  if (typeof children === 'string' || typeof children === 'number') {
+    return <KitCheckbox locale={locale} label={String(children)} checked={checked} onChange={onChange} invalid={invalid || undefined} />;
+  }
   return (
-    <label className="ws-check">
-      <input type="checkbox" checked={checked} onChange={e => onChange(e.target.checked)} />
-      <span>{children}</span>
+    <label className={cx('chth-check', invalid && 'is-invalid')}>
+      <input type="checkbox" className="chth-check__input" checked={checked} aria-invalid={invalid || undefined} onChange={e => onChange(e.target.checked)} />
+      <span className="chth-check__box" aria-hidden="true" />
+      <span className="chth-check__text"><span className="chth-check__label">{children}</span></span>
     </label>
   );
 }
@@ -297,22 +414,24 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
 /* --------------------------------------------------------------- Segmented */
 
 export interface SegmentOption<T extends string> { value: T; label: React.ReactNode; count?: number; icon?: React.ReactNode }
-/** The kit's segmented control: radio buttons, with a thumb that slides to the chosen option. */
+/** The kit's segmented control. Counts and icons are café extras on the same markup the kit's React wrapper renders. */
 export function Segmented<T extends string>({ options, value, onChange, label, block }: {
   options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string; block?: boolean;
 }) {
+  const locale = useLocale();
   const name = useId();
   const rootRef = useRef<HTMLDivElement>(null);
-  // The kit's script places the thumb; tell it when the value changes from code, or the labels
-  // change size (another language).
-  const strings = useStrings();
-  useLayoutEffect(() => { if (rootRef.current) window.chthUi?.scan(rootRef.current); }, [value, options.length, strings]);
+  const model = segmentedModel({
+    name, label, value, block,
+    options: options.map(option => ({ value: option.value, label: typeof option.label === 'string' ? option.label : option.value })),
+  });
+  useLayoutEffect(() => { if (rootRef.current) window.chthUi?.scan(rootRef.current); }, [value, options.length, locale, label]);
   return (
-    <div ref={rootRef} className={cx('chth-seg', block && 'chth-seg--block')} role="radiogroup" aria-label={label} data-chth-seg>
+    <div ref={rootRef} className={model.className} role="radiogroup" aria-label={model.label} data-chth-seg>
       <span className="chth-seg__thumb" aria-hidden="true" />
       {options.map(option => (
         <label key={option.value} className="chth-seg__item">
-          <input type="radio" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} />
+          <input type="radio" name={model.name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} />
           <span>
             {option.icon && <span className="chth-seg__icon" aria-hidden="true">{option.icon}</span>}
             {option.label}
@@ -329,17 +448,24 @@ export function Segmented<T extends string>({ options, value, onChange, label, b
 export function Chips<T extends string>({ options, value, onChange, label }: {
   options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string;
 }) {
+  const locale = useLocale();
   const name = useId();
   return (
     <div className="ws-chips" role="radiogroup" aria-label={label}>
-      {options.map(option => (
-        <label key={option.value} className="chth-chip">
-          <input type="radio" className="chth-sr-only" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} />
-          {option.icon && <span className="chth-chip__icon" aria-hidden="true">{option.icon}</span>}
-          <span className="chth-chip__label">{option.label}</span>
-          {option.count !== undefined && <span className="chth-chip__count">{option.count}</span>}
-        </label>
-      ))}
+      {options.map(option => {
+        const chip = chipModel(locale, {
+          label: typeof option.label === 'string' ? option.label : option.value,
+          value: option.value, selected: option.value === value, count: option.count,
+        });
+        return (
+          <label key={option.value} className={chip.className}>
+            <input type="radio" className="chth-sr-only" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} />
+            {option.icon && <span className="chth-chip__icon" aria-hidden="true">{option.icon}</span>}
+            <span className="chth-chip__label">{option.label}</span>
+            {option.count !== undefined && <span className="chth-chip__count">{option.count}</span>}
+          </label>
+        );
+      })}
     </div>
   );
 }
@@ -431,24 +557,40 @@ export function Meter({ segments, size, label }: { segments: { value: number; to
   );
 }
 
-/** Single-value progress (0–1). */
+/** Single-value progress (0–1), the kit bar with the café's status tones. */
 export function Progress({ value, tone = 'accent', label }: { value: number; tone?: Tone | 'muted' | 'ink'; label: string }) {
+  const locale = useLocale();
   const v = Math.max(0, Math.min(1, value));
-  return (
-    <div className="ws-meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)}>
-      <span data-tone={tone} style={{ width: `${v * 100}%` }} />
-    </div>
-  );
+  return <KitProgress locale={locale} label={label} value={Math.round(v * 100)} max={100} className={`ws-bar ws-bar--${tone}`} />;
 }
 
 /* ----------------------------------------------------------------- Stepper */
 
 export function Stepper({ value, onDecrement, onIncrement, label }: { value: React.ReactNode; onDecrement: () => void; onIncrement: () => void; label: string }) {
+  const locale = useLocale();
+  if (typeof value === 'number') {
+    return (
+      <KitStepper
+        locale={locale}
+        label={label}
+        size="sm"
+        value={value}
+        onChange={(next: number | '') => {
+          if (typeof next !== 'number' || Number.isNaN(next)) return;
+          const delta = next - value;
+          if (delta > 0) for (let i = 0; i < delta; i++) onIncrement();
+          else for (let i = 0; i < -delta; i++) onDecrement();
+        }}
+      />
+    );
+  }
+  // A non-numeric readout (stock adjustments show the step, not a quantity). Same kit buttons.
+  const model = stepperModel(locale, { label, size: 'sm', value: 0 });
   return (
-    <div className="chth-stepper chth-stepper--sm" role="group" aria-label={label}>
-      <button type="button" className="chth-stepper__btn" onClick={onDecrement} aria-label={tr('Decrease {label}', { label })}><Minus /></button>
+    <div className={model.className} role="group" aria-label={label}>
+      <button type="button" className="chth-stepper__btn" onClick={onDecrement} aria-label={model.decrease.label} dangerouslySetInnerHTML={{ __html: model.decrease.svg }} />
       <span className="chth-stepper__field"><span className="chth-stepper__input" aria-live="polite">{value}</span></span>
-      <button type="button" className="chth-stepper__btn" onClick={onIncrement} aria-label={tr('Increase {label}', { label })}><Plus /></button>
+      <button type="button" className="chth-stepper__btn" onClick={onIncrement} aria-label={model.increase.label} dangerouslySetInnerHTML={{ __html: model.increase.svg }} />
     </div>
   );
 }
@@ -468,11 +610,12 @@ export function KeyValue({ items, total }: { items: { label: React.ReactNode; va
   );
 }
 
-/** The kit's avatar: initials on a colour from the name ('positive' is the café's green one). */
+/** The kit's avatar. 'positive' is the café's green one; the name is already next to it, so it stays hidden from assistive tech. */
 export function Avatar({ name, tone, size }: { name: string; tone?: 'positive'; size?: 'lg' }) {
+  const locale = useLocale();
   return (
-    <span className={cx('chth-avatar', size === 'lg' ? 'chth-avatar--lg' : 'chth-avatar--md', tone === 'positive' && 'chth-avatar--positive')} style={{ '--chth-avatar-hue': nameHue(name) } as React.CSSProperties} aria-hidden="true">
-      <span className="chth-avatar__initials">{initials(name)}</span>
+    <span aria-hidden="true">
+      <KitAvatar locale={locale} name={name} size={size === 'lg' ? 'lg' : 'md'} className={tone === 'positive' ? 'chth-avatar--positive' : undefined} />
     </span>
   );
 }

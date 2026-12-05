@@ -8,6 +8,7 @@
 
 import { translator } from './locales.js';
 import { UI_STRINGS } from './ui-strings.js';
+import { bidi, take } from './contract.js';
 
 export { UI_STRINGS };
 
@@ -22,7 +23,8 @@ const cls = (base, extra) => (extra ? `${base} ${esc(extra)}` : base);
  * action is a link (`href`) or, without one, a button the page wires itself (`id`).
  * @param {{ icon?: string, title: string, text?: string, action?: { label: string, href?: string, id?: string } | null, compact?: boolean, className?: string }} opts
  */
-export function emptyStateModel(opts) {
+export function emptyStateModel(a, b) {
+  const { opts } = take(a, b);
   return {
     className: cls(`chth-empty${opts.compact ? ' chth-empty--compact' : ''}`, opts.className),
     icon: opts.icon ?? '',
@@ -32,8 +34,8 @@ export function emptyStateModel(opts) {
   };
 }
 
-export function emptyStateHtml(opts) {
-  const m = emptyStateModel(opts);
+export function emptyStateHtml(a, b) {
+  const m = emptyStateModel(a, b);
   let action = '';
   if (m.action) {
     const id = m.action.id ? ` id="${esc(m.action.id)}"` : '';
@@ -57,7 +59,8 @@ export function emptyStateHtml(opts) {
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ lines?: number, shape?: 'text'|'circle'|'block', width?: string, height?: string, className?: string }} [opts]
  */
-export function skeletonHtml(locale, opts = {}) {
+export function skeletonHtml(a, b) {
+  const { locale, opts } = take(a, b);
   const t = translator(UI_STRINGS, locale);
   const size = [opts.width && `width:${esc(opts.width)}`, opts.height && `height:${esc(opts.height)}`].filter(Boolean).join(';');
   const style = size ? ` style="${size}"` : '';
@@ -85,7 +88,8 @@ export function ringStyle(value, max = 1) {
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ value: number, max?: number, label?: string, title?: string, size?: 'sm'|'md'|'lg', done?: boolean, className?: string }} opts
  */
-export function ringModel(locale, opts) {
+export function ringModel(a, b) {
+  const { locale, opts } = take(a, b);
   const max = opts.max ?? 1;
   const value = Math.min(max, Math.max(0, Number(opts.value) || 0));
   const full = value >= max && max > 0;
@@ -102,8 +106,8 @@ export function ringModel(locale, opts) {
   };
 }
 
-export function ringHtml(locale, opts) {
-  const m = ringModel(locale, opts);
+export function ringHtml(a, b) {
+  const m = ringModel(a, b);
   return `<div class="${m.className}" style="${m.style}" role="progressbar" aria-valuemin="0" aria-valuemax="${m.max}" aria-valuenow="${m.value}" aria-label="${esc(m.title)}">`
     + `${m.svg}<span class="chth-ring__label" aria-hidden="true">${esc(m.label)}</span></div>`;
 }
@@ -121,7 +125,8 @@ const PLUS_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ value?: number|string, min?: number, max?: number, step?: number, name?: string, id?: string, label?: string, unit?: string, size?: 'sm'|'md', disabled?: boolean, className?: string }} opts
  */
-export function stepperModel(locale, opts = {}) {
+export function stepperModel(a, b) {
+  const { locale, opts } = take(a, b);
   const t = translator(UI_STRINGS, locale);
   const value = opts.value ?? '';
   const n = Number(value);
@@ -137,8 +142,8 @@ export function stepperModel(locale, opts = {}) {
   };
 }
 
-export function stepperHtml(locale, opts = {}) {
-  const m = stepperModel(locale, opts);
+export function stepperHtml(a, b) {
+  const m = stepperModel(a, b);
   const i = m.input;
   const attr = (k, v) => (v == null || v === false ? '' : v === true ? ` ${k}` : ` ${k}="${esc(v)}"`);
   const btn = (dir, b) => `<button type="button" class="chth-stepper__btn" data-chth-step="${dir}" aria-label="${esc(b.label)}"${b.disabled ? ' disabled' : ''}>${b.svg}</button>`;
@@ -172,14 +177,33 @@ export function formatBytes(bytes, locale = 'en') {
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ name?: string, id?: string, accept?: string, multiple?: boolean, maxSize?: number, maxFiles?: number, title?: string, hint?: string, icon?: string, disabled?: boolean, className?: string }} opts
  */
-export function dropzoneModel(locale, opts = {}) {
+const FILE_KIND = {
+  image: { en: 'IMAGE', fa: 'تصویر', ar: 'صورة', ru: 'ИЗОБРАЖЕНИЕ', es: 'IMAGEN' },
+  video: { en: 'VIDEO', fa: 'ویدیو', ar: 'فيديو', ru: 'ВИДЕО', es: 'VÍDEO' },
+  audio: { en: 'AUDIO', fa: 'صوت', ar: 'صوت', ru: 'АУДИО', es: 'AUDIO' },
+  text: { en: 'TEXT', fa: 'متن', ar: 'نص', ru: 'ТЕКСТ', es: 'TEXTO' },
+  application: { en: 'FILE', fa: 'فایل', ar: 'ملف', ru: 'ФАЙЛ', es: 'ARCHIVO' },
+};
+
+/** A mime or extension as the page should read it. Wildcards are translated; extensions stay Latin and isolated in RTL. */
+function fileKind(token, locale) {
+  const raw = token.toLowerCase();
+  if (raw.endsWith('/*')) {
+    const group = raw.slice(0, -2);
+    return FILE_KIND[group]?.[locale] || FILE_KIND[group]?.en || group.toUpperCase();
+  }
+  const ext = raw.replace(/^\./, '').replace(/^[a-z]+\//, '').toUpperCase();
+  return bidi(ext, locale);
+}
+
+export function dropzoneModel(a, b) {
+  const { locale, opts } = take(a, b);
   const t = translator(UI_STRINGS, locale);
   const multiple = !!opts.multiple;
   const maxFiles = multiple ? opts.maxFiles ?? null : 1;
   const sizeText = opts.maxSize ? formatBytes(opts.maxSize, locale) : null;
-  const kinds = (opts.accept || '').split(',').map((a) => a.trim()).filter(Boolean)
-    .map((a) => (a.endsWith('/*') ? a.slice(0, -2) : a.replace(/^\./, '').replace(/^[a-z]+\//, '')).toUpperCase());
-  const hint = opts.hint ?? [kinds.join(', '), sizeText && t('upTo', { size: sizeText })].filter(Boolean).join(' · ');
+  const kinds = (opts.accept || '').split(',').map((part) => part.trim()).filter(Boolean).map((part) => fileKind(part, locale));
+  const hint = opts.hint ?? [kinds.join(', '), sizeText && t('upTo', { size: bidi(sizeText, locale) })].filter(Boolean).join(' · ');
   const [before, after] = (opts.title ?? t(multiple ? 'dropMany' : 'dropOne')).split('{browse}');
   return {
     className: cls('chth-drop', opts.className),
@@ -194,8 +218,8 @@ export function dropzoneModel(locale, opts = {}) {
   };
 }
 
-export function dropzoneHtml(locale, opts = {}) {
-  const m = dropzoneModel(locale, opts);
+export function dropzoneHtml(a, b) {
+  const m = dropzoneModel(a, b);
   const i = m.input;
   const attr = (k, v) => (v == null || v === false ? '' : v === true ? ` ${k}` : ` ${k}="${esc(v)}"`);
   return `<div class="${m.className}" data-chth-drop${attr('data-chth-max-size', m.maxSize)}${attr('data-chth-max-files', m.maxFiles)} data-chth-i18n="${esc(JSON.stringify(m.strings))}">`
@@ -211,3 +235,4 @@ export * from './controls.js';
 export * from './overlays.js';
 export * from './display.js';
 export * from './datepicker.js';
+export * from './widgets.js';

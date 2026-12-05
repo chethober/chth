@@ -110,4 +110,7 @@ export function applyAppearance(raw: string | null | undefined): void {
   for (const [name, value] of Object.entries(appearanceVariables(appearance))) document.documentElement.style.setProperty(name, value);
   document.documentElement.dataset.motion = appearance.motion;
   document.documentElement.dataset.density = appearance.density;
+  // The kit zeros its duration tokens when this is "reduce" (the same as prefers-reduced-motion).
+  if (appearance.motion === 'reduced') document.documentElement.dataset.chthMotion = 'reduce';
+  else delete document.documentElement.dataset.chthMotion;
 }

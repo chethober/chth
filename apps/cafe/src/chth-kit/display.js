@@ -6,6 +6,7 @@
 import { translator } from './locales.js';
 import { UI_STRINGS } from './ui-strings.js';
 import { ICON, cls, esc, uid } from './html.js';
+import { take } from './contract.js';
 import { ringHtml } from './ui.js';
 
 // ---- Badge ----
@@ -15,7 +16,8 @@ import { ringHtml } from './ui.js';
  * (neutral, accent, success, warning, danger, info); `dot` puts a dot before the text.
  * @param {{ label: string|number, tone?: 'neutral'|'accent'|'success'|'warning'|'danger'|'info', dot?: boolean, solid?: boolean, className?: string }} opts
  */
-export function badgeHtml(opts) {
+export function badgeHtml(a, b) {
+  const { opts } = take(a, b);
   const tone = opts.tone ?? 'neutral';
   return `<span class="${cls(`chth-badge chth-badge--${tone}${opts.solid ? ' chth-badge--solid' : ''}`, opts.className)}">`
     + (opts.dot ? '<span class="chth-badge__dot" aria-hidden="true"></span>' : '') + `${esc(opts.label)}</span>`;
@@ -30,7 +32,8 @@ export function badgeHtml(opts) {
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ label: string, value?: string, name?: string, selected?: boolean, removable?: boolean, icon?: string, count?: number, className?: string }} opts
  */
-export function chipModel(locale, opts) {
+export function chipModel(a, b) {
+  const { locale, opts } = take(a, b);
   const t = translator(UI_STRINGS, locale);
   return {
     className: cls(`chth-chip${opts.removable ? ' chth-chip--removable' : ''}`, opts.className),
@@ -40,8 +43,8 @@ export function chipModel(locale, opts) {
   };
 }
 
-export function chipHtml(locale, opts) {
-  const m = chipModel(locale, opts);
+export function chipHtml(a, b) {
+  const m = chipModel(a, b);
   const inner = (m.icon ? `<span class="chth-chip__icon" aria-hidden="true">${m.icon}</span>` : '')
     + `<span class="chth-chip__label">${esc(m.label)}</span>`
     + (m.count != null ? `<span class="chth-chip__count">${esc(m.count)}</span>` : '');
@@ -76,7 +79,8 @@ export function nameHue(name) {
  * (also when the photo fails to load). `status` adds a dot (online, away, busy, offline).
  * @param {{ name: string, src?: string, size?: 'xs'|'sm'|'md'|'lg'|'xl', status?: 'online'|'away'|'busy'|'offline', className?: string }} opts
  */
-export function avatarModel(opts) {
+export function avatarModel(a, b) {
+  const { opts } = take(a, b);
   return {
     className: cls(`chth-avatar chth-avatar--${opts.size ?? 'md'}`, opts.className),
     name: opts.name, initials: initials(opts.name), hue: nameHue(opts.name),
@@ -84,8 +88,8 @@ export function avatarModel(opts) {
   };
 }
 
-export function avatarHtml(opts) {
-  const m = avatarModel(opts);
+export function avatarHtml(a, b) {
+  const m = avatarModel(a, b);
   return `<span class="${m.className}" style="--chth-avatar-hue:${m.hue}" role="img" aria-label="${esc(m.name)}">`
     + `<span class="chth-avatar__initials" aria-hidden="true">${esc(m.initials)}</span>`
     + (m.src ? `<img class="chth-avatar__img" src="${esc(m.src)}" alt="" loading="lazy" decoding="async">` : '')
@@ -98,7 +102,8 @@ export function avatarHtml(opts) {
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ people: { name: string, src?: string }[], max?: number, size?: 'xs'|'sm'|'md'|'lg', label?: string, className?: string }} opts
  */
-export function avatarGroupHtml(locale, opts) {
+export function avatarGroupHtml(a, b) {
+  const { locale, opts } = take(a, b);
   const t = translator(UI_STRINGS, locale);
   const max = opts.max ?? 4;
   const shown = opts.people.slice(0, max);
@@ -106,7 +111,7 @@ export function avatarGroupHtml(locale, opts) {
   const names = opts.people.map((p) => p.name).join(', ');
   return `<span class="${cls(`chth-avatars chth-avatars--${opts.size ?? 'md'}`, opts.className)}" role="group" aria-label="${esc(opts.label ? `${opts.label}: ${names}` : names)}">`
     + shown.map((p) => avatarHtml({ ...p, size: opts.size ?? 'md' }).replace(' role="img"', ' aria-hidden="true"')).join('')
-    + (rest > 0 ? `<span class="chth-avatar chth-avatar--${opts.size ?? 'md'} chth-avatar--more" aria-hidden="true" title="${esc(t('more', { count: rest }))}">+${new Intl.NumberFormat(locale).format(rest)}</span>` : '')
+    + (rest > 0 ? `<span class="chth-avatar chth-avatar--${opts.size ?? 'md'} chth-avatar--more" dir="ltr" aria-hidden="true" title="${esc(t('more', { count: rest }))}">+${new Intl.NumberFormat(locale).format(rest)}</span>` : '')
     + '</span>';
 }
 
@@ -119,7 +124,8 @@ export function avatarGroupHtml(locale, opts) {
  * { id } on the tabs. `panel` is trusted HTML.
  * @param {{ id: string, label: string, tabs: { id: string, label: string, panel: string, count?: number }[], selected?: string, className?: string }} opts
  */
-export function tabsModel(opts) {
+export function tabsModel(a, b) {
+  const { opts } = take(a, b);
   const selected = opts.selected ?? opts.tabs[0]?.id;
   return {
     id: opts.id, label: opts.label,
@@ -128,8 +134,8 @@ export function tabsModel(opts) {
   };
 }
 
-export function tabsHtml(opts) {
-  const m = tabsModel(opts);
+export function tabsHtml(a, b) {
+  const m = tabsModel(a, b);
   return `<div class="${m.className}" id="${esc(m.id)}" data-chth-tabset>`
     + `<div class="chth-tabset__list" role="tablist" aria-label="${esc(m.label)}">`
     + m.tabs.map((tab) => `<button type="button" role="tab" class="chth-tabset__tab" id="${esc(tab.tabId)}" aria-controls="${esc(tab.panelId)}" aria-selected="${tab.selected}" tabindex="${tab.selected ? 0 : -1}" data-chth-tab-id="${esc(tab.id)}">${esc(tab.label)}${tab.count != null ? ` <span class="chth-tabset__count">${esc(tab.count)}</span>` : ''}</button>`).join('')
@@ -149,7 +155,8 @@ export function tabsHtml(opts) {
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ id: string, title: string, steps: { id: string, label: string, hint?: string, href?: string, done?: boolean }[], dismissible?: boolean, className?: string }} opts
  */
-export function checklistModel(locale, opts) {
+export function checklistModel(a, b) {
+  const { locale, opts } = take(a, b);
   const t = translator(UI_STRINGS, locale);
   const fmt = (n) => new Intl.NumberFormat(locale).format(n);
   const done = opts.steps.filter((s) => s.done).length;
@@ -167,8 +174,9 @@ export function checklistModel(locale, opts) {
   };
 }
 
-export function checklistHtml(locale, opts) {
-  const m = checklistModel(locale, opts);
+export function checklistHtml(a, b) {
+  const { locale } = take(a, b);
+  const m = checklistModel(a, b);
   return `<section class="${m.className}" id="${esc(m.id)}" data-chth-checklist="${esc(m.id)}" aria-labelledby="${esc(m.id)}-title"`
     + (m.dismissible ? ` data-chth-dismiss="checklist-${esc(m.id)}" data-chth-dismiss-id="${esc(m.version)}" hidden` : '')
     + ` data-chth-i18n="${esc(JSON.stringify(m.strings))}">`

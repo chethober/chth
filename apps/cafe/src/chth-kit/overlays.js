@@ -7,6 +7,7 @@
 import { translator } from './locales.js';
 import { UI_STRINGS } from './ui-strings.js';
 import { ICON, attr, cls, esc } from './html.js';
+import { take } from './contract.js';
 
 // ---- Dialog and sheet ----
 
@@ -19,7 +20,8 @@ import { ICON, attr, cls, esc } from './html.js';
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ id: string, title: string, description?: string, body?: string, actions?: string, sheet?: boolean, size?: 'sm'|'md'|'lg', className?: string }} opts
  */
-export function dialogModel(locale, opts) {
+export function dialogModel(a, b) {
+  const { locale, opts } = take(a, b);
   const t = translator(UI_STRINGS, locale);
   return {
     id: opts.id,
@@ -31,8 +33,8 @@ export function dialogModel(locale, opts) {
   };
 }
 
-export function dialogHtml(locale, opts) {
-  const m = dialogModel(locale, opts);
+export function dialogHtml(a, b) {
+  const m = dialogModel(a, b);
   return `<dialog id="${esc(m.id)}" class="${m.className}" data-chth-dialog aria-labelledby="${esc(m.titleId)}"${attr('aria-describedby', m.descriptionId)}>`
     + `<form method="dialog" class="chth-dialog__frame">`
     + (m.sheet ? '<span class="chth-dialog__handle" data-chth-sheet-handle aria-hidden="true"></span>' : '')
@@ -67,7 +69,8 @@ export const tooltipAttr = (text) => ` data-chth-tip="${esc(text)}"`;
  * `triggerHtml` for your own button contents).
  * @param {{ id: string, trigger?: string, triggerHtml?: string, triggerClass?: string, content: string, label?: string, align?: 'start'|'end', className?: string }} opts
  */
-export function popoverModel(opts) {
+export function popoverModel(a, b) {
+  const { opts } = take(a, b);
   return {
     id: opts.id,
     className: cls(`chth-popover chth-glass${opts.align === 'end' ? ' chth-popover--end' : ''}`, opts.className),
@@ -77,8 +80,8 @@ export function popoverModel(opts) {
   };
 }
 
-export function popoverHtml(opts) {
-  const m = popoverModel(opts);
+export function popoverHtml(a, b) {
+  const m = popoverModel(a, b);
   return `<button type="button" class="${esc(m.triggerClass)}" popovertarget="${esc(m.id)}" aria-haspopup="true">${m.triggerHtml ?? esc(m.trigger)}</button>`
     + `<div id="${esc(m.id)}" class="${m.className}" popover data-chth-popover${attr('aria-label', m.label)}>${m.content}</div>`;
 }

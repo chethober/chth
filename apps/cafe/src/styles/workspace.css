@@ -296,6 +296,8 @@ a.ws-platform { transition: border-color var(--chth-dur-150) ease, color var(--c
   --chth-chip-radius: var(--ws-pill);
   --chth-seg-radius: var(--ws-pill);
   --chth-badge-radius: var(--chth-radius-md);
+  /* Kit focus follows the café's accent inside the workspace; elsewhere it is the brand amber. */
+  --chth-focus: var(--ws-accent);
 }
 @media (pointer: coarse) { .ws { --chth-field-font: var(--chth-text-16); } }
 .ws .chth-btn { --chth-btn-h: var(--ws-control); padding: 0 var(--chth-space-18); letter-spacing: -.005em; }
@@ -304,20 +306,19 @@ a.ws-platform { transition: border-color var(--chth-dur-150) ease, color var(--c
 .ws .chth-btn--icon { padding: 0; }
 .ws .chth-btn__icon svg { width: 18px; height: 18px; }
 .ws .chth-btn--sm .chth-btn__icon svg { width: 16px; height: 16px; }
-.ws .chth-btn:disabled { opacity: .45; }
 .ws .chth-btn--secondary { background: transparent; border-color: var(--ws-rule); color: var(--ws-ink); }
 .ws .chth-btn--ghost { color: var(--ws-muted); }
-.ws .chth-btn--danger { color: var(--ws-bg); }
-/* The café's own variants on the kit's button */
-.chth-btn--accent { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-accent-ink); }
-.chth-btn--tonal { background: var(--ws-accent-soft); color: var(--ws-accent); }
-.chth-btn--danger-ghost { background: transparent; color: var(--ws-danger); }
+.ws .chth-btn--danger { color: var(--chth-on-danger); }
+/* Café variants. The kit also emits solid/soft/ghost + tone, so these match both class sets. */
+.ws :is(.chth-btn--accent, .chth-btn--solid.chth-btn--accent) { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-accent-ink); }
+.ws :is(.chth-btn--tonal, .chth-btn--soft.chth-btn--accent) { background: var(--ws-accent-soft); color: var(--ws-accent); }
+.ws :is(.chth-btn--danger-ghost, .chth-btn--ghost.chth-btn--danger) { background: transparent; color: var(--ws-danger); }
 @media (hover: hover) and (pointer: fine) {
   .ws .chth-btn--secondary:hover:not(:disabled) { background: var(--ws-soft); border-color: var(--ws-rule-strong); }
   .ws .chth-btn--ghost:hover:not(:disabled) { background: var(--ws-hover); color: var(--ws-ink); }
-  .chth-btn--danger-ghost:hover:not(:disabled) { background: var(--ws-danger-soft); color: var(--ws-danger); }
-  .chth-btn--accent:hover:not(:disabled), .ws .chth-btn--danger:hover:not(:disabled) { filter: brightness(1.08); }
-  .chth-btn--tonal:hover:not(:disabled) { background: color-mix(in srgb, var(--ws-accent) 22%, transparent); }
+  .ws :is(.chth-btn--danger-ghost, .chth-btn--ghost.chth-btn--danger):hover:not(:disabled) { background: var(--ws-danger-soft); color: var(--ws-danger); }
+  .ws :is(.chth-btn--accent, .chth-btn--solid.chth-btn--accent):hover:not(:disabled), .ws .chth-btn--danger:hover:not(:disabled) { filter: brightness(1.08); }
+  .ws :is(.chth-btn--tonal, .chth-btn--soft.chth-btn--accent):hover:not(:disabled) { background: color-mix(in srgb, var(--ws-accent) 22%, transparent); }
 }
 .ws :is(.chth-input, .chth-select, .chth-textarea) { color: var(--ws-ink); line-height: 1.4; }
 .ws :is(.chth-input, .chth-select, .chth-textarea)::placeholder { color: var(--ws-faint); opacity: 1; }
@@ -330,7 +331,7 @@ a.ws-platform { transition: border-color var(--chth-dur-150) ease, color var(--c
 .ws :is(.chth-field__optional, .chth-field__hint) { color: var(--ws-muted); opacity: 1; }
 /* Switches are the café's green when on, with a white thumb */
 .ws .chth-switch__input:checked + .chth-switch__track { background: var(--ws-positive); }
-.ws .chth-switch__input:checked + .chth-switch__track .chth-switch__thumb { background: #fff; }
+.ws .chth-switch__input:checked + .chth-switch__track .chth-switch__thumb { background: var(--chth-thumb); }
 .ws .chth-switch__track { background: var(--ws-rule-strong); }
 /* The café's own switch size (44 × 26) */
 .ws .chth-switch__track { width: 44px; height: 26px; }
@@ -524,6 +525,15 @@ button.ws-stat:active { transform: scale(.98); transition-duration: var(--chth-d
 .ws-meter > span[data-tone='accent'] { background: var(--ws-accent); }
 .ws-meter > span[data-tone='muted'] { background: var(--ws-rule-strong); }
 .ws-meter > span[data-tone='ink'] { background: var(--ws-ink); }
+.ws .chth-bar { background: var(--ws-hover); }
+.ws .chth-bar .chth-bar__fill { background: var(--ws-accent); }
+.ws .chth-bar.ws-bar--positive .chth-bar__fill { background: var(--ws-positive); }
+.ws .chth-bar.ws-bar--danger .chth-bar__fill { background: var(--ws-danger); }
+.ws .chth-bar.ws-bar--warning .chth-bar__fill { background: var(--ws-warning); }
+.ws .chth-bar.ws-bar--info .chth-bar__fill { background: var(--ws-info); }
+.ws .chth-bar.ws-bar--muted .chth-bar__fill { background: var(--ws-rule-strong); }
+.ws .chth-bar.ws-bar--ink .chth-bar__fill { background: var(--ws-ink); }
+.ws .chth-bar.ws-bar--neutral .chth-bar__fill { background: var(--ws-muted); }
 
 .ws-legend { display: flex; flex-wrap: wrap; gap: var(--chth-space-6) var(--chth-space-16); font-size: var(--chth-text-12); color: var(--ws-muted); }
 .ws-legend > span { display: inline-flex; align-items: center; gap: var(--chth-space-6); }
@@ -552,8 +562,7 @@ button.ws-stat:active { transform: scale(.98); transition-duration: var(--chth-d
 .ws-bar-row .ws-meter { grid-column: 1 / -1; }
 
 /* --------------------------------------------------------------- Notice */
-.ws-notice {
-  --n-fg: var(--ws-info); --n-bg: var(--ws-info-soft);
+.ws .ws-notice { --n-fg: var(--ws-info); --n-bg: var(--ws-info-soft);
   display: flex; align-items: flex-start; gap: var(--chth-space-10); padding: var(--chth-space-12) var(--chth-space-16); border-radius: var(--chth-radius-16);
   background: var(--n-bg); color: var(--ws-ink); font-size: var(--chth-text-13); line-height: 1.45;
 }
@@ -712,7 +721,7 @@ button.ws-stat:active { transform: scale(.98); transition-duration: var(--chth-d
 .ws-picker-plus > svg { width: 15px; height: 15px; }
 .ws-picker-add:disabled .ws-picker-plus { visibility: hidden; }
 /* The same red count bubble as the menu's basket. */
-.ws-picker-qty { padding: 0 var(--chth-space-6); background: var(--ws-count); color: #fff; font: 700 var(--chth-text-13)/1 var(--font-sans); font-variant-numeric: tabular-nums; animation: ws-pop var(--chth-dur-300) var(--ws-spring); }
+.ws-picker-qty { padding: 0 var(--chth-space-6); background: var(--ws-count); color: var(--chth-on-danger); font: 700 var(--chth-text-13)/1 var(--font-sans); font-variant-numeric: tabular-nums; animation: ws-pop var(--chth-dur-300) var(--ws-spring); }
 .ws-picker-head .ws-picker-qty { min-width: 22px; height: 22px; font-size: var(--chth-text-12); }
 .ws-picker-actions { flex-shrink: 0; display: flex; align-items: center; gap: var(--chth-space-2); }
 

@@ -10,6 +10,13 @@
   var reduced = function () { return w.matchMedia && w.matchMedia('(prefers-reduced-motion: reduce)').matches; };
   var lang = function (el) { var l = el && el.closest && el.closest('[lang]'); return (l ? l.getAttribute('lang') : root.lang) || 'en'; };
   var rtl = function (el) { return getComputedStyle(el || root).direction === 'rtl'; };
+  // Distance along the inline axis from the start edge, so a thumb anchored with
+  // inset-inline-start: 0 lands on `box` in both writing directions.
+  var inlineShift = function (host, box) {
+    var x = box.offsetLeft;
+    if (!rtl(host)) return x;
+    return x - host.clientWidth + box.offsetWidth;
+  };
   var strings = function (el) { try { return JSON.parse(el.getAttribute('data-chth-i18n') || '{}'); } catch (e) { return {}; } };
   var fill = function (text, vars) { return String(text || '').replace(/\{(\w+)\}/g, function (m, k) { return vars[k] != null ? vars[k] : m; }); };
   var num = function (n, el) { try { return new Intl.NumberFormat(lang(el)).format(n); } catch (e) { return String(n); } };
@@ -204,7 +211,7 @@
     var list = set.querySelector('[role=tablist]');
     var tab = list && list.querySelector('[role=tab][aria-selected=true]');
     if (!tab) return;
-    list.style.setProperty('--chth-tab-x', (tab.offsetLeft) + 'px');
+    list.style.setProperty('--chth-tab-x', inlineShift(list, tab) + 'px');
     list.style.setProperty('--chth-tab-w', tab.offsetWidth + 'px');
     list.classList.add('is-ready');
   }
@@ -256,7 +263,7 @@
     // A radio's face is the <span> inside a position:relative label, so its own offsetLeft is
     // always 0: the thumb follows the label (the face's parent). Button faces are the items.
     var box = on ? face.parentNode : face;
-    seg.style.setProperty('--chth-seg-x', box.offsetLeft + 'px');
+    seg.style.setProperty('--chth-seg-x', inlineShift(seg, box) + 'px');
     seg.style.setProperty('--chth-seg-w', box.offsetWidth + 'px');
     if (!seg.classList.contains('is-ready')) requestAnimationFrame(function () { seg.classList.add('is-ready'); });
   }
@@ -347,8 +354,10 @@
     if (box.chthDate) return;
     var native = box.querySelector('.chth-date__native');
     var btn = box.querySelector('.chth-date__button');
-    if (!native || !btn) return;
+    var face = box.querySelector('.chth-date__time-face');
     box.chthDate = true;
+    if (face) { box.classList.add('is-enhanced'); face.hidden = false; paintTime(box); }
+    if (!native || !btn) return;
     box.chthCal = box.getAttribute('data-chth-calendar') || 'gregory';
     box.classList.add('is-enhanced');
     btn.hidden = false;
@@ -363,6 +372,17 @@
     var t = fromIso(native.value);
     text.textContent = t ? fmt(box, { dateStyle: 'medium' }).format(t) : strings(box).choose || '';
     btn.classList.toggle('is-empty', !t);
+    paintTime(box);
+  }
+  function paintTime(box) {
+    var input = box.querySelector('.chth-date__time');
+    var text = box.querySelector('.chth-date__time-text');
+    if (!input || !text) return;
+    var m = /^(\d{1,2}):(\d{2})/.exec(input.value || '');
+    if (!m) { text.textContent = (strings(box).time) || input.getAttribute('aria-label') || ''; return; }
+    try {
+      text.textContent = new Intl.DateTimeFormat(lang(box), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }).format(new Date(Date.UTC(2020, 0, 1, +m[1], +m[2])));
+    } catch (e) { text.textContent = input.value; }
   }
   function closePicker(box, focusButton) {
     var panel = box.querySelector('.chth-date__panel');
@@ -488,6 +508,43 @@
   // A value set from outside (a reset, the page's code) shows on the button
   d.addEventListener('change', function (e) { var b = e.target.closest && e.target.closest('[data-chth-date]'); if (b && b.chthDate) paintValue(b); });
   d.addEventListener('reset', function (e) { setTimeout(function () { var bs = e.target.querySelectorAll('[data-chth-date]'); for (var i = 0; i < bs.length; i++) if (bs[i].chthDate) paintValue(bs[i]); }); });
+
+  // ---- Slider, combobox, notice ----
+  d.addEventListener('input', function (e) {
+    var range = e.target.closest && e.target.closest('.chth-slider__input');
+    if (range) {
+      var out = d.getElementById(range.getAttribute('aria-describedby'));
+      if (out) out.textContent = num(+range.value, range) + (out.getAttribute('data-chth-unit') || '');
+    }
+    var combo = e.target.closest && e.target.closest('[data-chth-combo] input');
+    if (!combo) return;
+    var box = combo.closest('[data-chth-combo]');
+    var q = combo.value.trim().toLowerCase();
+    var list = box.querySelector('.chth-combo__list');
+    var items = list.querySelectorAll('[role=option]');
+    var shown = 0;
+    for (var i = 0; i < items.length; i++) {
+      var on = !q || items[i].textContent.toLowerCase().indexOf(q) !== -1;
+      items[i].hidden = !on;
+      if (on) shown++;
+    }
+    list.hidden = shown === 0;
+    box.querySelector('.chth-combo__empty').hidden = shown !== 0;
+    combo.setAttribute('aria-expanded', shown ? 'true' : 'false');
+  });
+  d.addEventListener('click', function (e) {
+    var close = e.target.closest && e.target.closest('[data-chth-notice-close]');
+    if (close) { var note = close.closest('.chth-notice'); if (note) note.remove(); return; }
+    var opt = e.target.closest && e.target.closest('[data-chth-combo] [role=option]');
+    if (!opt) return;
+    var box = opt.closest('[data-chth-combo]');
+    var input = box.querySelector('input');
+    input.value = opt.textContent;
+    input.setAttribute('data-chth-value', opt.getAttribute('data-chth-combo-value') || '');
+    box.querySelector('.chth-combo__list').hidden = true;
+    input.setAttribute('aria-expanded', 'false');
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
 
   // ---- Start: enhance what's on the page now and what arrives later ----
   function scan(scope) {

@@ -7,6 +7,9 @@
 import { translator } from './locales.js';
 import { UI_STRINGS } from './ui-strings.js';
 import { ICON, attr, cls, esc } from './html.js';
+import { formatTime, take } from './contract.js';
+
+export { formatTime };
 
 /** Which calendar a locale shows by default: Solar Hijri for Persian, Gregorian otherwise. */
 export const calendarFor = (locale) => (locale === 'fa' ? 'persian' : 'gregory');
@@ -27,7 +30,8 @@ export function formatDate(iso, locale = 'en', calendar = calendarFor(locale), s
  * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
  * @param {{ name: string, id?: string, value?: string, min?: string, max?: string, calendar?: 'auto'|'gregory'|'persian', label?: string, placeholder?: string, required?: boolean, disabled?: boolean, time?: { name: string, value?: string, step?: number }, className?: string }} opts
  */
-export function datePickerModel(locale, opts) {
+export function datePickerModel(a, b) {
+  const { locale, opts } = take(a, b);
   const t = translator(UI_STRINGS, locale);
   const calendar = !opts.calendar || opts.calendar === 'auto' ? calendarFor(locale) : opts.calendar;
   const value = /^\d{4}-\d{2}-\d{2}$/.test(opts.value ?? '') ? opts.value : '';
@@ -36,47 +40,20 @@ export function datePickerModel(locale, opts) {
     input: { name: opts.name, id: opts.id ?? null, value, min: opts.min ?? null, max: opts.max ?? null, required: !!opts.required, disabled: !!opts.disabled, label: opts.label ?? t('chooseDate') },
     text: value ? formatDate(value, locale, calendar) : opts.placeholder ?? t('chooseDate'),
     empty: !value,
-    time: opts.time ? { name: opts.time.name, value: opts.time.value ?? '', step: opts.time.step ?? null, label: t('time') } : null,
+    time: opts.time ? { name: opts.time.name, value: opts.time.value ?? '', step: opts.time.step ?? null, label: t('time'), text: formatTime(opts.time.value, locale) } : null,
     strings: { choose: opts.placeholder ?? t('chooseDate'), prev: t('prevMonth'), next: t('nextMonth'), today: t('today'), clear: t('clear') },
-    icon: ICON.clock, chevron: ICON.chevron,
+    icon: ICON.calendar, chevron: ICON.chevron,
   };
 }
 
-export function datePickerHtml(locale, opts) {
-  const m = datePickerModel(locale, opts);
+export function datePickerHtml(a, b) {
+  const m = datePickerModel(a, b);
   const i = m.input;
   return `<div class="${m.className}" data-chth-date data-chth-calendar="${esc(m.calendar)}" data-chth-i18n="${esc(JSON.stringify(m.strings))}">`
     + `<input type="date" class="chth-input chth-date__native"${attr('id', i.id)} name="${esc(i.name)}"${attr('value', i.value || null)}${attr('min', i.min)}${attr('max', i.max)}${attr('required', i.required)}${attr('disabled', i.disabled)} aria-label="${esc(i.label)}">`
     + `<button type="button" class="chth-input chth-date__button${m.empty ? ' is-empty' : ''}" aria-haspopup="dialog" aria-label="${esc(i.label)}"${attr('disabled', i.disabled)} hidden>`
     + `<span class="chth-date__icon" aria-hidden="true">${m.icon}</span><span class="chth-date__text">${esc(m.text)}</span></button>`
-    + (m.time ? `<input type="time" class="chth-input chth-date__time" name="${esc(m.time.name)}"${attr('value', m.time.value || null)}${attr('step', m.time.step)}${attr('disabled', i.disabled)} aria-label="${esc(m.time.label)}">` : '')
+    + (m.time ? `<input type="time" class="chth-input chth-date__time" name="${esc(m.time.name)}"${attr('value', m.time.value || null)}${attr('step', m.time.step)}${attr('disabled', i.disabled)} aria-label="${esc(m.time.label)}">`
+      + `<span class="chth-input chth-date__time-face${m.time.text ? '' : ' is-empty'}" dir="ltr" hidden><span class="chth-date__time-text">${esc(m.time.text || m.time.label)}</span></span>` : '')
     + '</div>';
-}
-
-/**
- * @param {'en'|'fa'|'ar'|'ru'|'es'} locale
- * @param {{ name: string, id?: string, value?: string, step?: number, min?: string, max?: string, required?: boolean, disabled?: boolean, label?: string, className?: string }} opts
- */
-export function timePickerModel(locale, opts) {
-  const t = translator(UI_STRINGS, locale);
-  return {
-    className: cls('chth-time', opts.className),
-    input: {
-      name: opts.name,
-      id: opts.id ?? null,
-      value: opts.value ?? '',
-      step: opts.step ?? null,
-      min: opts.min ?? null,
-      max: opts.max ?? null,
-      required: !!opts.required,
-      disabled: !!opts.disabled,
-      label: opts.label ?? ((t('time') || '').length > 1 ? t('time') : 'Time')
-    }
-  };
-}
-
-export function timePickerHtml(locale, opts) {
-  const m = timePickerModel(locale, opts);
-  const i = m.input;
-  return `<span class="${m.className}"><input type="time" class="chth-input chth-time__input"${attr('id', i.id)} name="${esc(i.name)}"${attr('value', i.value || null)}${attr('step', i.step)}${attr('min', i.min)}${attr('max', i.max)}${attr('required', i.required)}${attr('disabled', i.disabled)} aria-label="${esc(i.label)}"></span>`;
 }

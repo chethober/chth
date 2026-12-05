@@ -220,19 +220,13 @@ function ensureLogsTable(db: D1Database) {
   });
 }
 
-/** Public paths cached at the edge, keyed by data version for safe invalidation. */
-const PUBLIC_EDGE_CACHE_PATHS = new Set([
-  '/api/settings',
-  '/api/menu',
-  '/api/promotions',
-  '/api/pickup-slots',
-  '/api/events/public'
-]);
-
 const app = new Hono<Env>();
 
 // Every API request is same-origin; cookies are never accepted from another origin.
 app.use('/api/*', async (c, next) => {
+  // API data always comes from D1. The Cache API is not available on every
+  // Workers deployment target (notably some workers.dev/free-tier setups).
+  c.header('Cache-Control', 'no-store');
   const requestUrl = new URL(c.req.url);
   // Only local Workers accept the host supplied by our development proxy.
   const localProxy = c.env.CAFE_DEV_PROXY === 'true' && requestUrl.protocol === 'http:';
@@ -267,37 +261,6 @@ app.use('/api/*', async (c, next) => {
     return c.json({ success: false, message: 'This action requires the admin workspace.' }, 403);
   }
   c.set('authed', authed);
-  let publicCacheKey: Request | null = null;
-  let publicCacheVersion: number | null = null;
-  let publicCacheVersionMs = 0;
-  let sampleLogMiss = false;
-  const cacheablePublic = c.req.method === 'GET' && !authed && PUBLIC_EDGE_CACHE_PATHS.has(path);
-  if (cacheablePublic && c.env?.DB) {
-    const edgeCache = await caches.open('chth-public-api-v1');
-    await ensureBaseSchema(c.env.DB);
-    await ensureFeatureTables(c.env.DB);
-    const versionStarted = Date.now();
-    try {
-      publicCacheVersion = await dataVersion(c.env.DB);
-    } catch (error) {
-      console.warn('Public cache version unavailable:', error);
-    } finally {
-      publicCacheVersionMs = Date.now() - versionStarted;
-    }
-    const keyVersion = Number.isFinite(publicCacheVersion) ? String(publicCacheVersion) : 'unknown';
-    publicCacheKey = new Request(`${requestOrigin}${path}?v=${keyVersion}`);
-    const cached = await edgeCache.match(publicCacheKey);
-    if (cached) {
-      const headers = new Headers(cached.headers);
-      headers.set('X-Cafe-Cache', 'HIT');
-      headers.set('X-Cafe-Data-Version', keyVersion);
-      if (publicCacheVersionMs > 0) headers.set('Server-Timing', `dbver;dur=${publicCacheVersionMs}`);
-      return new Response(cached.body, { status: cached.status, statusText: cached.statusText, headers });
-    }
-    sampleLogMiss = Math.random() < 0.02;
-  } else {
-    c.header('Cache-Control', 'no-store');
-  }
   if (!c.env?.DB && !path.startsWith('/api/auth/')) return c.json({ success: false, message: 'The café database is not configured.' }, 503);
   if (c.env?.DB && !path.startsWith('/api/auth/')) {
     await ensureBaseSchema(c.env.DB);
@@ -306,17 +269,6 @@ app.use('/api/*', async (c, next) => {
     await ensureFeatureTables(c.env.DB);
   }
   await next();
-  if (cacheablePublic && c.res.ok && publicCacheKey) {
-    const keyVersion = Number.isFinite(publicCacheVersion) ? String(publicCacheVersion) : 'unknown';
-    c.res.headers.set('Cache-Control', 'public, s-maxage=45, stale-while-revalidate=300');
-    c.res.headers.set('X-Cafe-Cache', 'MISS');
-    c.res.headers.set('X-Cafe-Data-Version', keyVersion);
-    if (publicCacheVersionMs > 0) c.res.headers.set('Server-Timing', `dbver;dur=${publicCacheVersionMs}`);
-    if (sampleLogMiss) console.info('public-cache-miss', { path, version: keyVersion });
-    const copy = c.res.clone();
-    if (c.executionCtx?.waitUntil) c.executionCtx.waitUntil(caches.open('chth-public-api-v1').then(cache => cache.put(publicCacheKey!, copy)));
-    else void caches.open('chth-public-api-v1').then(cache => cache.put(publicCacheKey!, copy));
-  }
   if (c.env?.DB && c.req.method !== 'GET' && !path.startsWith('/api/auth/') && c.res.ok) await bumpDataVersion(c.env.DB);
 });
 app.onError((error, c) => {

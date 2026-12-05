@@ -146,11 +146,10 @@ export const App: React.FC = () => {
       () => { if (wasSignedIn()) setIsAdminAuthed(true); }
     );
     void checkSession().finally(() => setAuthLoading(false));
-    // Hidden tabs stop polling and catch up as soon as they are shown again.
-    const poll = () => { if (document.visibilityState === 'visible') { void store.syncFromAPI(); void checkSession(); } };
-    const timer = window.setInterval(poll, 15000);
-    document.addEventListener('visibilitychange', poll);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); };
+    // Refresh on return to the tab, with no background timer.
+    const onVisible = () => { if (document.visibilityState === 'visible') { void store.syncFromAPI(); void checkSession(); } };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);

@@ -75,11 +75,6 @@ export interface CafeState {
   recipes: RecipeSelect[];
   customers: CustomerSelect[];
   promotions: Promotion[];
-  kvCache: {
-    cafe_settings_cache?: string;
-    public_menu_cache?: string;
-    last_invalidated?: string;
-  };
 }
 
 class CafeStore {
@@ -90,7 +85,7 @@ class CafeStore {
   private orderAttempts = new Map<string,string>();
   private mutationQueue: Promise<unknown> = Promise.resolve();
   private listeners: Set<() => void> = new Set();
-  private lastSyncKey = '';
+  private syncGeneration = 0;
   /** True when the last request could not reach the café API. */
   public offline = typeof navigator !== 'undefined' && navigator.onLine === false;
   /** Mirror of the device outbox: orders and status changes waiting for a connection. */
@@ -102,7 +97,6 @@ class CafeStore {
   constructor() {
     this.state = this.loadFromStorage();
     this.confirmedState = structuredClone(this.state);
-    this.refreshKVCache();
 
     if (typeof window !== 'undefined') {
       window.addEventListener('storage', (e) => {
@@ -133,8 +127,7 @@ class CafeStore {
   }
 
   public clearPrivateData() {
-    // A later sign-in at the same data version must fetch the private tables again.
-    this.lastSyncKey = '';
+    // A later sign-in fetches the private tables again from D1.
     this.state.staff = []; this.state.shifts = []; this.state.orders = [];
     this.state.orderItems = []; this.state.expenses = []; this.state.tasks = [];
     this.state.stockItems = []; this.state.recipes = []; this.state.customers = [];
@@ -153,7 +146,7 @@ class CafeStore {
         const response = await fetch(url, options).catch(() => { this.offline = true; throw new OfflineError(); });
         this.offline = false;
         const result = await response.clone().json().catch(() => null) as { success?: boolean; message?: string } | null;
-        if (!response.ok || result?.success === false) throw new Error(result?.message || 'The server did not save this change.');
+        if (!response.ok || !result || result.success === false) throw new Error(result?.message || 'The server did not confirm that this change was saved.');
         if (SYNC_CHANNEL) SYNC_CHANNEL.postMessage({ type: 'STORE_UPDATED' });
         return response;
       } catch (error) {
@@ -174,6 +167,7 @@ class CafeStore {
 
   public async syncFromAPI() {
     if (typeof window === 'undefined') return;
+    const generation = ++this.syncGeneration;
     try {
       // Queued changes go first, so the data read below already includes them.
       if (this.queuedCount) await this.flushQueue();
@@ -190,10 +184,9 @@ class CafeStore {
       const managementView = currentWorkspace() !== null;
       const adminAccess = session?.authenticated && currentWorkspace() === 'admin';
       // Nothing was written since the last complete sync for this access level, so skip re-reading every table.
-      const syncKey = typeof session?.version === 'number' ? `${session.version}|${Boolean(session.authenticated)}|${managementView}|${Boolean(adminAccess)}` : '';
-      if (syncKey && syncKey === this.lastSyncKey) return;
-      let incomplete = false;
-      const fetchJSON = (url: string) => this.safeFetchJSON(url).then(result => { if (!result) incomplete = true; return result; });
+      // Always re-read D1. A version hint can lag across isolates and made the UI
+      // appear to accept writes without ever confirming them from the database.
+      const fetchJSON = (url: string) => this.safeFetchJSON(url);
       const privateFetch = (url: string) => session?.authenticated && managementView ? fetchJSON(url) : Promise.resolve(null);
       if (!session?.authenticated || !managementView) this.clearPrivateData();
       const [ordersData, orderItemsData, tasksData, staffData, shiftsData, expensesData, settingsData, menuData, stockData, recipesData, customersData, promotionsData] = await Promise.all([
@@ -210,6 +203,10 @@ class CafeStore {
         privateFetch('/api/customers'),
         fetchJSON('/api/promotions')
       ]);
+
+      // A newer refresh began while these requests were in flight. Its D1 results
+      // are authoritative; don't let this older response roll the UI back.
+      if (generation !== this.syncGeneration) return;
 
       let hasChanges = false;
       if (stockData?.data && Array.isArray(stockData.data)) {
@@ -288,7 +285,6 @@ class CafeStore {
         this.saveToStorage();
         this.notify();
       }
-      this.lastSyncKey = incomplete ? '' : syncKey;
     } catch (e) {
       console.warn('syncFromAPI error:', e);
     } finally {
@@ -323,15 +319,14 @@ class CafeStore {
 
   private async restoreFromDevice() {
     try {
-      const [snapshot, queued] = await Promise.all([deviceStore.readSnapshot<Omit<CafeState, 'kvCache'>>(), deviceStore.queued()]);
+      const [snapshot, queued] = await Promise.all([deviceStore.readSnapshot<CafeState>(), deviceStore.queued()]);
       this.queued = queued;
       // A sync that finished first is newer than anything stored on the device.
-      if (snapshot && !this.syncedFromServer) {
+      if (snapshot && !this.syncedFromServer && currentWorkspace() === null) {
         this.state = { ...this.state, ...snapshot, settings: { ...this.state.settings, ...snapshot.settings } };
         this.confirmedState = structuredClone(this.state);
       }
       this.applyQueued();
-      this.refreshKVCache();
       this.notify();
     } catch {
       // IndexedDB is unavailable (private window, blocked storage): the app works online only.
@@ -344,8 +339,8 @@ class CafeStore {
 
   /** Keeps the last server data on the device, without secrets or staff PINs. */
   private persistSnapshot() {
-    if (typeof window === 'undefined') return;
-    const { kvCache, ...data } = this.confirmedState;
+    if (typeof window === 'undefined' || currentWorkspace() !== null) return;
+    const data = this.confirmedState;
     void deviceStore.writeSnapshot({
       ...data,
       settings: { ...data.settings, telegramBotToken: '', telegramChatId: '' },
@@ -422,7 +417,7 @@ class CafeStore {
       try {
         const changed = navigator.locks ? await navigator.locks.request('chth_outbox', send) : await send();
         // Re-read everything, so sent orders come back from the server and refused ones leave the board.
-        if (changed) { this.lastSyncKey = ''; SYNC_CHANNEL?.postMessage({ type: 'STORE_UPDATED' }); }
+        if (changed) SYNC_CHANNEL?.postMessage({ type: 'STORE_UPDATED' });
       } catch {
         // Storage unavailable: nothing could have been queued.
       }
@@ -438,7 +433,6 @@ class CafeStore {
     } else {
       this.state = this.loadFromStorage();
     }
-    this.refreshKVCache();
     this.notify();
   }
 
@@ -481,8 +475,7 @@ class CafeStore {
       stockItems: [],
       recipes: [],
       customers: [],
-      promotions: [],
-      kvCache: {}
+      promotions: []
     };
   }
 
@@ -491,7 +484,6 @@ class CafeStore {
     this.state.categories = [...initialCategories];
     this.state.menuItems = [...initialMenuItems];
     this.state.menuVariants = [...initialMenuVariants];
-    this.refreshKVCache();
     this.saveToStorage();
   }
 
@@ -515,25 +507,6 @@ class CafeStore {
     this.listeners.forEach((cb) => cb());
   }
 
-  // --- Cloudflare KV Caching Mechanism Simulation ---
-  public refreshKVCache() {
-    const publicMenuData = this.state.categories.map((cat) => ({
-      ...cat,
-      items: this.state.menuItems
-        .filter((item) => item.categoryId === cat.id)
-        .map((item) => ({
-          ...item,
-          variants: this.state.menuVariants.filter((v) => v.menuItemId === item.id)
-        }))
-    }));
-
-    this.state.kvCache = {
-      cafe_settings_cache: JSON.stringify({ ...this.state.settings, telegramBotToken: '', telegramChatId: '' }),
-      public_menu_cache: JSON.stringify(publicMenuData),
-      last_invalidated: new Date().toISOString()
-    };
-  }
-
   public getState(): CafeState {
     return this.state;
   }
@@ -549,7 +522,6 @@ class CafeStore {
       ...partial,
       updatedAt: new Date().toISOString()
     };
-    this.refreshKVCache();
     this.saveToStorage();
 
     if (typeof window !== 'undefined') {
@@ -575,7 +547,6 @@ class CafeStore {
       throw new Error(result?.message || 'Settings could not be saved. Please try again.');
     }
     this.state.settings = result.data;
-    this.refreshKVCache();
     this.saveToStorage();
     return this.state.settings;
   }
@@ -600,7 +571,6 @@ class CafeStore {
       const position = new Map(ids.map((id, index) => [id, index + 1]));
       this.state.menuItems = this.state.menuItems.map(i => i.categoryId === categoryId && position.has(i.id) ? { ...i, displayOrder: position.get(i.id)! } : i);
     }
-    this.refreshKVCache();
     this.saveToStorage();
     if (typeof window !== 'undefined') {
       this.mutationFetch('/api/menu/order', {
@@ -624,7 +594,6 @@ class CafeStore {
     const position = new Map(ids.map((id, index) => [id, index + 1]));
     this.state.menuItems = this.state.menuItems.map(i => ({ ...i, showcaseOrder: position.get(i.id) ?? 0 }));
     this.confirmedState.menuItems = structuredClone(this.state.menuItems);
-    this.refreshKVCache();
     this.saveToStorage();
     this.notify();
   }
@@ -637,7 +606,6 @@ class CafeStore {
     });
     this.state.menuVariants = [...this.state.menuVariants.filter(v => v.menuItemId !== itemId), ...variants.map(v => ({ ...v, menuItemId: itemId }))];
     this.confirmedState.menuVariants = structuredClone(this.state.menuVariants);
-    this.refreshKVCache();
     this.notify();
   }
 
@@ -685,7 +653,6 @@ class CafeStore {
     if (item) {
       const newStockStatus = isInStock !== undefined ? isInStock : !item.isInStock;
       item.isInStock = newStockStatus;
-      this.refreshKVCache();
       this.saveToStorage();
 
       if (typeof window !== 'undefined') {
@@ -711,7 +678,6 @@ class CafeStore {
       translations: extra.translations || {}
     };
     this.state.categories.push(newCat);
-    this.refreshKVCache();
     this.saveToStorage();
 
     if (typeof window !== 'undefined') {
@@ -729,7 +695,6 @@ class CafeStore {
     const idx = this.state.categories.findIndex((c) => c.id === catId);
     if (idx !== -1) {
       this.state.categories[idx] = { ...this.state.categories[idx], ...partial };
-      this.refreshKVCache();
       this.saveToStorage();
 
       if (typeof window !== 'undefined') {
@@ -756,7 +721,6 @@ class CafeStore {
         this.deleteMenuItem(item.id);
       });
 
-      this.refreshKVCache();
       this.saveToStorage();
 
       if (typeof window !== 'undefined') {
@@ -793,7 +757,6 @@ class CafeStore {
 
     this.state.menuItems.push(newItem);
     this.state.menuVariants.push(...newVariants);
-    this.refreshKVCache();
     this.saveToStorage();
 
     if (typeof window !== 'undefined') {
@@ -815,7 +778,6 @@ class CafeStore {
       const moved = partial.categoryId && partial.categoryId !== current.categoryId
         ? { displayOrder: Math.max(0, ...this.state.menuItems.filter(i => i.categoryId === partial.categoryId).map(i => i.displayOrder ?? 0)) + 1 } : {};
       this.state.menuItems[index] = { ...current, ...partial, ...moved };
-      this.refreshKVCache();
       this.saveToStorage();
 
       if (typeof window !== 'undefined') {
@@ -836,7 +798,6 @@ class CafeStore {
     this.state.menuItems = this.state.menuItems.filter((i) => i.id !== itemId);
     this.state.menuVariants = this.state.menuVariants.filter((v) => v.menuItemId !== itemId);
     if (this.state.menuItems.length !== initialLen) {
-      this.refreshKVCache();
       this.saveToStorage();
 
       if (typeof window !== 'undefined') {
@@ -1671,7 +1632,6 @@ class CafeStore {
 
   public resetToDefaults() {
     this.state = this.getInitialState();
-    this.refreshKVCache();
     this.saveToStorage();
   }
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 export interface PickupSlot { at: string; label: string; remaining: number }
 
-/** Today's open pickup slots, read while `active` and refreshed every minute so full and past slots drop off. */
+/** Today's open pickup slots, read from the API when the pickup flow opens. */
 export function usePickupSlots(active: boolean): { enabled: boolean; slots: PickupSlot[]; loading: boolean } {
   const [state, setState] = useState<{ enabled: boolean; slots: PickupSlot[]; loading: boolean }>({ enabled: false, slots: [], loading: false });
   useEffect(() => {
@@ -16,8 +16,7 @@ export function usePickupSlots(active: boolean): { enabled: boolean; slots: Pick
         .catch(() => { if (live) setState(s => ({ ...s, loading: false })); });
     };
     load();
-    const timer = window.setInterval(load, 60_000);
-    return () => { live = false; window.clearInterval(timer); };
+    return () => { live = false; };
   }, [active]);
   return state;
 }

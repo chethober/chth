@@ -1,6 +1,6 @@
 {
   "name": "chth-cafe-manager",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "type": "module",
   "scripts": {
     "start": "node scripts/start.mjs",

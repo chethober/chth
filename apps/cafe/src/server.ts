@@ -2,7 +2,7 @@ import { Hono, type Context } from 'hono';
 import { getSignedCookie, setSignedCookie, deleteCookie } from 'hono/cookie';
 import { getOpeningStatus } from './utils/openingHours';
 import { store } from './db/store';
-import { ensureFeatureTables, dataVersion, bumpDataVersion, publicSettings, trackingToken, registerOperations } from './services/operations';
+import { ensureFeatureTables, publicSettings, trackingToken, registerOperations } from './services/operations';
 import { parseAppearance } from './utils/appearance';
 import {
   sendTelegramNotification,
@@ -269,7 +269,6 @@ app.use('/api/*', async (c, next) => {
     await ensureFeatureTables(c.env.DB);
   }
   await next();
-  if (c.env?.DB && c.req.method !== 'GET' && !path.startsWith('/api/auth/') && c.res.ok) await bumpDataVersion(c.env.DB);
 });
 app.onError((error, c) => {
   if (error instanceof SyntaxError) return c.json({ success: false, message: 'Invalid request data.' }, 400);
@@ -279,13 +278,12 @@ app.onError((error, c) => {
   return c.json({ success: false, message: 'The change could not be saved. Please try again.' }, 503);
 });
 app.get('/api/auth/session', async c => {
-  let version: number | null = null;
   if (c.env?.DB) {
-    try { await ensureBaseSchema(c.env.DB); await ensureFeatureTables(c.env.DB); version = await dataVersion(c.env.DB); } catch (e) { console.warn('Data version unavailable:', e); }
+    try { await ensureBaseSchema(c.env.DB); await ensureFeatureTables(c.env.DB); } catch (e) { console.warn('Database readiness unavailable:', e); }
   }
   let needsSetup = false;
   try { needsSetup = await setupRequired(c.env); } catch (e) { console.warn('Setup state unavailable:', e); }
-  return c.json({ authenticated: c.get('authed') === true, workspace: c.get('workspace'), version, setupRequired: needsSetup });
+  return c.json({ authenticated: c.get('authed') === true, workspace: c.get('workspace'), setupRequired: needsSetup });
 });
 // The platform's notice line, kept for a minute per isolate so cafés do not ask on every page load
 // but an admin's change shows up quickly.

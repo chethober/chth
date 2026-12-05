@@ -372,10 +372,9 @@ export function EventManager({ settings, mode }: { settings: SettingsSelect; mod
   }, []);
   useEffect(() => {
     void load();
-    const poll = () => { if (document.visibilityState === 'visible') void load(); };
-    const timer = window.setInterval(poll, 30000);
-    document.addEventListener('visibilitychange', poll);
-    return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', poll); };
+    const onVisible = () => { if (document.visibilityState === 'visible') void load(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
   }, [load]);
 
   // The panel never sees drafts.

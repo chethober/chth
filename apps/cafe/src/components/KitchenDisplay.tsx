@@ -51,10 +51,9 @@ export function KitchenDisplay({ settings, orders, orderItems, onStateChange }: 
   const audio = useRef<AudioContext | null>(null);
   const seen = useRef<Set<string> | null>(null);
 
-  // Orders reach this screen within a few seconds; hidden tabs wait until shown.
+  // Keep the relative-time labels current; order data refreshes after saves and on tab focus.
   useEffect(() => {
-    const tick = () => { setNow(new Date()); if (document.visibilityState === 'visible') void store.syncFromAPI(); };
-    const timer = window.setInterval(tick, 5000);
+    const timer = window.setInterval(() => setNow(new Date()), 30000);
     return () => window.clearInterval(timer);
   }, []);
   useEffect(() => {

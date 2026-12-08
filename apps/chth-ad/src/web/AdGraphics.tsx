@@ -9,51 +9,38 @@ export function AdVerticalIcon({
 }) {
   const icons: Record<'cafe' | 'gym' | 'salon' | 'retail', ReactNode> = {
     cafe: (
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
-          d="M7 13h14v7a6 6 0 0 1-6 6h-2a6 6 0 0 1-6-6v-7Z"
-          fill="currentColor"
-          fillOpacity="0.16"
+          d="M5 10h11v5a5.5 5.5 0 0 1-5.5 5.5A5.5 5.5 0 0 1 5 15v-5Z"
           stroke="currentColor"
-          strokeWidth="1.75"
+          strokeWidth="1.6"
           strokeLinejoin="round"
         />
-        <path d="M21 15h2.5a2.5 2.5 0 0 1 0 5H21M5 27.5h18" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
-        <path d="M11 6.5c0 1.4-1.4 2-1.4 3.4M16 5.5c0 1.4-1.4 2-1.4 3.4" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
+        <path d="M16 11.5h2a2 2 0 0 1 0 4h-2M4 21h13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M8.5 5c0 1.2-1 1.5-1 2.7M12.5 4.2c0 1.2-1 1.5-1 2.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
       </svg>
     ),
     gym: (
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect x="4" y="11" width="3.5" height="10" rx="1.5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.75" />
-        <rect x="7.5" y="9" width="3.5" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
-        <rect x="21" y="9" width="3.5" height="14" rx="1.5" stroke="currentColor" strokeWidth="1.75" />
-        <rect x="24.5" y="11" width="3.5" height="10" rx="1.5" fill="currentColor" fillOpacity="0.18" stroke="currentColor" strokeWidth="1.75" />
-        <path d="M11 16h10" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M4 9v6M6.5 7v10M17.5 7v10M20 9v6M6.5 12h11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
       </svg>
     ),
     salon: (
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <circle cx="9.5" cy="22.5" r="3.5" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.75" />
-        <circle cx="22.5" cy="22.5" r="3.5" fill="currentColor" fillOpacity="0.16" stroke="currentColor" strokeWidth="1.75" />
-        <path d="M11.8 19.8 23.5 6.5M20.2 19.8 8.5 6.5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="7.5" cy="17.5" r="2.75" stroke="currentColor" strokeWidth="1.6" />
+        <circle cx="16.5" cy="17.5" r="2.75" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M9.4 15.4 18 5M14.6 15.4 6 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     ),
     retail: (
-      <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <path
-          d="M6.5 11.5h19l-1.5 15h-16l-1.5-15Z"
-          fill="currentColor"
-          fillOpacity="0.15"
-          stroke="currentColor"
-          strokeWidth="1.75"
-          strokeLinejoin="round"
-        />
-        <path d="M11.5 11.5V9.5a4.5 4.5 0 0 1 9 0v2M12 17.5h8" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M5 9h14l-1.2 11.5H6.2L5 9Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+        <path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
       </svg>
     ),
   };
 
-  return <span className={`ad-icon-emblem ${className}`.trim()}>{icons[vertical]}</span>;
+  return <span className={`ad-arch-icon ${className}`.trim()}>{icons[vertical]}</span>;
 }
 
 export function SurfaceWireframeGraphic({
@@ -71,11 +58,11 @@ export function SurfaceWireframeGraphic({
           <code dir="ltr">/</code>
           <span className="ad-wf-badge">{labels.noAds}</span>
         </div>
-        <svg viewBox="0 0 120 68" fill="none" className="ad-wf-svg">
-          <rect x="6" y="8" width="108" height="52" rx="6" className="ad-wf-frame" />
-          <rect x="14" y="16" width="44" height="8" rx="2" className="ad-wf-block" />
-          <rect x="14" y="30" width="92" height="10" rx="2" className="ad-wf-block" />
-          <rect x="14" y="45" width="70" height="8" rx="2" className="ad-wf-block" />
+        <svg viewBox="0 0 120 64" fill="none" className="ad-wf-svg">
+          <rect x="4" y="4" width="112" height="56" rx="5" className="ad-wf-frame" />
+          <rect x="12" y="13" width="44" height="7" rx="2" className="ad-wf-block" />
+          <rect x="12" y="26" width="96" height="10" rx="2" className="ad-wf-block" />
+          <rect x="12" y="42" width="72" height="8" rx="2" className="ad-wf-block" />
         </svg>
       </div>
 
@@ -84,11 +71,11 @@ export function SurfaceWireframeGraphic({
           <code dir="ltr">/desk</code>
           <span className="ad-wf-badge">{labels.noAds}</span>
         </div>
-        <svg viewBox="0 0 120 68" fill="none" className="ad-wf-svg">
-          <rect x="6" y="8" width="108" height="52" rx="6" className="ad-wf-frame" />
-          <rect x="14" y="16" width="28" height="36" rx="3" className="ad-wf-block" />
-          <rect x="46" y="16" width="28" height="36" rx="3" className="ad-wf-block" />
-          <rect x="78" y="16" width="28" height="36" rx="3" className="ad-wf-block" />
+        <svg viewBox="0 0 120 64" fill="none" className="ad-wf-svg">
+          <rect x="4" y="4" width="112" height="56" rx="5" className="ad-wf-frame" />
+          <rect x="12" y="13" width="28" height="38" rx="3" className="ad-wf-block" />
+          <rect x="46" y="13" width="28" height="38" rx="3" className="ad-wf-block" />
+          <rect x="80" y="13" width="28" height="38" rx="3" className="ad-wf-block" />
         </svg>
       </div>
 
@@ -97,10 +84,10 @@ export function SurfaceWireframeGraphic({
           <code dir="ltr">/admin</code>
           <span className="ad-wf-badge ad-wf-badge--accent">{labels.partnerSlot}</span>
         </div>
-        <svg viewBox="0 0 120 68" fill="none" className="ad-wf-svg">
-          <rect x="6" y="8" width="108" height="52" rx="6" className="ad-wf-frame" />
-          <rect x="14" y="16" width="60" height="12" rx="2" className="ad-wf-block" />
-          <rect x="14" y="33" width="92" height="20" rx="3" className="ad-wf-slot" />
+        <svg viewBox="0 0 120 64" fill="none" className="ad-wf-svg">
+          <rect x="4" y="4" width="112" height="56" rx="5" className="ad-wf-frame" />
+          <rect x="12" y="12" width="56" height="11" rx="2" className="ad-wf-block" />
+          <rect x="12" y="29" width="96" height="22" rx="3" className="ad-wf-slot" />
         </svg>
       </div>
     </div>
@@ -128,7 +115,7 @@ export function FraudPipelineGraphic({
       <svg className="ad-pipe-wire" viewBox="0 0 42 20" fill="none" aria-hidden="true">
         <path d="M2 10h34" className="ad-pipe-track" />
         <path d="M2 10h34" className="ad-pipe-dash" />
-        <path d="m31 5 6 5-6 5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="m31 5 6 5-6 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="ad-pipe-node">
         <strong>{labels.hmacTitle}</strong>
@@ -137,7 +124,7 @@ export function FraudPipelineGraphic({
       <svg className="ad-pipe-wire" viewBox="0 0 42 20" fill="none" aria-hidden="true">
         <path d="M2 10h34" className="ad-pipe-track" />
         <path d="M2 10h34" className="ad-pipe-dash" />
-        <path d="m31 5 6 5-6 5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="m31 5 6 5-6 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
       <div className="ad-pipe-node ad-pipe-node--guard">
         <strong>{labels.kvTitle}</strong>

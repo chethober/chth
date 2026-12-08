@@ -5,4 +5,9 @@
   --chth-line: rgba(148, 163, 184, 0.22);
   --chth-surface: rgba(255, 255, 255, 0.04);
 }
-body { margin: 0; font-family: var(--chth-font-sans, system-ui, sans-serif); }
+body {
+  margin: 0;
+  font-family: var(--chth-font-sans, system-ui, sans-serif);
+  background: var(--chth-ink, #09090b);
+  color: var(--chth-fg, #fafafa);
+}

@@ -11,7 +11,7 @@ export async function callCoreInternal<T = Record<string, any>>(
   path: string,
   payload: Record<string, unknown>,
 ): Promise<{ status: number; data: T }> {
-  const origin = (env.CHTH_ID_ORIGIN || 'https://id.chth.me').replace(/\/$/, '');
+  const origin = (env.CHTH_ID_ORIGIN || 'https://id.chth.wtf').replace(/\/$/, '');
   const url = `${origin}${path}`;
   const body = JSON.stringify(payload);
   const headers = await signHeaders({
@@ -21,10 +21,14 @@ export async function callCoreInternal<T = Record<string, any>>(
     body,
   });
 
-  const res = env.ID
-    ? await env.ID.fetch(new Request(url, { method: 'POST', headers, body }))
-    : await fetch(url, { method: 'POST', headers, body });
+  try {
+    const res = env.ID
+      ? await env.ID.fetch(new Request(url, { method: 'POST', headers, body }))
+      : await fetch(url, { method: 'POST', headers, body });
 
-  const data = (await res.json().catch(() => ({}))) as T;
-  return { status: res.status, data };
+    const data = (await res.json().catch(() => ({}))) as T;
+    return { status: res.status, data };
+  } catch {
+    return { status: 502, data: {} as T };
+  }
 }

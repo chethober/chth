@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
-import { createFirstPartySso } from '@chth/auth-sdk';
+import { createFirstPartySso, createTenantSso } from '@chth/auth-sdk';
 import { getPaymentAdapter } from '@chth/ui/payments';
 import type { BusinessVertical, ModuleId, PaymentProviderId, PlanTier } from '@chth/types';
 import appSchemaSql from '../db/schema.sql';
@@ -8,12 +8,13 @@ import { callCoreInternal } from './core-client.ts';
 import { MODULE_CATALOG, VERTICAL_PRESETS, calculateMonthlyTotalCents } from './verticals.ts';
 
 export interface AppBindings {
-  DB: D1Database;
+  DB?: D1Database;
   KV: KVNamespace;
   ASSETS?: Fetcher;
   ID?: Fetcher;
   CHTH_ID_ORIGIN?: string;
   APP_ORIGIN?: string;
+  AUTH_MODE?: 'first_party' | 'public_pkce';
   SOURCE_SECRET_APP?: string;
   SESSION_SECRET?: string;
   STRIPE_SECRET_KEY?: string;
@@ -24,6 +25,36 @@ export type AppEnv = {
   Bindings: AppBindings;
   Variables: { account?: { account_id: string; name: string; email?: string } };
 };
+
+interface SubscriptionRecord {
+  id: string;
+  owner_account_id: string;
+  tenant_id: string;
+  plan_tier: PlanTier;
+  modules_json: string;
+  billing_cycle: string;
+  amount_cents: number;
+  currency: string;
+  payment_provider: string;
+  status: string;
+  current_period_start: number;
+  current_period_end: number;
+  created_at: number;
+  updated_at: number;
+}
+
+interface OnboardingDraftRecord {
+  id: string;
+  owner_account_id: string;
+  vertical: BusinessVertical;
+  business_name: string;
+  city: string;
+  country: string;
+  modules_json: string;
+  custom_domain: string;
+  step: number;
+  updated_at: number;
+}
 
 const initialized = new WeakSet<D1Database>();
 async function ensureAppSchema(db: D1Database) {
@@ -39,6 +70,119 @@ async function ensureAppSchema(db: D1Database) {
 
 const sessionSecret = (env: AppBindings) => env.SESSION_SECRET || 'dev-chth-app-session-secret-change-me';
 
+async function listSubscriptions(env: AppBindings, ownerAccountId: string): Promise<SubscriptionRecord[]> {
+  if (env.DB) {
+    const res = await env.DB.prepare('SELECT * FROM subscriptions WHERE owner_account_id = ?').bind(ownerAccountId).all<SubscriptionRecord>();
+    return res.results ?? [];
+  }
+  const raw = await env.KV.get(`app:subs:${ownerAccountId}`);
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+async function upsertSubscription(env: AppBindings, sub: SubscriptionRecord): Promise<void> {
+  if (env.DB) {
+    await env.DB.prepare(
+      `INSERT OR REPLACE INTO subscriptions (id, owner_account_id, tenant_id, plan_tier, modules_json, billing_cycle, amount_cents, currency, payment_provider, status, current_period_start, current_period_end, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    )
+      .bind(
+        sub.id,
+        sub.owner_account_id,
+        sub.tenant_id,
+        sub.plan_tier,
+        sub.modules_json,
+        sub.billing_cycle,
+        sub.amount_cents,
+        sub.currency,
+        sub.payment_provider,
+        sub.status,
+        sub.current_period_start,
+        sub.current_period_end,
+        sub.created_at,
+        sub.updated_at,
+      )
+      .run();
+    return;
+  }
+  const existing = await listSubscriptions(env, sub.owner_account_id);
+  const next = [...existing.filter((item) => item.tenant_id !== sub.tenant_id), sub];
+  await env.KV.put(`app:subs:${sub.owner_account_id}`, JSON.stringify(next));
+}
+
+async function updateSubscriptionModules(
+  env: AppBindings,
+  ownerAccountId: string,
+  tenantId: string,
+  planTier: PlanTier,
+  modules: ModuleId[],
+  amountCents: number,
+  nowSec: number,
+): Promise<void> {
+  if (env.DB) {
+    await env.DB.prepare('UPDATE subscriptions SET plan_tier = ?, modules_json = ?, amount_cents = ?, updated_at = ? WHERE tenant_id = ? AND owner_account_id = ?')
+      .bind(planTier, JSON.stringify(modules), amountCents, nowSec, tenantId, ownerAccountId)
+      .run();
+    return;
+  }
+  const existing = await listSubscriptions(env, ownerAccountId);
+  const next = existing.map((item) =>
+    item.tenant_id === tenantId
+      ? { ...item, plan_tier: planTier, modules_json: JSON.stringify(modules), amount_cents: amountCents, updated_at: nowSec }
+      : item,
+  );
+  await env.KV.put(`app:subs:${ownerAccountId}`, JSON.stringify(next));
+}
+
+async function getOnboardingDraft(env: AppBindings, ownerAccountId: string): Promise<OnboardingDraftRecord | null> {
+  if (env.DB) {
+    return (
+      (await env.DB.prepare('SELECT * FROM onboarding_drafts WHERE owner_account_id = ?')
+        .bind(ownerAccountId)
+        .first<OnboardingDraftRecord>()) ?? null
+    );
+  }
+  const raw = await env.KV.get(`app:draft:${ownerAccountId}`);
+  if (!raw) return null;
+  try {
+    return JSON.parse(raw) as OnboardingDraftRecord;
+  } catch {
+    return null;
+  }
+}
+
+async function saveOnboardingDraft(env: AppBindings, ownerAccountId: string, draft: OnboardingDraftRecord): Promise<void> {
+  if (env.DB) {
+    await env.DB.prepare(
+      `INSERT INTO onboarding_drafts (id, owner_account_id, vertical, business_name, city, country, modules_json, custom_domain, step, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(owner_account_id) DO UPDATE SET
+         vertical = excluded.vertical, business_name = excluded.business_name, city = excluded.city, country = excluded.country,
+         modules_json = excluded.modules_json, custom_domain = excluded.custom_domain, step = excluded.step, updated_at = excluded.updated_at`,
+    )
+      .bind(
+        draft.id,
+        ownerAccountId,
+        draft.vertical,
+        draft.business_name,
+        draft.city,
+        draft.country,
+        draft.modules_json,
+        draft.custom_domain,
+        draft.step,
+        draft.updated_at,
+      )
+      .run();
+    return;
+  }
+  await env.KV.put(`app:draft:${ownerAccountId}`, JSON.stringify(draft));
+}
+
 export function createAppControlPlane() {
   const app = new Hono<AppEnv>();
 
@@ -53,15 +197,21 @@ export function createAppControlPlane() {
     c.json({ verticals: VERTICAL_PRESETS, modules: MODULE_CATALOG }),
   );
 
-  // First-Party SSO with id.chth.me
+  // SSO with id.chth.wtf (public_pkce) or id.chth.me (first_party)
   app.get('/api/auth/chth/start', async (c) => {
-    const origin = c.env.APP_ORIGIN || new URL(c.req.url).origin;
-    const sso = createFirstPartySso({
-      clientId: 'app',
-      secret: c.env.SOURCE_SECRET_APP || 'dev-app-secret-123456',
-      idOrigin: c.env.CHTH_ID_ORIGIN,
-    });
-    const flow = await sso.start(`${origin}/api/auth/chth/callback`);
+    const origin = (c.env.APP_ORIGIN || new URL(c.req.url).origin).replace(/\/$/, '');
+    const idOrigin = (c.env.CHTH_ID_ORIGIN || 'https://id.chth.wtf').replace(/\/$/, '');
+    const usePublicPkce = c.env.AUTH_MODE === 'public_pkce' || !c.env.SOURCE_SECRET_APP;
+    const redirectUri = `${origin}/api/auth/chth/callback`;
+
+    const flow = usePublicPkce
+      ? await createTenantSso({ clientId: `cafe_origin:${origin}`, idOrigin }).start(redirectUri)
+      : await createFirstPartySso({
+          clientId: 'app',
+          secret: c.env.SOURCE_SECRET_APP || 'dev-app-secret-123456',
+          idOrigin,
+        }).start(redirectUri);
+
     await setSignedCookie(c, 'chth_app_flow', JSON.stringify(flow), sessionSecret(c.env), {
       httpOnly: true,
       secure: origin.startsWith('https:'),
@@ -76,27 +226,48 @@ export function createAppControlPlane() {
     const raw = await getSignedCookie(c, sessionSecret(c.env), 'chth_app_flow');
     deleteCookie(c, 'chth_app_flow', { path: '/' });
     if (typeof raw !== 'string') return c.text('Missing login state', 400);
-    const flow = JSON.parse(raw) as { state: string; verifier: string };
+    const flow = JSON.parse(raw) as { state: string; verifier: string; nonce?: string };
     const code = c.req.query('code');
     const state = c.req.query('state');
     if (!code || state !== flow.state) return c.text('Invalid OAuth callback', 400);
 
-    const origin = c.env.APP_ORIGIN || new URL(c.req.url).origin;
+    const origin = (c.env.APP_ORIGIN || new URL(c.req.url).origin).replace(/\/$/, '');
+    const idOrigin = (c.env.CHTH_ID_ORIGIN || 'https://id.chth.wtf').replace(/\/$/, '');
     const idFetcher = c.env.ID ? ((input: RequestInfo | URL, init?: RequestInit) => c.env.ID!.fetch(input as any, init as any)) : undefined;
-    const sso = createFirstPartySso({
-      clientId: 'app',
-      secret: c.env.SOURCE_SECRET_APP || 'dev-app-secret-123456',
-      idOrigin: c.env.CHTH_ID_ORIGIN,
-      fetch: idFetcher,
-    });
-    const account = await sso.exchange({
-      code,
-      codeVerifier: flow.verifier,
-      redirectUri: `${origin}/api/auth/chth/callback`,
-    });
+    const usePublicPkce = c.env.AUTH_MODE === 'public_pkce' || !c.env.SOURCE_SECRET_APP;
+    const redirectUri = `${origin}/api/auth/chth/callback`;
+
+    let account: { account_id: string; name: string; email?: string };
+    if (usePublicPkce) {
+      const { claims } = await createTenantSso({
+        clientId: `cafe_origin:${origin}`,
+        idOrigin,
+        fetch: idFetcher,
+      }).exchangeAndVerify({
+        code,
+        codeVerifier: flow.verifier,
+        redirectUri,
+        audience: origin,
+        nonce: flow.nonce,
+      });
+      account = {
+        account_id: String(claims.sub),
+        name: String(claims.name || 'CHTH User'),
+        email: claims.email ? String(claims.email) : undefined,
+      };
+    } else {
+      const sso = createFirstPartySso({
+        clientId: 'app',
+        secret: c.env.SOURCE_SECRET_APP || 'dev-app-secret-123456',
+        idOrigin,
+        fetch: idFetcher,
+      });
+      const res = await sso.exchange({ code, codeVerifier: flow.verifier, redirectUri });
+      account = { account_id: res.account_id, name: res.name, email: res.email };
+    }
 
     const sid = crypto.randomUUID();
-    await c.env.KV.put(`app:session:${sid}`, JSON.stringify({ account_id: account.account_id, name: account.name, email: account.email }), {
+    await c.env.KV.put(`app:session:${sid}`, JSON.stringify(account), {
       expirationTtl: 30 * 86400,
     });
     await setSignedCookie(c, 'chth_app_session', sid, sessionSecret(c.env), {
@@ -137,13 +308,11 @@ export function createAppControlPlane() {
 
   app.get('/api/me', async (c) => {
     const acc = c.get('account')!;
-    const [conns, tenants] = await Promise.all([
+    const [conns, tenants, subs] = await Promise.all([
       callCoreInternal(c.env, '/internal/provision/connections', { ownerAccountId: acc.account_id }),
       callCoreInternal(c.env, '/internal/provision/tenants/list', { ownerAccountId: acc.account_id }),
+      listSubscriptions(c.env, acc.account_id),
     ]);
-    const subs = (
-      await c.env.DB.prepare('SELECT * FROM subscriptions WHERE owner_account_id = ?').bind(acc.account_id).all()
-    ).results ?? [];
     return c.json({
       account: acc,
       connections: (conns.data as any).connections ?? [],
@@ -156,10 +325,8 @@ export function createAppControlPlane() {
   // Onboarding draft + Cloudflare Connect + Deploy
   app.get('/api/onboarding/draft', async (c) => {
     const acc = c.get('account')!;
-    const draft = await c.env.DB.prepare('SELECT * FROM onboarding_drafts WHERE owner_account_id = ?')
-      .bind(acc.account_id)
-      .first();
-    return c.json({ draft: draft ?? null });
+    const draft = await getOnboardingDraft(c.env, acc.account_id);
+    return c.json({ draft });
   });
 
   app.put('/api/onboarding/draft', async (c) => {
@@ -174,26 +341,18 @@ export function createAppControlPlane() {
       step?: number;
     };
     const nowSec = Math.floor(Date.now() / 1000);
-    await c.env.DB.prepare(
-      `INSERT INTO onboarding_drafts (id, owner_account_id, vertical, business_name, city, country, modules_json, custom_domain, step, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT(owner_account_id) DO UPDATE SET
-         vertical = excluded.vertical, business_name = excluded.business_name, city = excluded.city, country = excluded.country,
-         modules_json = excluded.modules_json, custom_domain = excluded.custom_domain, step = excluded.step, updated_at = excluded.updated_at`,
-    )
-      .bind(
-        `drf_${crypto.randomUUID()}`,
-        acc.account_id,
-        body.vertical || 'cafe',
-        body.business_name || '',
-        body.city || '',
-        body.country || '',
-        JSON.stringify(body.modules ?? ['cafe-menu', 'inventory']),
-        body.custom_domain || '',
-        Number(body.step || 1),
-        nowSec,
-      )
-      .run();
+    await saveOnboardingDraft(c.env, acc.account_id, {
+      id: `drf_${crypto.randomUUID()}`,
+      owner_account_id: acc.account_id,
+      vertical: body.vertical || 'cafe',
+      business_name: body.business_name || '',
+      city: body.city || '',
+      country: body.country || '',
+      modules_json: JSON.stringify(body.modules ?? ['cafe-menu', 'inventory']),
+      custom_domain: body.custom_domain || '',
+      step: Number(body.step || 1),
+      updated_at: nowSec,
+    });
     return c.json({ ok: true });
   });
 
@@ -267,23 +426,22 @@ export function createAppControlPlane() {
     if (res.data.ok && res.data.tenantId) {
       const nowSec = Math.floor(Date.now() / 1000);
       const amountCents = calculateMonthlyTotalCents(body.modules ?? [], planTier);
-      await c.env.DB.prepare(
-        `INSERT OR REPLACE INTO subscriptions (id, owner_account_id, tenant_id, plan_tier, modules_json, billing_cycle, amount_cents, currency, payment_provider, status, current_period_start, current_period_end, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, 'monthly', ?, 'USD', 'manual', 'active', ?, ?, ?, ?)`,
-      )
-        .bind(
-          `sub_${crypto.randomUUID()}`,
-          acc.account_id,
-          res.data.tenantId,
-          planTier,
-          JSON.stringify(body.modules ?? []),
-          amountCents,
-          nowSec,
-          nowSec + 30 * 86400,
-          nowSec,
-          nowSec,
-        )
-        .run();
+      await upsertSubscription(c.env, {
+        id: `sub_${crypto.randomUUID()}`,
+        owner_account_id: acc.account_id,
+        tenant_id: res.data.tenantId,
+        plan_tier: planTier,
+        modules_json: JSON.stringify(body.modules ?? []),
+        billing_cycle: 'monthly',
+        amount_cents: amountCents,
+        currency: 'USD',
+        payment_provider: 'manual',
+        status: 'active',
+        current_period_start: nowSec,
+        current_period_end: nowSec + 30 * 86400,
+        created_at: nowSec,
+        updated_at: nowSec,
+      });
     }
     return c.json(res.data, res.status as any);
   });
@@ -301,9 +459,15 @@ export function createAppControlPlane() {
       modules: body.modules,
     });
     if ((res.data as any).ok) {
-      await c.env.DB.prepare('UPDATE subscriptions SET plan_tier = ?, modules_json = ?, amount_cents = ?, updated_at = ? WHERE tenant_id = ? AND owner_account_id = ?')
-        .bind(tier, JSON.stringify(body.modules), calculateMonthlyTotalCents(body.modules, tier), Math.floor(Date.now() / 1000), tenantId, acc.account_id)
-        .run();
+      await updateSubscriptionModules(
+        c.env,
+        acc.account_id,
+        tenantId,
+        tier,
+        body.modules,
+        calculateMonthlyTotalCents(body.modules, tier),
+        Math.floor(Date.now() / 1000),
+      );
     }
     return c.json(res.data, res.status as any);
   });

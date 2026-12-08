@@ -287,4 +287,63 @@ export const AD_STRINGS: TranslationTable = {
     'Бюджеты B2B-партнёров поддерживают бесплатные узлы Cloudflare, бухгалтерию и все шесть модулей на chth.xyz.',
     'La inversión B2B sostiene los despliegues en Cloudflare, contabilidad y los seis módulos gratis en chth.xyz.',
   ],
+
+  // LaunchDarkly DESIGN.md restyle strings
+  'Reach real owners.': ['مستقیماً به مدیران برسید.', 'تواصل مع المُلاك الحقيقيين.', 'Выходите на владельцев.', 'Llega a dueños reales.'],
+  'Keep tools free.': ['ابزارها را رایگان نگه دارید.', 'أبقِ الأدوات مجانية.', 'Сохраняйте сервис бесплатным.', 'Mantén todo gratis.'],
+  'Verify every click at the edge.': ['هر کلیک را در لبه شبکه راستی‌آزمایی کنید.', 'تحقق من كل نقرة عند الحافة.', 'Проверяйте каждый клик на edge.', 'Verifica cada clic en el borde.'],
+  'Place one unobtrusive supplier card inside owner /admin dashboards—never on public menus or daily counters.': [
+    'تنها یک کارت آرام در پنل /admin مدیران نمایش داده می‌شود — هرگز روی منوی مشتریان یا پیشخوان روزانه.',
+    'اعرض بطاقة مزوّد واحدة هادئة داخل لوحة /admin — وليس في قوائم الضيوف أو شاشات الكاشير أبداً.',
+    'Одна аккуратная карточка поставщика внутри /admin владельца — никогда в меню гостей или на кассе.',
+    'Coloca una tarjeta discreta dentro del /admin del propietario, jamás en menús públicos ni mostradores.',
+  ],
+  'Matched strictly by vertical and city without cookies': [
+    'تطبیق دقیق بر اساس رسته شغلی و شهر بدون هیچ کوکی ردیاب',
+    'مطابقة دقيقة حسب النشاط والمدينة بلا ملفات تتبع',
+    'Точный таргетинг по сфере и городу без трекинг-кук',
+    'Segmentación por sector y ciudad sin cookies de rastreo',
+  ],
+  'Live CPC auction with capped daily wallet spend': [
+    'حراج زنده CPC با سقف بودجه روزانه قابل کنترل',
+    'مزاد CPC مباشر مع حد يومي للإنفاق',
+    'Аукцион CPC с дневным лимитом списаний',
+    'Subasta CPC en vivo con límite diario de presupuesto',
+  ],
+  'Single-use KV lock blocks replays at $0 cost': [
+    'قفل یک‌بارمصرف KV کلیک‌های تکراری را با هزینه صفر مسدود می‌کند',
+    'قفل KV لمرة واحدة يمنع التكرار بتكلفة $0',
+    'Одноразовый ключ KV блокирует повторы с расходом $0',
+    'Bloqueo único KV frena repeticiones a coste $0',
+  ],
+  'Ship in three calls.': ['با سه فراخوانی راه‌اندازی کنید.', 'انطلق بثلاث استدعاءات فقط.', 'Интеграция в три запроса.', 'Integra en tres llamadas.'],
+  'Copy': ['کپی', 'نسخ', 'Копировать', 'Copiar'],
+  'Copied': ['کپی شد', 'تم النسخ', 'Скопировано', 'Copiado'],
+  'Integrate across the CHTH platform': [
+    'یکپارچه در سراسر پلتفرم CHTH',
+    'تكامل عبر منظومة CHTH الكاملة',
+    'Интеграция со всей платформой CHTH',
+    'Integrado en todo el ecosistema CHTH',
+  ],
+  'CHTH Business OS': ['سیستم‌عامل کسب‌وکار CHTH', 'نظام أعمال CHTH', 'CHTH Business OS', 'CHTH Business OS'],
+  'Deploy all six free modules on Cloudflare Workers.': [
+    'هر ۶ ماژول رایگان را روی Cloudflare Workers مستقر کنید.',
+    'انشر جميع الوحدات الست المجانية على Cloudflare Workers.',
+    'Разверните все шесть бесплатных модулей на Cloudflare Workers.',
+    'Despliega los seis módulos gratuitos en Cloudflare Workers.',
+  ],
+  'CHTH Docs': ['مستندات CHTH', 'توثيق CHTH', 'Документация CHTH', 'Docs de CHTH'],
+  'Architecture guides and ethical ad documentation.': [
+    'راهنمای معماری سیستم و مستندات تبلیغات اخلاقی B2B.',
+    'أدلة المعمارية وتوثيق الإعلانات الأخلاقية للشركات.',
+    'Руководства по архитектуре и этичной B2B-рекламе.',
+    'Guías de arquitectura y documentación de anuncios B2B éticos.',
+  ],
+  'CHTH ID PKCE': ['احراز هویت CHTH ID PKCE', 'دخول CHTH ID PKCE', 'Единый вход CHTH ID PKCE', 'SSO PKCE con CHTH ID'],
+  'Zero-tracker OAuth & Telegram identity service.': [
+    'سرویس احراز هویت تلگرام و OAuth با صفر ردیابی.',
+    'خدمة هوية OAuth وتيليجرام بدون تتبع.',
+    'OAuth и авторизация через Telegram без трекеров.',
+    'Servicio de identidad OAuth y Telegram sin rastreadores.',
+  ],
 };

@@ -165,6 +165,12 @@
   --chth-wtf-accent: #d1d5db;
   --chth-wtf-accent-hover: #e5e7eb;
   --chth-wtf-on-accent: #030712;
+  --chth-app-accent: #f5b83d;
+  --chth-app-accent-hover: #f8c96a;
+  --chth-app-on-accent: #1a1204;
+  --chth-ad-accent: #2dd4bf;
+  --chth-ad-accent-hover: #5eead4;
+  --chth-ad-on-accent: #042f2e;
   --chth-hub-accent: #d4d4d8;
   --chth-hub-accent-hover: #e4e4e7;
   --chth-hub-on-accent: #09090b;
@@ -216,6 +222,20 @@
   --chth-product-accent: var(--chth-wtf-accent);
   --chth-product-accent-hover: var(--chth-wtf-accent-hover);
   --chth-product-on-accent: var(--chth-wtf-on-accent);
+  --chth-product-accent-soft: color-mix(in srgb, var(--chth-product-accent) 14%, transparent);
+}
+
+[data-chth-product="app"] {
+  --chth-product-accent: var(--chth-app-accent);
+  --chth-product-accent-hover: var(--chth-app-accent-hover);
+  --chth-product-on-accent: var(--chth-app-on-accent);
+  --chth-product-accent-soft: color-mix(in srgb, var(--chth-product-accent) 14%, transparent);
+}
+
+[data-chth-product="ad"] {
+  --chth-product-accent: var(--chth-ad-accent);
+  --chth-product-accent-hover: var(--chth-ad-accent-hover);
+  --chth-product-on-accent: var(--chth-ad-on-accent);
   --chth-product-accent-soft: color-mix(in srgb, var(--chth-product-accent) 14%, transparent);
 }
 
@@ -274,6 +294,12 @@
   --chth-wtf-accent: #1f2937;
   --chth-wtf-accent-hover: #374151;
   --chth-wtf-on-accent: #f9fafb;
+  --chth-app-accent: #f5b83d;
+  --chth-app-accent-hover: #f8c96a;
+  --chth-app-on-accent: #1a1204;
+  --chth-ad-accent: #0f766e;
+  --chth-ad-accent-hover: #115e59;
+  --chth-ad-on-accent: #f0fdfa;
   --chth-hub-accent: #27272a;
   --chth-hub-accent-hover: #3f3f46;
   --chth-hub-on-accent: #fafafa;
@@ -327,6 +353,12 @@
     --chth-wtf-accent: #1f2937;
     --chth-wtf-accent-hover: #374151;
     --chth-wtf-on-accent: #f9fafb;
+    --chth-app-accent: #f5b83d;
+    --chth-app-accent-hover: #f8c96a;
+    --chth-app-on-accent: #1a1204;
+    --chth-ad-accent: #0f766e;
+    --chth-ad-accent-hover: #115e59;
+    --chth-ad-on-accent: #f0fdfa;
     --chth-hub-accent: #27272a;
     --chth-hub-accent-hover: #3f3f46;
     --chth-hub-on-accent: #fafafa;

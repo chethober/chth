@@ -29,6 +29,8 @@ export const SITE_LINKS = {
     api: 'https://chth.shop/api-docs', terms: 'https://chth.shop/terms',
   },
   wtf: { source: 'https://github.com/chethober' },
+  app: { source: 'https://github.com/chethober/chth', docs: 'https://chth.me/docs' },
+  ad: { source: 'https://github.com/chethober/chth', docs: 'https://chth.me/docs' },
 };
 export const PRIVACY_URL = `${CHTH_INFO_URL}/privacy/`;
 export const TERMS_URL = `${CHTH_INFO_URL}/terms/`;

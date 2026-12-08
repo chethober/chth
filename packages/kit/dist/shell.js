@@ -103,6 +103,20 @@ export const NAV_LEADS = {
     ru: ['Cheth Ober', 'DevOps и софт', 'Наймёте?'],
     es: ['Cheth Ober', 'DevOps y software', '¿Me contratas?'],
   },
+  app: {
+    en: ['CHTH App', 'Run a business?', 'Own your cloud'],
+    fa: ['اپ CHTH', 'کسب‌وکار داری؟', 'ابر خودت را بساز'],
+    ar: ['تطبيق CHTH', 'تدير عملاً؟', 'امتلك سحابتك'],
+    ru: ['CHTH App', 'Свой бизнес?', 'Своё облако'],
+    es: ['CHTH App', '¿Tienes negocio?', 'Tu propia nube'],
+  },
+  ad: {
+    en: ['CHTH Ad', 'Sell to owners?', 'Inside /admin'],
+    fa: ['تبلیغات CHTH', 'تأمین‌کننده‌ای؟', 'داخل پنل مدیر'],
+    ar: ['إعلانات CHTH', 'تبيع لأصحاب الأعمال؟', 'داخل لوحة المدير'],
+    ru: ['CHTH Ad', 'B2B-поставщик?', 'Внутри /admin'],
+    es: ['CHTH Ad', '¿Vendes B2B?', 'Dentro de /admin'],
+  },
 };
 
 /** Lucide's "user", for the profile link. */

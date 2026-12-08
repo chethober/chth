@@ -1,9 +1,39 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" dir="ltr" data-chth-product="app" data-chth-theme-default="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>CHTH Business OS</title>
+    <meta name="theme-color" data-chth-dark="#09090b" data-chth-light="#fafafa" content="#09090b" />
+    <title>CHTH Business OS — Your business, on your own Cloudflare</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=JetBrains+Mono:wght@400..600&family=Plus+Jakarta+Sans:wght@400..700&display=swap" />
+    <script>
+      (function () {
+        try {
+          var r = document.documentElement;
+          var t = null;
+          try { t = localStorage.getItem('chth_theme'); } catch (e) {}
+          if (t !== 'dark' && t !== 'light') {
+            var tm = document.cookie.match(/(?:^|; )chth_theme=(dark|light)/);
+            t = tm ? tm[1] : r.getAttribute('data-chth-theme-default');
+          }
+          if (t !== 'dark' && t !== 'light') {
+            t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          }
+          r.setAttribute('data-theme', t);
+          r.classList.toggle('dark', t === 'dark');
+          r.classList.toggle('light', t === 'light');
+          r.style.colorScheme = t;
+
+          var q = new URLSearchParams(location.search).get('lang');
+          var cm = document.cookie.match(/(?:^|; )chth_lang=(en|fa|ar|ru|es)/);
+          var lang = (q === 'en' || q === 'fa' || q === 'ar' || q === 'ru' || q === 'es') ? q : (cm ? cm[1] : 'en');
+          r.lang = lang;
+          r.dir = (lang === 'fa' || lang === 'ar') ? 'rtl' : 'ltr';
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

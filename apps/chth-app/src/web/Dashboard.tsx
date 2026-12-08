@@ -1,0 +1,180 @@
+import React, { useState } from 'react';
+import {
+  formatNumber,
+  KitButton,
+  KitEmptyState,
+  KitField,
+  KitSegmented,
+  toast,
+  useLocale,
+  useTranslator,
+} from '@chth/ui';
+import { APP_STRINGS } from './i18n.ts';
+
+export function Dashboard({
+  me,
+  unauth,
+  selectedTenantId,
+  onStartNew,
+  onBackLanding,
+}: {
+  me: Record<string, any> | null;
+  unauth: boolean;
+  selectedTenantId: string;
+  onStartNew: () => void;
+  onBackLanding: () => void;
+}) {
+  const { locale } = useLocale();
+  const t = useTranslator(APP_STRINGS);
+
+  const [tab, setTab] = useState<'tenants' | 'domains' | 'links' | 'billing'>('tenants');
+  const [domainInput, setDomainInput] = useState('');
+
+  if (unauth) {
+    return (
+      <div className="chth-wrap" style={{ paddingBlock: 'var(--chth-space-56)', maxWidth: '34rem' }}>
+        <div className="bento-tile">
+          <h1 className="chth-display" style={{ margin: 0, fontSize: 'var(--chth-type-2xl)' }}>{t('Sign in to continue')}</h1>
+          <p className="bento-tile__desc">{t('Authenticate with your CHTH ID account to deploy or manage tenant nodes.')}</p>
+          <div className="chth-cta-row">
+            <KitButton
+              locale={locale}
+              variant="solid"
+              tone="accent"
+              label={t('Sign in with CHTH ID')}
+              onClick={() => { window.location.href = '/api/auth/chth/start'; }}
+            />
+            <KitButton locale={locale} variant="ghost" label={t('Back to landing')} onClick={onBackLanding} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const tenants = (me?.tenants ?? []) as Record<string, any>[];
+  const subscriptions = (me?.subscriptions ?? []) as Record<string, any>[];
+
+  return (
+    <div className="chth-wrap" style={{ paddingBlock: 'var(--chth-space-32)', display: 'grid', gap: 'var(--chth-space-20)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+        <div>
+          <span className="chth-kicker">{me?.account?.name || 'CHTH.app'}</span>
+          <h1 className="chth-display" style={{ margin: '6px 0 0', fontSize: 'var(--chth-type-2xl)' }}>{t('Control Plane')}</h1>
+        </div>
+        <div className="chth-cta-row">
+          <KitButton locale={locale} variant="solid" tone="accent" size="sm" label={t('Launch your node')} onClick={onStartNew} />
+          <KitButton
+            locale={locale}
+            variant="ghost"
+            size="sm"
+            label={t('Sign out')}
+            onClick={() => {
+              void fetch('/api/auth/logout', { method: 'POST' }).then(() => onBackLanding());
+            }}
+          />
+        </div>
+      </div>
+
+      <KitSegmented
+        locale={locale}
+        name="dash-tab"
+        label={t('Control Plane')}
+        value={tab}
+        options={[
+          { value: 'tenants', label: t('My Nodes & Modules') },
+          { value: 'domains', label: t('Custom Domains') },
+          { value: 'links', label: t('Smart QR Links') },
+          { value: 'billing', label: t('Subscriptions') },
+        ]}
+        onChange={(v) => setTab(v as 'tenants' | 'domains' | 'links' | 'billing')}
+      />
+
+      {tab === 'tenants' && (
+        tenants.length === 0 ? (
+          <div className="bento-tile">
+            <KitEmptyState
+              locale={locale}
+              title={t('No tenant nodes yet')}
+              text={t('Launch your first Business OS Worker to see it listed here.')}
+              action={{ label: t('Launch your node'), href: '/onboarding' }}
+            />
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gap: 'var(--chth-space-12)' }}>
+            {tenants.map((item) => (
+              <div className="bento-tile" key={item.id}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                  <div>
+                    <h3 style={{ margin: 0 }}>{item.name}</h3>
+                    <span className="bento-tile__desc" style={{ fontFamily: 'var(--mono)' }}>{item.vertical} · {item.url || item.script_name}</span>
+                  </div>
+                  <span style={{ color: 'var(--chth-success-text)', fontWeight: 700, fontSize: 'var(--chth-type-xs)' }}>{item.status}</span>
+                </div>
+                <div className="chth-cta-row" style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-xs)' }}>
+                  {item.url && <a href={item.url} target="_blank" rel="noreferrer">/</a>}
+                  {item.desk_url && <a href={item.desk_url} target="_blank" rel="noreferrer">/desk</a>}
+                  {item.admin_url && <a href={item.admin_url} target="_blank" rel="noreferrer">/admin</a>}
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      )}
+
+      {tab === 'domains' && (
+        <div className="bento-tile" style={{ maxWidth: '34rem' }}>
+          <h3>{t('Custom Domains')}</h3>
+          <KitField
+            locale={locale}
+            name="attach_domain"
+            label={t('Custom Domain (optional)')}
+            placeholder="store.example.com"
+            value={domainInput}
+            onChange={setDomainInput}
+          />
+          <div>
+            <KitButton
+              locale={locale}
+              variant="solid"
+              tone="accent"
+              disabled={!selectedTenantId || !domainInput}
+              label={t('Attach domain')}
+              onClick={() => {
+                void fetch(`/api/tenants/${selectedTenantId}/domain`, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ customDomain: domainInput }),
+                }).then(() => toast.success('Domain request sent'));
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {tab === 'links' && (
+        <div className="bento-tile">
+          <h3>{t('Smart QR Links')}</h3>
+          <p className="bento-tile__desc">chth.me/l/...</p>
+        </div>
+      )}
+
+      {tab === 'billing' && (
+        <div className="bento-tile">
+          <h3>{t('Subscriptions')}</h3>
+          {subscriptions.length === 0 ? (
+            <p className="bento-tile__desc">—</p>
+          ) : (
+            <div style={{ display: 'grid', gap: 'var(--chth-space-8)' }}>
+              {subscriptions.map((s) => (
+                <div className="phone-mock__row" key={s.id}>
+                  <span>{s.tenant_id} ({s.plan_tier})</span>
+                  <strong>${formatNumber(Number((s.amount_cents / 100).toFixed(2)), locale)} · {s.status}</strong>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

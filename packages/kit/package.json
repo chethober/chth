@@ -34,10 +34,23 @@
       "types": "./dist/shell.d.ts",
       "default": "./dist/shell.js"
     },
+    "./shell-script": {
+      "types": "./dist/shell-script.d.ts",
+      "default": "./dist/shell-script.js"
+    },
+    "./language-menu": {
+      "types": "./dist/language-menu.d.ts",
+      "default": "./dist/language-menu.js"
+    },
     "./ui": {
       "types": "./dist/ui.d.ts",
       "default": "./dist/ui.js"
     },
+    "./react": {
+      "types": "./dist/react.d.ts",
+      "default": "./dist/react.js"
+    },
+    "./widgets": "./dist/widgets.js",
     "./footer": {
       "types": "./dist/footer.d.ts",
       "default": "./dist/footer.js"

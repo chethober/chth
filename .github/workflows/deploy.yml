@@ -25,3 +25,5 @@ jobs:
       - run: pnpm -r build
       - name: Deploy chth-app Worker
         run: npx wrangler deploy -c apps/chth-app/wrangler.jsonc
+      - name: Deploy chth-ad Worker
+        run: npx wrangler deploy -c apps/chth-ad/wrangler.jsonc

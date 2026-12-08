@@ -73,3 +73,51 @@ test('chth.ad /serve vertical/city targeting + HMAC fraud-protected /track/click
   assert.equal(wallet.balance_cents, 925);
   assert.equal(wallet.lifetime_spend_cents, 75);
 });
+
+test('chth.ad works in KV-only mode (without DB) and redirects public_pkce SSO to id.chth.wtf', async () => {
+  const kv = createMemoryKv();
+  const app = createAdApp();
+  const env = {
+    KV: kv,
+    AD_ORIGIN: 'https://ad.chth.xyz',
+    CHTH_ID_ORIGIN: 'https://id.chth.wtf',
+    AUTH_MODE: 'public_pkce' as const,
+    AD_SIGNING_SECRET: 'ad-kv-hmac-secret-123456',
+    SESSION_SECRET: 'ad-kv-session-secret-123456',
+  };
+
+  const health = await app.fetch(new Request('https://ad.chth.xyz/api/health'), env);
+  assert.equal(health.status, 200);
+  assert.deepEqual(await health.json(), { ok: true, service: 'chth-ad' });
+
+  // Empty KV returns unfilled cleanly
+  const miss = await app.fetch(new Request('https://ad.chth.xyz/serve?vertical=cafe'), env);
+  assert.equal(miss.status, 200);
+  assert.equal(((await miss.json()) as { filled: boolean }).filled, false);
+
+  // Public PKCE SSO redirects to id.chth.wtf for ad.chth.xyz
+  const start = await app.fetch(new Request('https://ad.chth.xyz/api/auth/chth/start'), env);
+  assert.equal(start.status, 302);
+  const location = start.headers.get('location') || '';
+  assert.ok(location.startsWith('https://id.chth.wtf/authorize?'), `Unexpected Location: ${location}`);
+  assert.ok(location.includes('client_id=cafe_origin%3Ahttps%3A%2F%2Fad.chth.xyz'));
+
+  // KV campaign serving + click deduction
+  await kv.put('ad:wallet:adv_kv', JSON.stringify({
+    advertiser_id: 'adv_kv', currency: 'USD', balance_cents: 500, reserved_cents: 0, lifetime_spend_cents: 0, updated_at: 1000,
+  }));
+  await kv.put('ad:campaigns:all', JSON.stringify([{
+    id: 'cmp_kv', advertiser_id: 'adv_kv', advertiser_name: 'KV Partner', name: 'Cafe Boost', status: 'active',
+    billing_model: 'cpc', bid_cents: 60, daily_budget_cents: 500, total_budget_cents: 1000, spent_today_cents: 0,
+    spent_total_cents: 0, spent_day_key: new Date().toISOString().slice(0, 10), creative_id: 'crt_kv', format: 'compact_banner',
+    headline: 'Roaster Supply', body: 'Direct beans', cta_label: 'Open', badge: 'Sponsored', destination_url: 'https://roast.example',
+    verticals_json: '["cafe"]', cities_json: '[]', countries_json: '[]', modules_json: '[]', placements_json: '["admin_banner"]', locales_json: '[]',
+    created_at: 1000, updated_at: 1000,
+  }]));
+
+  const hit = await (await app.fetch(new Request('https://ad.chth.xyz/serve?vertical=cafe&placement=admin_banner'), env)).json() as any;
+  assert.equal(hit.filled, true);
+  const clickRes = await (await app.fetch(new Request(`${hit.ad.click_url}?mode=json`, { headers: { 'User-Agent': 'Mozilla/5.0' } }), env)).json() as any;
+  assert.equal(clickRes.ok, true);
+  assert.equal(clickRes.billed_cents, 60);
+});

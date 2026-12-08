@@ -15,8 +15,11 @@ import {
   useTranslator,
 } from '@chth/ui';
 import { AD_STRINGS } from './i18n.ts';
+import { AdVerticalIcon, FraudPipelineGraphic, SurfaceWireframeGraphic } from './AdGraphics.tsx';
 
-const DEMO_SLOTS: Record<'cafe' | 'gym' | 'salon', { vertical: string; city: string; bidCents: number; headline: string; bodyKey: string; domain: string }> = {
+type AdSlotKey = 'cafe' | 'gym' | 'salon' | 'retail';
+
+const DEMO_SLOTS: Record<AdSlotKey, { vertical: AdSlotKey; city: string; bidCents: number; headline: string; bodyKey: string; domain: string }> = {
   cafe: {
     vertical: 'cafe',
     city: 'Austin',
@@ -41,14 +44,29 @@ const DEMO_SLOTS: Record<'cafe' | 'gym' | 'salon', { vertical: string; city: str
     bodyKey: 'Sulfate-free backbar refills with salon commission tracking.',
     domain: 'botanica.example',
   },
+  retail: {
+    vertical: 'retail',
+    city: 'Dubai',
+    bidCents: 70,
+    headline: 'SmartPack Kraft Pouches',
+    bodyKey: 'Custom-printed compostable bags synced to low-SKU reorder alerts.',
+    domain: 'smartpack.example',
+  },
 };
+
+const VERTICAL_REACH_CARDS: Array<{ key: AdSlotKey; title: string; desc: string; label: string }> = [
+  { key: 'cafe', title: 'Cafés & Roasteries', desc: 'Roasters, milk suppliers, packaging & POS hardware.', label: 'Café · Austin' },
+  { key: 'gym', title: 'Gyms & Coaching Studios', desc: 'Commercial racks, wholesale supplements & apparel.', label: 'Gym · Berlin' },
+  { key: 'salon', title: 'Salons & Wellness Spas', desc: 'Backbar refills, booking tools & skincare distributors.', label: 'Salon · Tehran' },
+  { key: 'retail', title: 'Retail & Boutiques', desc: 'Shipping pouches, barcode printers & local couriers.', label: 'Retail · Dubai' },
+];
 
 function AdAppShell() {
   const { locale } = useLocale();
   const t = useTranslator(AD_STRINGS);
 
   const [path, setPath] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
-  const [slotKey, setSlotKey] = useState<'cafe' | 'gym' | 'salon'>('cafe');
+  const [slotKey, setSlotKey] = useState<AdSlotKey>('cafe');
   const [simToken, setSimToken] = useState('clk_9f2a8c1d');
   const [simSpent, setSimSpent] = useState(false);
   const [simLog, setSimLog] = useState('');
@@ -75,6 +93,12 @@ function AdAppShell() {
     }
     setPath(nextPath);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  };
+
+  const selectDemoSlot = (nextKey: AdSlotKey) => {
+    setSlotKey(nextKey);
+    setSimSpent(false);
+    setSimLog('');
   };
 
   const loadMe = () => {
@@ -141,6 +165,25 @@ function AdAppShell() {
                       href="#how"
                     />
                   </div>
+
+                  <div className="ad-mission-strip">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <strong style={{ display: 'block', color: 'var(--chth-success-text)' }}>
+                        {t('Keeps chth.xyz 100% free for every business')}
+                      </strong>
+                      <span className="ad-tile__desc">
+                        {t('Your B2B sponsorships directly fund free Business OS hosting and all 6 modules on chth.xyz.')}
+                      </span>
+                    </div>
+                    <KitButton
+                      locale={locale}
+                      variant="soft"
+                      tone="neutral"
+                      size="sm"
+                      label={t('Visit chth.xyz')}
+                      href="https://chth.xyz"
+                    />
+                  </div>
                 </div>
 
                 {/* Live /admin Partner Slot Vignette */}
@@ -157,12 +200,9 @@ function AdAppShell() {
                         { value: 'cafe', label: t('Café · Austin') },
                         { value: 'gym', label: t('Gym · Berlin') },
                         { value: 'salon', label: t('Salon · Tehran') },
+                        { value: 'retail', label: t('Retail · Dubai') },
                       ]}
-                      onChange={(v) => {
-                        setSlotKey(v as 'cafe' | 'gym' | 'salon');
-                        setSimSpent(false);
-                        setSimLog('');
-                      }}
+                      onChange={(v) => selectDemoSlot(v as AdSlotKey)}
                     />
                   </div>
 
@@ -171,14 +211,17 @@ function AdAppShell() {
                       GET /serve?vertical={demo.vertical}&amp;city={demo.city}
                     </div>
 
-                    <div className="ad-partner-card">
+                    <div key={slotKey} className="ad-partner-card ad-step-enter">
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 'var(--chth-type-xs)' }}>
                         <span style={{ color: 'var(--chth-product-accent)', fontWeight: 700 }}>{t('Sponsored Partner')}</span>
                         <span style={{ fontFamily: 'var(--mono)', color: 'var(--muted)' }} dir="ltr">
                           ${formatNumber(Number((demo.bidCents / 100).toFixed(2)), locale)} CPC
                         </span>
                       </div>
-                      <strong style={{ fontSize: 'var(--chth-type-base)' }}>{t(demo.headline)}</strong>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--chth-space-10)' }}>
+                        <AdVerticalIcon vertical={demo.vertical} />
+                        <strong style={{ fontSize: 'var(--chth-type-base)' }}>{t(demo.headline)}</strong>
+                      </div>
                       <p className="ad-tile__desc">{t(demo.bodyKey)}</p>
                       <span style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-xs)', color: 'var(--muted)' }} dir="ltr">
                         {demo.domain} · /track/click/{simToken}
@@ -228,6 +271,38 @@ function AdAppShell() {
               </div>
             </section>
 
+            {/* Interactive Vertical Reach Grid */}
+            <section className="ad-band" id="verticals">
+              <div className="chth-wrap">
+                <div className="ad-kicker">{t('Vertical targeting')}</div>
+                <p className="ad-tile__desc" style={{ marginBlock: 'var(--chth-space-8) var(--chth-space-20)', fontSize: 'var(--chth-type-base)' }}>
+                  {t('Pick a business vertical below to preview its live /admin card above.')}
+                </p>
+
+                <div className="ad-reach-grid">
+                  {VERTICAL_REACH_CARDS.map((card) => {
+                    const active = slotKey === card.key;
+                    return (
+                      <button
+                        key={card.key}
+                        type="button"
+                        aria-pressed={active}
+                        className={`ad-reach-card ${active ? 'ad-reach-card--selected' : ''}`}
+                        onClick={() => selectDemoSlot(card.key)}
+                      >
+                        <div className="ad-reach-card__head">
+                          <AdVerticalIcon vertical={card.key} />
+                          <span className="ad-reach-pill">{t(card.label)}</span>
+                        </div>
+                        <strong style={{ fontSize: 'var(--chth-type-base)' }}>{t(card.title)}</strong>
+                        <p className="ad-tile__desc">{t(card.desc)}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </section>
+
             {/* Asymmetric Bento */}
             <section className="ad-band" id="how">
               <div className="chth-wrap">
@@ -235,6 +310,12 @@ function AdAppShell() {
                   <article className="ad-tile span-3">
                     <div className="ad-kicker">{t('Placement boundaries')}</div>
                     <h3>{t('One surface only')}</h3>
+                    <SurfaceWireframeGraphic
+                      labels={{
+                        noAds: t('No ads'),
+                        partnerSlot: t('1 partner card'),
+                      }}
+                    />
                     <div>
                       <div className="ad-row">
                         <span><code dir="ltr">/</code> · {t('Customer storefront, QR menus & booking flows')}</span>
@@ -257,6 +338,16 @@ function AdAppShell() {
                     <p className="ad-tile__desc">
                       {t('Every served impression mints a signed single-use click token verified at redirect time.')}
                     </p>
+                    <FraudPipelineGraphic
+                      labels={{
+                        serveTitle: 'GET /serve',
+                        serveSub: t('Vertical match'),
+                        hmacTitle: t('Mint HMAC'),
+                        hmacSub: t('Tenant + expiry'),
+                        kvTitle: t('Single-use KV'),
+                        kvSub: t('Zero duplicate cost'),
+                      }}
+                    />
                     <ul style={{ margin: 0, paddingInlineStart: '1.15rem', display: 'grid', gap: 'var(--chth-space-6)', fontSize: 'var(--chth-type-sm)', color: 'var(--muted)' }}>
                       <li>{t('HMAC-SHA256 signed payload bound to tenant + campaign + expiry')}</li>
                       <li>{t('Bot User-Agent & velocity signal check before billing')}</li>

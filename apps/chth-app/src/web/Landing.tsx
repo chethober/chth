@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import type { BusinessVertical, ModuleId, ModuleMetadata, PlanTier } from '@chth/types';
 import {
   formatNumber,
@@ -11,6 +11,13 @@ import {
   useTranslator,
 } from '@chth/ui';
 import { APP_STRINGS } from './i18n.ts';
+import {
+  ByocWireSvg,
+  KdsOrderBoard,
+  ModuleIcon,
+  SalesSparklineSvg,
+  VerticalIcon,
+} from './Graphics.tsx';
 
 export interface VerticalPresetView {
   id: BusinessVertical;
@@ -86,20 +93,21 @@ export function Landing({
   const t = useTranslator(APP_STRINGS);
 
   const [preset, setPreset] = useState<'cafe' | 'gym' | 'salon' | 'retail'>('cafe');
+  const [activeVertical, setActiveVertical] = useState<BusinessVertical>('cafe');
   const [phoneMode, setPhoneMode] = useState<'cafe' | 'gym'>('cafe');
   const [pickedModules, setPickedModules] = useState<ModuleId[]>(['cafe-menu', 'inventory', 'loyalty']);
-  const [tier, setTier] = useState<PlanTier>('starter');
 
   const term = PRESET_TERMINAL[preset];
 
-  const monthlyTotalCents = useMemo(() => {
-    const sum = pickedModules.reduce(
-      (acc, id) => acc + (modules.find((m) => m.id === id)?.monthlyPriceCents ?? 0),
-      0,
-    );
-    const mult = tier === 'enterprise' ? 0.85 : tier === 'pro' ? 0.9 : 1;
-    return Math.round(sum * mult);
-  }, [pickedModules, tier, modules]);
+  const selectVertical = (v: VerticalPresetView) => {
+    setActiveVertical(v.id);
+    setPickedModules(v.defaultModules);
+    if (v.id === 'cafe' || v.id === 'gym' || v.id === 'salon' || v.id === 'retail') {
+      setPreset(v.id);
+    }
+    if (v.id === 'gym') setPhoneMode('gym');
+    if (v.id === 'cafe') setPhoneMode('cafe');
+  };
 
   const toggleModule = (id: ModuleId, next: boolean) => {
     setPickedModules((prev) => (next ? [...new Set([...prev, id])] : prev.filter((m) => m !== id)));
@@ -136,7 +144,7 @@ export function Landing({
                 tone="accent"
                 size="lg"
                 label={t('Launch your node')}
-                onClick={() => onLaunch(preset, PRESET_TERMINAL[preset].modules.split(', ') as ModuleId[], 'starter')}
+                onClick={() => onLaunch(activeVertical, pickedModules, 'starter')}
               />
               <KitButton
                 locale={locale}
@@ -144,13 +152,13 @@ export function Landing({
                 tone="neutral"
                 size="lg"
                 label={t('See what runs inside')}
-                href="#inside"
+                href="#verticals"
               />
             </div>
 
             <ul className="chth-trust-list">
               <li>{t('MIT licensed on GitHub')}</li>
-              <li>{t('Core engine is free forever')}</li>
+              <li>{t('All 6 modules 100% free')}</li>
               <li>{t('Essential cookies only')}</li>
             </ul>
           </div>
@@ -174,7 +182,13 @@ export function Landing({
                   { value: 'salon', label: t('Salon') },
                   { value: 'retail', label: t('Retail') },
                 ]}
-                onChange={(v) => setPreset(v as 'cafe' | 'gym' | 'salon' | 'retail')}
+                onChange={(v) => {
+                  const next = v as 'cafe' | 'gym' | 'salon' | 'retail';
+                  setPreset(next);
+                  setActiveVertical(next);
+                  const found = verticals.find((item) => item.id === next);
+                  if (found) setPickedModules(found.defaultModules);
+                }}
               />
             </div>
 
@@ -215,6 +229,73 @@ export function Landing({
               </div>
             </div>
           </figure>
+        </div>
+      </section>
+
+      {/* Interactive Business Verticals Showcase */}
+      <section className="chth-band" id="verticals">
+        <div className="chth-wrap">
+          <div className="chth-kicker">{t('Built for real venues')}</div>
+          <h2 className="chth-display chth-band__title">
+            {t('Pick your business type. Every tool starts enabled.')}
+          </h2>
+          <p className="chth-band__sub">
+            {t('Selecting a venue configures your preview above and preloads all recommended free modules.')}
+          </p>
+
+          <div className="vertical-grid">
+            {verticals.map((v) => {
+              const selected = activeVertical === v.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  aria-pressed={selected}
+                  className={`vertical-card ${selected ? 'vertical-card--selected' : ''}`}
+                  onClick={() => selectVertical(v)}
+                >
+                  <div className="vertical-card__head">
+                    <VerticalIcon vertical={v.id} />
+                    <span className="free-pill">{t('Free')}</span>
+                  </div>
+                  <div>
+                    <h3 className="vertical-card__title">{t(v.name)}</h3>
+                    <p className="vertical-card__sub" style={{ marginTop: 4 }}>{t(v.tagline)}</p>
+                  </div>
+                  <div className="vertical-card__modules">
+                    {v.defaultModules.map((modId) => {
+                      const meta = modules.find((m) => m.id === modId);
+                      return (
+                        <span
+                          key={modId}
+                          style={{
+                            fontSize: 'var(--chth-type-xs)',
+                            padding: '0.15rem 0.5rem',
+                            borderRadius: 'var(--chth-radius-sm)',
+                            border: '1px solid var(--line)',
+                            background: 'var(--soft)',
+                            color: 'var(--muted)',
+                          }}
+                        >
+                          {meta ? t(meta.name) : modId}
+                        </span>
+                      );
+                    })}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="chth-cta-row" style={{ marginTop: 'var(--chth-space-20)' }}>
+            <KitButton
+              locale={locale}
+              variant="solid"
+              tone="accent"
+              label={t('Launch preset')}
+              onClick={() => onLaunch(activeVertical, pickedModules, 'starter')}
+            />
+          </div>
         </div>
       </section>
 
@@ -307,7 +388,7 @@ export function Landing({
               </div>
             </article>
 
-            {/* Tile 2: 3 Surfaces on Single Domain */}
+            {/* Tile 2: 3 Surfaces + Animated KDS Board */}
             <article className="bento-tile span-4">
               <div>
                 <h3>{t('One custom domain, three distinct surfaces')}</h3>
@@ -329,6 +410,16 @@ export function Landing({
                   <p className="bento-tile__desc">{t('Double-entry ledger, BOM stock, payroll, and module panels.')}</p>
                 </div>
               </div>
+              <KdsOrderBoard
+                labels={{
+                  queued: t('Queued'),
+                  preparing: t('Preparing'),
+                  ready: t('Ready'),
+                  itemOne: t('2x Cortado · Bun'),
+                  itemTwo: t('1x Matcha Tonic'),
+                  itemThree: t('1x Cold Brew'),
+                }}
+              />
             </article>
 
             {/* Tile 3: Stock & Recipe BOM */}
@@ -366,7 +457,7 @@ export function Landing({
               </div>
             </article>
 
-            {/* Tile 4: Double-Entry Ledger & Payroll */}
+            {/* Tile 4: Double-Entry Ledger & Payroll + Sparkline Chart */}
             <article className="bento-tile span-2">
               <div>
                 <h3>{t('Double-entry & payroll')}</h3>
@@ -388,9 +479,14 @@ export function Landing({
                   <strong style={{ color: 'var(--accent-ink)' }} dir="ltr">{currencyLabel(9630)}</strong>
                 </div>
               </div>
+              <SalesSparklineSvg
+                todayLabel={t('Today')}
+                revenueLabel={currencyLabel(128400)}
+                deltaLabel={`+${formatNumber(18, locale)}%`}
+              />
             </article>
 
-            {/* Tile 5: BYOC Ownership */}
+            {/* Tile 5: BYOC Ownership Schematic */}
             <article className="bento-tile span-4">
               <div>
                 <h3>{t('Ownership')}: {t('You own the Worker and D1 database.')}</h3>
@@ -398,85 +494,82 @@ export function Landing({
                   {t('Your node runs inside your Cloudflare account. If this site disappeared tomorrow, your store keeps serving.')}
                 </p>
               </div>
-              <div className="byoc-flow">
-                <div className="byoc-node">
-                  <strong>{t('You')}</strong>
-                  <span className="bento-tile__desc">{t('Cloudflare token or OAuth, revocable anytime')}</span>
-                </div>
-                <span className="byoc-flow__arrow" aria-hidden="true">→</span>
-                <div className="byoc-node">
-                  <strong dir="ltr">chth.app</strong>
-                  <span className="bento-tile__desc">{t('Deploys & issues signed licenses')}</span>
-                </div>
-                <span className="byoc-flow__arrow" aria-hidden="true">→</span>
-                <div className="byoc-node" style={{ borderColor: 'color-mix(in srgb, var(--chth-accent) 45%, var(--line))' }}>
-                  <strong>{t('Your Cloudflare account')}</strong>
-                  <span className="bento-tile__desc">{t('Orders, catalog, books and customers stay here')}</span>
-                </div>
-              </div>
+              <ByocWireSvg
+                nodes={{
+                  identityTitle: t('CHTH ID'),
+                  identitySub: t('PKCE sign-in, no cookies'),
+                  edgeTitle: t('Your Cloudflare account'),
+                  edgeSub: t('Worker, KV & D1 belong to you'),
+                  domainTitle: t('Single domain'),
+                  domainSub: '/, /desk, /admin',
+                }}
+              />
             </article>
           </div>
         </div>
       </section>
 
-      {/* Core Free + Transparent Add-On Calculator */}
+      {/* 100% Free Core + All 6 Modules + Ad-Funded Sustainability */}
       <section className="chth-band" id="pricing">
-        <div className="chth-wrap">
-          <div className="chth-kicker">{t('Transparent add-ons')}</div>
+        <div className="chth-wrap" id="modules">
+          <div className="chth-kicker">{t('Completely free.')}</div>
           <h2 className="chth-display chth-band__title">
-            {t('Core Engine is free. Pay only for add-on modules.')}
+            {t('Every module is free. Forever.')}
           </h2>
           <p className="chth-band__sub">
-            {t('Universal Catalog, CRM, Double-Entry Books, HR Payroll, and Custom Domain run at $0/mo on your Cloudflare account.')}
+            {t('Core Engine plus all 6 industry modules deploy to your Cloudflare account for $0/mo — zero seat fees, zero module paywalls.')}
           </p>
 
           <div className="pricing-split">
-            <div className="bento-tile">
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 12 }}>
-                <h3>{t('Core Engine')}</h3>
-                <strong style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-xl)', color: 'var(--chth-success-text)' }}>
-                  {t('$0 / mo')}
-                </strong>
-              </div>
-              <p className="bento-tile__desc">{t('Included in every deployed Worker:')}</p>
-              <ul style={{ margin: 0, paddingInlineStart: '1.15rem', display: 'grid', gap: 'var(--chth-space-8)', fontSize: 'var(--chth-type-sm)', color: 'var(--muted)' }}>
-                <li>{t('Universal Catalog (menu, services, physical SKUs)')}</li>
-                <li>{t('Customer CRM & Order History')}</li>
-                <li>{t('Double-Entry Accounting Ledger')}</li>
-                <li>{t('Staff Roles, Shifts & Commission Payroll')}</li>
-              </ul>
-              {verticals.length > 0 && (
-                <div style={{ paddingTop: 'var(--chth-space-8)', borderTop: '1px dashed var(--line)', display: 'flex', flexWrap: 'wrap', gap: 'var(--chth-space-6)' }}>
-                  {verticals.slice(0, 6).map((v) => (
-                    <KitButton
-                      key={v.id}
-                      locale={locale}
-                      variant="ghost"
-                      size="sm"
-                      label={t(v.name)}
-                      onClick={() => onLaunch(v.id, v.defaultModules, v.recommendedTier)}
-                    />
-                  ))}
+            <div>
+              <div className="free-summary-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+                  <div>
+                    <h3 style={{ margin: 0 }}>{t('Core Engine')}</h3>
+                    <span className="bento-tile__desc">{t('All 6 modules')}</span>
+                  </div>
+                  <span className="free-pill">{t('100% Free forever')}</span>
                 </div>
-              )}
+                <strong style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-2xl)', color: 'var(--chth-success-text)' }}>
+                  {t('$0 / mo forever')}
+                </strong>
+                <p className="bento-tile__desc" style={{ margin: 0 }}>{t('Included in every deployed Worker:')}</p>
+                <ul style={{ margin: 0, paddingInlineStart: '1.15rem', display: 'grid', gap: 'var(--chth-space-8)', fontSize: 'var(--chth-type-sm)', color: 'var(--muted)' }}>
+                  <li>{t('Universal Catalog (menu, services, physical SKUs)')}</li>
+                  <li>{t('Customer CRM & Order History')}</li>
+                  <li>{t('Double-Entry Accounting Ledger')}</li>
+                  <li>{t('Staff Roles, Shifts & Commission Payroll')}</li>
+                </ul>
+              </div>
+
+              <div className="sponsor-callout">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <strong style={{ fontSize: 'var(--chth-type-base)' }}>{t('How CHTH stays free')}</strong>
+                  <code dir="ltr" style={{ fontSize: 'var(--chth-type-xs)', color: 'var(--accent-ink)' }}>ad.chth.xyz</code>
+                </div>
+                <p className="bento-tile__desc" style={{ margin: 0 }}>
+                  {t('Each tenant /admin panel reserves one quiet, verified B2B supplier slot funded by partners on ad.chth.xyz. Customer QR menus and /desk counters never show ads or cross-site trackers.')}
+                </p>
+                <div>
+                  <KitButton
+                    locale={locale}
+                    variant="soft"
+                    tone="neutral"
+                    size="sm"
+                    label={t('Explore ad.chth.xyz')}
+                    href="https://ad.chth.xyz"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="bento-tile">
               <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-                <h3>{t('Interactive Module Builder')}</h3>
-                <KitSegmented
-                  locale={locale}
-                  name="calc-tier"
-                  label={t('Plan tier')}
-                  size="sm"
-                  value={tier}
-                  options={[
-                    { value: 'starter', label: t('Starter') },
-                    { value: 'pro', label: t('Pro -10%') },
-                    { value: 'enterprise', label: t('Enterprise -15%') },
-                  ]}
-                  onChange={(v) => setTier(v as PlanTier)}
-                />
+                <div>
+                  <h3 style={{ margin: 0 }}>{t('Interactive Module Builder')}</h3>
+                  <p className="bento-tile__desc" style={{ marginTop: 4 }}>{t('Pick modules to pre-enable on your free Worker')}</p>
+                </div>
+                <span className="free-pill">{t('All 6 modules 100% free')}</span>
               </div>
 
               <div style={{ display: 'grid', gap: 'var(--chth-space-8)' }}>
@@ -484,21 +577,22 @@ export function Landing({
                   const checked = pickedModules.includes(m.id);
                   return (
                     <div className="module-row" key={m.id}>
-                      <div style={{ minWidth: 0, flex: 1 }}>
-                        <KitCheckbox
-                          locale={locale}
-                          name={`mod-${m.id}`}
-                          label={t(m.name)}
-                          checked={checked}
-                          onChange={(next) => toggleModule(m.id, next)}
-                        />
-                        <div className="bento-tile__desc" style={{ paddingInlineStart: '1.75rem', marginTop: 2 }}>
-                          {t(m.description)}
+                      <div className="module-row__lead" style={{ flex: 1 }}>
+                        <ModuleIcon moduleId={m.id} className="icon-emblem--sm" />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <KitCheckbox
+                            locale={locale}
+                            name={`mod-${m.id}`}
+                            label={t(m.name)}
+                            checked={checked}
+                            onChange={(next) => toggleModule(m.id, next)}
+                          />
+                          <div className="bento-tile__desc" style={{ paddingInlineStart: '1.75rem', marginTop: 2 }}>
+                            {t(m.description)}
+                          </div>
                         </div>
                       </div>
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-xs)', whiteSpace: 'nowrap', color: 'var(--accent-ink)', fontWeight: 700 }}>
-                        {currencyLabel(m.monthlyPriceCents)} {t('per mo')}
-                      </span>
+                      <span className="free-pill">{t('Free')}</span>
                     </div>
                   );
                 })}
@@ -506,9 +600,9 @@ export function Landing({
 
               <div className="deploy-surface-strip">
                 <div>
-                  <span className="bento-tile__desc" style={{ display: 'block' }}>{t('Estimated monthly license')}</span>
-                  <strong style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-xl)' }}>
-                    {currencyLabel(monthlyTotalCents)} {t('per mo')}
+                  <span className="bento-tile__desc" style={{ display: 'block' }}>{t('All selected modules are 100% free')}</span>
+                  <strong style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-xl)', color: 'var(--chth-success-text)' }}>
+                    {t('$0 / mo forever')}
                   </strong>
                 </div>
                 <div style={{ display: 'flex', gap: 'var(--chth-space-8)', flexWrap: 'wrap' }}>
@@ -517,7 +611,7 @@ export function Landing({
                     variant="solid"
                     tone="accent"
                     label={t('Continue with selected modules')}
-                    onClick={() => onLaunch(preset, pickedModules, tier)}
+                    onClick={() => onLaunch(activeVertical, pickedModules, 'starter')}
                   />
                   <KitButton
                     locale={locale}
@@ -530,7 +624,7 @@ export function Landing({
               </div>
 
               <p className="bento-tile__desc">
-                {t('If a paid license expires, modules switch to read-only export mode. Core read+write never locks.')}
+                {t('Every module uses your own KV / D1 node directly — enable as many as you want without upgrade walls.')}
               </p>
             </div>
           </div>
@@ -546,8 +640,8 @@ export function Landing({
           </h2>
           <div className="faq-list">
             <details className="faq-item" open>
-              <summary>{t('What happens if I stop paying or revoke access?')}</summary>
-              <p>{t('Your Worker stays running on your own Cloudflare account. Core catalog, CRM, orders, accounting ledger, and payroll continue working read+write. Paid modules move to read-only so you never lose historical records or exports.')}</p>
+              <summary>{t('How is everything completely free?')}</summary>
+              <p>{t('Your tenant Worker runs on your own Cloudflare free plan, while open-source development is funded by one privacy-safe B2B partner card shown exclusively inside /admin via ad.chth.xyz. Customers and checkout flows stay completely ad-free.')}</p>
             </details>
             <details className="faq-item">
               <summary>{t('Can I combine Café Menu, Gym Coaching, and E-Commerce in one business?')}</summary>

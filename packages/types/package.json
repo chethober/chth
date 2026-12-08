@@ -1,0 +1,22 @@
+{
+  "name": "@chth/types",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./license": "./src/license.ts",
+    "./ad": "./src/ad.ts",
+    "./catalog": "./src/catalog.ts",
+    "./payment": "./src/payment.ts",
+    "./provisioning": "./src/provisioning.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@chth/tsconfig": "workspace:*",
+    "typescript": "^5.7.3"
+  }
+}

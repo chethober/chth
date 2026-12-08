@@ -1,0 +1,10 @@
+{
+  "name": "@chth/tsconfig",
+  "version": "1.0.0",
+  "private": true,
+  "files": [
+    "base.json",
+    "worker.json",
+    "react.json"
+  ]
+}

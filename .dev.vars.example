@@ -1,0 +1,7 @@
+# Local Wrangler secrets template for chth-app / chth-ad (copy to apps/<app>/.dev.vars — NEVER commit real secrets)
+SOURCE_SECRET_APP=replace-with-shared-app-source-secret
+SOURCE_SECRET_AD=replace-with-shared-ad-source-secret
+SESSION_SECRET=replace-with-32-byte-hex-session-secret
+AD_SIGNING_SECRET=replace-with-32-byte-hex-ad-signing-secret
+STRIPE_SECRET_KEY=optional-sk_live_or_test
+ZARINPAL_MERCHANT_ID=optional-zarinpal-merchant-uuid

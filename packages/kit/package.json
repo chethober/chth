@@ -1,0 +1,54 @@
+{
+  "name": "@chth/kit",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./dist/tokens.css",
+    "./brand.css": "./dist/brand.css",
+    "./brand": {
+      "types": "./dist/brand.d.ts",
+      "default": "./dist/brand.js"
+    },
+    "./auth": {
+      "types": "./dist/auth.d.ts",
+      "default": "./dist/auth.js"
+    },
+    "./auth-protocol": {
+      "types": "./dist/auth-protocol.d.ts",
+      "default": "./dist/auth-protocol.js"
+    },
+    "./hub": {
+      "types": "./dist/hub.d.ts",
+      "default": "./dist/hub.js"
+    },
+    "./locales": {
+      "types": "./dist/locales.d.ts",
+      "default": "./dist/locales.js"
+    },
+    "./products": {
+      "types": "./dist/products.d.ts",
+      "default": "./dist/products.js"
+    },
+    "./shell": {
+      "types": "./dist/shell.d.ts",
+      "default": "./dist/shell.js"
+    },
+    "./ui": {
+      "types": "./dist/ui.d.ts",
+      "default": "./dist/ui.js"
+    },
+    "./footer": {
+      "types": "./dist/footer.d.ts",
+      "default": "./dist/footer.js"
+    },
+    "./flags": {
+      "types": "./dist/flags.d.ts",
+      "default": "./dist/flags.js"
+    }
+  },
+  "scripts": {
+    "typecheck": "echo '@chth/kit uses prebuilt .d.ts declarations'",
+    "build": "echo '@chth/kit is prebuilt'"
+  }
+}

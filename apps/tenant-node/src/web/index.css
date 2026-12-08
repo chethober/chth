@@ -1,0 +1,17 @@
+@import '@chth/kit/brand.css';
+@import 'tailwindcss';
+
+:root {
+  --chth-line: rgba(148, 163, 184, 0.22);
+  --chth-surface: rgba(255, 255, 255, 0.04);
+}
+
+:root[data-theme='light'] {
+  --chth-line: rgba(15, 23, 42, 0.14);
+  --chth-surface: rgba(15, 23, 42, 0.03);
+}
+
+body {
+  margin: 0;
+  font-family: var(--chth-font-sans, system-ui, sans-serif);
+}

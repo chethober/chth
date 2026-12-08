@@ -1,0 +1,27 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "chth-app",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "routes": [{ "pattern": "chth.app", "custom_domain": true }],
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "chth-app-db" }
+  ],
+  "kv_namespaces": [
+    { "binding": "KV" }
+  ],
+  "services": [
+    { "binding": "ID", "service": "chth-id" }
+  ],
+  "vars": {
+    "CHTH_ID_ORIGIN": "https://id.chth.me",
+    "APP_ORIGIN": "https://chth.app"
+  }
+}

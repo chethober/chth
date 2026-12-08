@@ -1,0 +1,17 @@
+{
+  "name": "chth-ecosystem",
+  "version": "2.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "dev:tenant": "pnpm --filter @chth/tenant-node dev",
+    "dev:app": "pnpm --filter @chth/app dev",
+    "dev:ad": "pnpm --filter @chth/ad dev"
+  }
+}

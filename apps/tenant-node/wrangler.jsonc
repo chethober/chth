@@ -1,0 +1,30 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "chth-tenant-node",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "chth-tenant-db" }
+  ],
+  "kv_namespaces": [
+    { "binding": "KV" }
+  ],
+  // MEDIA_R2 is attached dynamically by BYOC deployer when R2 is active on the owner's Cloudflare account.
+  // "r2_buckets": [{ "binding": "MEDIA_R2", "bucket_name": "chth-tenant-media" }],
+  "triggers": {
+    "crons": ["0 * * * *"]
+  },
+  "vars": {
+    "CHTH_ID_ORIGIN": "https://id.chth.me",
+    "CHTH_JWKS_URL": "https://id.chth.me/.well-known/jwks.json",
+    "AD_SERVE_URL": "https://chth.ad/serve",
+    "GYM_CDN_BASE_URL": "https://cdn.chth.me/gym-gifs"
+  }
+}

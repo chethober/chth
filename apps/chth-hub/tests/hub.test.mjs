@@ -462,11 +462,11 @@ try {
     githubLimited = true;
     github['chethober/bots'].unshift(rel('chethober/bots', 'chthvpnbot-v1.0.2', '- Members & servers'));
     await run();
-    await waitFor(() => posts().length === 5);
+    await waitFor(() => posts().length === 7);
     await settle();
     githubLimited = false;
-    assert.equal(posts().length, 5);
-    assert.match(posts()[4].body.text, /<code>v1\.0\.2<\/code>\n\n• Members &amp; servers\n/);
+    assert.equal(posts().length, 7);
+    assert.match(posts()[6].body.text, /<code>v1\.0\.2<\/code>\n\n• Members &amp; servers\n/);
   });
 
   await test('setup registers the webhook with its secret and the admin command menu', async () => {

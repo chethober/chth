@@ -1,11 +1,9 @@
 import { Hono } from 'hono';
-import { requireModule } from '@chth/auth-sdk';
 import type { TenantEnv } from '../env.ts';
 import { requireAuth } from '../core/auth.ts';
 
 export function createGymRouter(): Hono<TenantEnv> {
   const router = new Hono<TenantEnv>();
-  router.use('*', requireModule('gym'));
 
   const cdnBase = (c: { env: TenantEnv['Bindings'] }) =>
     (c.env.GYM_CDN_BASE_URL || 'https://cdn.chth.me/gym-gifs').replace(/\/$/, '');

@@ -12,6 +12,7 @@ export interface TenantBindings {
   CHTH_JWKS_URL?: string;
   AD_SERVE_URL?: string;
   TENANT_ID?: string;
+  TENANT_OWNER_ID?: string;
   TENANT_VERTICAL?: string;
   TENANT_CITY?: string;
   TENANT_COUNTRY?: string;
@@ -29,6 +30,9 @@ export interface TenantVariables extends Partial<LicenseVariables> {
   surface: WorkspaceSurface;
   authed: boolean;
   actorId?: string;
+  chthUserId?: string;
+  role?: 'owner' | 'admin' | 'manager' | 'staff' | 'customer';
+  permissions?: string[];
 }
 
 export type TenantEnv = {

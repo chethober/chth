@@ -1,0 +1,42 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "chth-hub",
+  "main": "worker/src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": true,
+  // Pick your own hostname, e.g. hub.chth.cafe (keep it out of public docs).
+  // "routes": [{ "pattern": "hub.chth.cafe", "custom_domain": true }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "chth-hub-db", "database_id": "d2a37f3f-f524-4534-be7b-347a91e1c2e7" }
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "vars": {
+    // Telegram user ids allowed to use the admin bot. Message the bot once to see yours.
+    // Merged CHTH admins (same list every bot uses via CHTH_ADMIN_IDS).
+    "ADMIN_IDS": "6330862227,8028710032",
+    // Sites the hub pulls GET /internal/stats from. "binding" uses a service binding (same
+    // Cloudflare account) instead of the public URL; declare it under "services" below.
+    "SITES": "{\"app\":{\"url\":\"https://chth.app\"},\"ad\":{\"url\":\"https://chth.ad\"},\"shop\":{\"url\":\"https://chth.shop/api\"}}",
+    // Release posts: the bot posts each new GitHub release of these repositories to the channel
+    // ("@name", or a private channel's numeric id; the bot must be an admin there with the right
+    // to post). A repository maps to the product its vX.Y.Z tags belong to; a tag like
+    // app-v0.0.1 or ad-v0.0.1 names its own product. An empty channel switches release posts off.
+    "RELEASE_CHANNEL": "@chthober",
+    "RELEASE_REPOS": "{\"chethober/chth\":\"app\",\"chethober/chth.shop\":\"shop\",\"chethober/bots\":\"bots\",\"chethober/xtune\":\"xtune\"}",
+    "DIGEST_HOUR": "9",
+    "UTC_OFFSET_MINUTES": "210"
+  },
+  "services": [
+    { "binding": "GYM", "service": "chth-gym" },
+    { "binding": "CAFE", "service": "chth-cafe-control-plane" }
+  ]
+  // Secrets (wrangler secret put …):
+  //   TELEGRAM_BOT_TOKEN       the admin bot's token from @BotFather
+  //   TELEGRAM_WEBHOOK_SECRET  any long random string
+  //   SETUP_TOKEN              any long random string, for POST /setup
+  //   SOURCE_SECRETS           JSON: {"chthgamesbot":"…","shop":"…","gym":"…","cafe":"…", …}
+  //   SOURCE_SECRET_IDEAS      the ideas sync's secret (GitHub Actions secret IDEAS_HUB_SECRET)
+  //   SOURCE_SECRET_CHTHTHCBOT the CHTH ID bot's secret (GitHub Actions secret CHTHTHCBOT_HUB_SECRET in chethober/bots)
+  //   GITHUB_TOKEN             idea buttons: Issues read/write on all repos, Actions read/write on
+  //                            chth.hub (also lifts the release-reading rate limit)
+}

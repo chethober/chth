@@ -1,0 +1,29 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "chth-id",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  // id.chth.me must be a Cloudflare zone on this account (keep id.chth.wtf during migration if needed)
+  "routes": [{ "pattern": "id.chth.me", "custom_domain": true }],
+  "assets": { "binding": "ASSETS", "directory": "./public", "run_worker_first": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "chth-id-db" }
+  ],
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": {
+    "ID_ORIGIN": "https://id.chth.me",
+    "AD_SERVE_URL": "https://chth.ad/serve",
+    "CHTH_APP_ORIGIN": "https://chth.app"
+  }
+  // Secrets:
+  //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+  //   CHTHTHCBOT_TOKEN
+  //   ID_SIGNING_KEY, LICENSE_SIGNING_KEY
+  //   ENCRYPTION_KEY (32 bytes base64 for CF credentials)
+  //   CF_OAUTH_CLIENT_ID, CF_OAUTH_CLIENT_SECRET (optional Cloudflare OAuth)
+  //   SOURCE_SECRETS (JSON {"app":"...","ad":"...","chththcbot":"...","gym":"...","shop":"..."})
+  //   ID_PREVIOUS_PUBLIC_KEYS (optional rotated public JWKs)
+  // Optional Assets binding `RELEASE` containing tenant-node release/ directory for BYOC deploys.
+}

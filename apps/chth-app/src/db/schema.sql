@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS onboarding_drafts (
   business_name    TEXT NOT NULL DEFAULT '',
   city             TEXT NOT NULL DEFAULT '',
   country          TEXT NOT NULL DEFAULT '',
-  modules_json     TEXT NOT NULL DEFAULT '["cafe-menu","inventory"]',
+  modules_json     TEXT NOT NULL DEFAULT '["cafe"]',
   custom_domain    TEXT NOT NULL DEFAULT '',
   step             INTEGER NOT NULL DEFAULT 1,
   updated_at       INTEGER NOT NULL

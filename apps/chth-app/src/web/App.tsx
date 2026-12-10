@@ -24,7 +24,7 @@ function AppShell() {
   const [unauth, setUnauth] = useState(false);
 
   const [launchVertical, setLaunchVertical] = useState<BusinessVertical>('cafe');
-  const [launchModules, setLaunchModules] = useState<ModuleId[]>(['cafe-menu', 'inventory', 'loyalty']);
+  const [launchModules, setLaunchModules] = useState<ModuleId[]>(['cafe']);
   const [launchTier, setLaunchTier] = useState<PlanTier>('starter');
   const [selectedTenantId, setSelectedTenantId] = useState('');
 

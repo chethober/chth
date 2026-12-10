@@ -1,0 +1,46 @@
+{
+  "name": "chth-hub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CHTH hub: the private admin bot, event ingest, and the shared kit for every CHTH site and bot.",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "db:init": "wrangler d1 execute chth-hub-db --remote --file=./schema.sql",
+    "db:init:local": "wrangler d1 execute chth-hub-db --local --file=./schema.sql",
+    "id:dev": "wrangler dev -c id/wrangler.jsonc",
+    "id:deploy": "wrangler deploy -c id/wrangler.jsonc",
+    "id:db:init": "wrangler d1 execute chth-id-db --remote -c id/wrangler.jsonc --file=./id/schema.sql",
+    "id:db:init:local": "wrangler d1 execute chth-id-db --local -c id/wrangler.jsonc --file=./id/schema.sql",
+    "check": "tsc --noEmit",
+    "kit:build": "node scripts/kit.mjs build",
+    "kit:preview": "node scripts/preview.mjs",
+    "sync": "node scripts/kit.mjs sync",
+    "sync:check": "node scripts/kit.mjs sync --check",
+    "contrast": "node scripts/contrast.mjs",
+    "lint:css": "stylelint \"kit/brand/components.css\"",
+    "kit:gallery": "node scripts/gallery.mjs",
+    "test": "node scripts/contrast.mjs && stylelint \"kit/brand/components.css\" && node tests/kit.test.mjs && node tests/hub.test.mjs && node tests/ideas.test.mjs",
+    "test:visual": "node scripts/gallery.mjs && playwright test",
+    "ideas": "node scripts/ideas.mjs",
+    "ideas:auth": "node scripts/google-auth.mjs"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261002.1",
+    "@playwright/test": "^1.65.2",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261001.0-alpha",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "stylelint": "^16.26.1",
+    "typescript": "^5.7.3",
+    "wrangler": "^4.147.0"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  }
+}

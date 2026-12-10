@@ -1,0 +1,63 @@
+// Server-rendered pages: the kit's sign-in page plus the security headers every HTML response carries.
+
+import qrcode from 'qrcode-generator';
+import { loginPageHtml, type AuthCaller, type LoginPageOptions } from '../../chth-hub/kit/src/auth.js';
+import { AUTH_ERROR_CODES } from '../../chth-hub/kit/src/auth.js';
+import { LOCALE_KEY, isLocale, localeFromCookie, pickLocale, type Locale } from '../../chth-hub/kit/src/locales.js';
+import { SHELL_JS } from '../../chth-hub/kit/dist/shell-script.js';
+import type { Client } from './clients';
+import { rand } from './util';
+
+export const callerOf = (client: Client | null): AuthCaller => (client
+  ? { host: new URL(client.origin).host, name: client.name, org: client.name, product: client.product ?? 'wtf', kind: client.kind === 'cafe' ? 'cafe' : 'first-party', verified: client.verified }
+  : { host: 'id.chth.me', name: 'CHTH ID', org: 'CHTH', product: 'wtf', kind: 'direct' });
+
+/** A visitor's language: what they picked here, then what the site asked for, then their browser. */
+export function localeFor(request: Request, hint?: string | null): Locale {
+  return localeFromCookie(request.headers.get('Cookie')) ?? pickLocale([hint, request.headers.get('Accept-Language')]);
+}
+
+export const isWebview = (request: Request, url: URL) => url.searchParams.get('ctx') === 'tg' || /Telegram/i.test(request.headers.get('User-Agent') ?? '');
+
+export function qrSvg(text: string): string {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return qr.createSvgTag({ scalable: true, margin: 0 });
+}
+
+export const safeError = (code: string | null | undefined) => (code && (AUTH_ERROR_CODES as readonly string[]).includes(code) ? code : null);
+
+export function securityHeaders(nonce?: string): Record<string, string> {
+  return {
+    'Content-Security-Policy': [
+      "default-src 'none'", nonce ? `script-src 'nonce-${nonce}'` : "script-src 'none'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src https://fonts.gstatic.com',
+      "img-src 'self' https: data:", "connect-src 'self'", "base-uri 'none'", "frame-ancestors 'none'",
+    ].join('; '),
+    'Cache-Control': 'no-store',
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+    'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  };
+}
+
+/**
+ * The sign-in page as a Response. `langHref` keeps the page's own query (the request id) when the
+ * language changes; `cookies` are Set-Cookie lines for this response.
+ */
+export function page(request: Request, locale: Locale, opts: Omit<LoginPageOptions, 'langHref' | 'shellJs' | 'scriptNonce' | 'flagBase'> & { status?: number; cookies?: string[] }): Response {
+  const nonce = rand(16);
+  const url = new URL(request.url);
+  const langHref = (code: Locale) => {
+    const u = new URLSearchParams(url.searchParams);
+    u.set('lang', code);
+    return `${url.pathname}?${u}`;
+  };
+  const html = loginPageHtml(locale, { ...opts, flagBase: '/chth-flags', shellJs: SHELL_JS, scriptNonce: nonce, langHref, webview: opts.webview ?? isWebview(request, url) });
+  const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders(nonce) });
+  for (const c of opts.cookies ?? []) headers.append('Set-Cookie', c);
+  return new Response(html, { status: opts.status ?? 200, headers });
+}
+
+export { LOCALE_KEY, isLocale };

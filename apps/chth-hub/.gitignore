@@ -1,0 +1,10 @@
+node_modules/
+.wrangler/
+.dev.vars
+*.log
+.DS_Store
+.secrets/
+kit/preview/
+kit/gallery/
+test-results/
+playwright-report/

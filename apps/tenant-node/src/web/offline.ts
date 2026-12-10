@@ -47,9 +47,12 @@ export const offlineStore = {
 
 export function currentSurface(): 'public' | 'desk' | 'admin' {
   if (typeof window === 'undefined') return 'public';
+  const h = window.location.hostname.toLowerCase();
+  if (h.startsWith('admin.')) return 'admin';
+  if (h.startsWith('daily.') || h.startsWith('desk.')) return 'desk';
   const p = window.location.pathname;
   if (p.startsWith('/admin')) return 'admin';
-  if (p.startsWith('/desk') || p.startsWith('/panel')) return 'desk';
+  if (p.startsWith('/daily') || p.startsWith('/desk') || p.startsWith('/panel')) return 'desk';
   return 'public';
 }
 

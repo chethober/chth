@@ -348,7 +348,7 @@ export function createAppControlPlane() {
       business_name: body.business_name || '',
       city: body.city || '',
       country: body.country || '',
-      modules_json: JSON.stringify(body.modules ?? ['cafe-menu', 'inventory']),
+      modules_json: JSON.stringify(body.modules ?? ['cafe']),
       custom_domain: body.custom_domain || '',
       step: Number(body.step || 1),
       updated_at: nowSec,
@@ -541,6 +541,21 @@ export function createAppControlPlane() {
     });
     return c.json(res.data, res.status as any);
   });
+
+  // Edge Smart Link & Dynamic QR Redirector (migrated from chth.me/site)
+  const handleSmartLink = async (c: any) => {
+    const code = String(c.req.param('code') || '');
+    if (!/^[a-zA-Z0-9_-]{2,40}$/.test(code)) return c.text('Invalid short link code.', 400);
+    const idOrigin = (c.env.CHTH_ID_ORIGIN || 'https://id.chth.me').replace(/\/$/, '');
+    const search = new URL(c.req.url).search;
+    const res = await fetch(`${idOrigin}/api/links/resolve/${encodeURIComponent(code)}${search}`);
+    if (!res.ok) return c.text('Short link not found or expired.', 404);
+    const data = (await res.json()) as { targetUrl?: string };
+    if (!data.targetUrl) return c.text('Invalid link destination.', 404);
+    return c.redirect(data.targetUrl, 302);
+  };
+  app.get('/l/:code', handleSmartLink);
+  app.get('/q/:code', handleSmartLink);
 
   app.get('*', async (c) => {
     if (c.env?.ASSETS) {

@@ -74,83 +74,49 @@ async function loginCookie(app: ReturnType<typeof createTenantApp>, env: any, wo
   return res.headers.get('Set-Cookie')!.split(';')[0];
 }
 
-test('LICENSE_JWT gating: active (200), unlicensed (403), soft-expired GET (200) & POST (402)', async () => {
+test('4 Free Product Modules + Subdomain Surface Routing + Dynamic PWA Manifests', async () => {
   const key = await generateSigningKey('k1');
   const db = createMemoryD1(SCHEMA_PATH);
   const kv = createMemoryKv();
   await kv.put('chth:jwks', JSON.stringify([{ kty: 'OKP', crv: 'Ed25519', x: key.x, kid: key.kid }]));
 
   const app = createTenantApp();
+  const envFree = makeEnv(db, kv, '', key);
+  const adminCookie = await loginCookie(app, envFree, 'admin');
 
-  const activeJwt = await mintLicense(key, ['cafe-menu'], 3600);
-  const envActive = makeEnv(db, kv, activeJwt, key);
-  const adminCookie = await loginCookie(app, envActive, 'admin');
+  for (const modPath of ['/api/modules/cafe/tables', '/api/modules/gym/exercises', '/api/modules/book/availability?catalog_item_id=x', '/api/modules/store/shipping-zones']) {
+    const res = await app.fetch(
+      new Request(`https://admin.tenant.test${modPath}`, { headers: { Cookie: adminCookie } }),
+      envFree,
+    );
+    assert.equal(res.status, 200, `Expected 200 for ${modPath}`);
+  }
 
-  const okCafe = await app.fetch(
-    new Request('https://tenant.test/api/modules/cafe-menu/tables', {
-      headers: { Cookie: adminCookie, 'X-CHTH-Surface': 'admin' },
-    }),
-    envActive,
-  );
-  assert.equal(okCafe.status, 200);
+  const adminManifest = (await asJson(await app.fetch(new Request('https://admin.tenant.test/manifest.webmanifest'), envFree))) as { name: string };
+  const dailyManifest = (await asJson(await app.fetch(new Request('https://daily.tenant.test/manifest.webmanifest'), envFree))) as { name: string };
+  const pubManifest = (await asJson(await app.fetch(new Request('https://tenant.test/manifest.webmanifest'), envFree))) as { name: string };
+  assert.ok(adminManifest.name.includes('Admin'));
+  assert.ok(dailyManifest.name.includes('Daily'));
+  assert.ok(!pubManifest.name.includes('Admin') && !pubManifest.name.includes('Daily'));
 
-  const deniedGym = await app.fetch(
-    new Request('https://tenant.test/api/modules/gym/exercises', {
-      headers: { Cookie: adminCookie, 'X-CHTH-Surface': 'admin' },
-    }),
-    envActive,
-  );
-  assert.equal(deniedGym.status, 403);
-  assert.equal((await asJson(deniedGym)).error, 'module_not_licensed');
-
-  const expiredJwt = await mintLicense(key, ['cafe-menu'], -7200);
-  const envExpired = makeEnv(db, kv, expiredJwt, key);
-
-  const readExpired = await app.fetch(
-    new Request('https://tenant.test/api/modules/cafe-menu/tables', {
-      headers: { Cookie: adminCookie, 'X-CHTH-Surface': 'admin' },
-    }),
-    envExpired,
-  );
-  assert.equal(readExpired.status, 200);
-  assert.equal(readExpired.headers.get('X-CHTH-License-Status'), 'expired-readonly');
-
-  const writeExpired = await app.fetch(
-    new Request('https://tenant.test/api/modules/cafe-menu/tables', {
-      method: 'POST',
-      headers: { Cookie: adminCookie, 'X-CHTH-Surface': 'admin', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ label: 'T9' }),
-    }),
-    envExpired,
-  );
-  assert.equal(writeExpired.status, 402);
-  assert.equal((await asJson(writeExpired)).error, 'license_expired_readonly');
-
-  const coreCatalog = await app.fetch(
-    new Request('https://tenant.test/api/catalog/categories', {
-      method: 'POST',
-      headers: { Cookie: adminCookie, 'X-CHTH-Surface': 'admin', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id: 'cat_core', name: 'Core Services' }),
-    }),
-    envExpired,
-  );
-  assert.equal(coreCatalog.status, 201);
+  const swRes = await app.fetch(new Request('https://tenant.test/sw.js'), envFree);
+  assert.equal(swRes.status, 200);
 });
 
-test('Full Core & 6-Module Integration: Catalog, Double-Entry, Commission Payroll, BOM, Booking conflict, Gym, Storefront, Loyalty, /panel 301', async () => {
+test('Full Core & 4-Product Integration: Catalog+Inventory, Double-Entry, Commission Payroll, BOM, Booking conflict, Gym, Storefront, CRM+Loyalty, /panel 301', async () => {
   const key = await generateSigningKey('k2');
   const db = createMemoryD1(SCHEMA_PATH);
   const kv = createMemoryKv();
   await kv.put('chth:jwks', JSON.stringify([{ kty: 'OKP', crv: 'Ed25519', x: key.x, kid: key.kid }]));
 
-  const jwt = await mintLicense(key, ['cafe-menu', 'gym', 'booking', 'storefront', 'inventory', 'loyalty'], 3600);
+  const jwt = await mintLicense(key, ['cafe', 'gym', 'book', 'store'], 3600);
   const env = makeEnv(db, kv, jwt, key);
   const app = createTenantApp();
   const adminCookie = await loginCookie(app, env, 'admin');
 
   const redir = await app.fetch(new Request('https://tenant.test/panel/orders'), env);
   assert.equal(redir.status, 301);
-  assert.ok(redir.headers.get('Location')?.endsWith('/desk/orders'));
+  assert.ok(redir.headers.get('Location')?.endsWith('/daily/orders'));
 
   const hdrs = { Cookie: adminCookie, 'X-CHTH-Surface': 'admin', 'Content-Type': 'application/json' };
   await app.fetch(new Request('https://tenant.test/api/catalog/categories', { method: 'POST', headers: hdrs, body: JSON.stringify({ id: 'cat1', name: 'All' }) }), env);

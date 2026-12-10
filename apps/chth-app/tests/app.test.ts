@@ -23,13 +23,13 @@ test('chth.app health, vertical presets (Cafe & Gym), and pricing calculator', a
   const vertsRes = await app.fetch(new Request('https://chth.app/api/verticals'), env);
   assert.equal(vertsRes.status, 200);
   const verts = (await vertsRes.json()) as { verticals: { id: string; defaultModules: string[] }[]; modules: { id: string }[] };
-  assert.ok(verts.verticals.some((v) => v.id === 'cafe' && v.defaultModules.includes('cafe-menu')));
+  assert.ok(verts.verticals.some((v) => v.id === 'cafe' && v.defaultModules.includes('cafe')));
   assert.ok(verts.verticals.some((v) => v.id === 'gym' && v.defaultModules.includes('gym')));
-  assert.equal(verts.modules.length, 6);
+  assert.equal(verts.modules.length, 4);
 
   assert.equal(calculateMonthlyTotalCents([], 'free'), 0);
-  assert.equal(calculateMonthlyTotalCents(['cafe-menu', 'inventory'], 'starter'), 1600);
-  assert.equal(calculateMonthlyTotalCents(['gym', 'booking', 'loyalty'], 'pro'), 2520);
+  assert.equal(calculateMonthlyTotalCents(['cafe', 'store'], 'starter'), 0);
+  assert.equal(calculateMonthlyTotalCents(['gym', 'book', 'store'], 'pro'), 0);
 });
 
 test('chth.app works in KV-only mode (without DB) and redirects public_pkce SSO to id.chth.wtf', async () => {

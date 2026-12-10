@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { requireModule } from '@chth/auth-sdk';
 import { getPaymentAdapter } from '@chth/ui/payments';
 import type { PaymentProviderId } from '@chth/types';
 import type { TenantEnv } from '../env.ts';
@@ -7,7 +6,6 @@ import { requireAuth } from '../core/auth.ts';
 
 export function createStorefrontRouter(): Hono<TenantEnv> {
   const router = new Hono<TenantEnv>();
-  router.use('*', requireModule('storefront'));
 
   router.get('/shipping-zones', async (c) => {
     const { results } = await c.env.DB.prepare('SELECT * FROM shipping_zones WHERE active = 1 ORDER BY name').all();

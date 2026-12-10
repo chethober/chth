@@ -1,11 +1,9 @@
 import { Hono } from 'hono';
-import { requireModule } from '@chth/auth-sdk';
 import type { TenantEnv } from '../env.ts';
 import { requireAuth } from '../core/auth.ts';
 
 export function createCafeMenuRouter(): Hono<TenantEnv> {
   const router = new Hono<TenantEnv>();
-  router.use('*', requireModule('cafe-menu'));
 
   router.get('/tables', async (c) => {
     const { results } = await c.env.DB.prepare('SELECT * FROM dining_tables WHERE active = 1 ORDER BY zone, label').all();

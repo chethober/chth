@@ -15,15 +15,49 @@ async function ensureSessionSecret(env: TenantBindings): Promise<string> {
   return generated;
 }
 
+export function cookieDomainFor(urlStr: string): string | undefined {
+  try {
+    const host = new URL(urlStr).hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      /^\d+\.\d+\.\d+\.\d+$/.test(host) ||
+      host.endsWith('.workers.dev') ||
+      host.endsWith('.chth.app')
+    ) {
+      return undefined;
+    }
+    const bare = host.replace(/^(admin|daily|desk|www)\./, '');
+    return bare.includes('.') ? `.${bare}` : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function detectSurface(c: Context<TenantEnv>): WorkspaceSurface {
   const header = c.req.header('X-CHTH-Surface');
-  if (header === 'admin' || header === 'desk') return header;
+  if (header === 'admin') return 'admin';
+  if (header === 'desk' || header === 'daily') return 'desk';
+
+  try {
+    const reqUrl = new URL(c.req.url);
+    const host = reqUrl.hostname.toLowerCase();
+    if (host.startsWith('admin.')) return 'admin';
+    if (host.startsWith('daily.') || host.startsWith('desk.')) return 'desk';
+    const p = reqUrl.pathname;
+    if (p.startsWith('/admin')) return 'admin';
+    if (p.startsWith('/daily') || p.startsWith('/desk') || p.startsWith('/panel')) return 'desk';
+  } catch { /* ignore */ }
+
   const referer = c.req.header('Referer');
   if (referer) {
     try {
-      const p = new URL(referer).pathname;
+      const ref = new URL(referer);
+      const rHost = ref.hostname.toLowerCase();
+      if (rHost.startsWith('admin.')) return 'admin';
+      if (rHost.startsWith('daily.') || rHost.startsWith('desk.')) return 'desk';
+      const p = ref.pathname;
       if (p.startsWith('/admin')) return 'admin';
-      if (p.startsWith('/desk') || p.startsWith('/panel')) return 'desk';
+      if (p.startsWith('/daily') || p.startsWith('/desk') || p.startsWith('/panel')) return 'desk';
     } catch { /* ignore */ }
   }
   return 'public';
@@ -74,8 +108,47 @@ export const authContextMiddleware: MiddlewareHandler<TenantEnv> = async (c, nex
   c.set('surface', surface);
   c.set('authed', false);
 
-  if (surface === 'admin' || surface === 'desk') {
-    const secret = await ensureSessionSecret(c.env);
+  const secret = await ensureSessionSecret(c.env);
+
+  // 1. Check unified chth.id cross-subdomain session first
+  const unified = await getSignedCookie(c, secret, 'chth_unified_session');
+  if (typeof unified === 'string') {
+    const [chthUserId, expires] = unified.split(':');
+    if (chthUserId && expires && Number(expires) > Date.now()) {
+      const isOwner = Boolean(c.env.TENANT_OWNER_ID && chthUserId === c.env.TENANT_OWNER_ID);
+      const user = await c.env.DB.prepare(
+        'SELECT role, surfaces_json, permissions_json FROM tenant_users WHERE chth_user_id = ?',
+      )
+        .bind(chthUserId)
+        .first<{ role: string; surfaces_json: string; permissions_json: string }>()
+        .catch(() => null);
+
+      const role = (isOwner ? 'owner' : user?.role || 'customer') as TenantEnv['Variables']['role'];
+      const surfaces: string[] = isOwner
+        ? ['public', 'daily', 'admin']
+        : (() => { try { return JSON.parse(user?.surfaces_json || '["public"]'); } catch { return ['public']; } })();
+      const permissions: string[] = isOwner
+        ? ['*']
+        : (() => { try { return JSON.parse(user?.permissions_json || '[]'); } catch { return []; } })();
+
+      c.set('chthUserId', chthUserId);
+      c.set('role', role);
+      c.set('permissions', permissions);
+
+      const allowedForSurface =
+        surface === 'public' ||
+        (surface === 'admin' && (surfaces.includes('admin') || role === 'owner' || role === 'admin')) ||
+        (surface === 'desk' && (surfaces.includes('daily') || surfaces.includes('desk') || surfaces.includes('admin') || role === 'owner' || role === 'admin' || role === 'manager' || role === 'staff'));
+
+      if (allowedForSurface) {
+        c.set('authed', true);
+        c.set('actorId', chthUserId);
+      }
+    }
+  }
+
+  // 2. Fallback to surface-specific password / PIN session
+  if (!c.get('authed') && (surface === 'admin' || surface === 'desk')) {
     const cookie = await getSignedCookie(c, secret, `chth_${surface}_session`);
     if (typeof cookie === 'string') {
       const [sessionId, expires] = cookie.split(':');
@@ -84,6 +157,8 @@ export const authContextMiddleware: MiddlewareHandler<TenantEnv> = async (c, nex
         if (stored && stored.startsWith(`${expires}:`)) {
           c.set('authed', true);
           c.set('actorId', stored.slice(expires.length + 1));
+          c.set('role', surface === 'admin' ? 'admin' : 'staff');
+          c.set('permissions', surface === 'admin' ? ['*'] : ['daily:*']);
         }
       }
     }
@@ -111,6 +186,9 @@ export function registerAuthRoutes(app: Hono<TenantEnv>) {
       authenticated: c.get('authed') === true,
       surface: c.get('surface'),
       actorId: c.get('actorId') ?? null,
+      chthUserId: c.get('chthUserId') ?? null,
+      role: c.get('role') ?? null,
+      permissions: c.get('permissions') ?? [],
       setupRequired,
     });
   });
@@ -213,12 +291,15 @@ export function registerAuthRoutes(app: Hono<TenantEnv>) {
       }
       deleteCookie(c, `chth_${surface}_session`, { path: '/' });
     }
+    deleteCookie(c, 'chth_unified_session', { path: '/', domain: cookieDomainFor(c.req.url) });
     return c.json({ success: true });
   });
 
-  // Customer / Member CHTH ID SSO
+  // Unified CHTH ID SSO across public, daily, and admin surfaces
   app.get('/api/auth/chth/start', async (c) => {
     const origin = new URL(c.req.url).origin;
+    const invite = String(c.req.query('invite') || '').trim();
+    const next = String(c.req.query('next') || '/').trim();
     const clientId = c.env.TENANT_ID ? `tenant_cloud:${c.env.TENANT_ID}` : `tenant_origin:${origin}`;
     const sso = createTenantSso({ clientId, idOrigin: c.env.CHTH_ID_ORIGIN });
     const flow = await sso.start(`${origin}/api/auth/chth/callback`, {
@@ -228,7 +309,7 @@ export function registerAuthRoutes(app: Hono<TenantEnv>) {
     await setSignedCookie(
       c,
       'chth_customer_flow',
-      JSON.stringify({ state: flow.state, verifier: flow.verifier, nonce: flow.nonce }),
+      JSON.stringify({ state: flow.state, verifier: flow.verifier, nonce: flow.nonce, invite, next }),
       secret,
       { httpOnly: true, secure: origin.startsWith('https:'), sameSite: 'Lax', path: '/', maxAge: 600 },
     );
@@ -240,7 +321,7 @@ export function registerAuthRoutes(app: Hono<TenantEnv>) {
     const raw = await getSignedCookie(c, secret, 'chth_customer_flow');
     deleteCookie(c, 'chth_customer_flow', { path: '/' });
     if (typeof raw !== 'string') return c.text('Missing login state', 400);
-    const flow = JSON.parse(raw) as { state: string; verifier: string; nonce: string };
+    const flow = JSON.parse(raw) as { state: string; verifier: string; nonce: string; invite?: string; next?: string };
     const code = c.req.query('code');
     const state = c.req.query('state');
     if (!code || state !== flow.state) return c.text('Invalid OAuth callback', 400);
@@ -257,9 +338,12 @@ export function registerAuthRoutes(app: Hono<TenantEnv>) {
     });
 
     const chthUserId = String(claims.sub);
-    const name = String(claims.name || 'Customer').slice(0, 100);
+    const name = String(claims.name || 'User').slice(0, 100);
+    const email = String(claims.email || '');
+    const avatarUrl = String(claims.picture || '');
     const phone = claims.phone ? String(claims.phone) : `chth:${chthUserId}`;
     const now = new Date().toISOString();
+
     let customer = await c.env.DB.prepare('SELECT customer_id FROM customer_chth WHERE chth_user_id = ?')
       .bind(chthUserId)
       .first<{ customer_id: string }>();
@@ -268,20 +352,146 @@ export function registerAuthRoutes(app: Hono<TenantEnv>) {
       const custId = `cust_${crypto.randomUUID()}`;
       await c.env.DB.batch([
         c.env.DB.prepare('INSERT OR IGNORE INTO customers (id, name, phone, email, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
-          .bind(custId, name, phone, String(claims.email || ''), now, now),
+          .bind(custId, name, phone, email, now, now),
         c.env.DB.prepare('INSERT INTO customer_chth (chth_user_id, customer_id, name, avatar_url, telegram_linked, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-          .bind(chthUserId, custId, name, String(claims.picture || ''), claims.telegram_linked ? 1 : 0, now, now),
+          .bind(chthUserId, custId, name, avatarUrl, claims.telegram_linked ? 1 : 0, now, now),
       ]);
       customer = { customer_id: custId };
     }
 
+    // Determine RBAC role & permissions (Owner auto-admin, Invite link, or existing user)
+    const isOwner = Boolean(c.env.TENANT_OWNER_ID && chthUserId === c.env.TENANT_OWNER_ID);
+    const existingUser = await c.env.DB.prepare('SELECT role, surfaces_json, permissions_json FROM tenant_users WHERE chth_user_id = ?')
+      .bind(chthUserId)
+      .first<{ role: string; surfaces_json: string; permissions_json: string }>()
+      .catch(() => null);
+
+    let role = isOwner ? 'owner' : existingUser?.role || 'customer';
+    let surfacesJson = isOwner ? '["public","daily","admin"]' : existingUser?.surfaces_json || '["public"]';
+    let permissionsJson = isOwner ? '["*"]' : existingUser?.permissions_json || '[]';
+
+    if (!isOwner && flow.invite) {
+      const inv = await c.env.DB.prepare(
+        'SELECT role, surfaces_json, permissions_json, expires_at, used_by FROM tenant_invites WHERE token = ?',
+      )
+        .bind(flow.invite)
+        .first<{ role: string; surfaces_json: string; permissions_json: string; expires_at: string; used_by: string | null }>()
+        .catch(() => null);
+      if (inv && !inv.used_by && new Date(inv.expires_at).getTime() > Date.now()) {
+        role = inv.role;
+        surfacesJson = inv.surfaces_json;
+        permissionsJson = inv.permissions_json;
+        await c.env.DB.prepare('UPDATE tenant_invites SET used_by = ? WHERE token = ?').bind(chthUserId, flow.invite).run();
+      }
+    }
+
+    await c.env.DB.prepare(
+      `INSERT INTO tenant_users (chth_user_id, name, email, avatar_url, role, surfaces_json, permissions_json, created_at, last_seen_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT(chth_user_id) DO UPDATE SET
+         name = excluded.name, email = excluded.email, avatar_url = excluded.avatar_url,
+         role = excluded.role, surfaces_json = excluded.surfaces_json, permissions_json = excluded.permissions_json,
+         last_seen_at = excluded.last_seen_at`,
+    )
+      .bind(chthUserId, name, email, avatarUrl, role, surfacesJson, permissionsJson, now, now)
+      .run();
+
+    const domain = cookieDomainFor(c.req.url);
+    const unifiedExp = String(Date.now() + 30 * 86400_000);
+    await setSignedCookie(c, 'chth_unified_session', `${chthUserId}:${unifiedExp}`, secret, {
+      httpOnly: true,
+      secure: origin.startsWith('https:'),
+      sameSite: 'Lax',
+      path: '/',
+      ...(domain ? { domain } : {}),
+      maxAge: 30 * 86400,
+    });
     await setSignedCookie(c, 'chth_customer_session', customer.customer_id, secret, {
       httpOnly: true,
       secure: origin.startsWith('https:'),
       sameSite: 'Lax',
       path: '/',
+      ...(domain ? { domain } : {}),
       maxAge: 30 * 86400,
     });
-    return c.redirect('/', 302);
+
+    const redirectTo = flow.next && flow.next.startsWith('/') ? flow.next : '/';
+    return c.redirect(redirectTo, 302);
+  });
+
+  // RBAC Management (Admin / Owner)
+  app.get('/api/auth/users', requireAuth(['admin']), async (c) => {
+    const { results } = await c.env.DB.prepare(
+      'SELECT chth_user_id, name, email, avatar_url, role, surfaces_json, permissions_json, (staff_pin_hash != \'\') AS pin_set, created_at, last_seen_at FROM tenant_users ORDER BY last_seen_at DESC',
+    ).all();
+    return c.json({ data: results ?? [] });
+  });
+
+  app.put('/api/auth/users/:chthUserId', requireAuth(['admin']), async (c) => {
+    const targetId = c.req.param('chthUserId');
+    const body = (await c.req.json()) as {
+      role?: string;
+      surfaces?: string[];
+      permissions?: string[];
+      staff_pin?: string;
+    };
+    const role = ['owner', 'admin', 'manager', 'staff', 'customer'].includes(String(body.role)) ? String(body.role) : 'staff';
+    const surfaces = Array.isArray(body.surfaces) ? body.surfaces : ['public', 'daily'];
+    const permissions = Array.isArray(body.permissions) ? body.permissions : [];
+    const pinHash = body.staff_pin && body.staff_pin.length >= 4 ? await hashPassword(body.staff_pin) : null;
+
+    if (pinHash) {
+      await c.env.DB.prepare(
+        'UPDATE tenant_users SET role = ?, surfaces_json = ?, permissions_json = ?, staff_pin_hash = ?, last_seen_at = ? WHERE chth_user_id = ?',
+      )
+        .bind(role, JSON.stringify(surfaces), JSON.stringify(permissions), pinHash, new Date().toISOString(), targetId)
+        .run();
+    } else {
+      await c.env.DB.prepare(
+        'UPDATE tenant_users SET role = ?, surfaces_json = ?, permissions_json = ?, last_seen_at = ? WHERE chth_user_id = ?',
+      )
+        .bind(role, JSON.stringify(surfaces), JSON.stringify(permissions), new Date().toISOString(), targetId)
+        .run();
+    }
+    return c.json({ success: true });
+  });
+
+  app.get('/api/auth/invites', requireAuth(['admin']), async (c) => {
+    const { results } = await c.env.DB.prepare('SELECT * FROM tenant_invites ORDER BY created_at DESC LIMIT 50').all();
+    return c.json({ data: results ?? [] });
+  });
+
+  app.post('/api/auth/invites', requireAuth(['admin']), async (c) => {
+    const body = (await c.req.json()) as { role?: string; surfaces?: string[]; permissions?: string[] };
+    const token = crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + 7 * 86400_000).toISOString();
+    await c.env.DB.prepare(
+      'INSERT INTO tenant_invites (token, role, surfaces_json, permissions_json, created_by, expires_at, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    )
+      .bind(
+        token,
+        ['admin', 'manager', 'staff'].includes(String(body.role)) ? String(body.role) : 'staff',
+        JSON.stringify(Array.isArray(body.surfaces) ? body.surfaces : ['public', 'daily']),
+        JSON.stringify(Array.isArray(body.permissions) ? body.permissions : ['cafe', 'gym', 'book', 'store', 'orders', 'crm']),
+        c.get('actorId') || 'admin',
+        expiresAt,
+        now.toISOString(),
+      )
+      .run();
+    return c.json({ success: true, token, inviteUrl: `${new URL(c.req.url).origin}/api/auth/chth/start?invite=${token}` }, 201);
+  });
+
+  // Quick-switch Staff PIN on shared Daily POS tablets
+  app.post('/api/auth/staff-pin', requireAuth(['admin', 'desk']), async (c) => {
+    const body = (await c.req.json()) as { chth_user_id?: string; pin?: string };
+    if (!body.chth_user_id || !body.pin) return c.json({ success: false, message: 'chth_user_id and pin required.' }, 400);
+    const row = await c.env.DB.prepare('SELECT staff_pin_hash, name, role, permissions_json FROM tenant_users WHERE chth_user_id = ?')
+      .bind(body.chth_user_id)
+      .first<{ staff_pin_hash: string; name: string; role: string; permissions_json: string }>();
+    if (!row?.staff_pin_hash || !(await verifyPassword(body.pin, row.staff_pin_hash))) {
+      return c.json({ success: false, message: 'Invalid staff PIN.' }, 401);
+    }
+    return c.json({ success: true, staff: { id: body.chth_user_id, name: row.name, role: row.role, permissions: JSON.parse(row.permissions_json || '[]') } });
   });
 }

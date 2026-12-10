@@ -1,10 +1,9 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { LicenseExpiryBanner, ModuleGate, useLicense } from '@chth/auth-sdk/react';
 import { Badge, Button, Card, Field, Input, Notice, Select, WorkspaceShell, type WorkspaceNavItem } from '@chth/ui';
-import type { BusinessSettings, CatalogItem, CatalogItemType, Customer, StaffMember } from '@chth/types';
+import type { BusinessSettings, CatalogItem, CatalogItemType, Customer, ModuleId, StaffMember } from '@chth/types';
 import {
-  Award, Boxes, CalendarDays, Contact, Dumbbell, Package, Settings,
-  ShoppingBag, TrendingUp, Users, UtensilsCrossed,
+  CalendarDays, Contact, Dumbbell, Package, Settings,
+  ShieldCheck, ShoppingBag, TrendingUp, Users, UtensilsCrossed,
 } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 
@@ -20,13 +19,12 @@ type AdminTab =
   | 'catalog'
   | 'crm'
   | 'hr'
+  | 'rbac'
   | 'settings'
-  | 'cafe-menu'
+  | 'cafe'
   | 'gym'
-  | 'booking'
-  | 'storefront'
-  | 'inventory'
-  | 'loyalty';
+  | 'book'
+  | 'store';
 
 export default function AdminSurface({
   settings,
@@ -39,7 +37,6 @@ export default function AdminSurface({
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }) {
-  const { hasModule } = useLicense();
   const [authed, setAuthed] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
   const [password, setPassword] = useState('');
@@ -51,6 +48,9 @@ export default function AdminSurface({
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
+  const [rbacUsers, setRbacUsers] = useState<Record<string, any>[]>([]);
+  const [invites, setInvites] = useState<Record<string, any>[]>([]);
+  const [newInviteUrl, setNewInviteUrl] = useState<string | null>(null);
   const [newItem, setNewItem] = useState<{ name: string; item_type: CatalogItemType; base_price: string }>({
     name: '',
     item_type: 'physical',
@@ -59,16 +59,20 @@ export default function AdminSurface({
   const [payrollMsg, setPayrollMsg] = useState<string | null>(null);
 
   const loadCoreData = async () => {
-    const [rep, cat, cust, stf] = await Promise.all([
+    const [rep, cat, cust, stf, usersRes, invRes] = await Promise.all([
       apiJson<Record<string, any>>('/api/accounting/reports').catch(() => null),
       apiJson<{ items: CatalogItem[] }>('/api/catalog').catch(() => ({ items: [] })),
       apiJson<{ data: Customer[] }>('/api/customers').catch(() => ({ data: [] })),
       apiJson<{ data: StaffMember[] }>('/api/staff').catch(() => ({ data: [] })),
+      apiJson<{ data: Record<string, any>[] }>('/api/auth/users').catch(() => ({ data: [] })),
+      apiJson<{ data: Record<string, any>[] }>('/api/auth/invites').catch(() => ({ data: [] })),
     ]);
     if (rep) setReports(rep);
     setCatalog(cat.items ?? []);
     setCustomers(cust.data ?? []);
     setStaff(stf.data ?? []);
+    setRbacUsers(usersRes.data ?? []);
+    setInvites(invRes.data ?? []);
   };
 
   useEffect(() => {
@@ -89,36 +93,46 @@ export default function AdminSurface({
   if (!authed && setupRequired) {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
-        <Card title="Set up your Business OS node" subtitle="Choose Owner Admin & Staff Desk passwords">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setAuthError(null);
-              void apiJson('/api/auth/setup', { method: 'POST', body: JSON.stringify(setup) })
-                .then(() => {
-                  setSetupRequired(false);
-                  setAuthed(true);
-                  void loadCoreData();
-                })
-                .catch((err) => setAuthError(err instanceof Error ? err.message : 'Setup failed'));
-            }}
-            style={{ display: 'grid', gap: 10, width: 340 }}
-          >
-            {authError && <Notice tone="danger">{authError}</Notice>}
-            <Field label="Setup Token (if required)">
-              <Input value={setup.token} onChange={(e) => setSetup((s) => ({ ...s, token: e.target.value }))} />
-            </Field>
-            <Field label="Business Name">
-              <Input value={setup.businessName} onChange={(e) => setSetup((s) => ({ ...s, businessName: e.target.value }))} />
-            </Field>
-            <Field label="Admin Password (min 10 chars)">
-              <Input type="password" minLength={10} required value={setup.adminPassword} onChange={(e) => setSetup((s) => ({ ...s, adminPassword: e.target.value }))} />
-            </Field>
-            <Field label="Desk Password (min 10 chars, different)">
-              <Input type="password" minLength={10} required value={setup.deskPassword} onChange={(e) => setSetup((s) => ({ ...s, deskPassword: e.target.value }))} />
-            </Field>
-            <Button type="submit">Finish Setup</Button>
-          </form>
+        <Card title="Set up your Business OS node" subtitle="Sign in with CHTH ID (recommended) or configure fallback passwords">
+          <div style={{ display: 'grid', gap: 10, width: 340 }}>
+            <Button
+              type="button"
+              onClick={() => {
+                window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
+              }}
+            >
+              Continue with CHTH ID
+            </Button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setAuthError(null);
+                void apiJson('/api/auth/setup', { method: 'POST', body: JSON.stringify(setup) })
+                  .then(() => {
+                    setSetupRequired(false);
+                    setAuthed(true);
+                    void loadCoreData();
+                  })
+                  .catch((err) => setAuthError(err instanceof Error ? err.message : 'Setup failed'));
+              }}
+              style={{ display: 'grid', gap: 10 }}
+            >
+              {authError && <Notice tone="danger">{authError}</Notice>}
+              <Field label="Setup Token (if required)">
+                <Input value={setup.token} onChange={(e) => setSetup((s) => ({ ...s, token: e.target.value }))} />
+              </Field>
+              <Field label="Business Name">
+                <Input value={setup.businessName} onChange={(e) => setSetup((s) => ({ ...s, businessName: e.target.value }))} />
+              </Field>
+              <Field label="Admin Password (min 10 chars)">
+                <Input type="password" minLength={10} required value={setup.adminPassword} onChange={(e) => setSetup((s) => ({ ...s, adminPassword: e.target.value }))} />
+              </Field>
+              <Field label="Daily Password (min 10 chars, different)">
+                <Input type="password" minLength={10} required value={setup.deskPassword} onChange={(e) => setSetup((s) => ({ ...s, deskPassword: e.target.value }))} />
+              </Field>
+              <Button type="submit" variant="ghost">Finish Password Setup</Button>
+            </form>
+          </div>
         </Card>
       </div>
     );
@@ -127,23 +141,33 @@ export default function AdminSurface({
   if (!authed) {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
-        <Card title={`${settings?.business_name || 'CHTH'} Admin`} subtitle="Back-office, accounting, catalog & licensed modules">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              setAuthError(null);
-              void apiJson('/api/auth/login', { method: 'POST', body: JSON.stringify({ password, workspace: 'admin' }) })
-                .then(() => { setAuthed(true); void loadCoreData(); })
-                .catch((err) => setAuthError(err instanceof Error ? err.message : 'Sign-in failed'));
-            }}
-            style={{ display: 'grid', gap: 10, width: 320 }}
-          >
-            {authError && <Notice tone="danger">{authError}</Notice>}
-            <Field label="Admin Password">
-              <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-            </Field>
-            <Button type="submit">Sign In</Button>
-          </form>
+        <Card title={`${settings?.business_name || 'CHTH'} Admin`} subtitle="Owner back-office, accounting, RBAC & all 4 free products">
+          <div style={{ display: 'grid', gap: 12, width: 320 }}>
+            <Button
+              type="button"
+              onClick={() => {
+                window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
+              }}
+            >
+              Sign in with CHTH ID
+            </Button>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                setAuthError(null);
+                void apiJson('/api/auth/login', { method: 'POST', body: JSON.stringify({ password, workspace: 'admin' }) })
+                  .then(() => { setAuthed(true); void loadCoreData(); })
+                  .catch((err) => setAuthError(err instanceof Error ? err.message : 'Sign-in failed'));
+              }}
+              style={{ display: 'grid', gap: 10 }}
+            >
+              {authError && <Notice tone="danger">{authError}</Notice>}
+              <Field label="Or Admin Password">
+                <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+              </Field>
+              <Button type="submit" variant="ghost">Sign In with Password</Button>
+            </form>
+          </div>
         </Card>
       </div>
     );
@@ -151,15 +175,14 @@ export default function AdminSurface({
 
   const nav: WorkspaceNavItem<AdminTab>[] = [
     { id: 'accounting', label: 'Accounting & Ledger', icon: TrendingUp },
-    { id: 'catalog', label: 'Universal Catalog', icon: Package },
-    { id: 'crm', label: 'CRM & Customers', icon: Contact },
+    { id: 'catalog', label: 'Catalog & Inventory', icon: Package },
+    { id: 'crm', label: 'CRM & Loyalty', icon: Contact },
     { id: 'hr', label: 'HR & Payroll', icon: Users },
-    ...(hasModule('cafe-menu') ? [{ id: 'cafe-menu' as const, label: 'Café Menu & KDS', icon: UtensilsCrossed }] : []),
-    ...(hasModule('gym') ? [{ id: 'gym' as const, label: 'Gym & Coaching', icon: Dumbbell }] : []),
-    ...(hasModule('booking') ? [{ id: 'booking' as const, label: 'Bookings', icon: CalendarDays }] : []),
-    ...(hasModule('storefront') ? [{ id: 'storefront' as const, label: 'Storefront', icon: ShoppingBag }] : []),
-    ...(hasModule('inventory') ? [{ id: 'inventory' as const, label: 'Inventory & BOM', icon: Boxes }] : []),
-    ...(hasModule('loyalty') ? [{ id: 'loyalty' as const, label: 'Loyalty & Wallet', icon: Award }] : []),
+    { id: 'cafe', label: 'Café & KDS', icon: UtensilsCrossed },
+    { id: 'gym', label: 'Gym & Coaching', icon: Dumbbell },
+    { id: 'book', label: 'Book & Events', icon: CalendarDays },
+    { id: 'store', label: 'Store & Shipping', icon: ShoppingBag },
+    { id: 'rbac', label: 'Team & Permissions', icon: ShieldCheck },
     { id: 'settings', label: 'Settings', icon: Settings },
   ];
 
@@ -174,7 +197,6 @@ export default function AdminSurface({
       theme={theme}
       onToggleTheme={onToggleTheme}
       showB2BAdSlot
-      topBanner={<LicenseExpiryBanner />}
       onSignOut={() => void apiJson('/api/auth/logout', { method: 'POST' }).then(() => setAuthed(false))}
     >
       {tab === 'accounting' && (
@@ -229,16 +251,29 @@ export default function AdminSurface({
         </Card>
       )}
 
+      {tab === 'catalog' && (
+        <div style={{ marginTop: 16 }}>
+          <Suspense fallback={<Notice>Loading inventory…</Notice>}>
+            <InventoryModulePanel />
+          </Suspense>
+        </div>
+      )}
+
       {tab === 'crm' && (
-        <Card title="Customer Directory (CRM)">
-          {customers.map((c) => (
-            <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--chth-line)' }}>
-              <span>{c.name} · {c.phone}</span>
-              <Badge tone="success">Wallet ${(c.wallet_balance_cents / 100).toFixed(2)}</Badge>
-            </div>
-          ))}
-          {customers.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No customers recorded yet.</p>}
-        </Card>
+        <div style={{ display: 'grid', gap: 16 }}>
+          <Card title="Customer Directory (CRM)">
+            {customers.map((c) => (
+              <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--chth-line)' }}>
+                <span>{c.name} · {c.phone}</span>
+                <Badge tone="success">Wallet ${(c.wallet_balance_cents / 100).toFixed(2)}</Badge>
+              </div>
+            ))}
+            {customers.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No customers recorded yet.</p>}
+          </Card>
+          <Suspense fallback={<Notice>Loading loyalty…</Notice>}>
+            <LoyaltyModulePanel />
+          </Suspense>
+        </div>
       )}
 
       {tab === 'hr' && (
@@ -268,33 +303,106 @@ export default function AdminSurface({
         </Card>
       )}
 
-      {tab === 'settings' && settings && (
-        <Card title="Business Settings">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void apiJson('/api/settings', { method: 'PUT', body: JSON.stringify({ business_name: settings.business_name, tagline: settings.tagline }) });
-            }}
-            style={{ display: 'grid', gap: 10, maxWidth: 420 }}
+      {tab === 'rbac' && (
+        <div style={{ display: 'grid', gap: 16 }}>
+          <Card
+            title="Team Access & Permissions (CHTH ID)"
+            subtitle="Grant daily.domain.tld or admin.domain.tld access to your CHTH ID users"
+            action={
+              <Button
+                size="sm"
+                onClick={() =>
+                  void apiJson<{ inviteUrl: string }>('/api/auth/invites', {
+                    method: 'POST',
+                    body: JSON.stringify({ role: 'staff', surfaces: ['public', 'daily'], permissions: ['cafe', 'gym', 'book', 'store', 'orders'] }),
+                  }).then((r) => { setNewInviteUrl(r.inviteUrl); void loadCoreData(); })
+                }
+              >
+                Create Daily Invite Link
+              </Button>
+            }
           >
-            <Field label="Business Name">
-              <Input value={settings.business_name} onChange={(e) => onSettingsChange({ ...settings, business_name: e.target.value })} />
-            </Field>
-            <Field label="Tagline">
-              <Input value={settings.tagline} onChange={(e) => onSettingsChange({ ...settings, tagline: e.target.value })} />
-            </Field>
-            <Button type="submit">Save Settings</Button>
-          </form>
-        </Card>
+            {newInviteUrl && (
+              <div style={{ marginBottom: 12 }}>
+                <Notice tone="success">Share this 1-time CHTH ID invite link with your teammate: <code>{newInviteUrl}</code></Notice>
+              </div>
+            )}
+            {rbacUsers.map((u) => (
+              <div key={u.chth_user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
+                <div>
+                  <strong>{u.name || u.chth_user_id}</strong> {u.email ? `· ${u.email}` : ''}
+                  <div style={{ fontSize: 12, opacity: 0.75 }}>Role: {u.role} · Surfaces: {u.surfaces_json}</div>
+                </div>
+                <div style={{ display: 'flex', gap: 6 }}>
+                  {(['staff', 'manager', 'admin', 'customer'] as const).map((nextRole) => (
+                    <Button
+                      key={nextRole}
+                      size="sm"
+                      variant={u.role === nextRole ? 'primary' : 'ghost'}
+                      onClick={() => {
+                        const surfaces = nextRole === 'admin' ? ['public', 'daily', 'admin'] : nextRole === 'customer' ? ['public'] : ['public', 'daily'];
+                        const permissions = nextRole === 'admin' ? ['*'] : nextRole === 'customer' ? [] : ['cafe', 'gym', 'book', 'store', 'orders'];
+                        void apiJson(`/api/auth/users/${encodeURIComponent(u.chth_user_id)}`, {
+                          method: 'PUT',
+                          body: JSON.stringify({ role: nextRole, surfaces, permissions }),
+                        }).then(() => loadCoreData());
+                      }}
+                    >
+                      {nextRole}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {rbacUsers.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>Users who sign in with CHTH ID will appear here for permission assignment.</p>}
+          </Card>
+          {invites.length > 0 && (
+            <Card title="Recent Invite Links" subtitle="7-day single-use CHTH ID onboarding links">
+              {invites.slice(0, 8).map((inv) => (
+                <div key={inv.token} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--chth-line)', fontSize: 13 }}>
+                  <span><code>{inv.token}</code> · {inv.role}</span>
+                  <Badge tone={inv.used_by ? 'success' : 'accent'}>{inv.used_by ? 'Used' : 'Pending'}</Badge>
+                </div>
+              ))}
+            </Card>
+          )}
+        </div>
       )}
 
-      <Suspense fallback={<Notice>Loading module…</Notice>}>
-        {tab === 'cafe-menu' && <ModuleGate module="cafe-menu"><CafeMenuModulePanel /></ModuleGate>}
-        {tab === 'gym' && <ModuleGate module="gym"><GymModulePanel /></ModuleGate>}
-        {tab === 'booking' && <ModuleGate module="booking"><BookingModulePanel /></ModuleGate>}
-        {tab === 'storefront' && <ModuleGate module="storefront"><StorefrontModulePanel /></ModuleGate>}
-        {tab === 'inventory' && <ModuleGate module="inventory"><InventoryModulePanel /></ModuleGate>}
-        {tab === 'loyalty' && <ModuleGate module="loyalty"><LoyaltyModulePanel /></ModuleGate>}
+      {tab === 'settings' && settings && (
+        <div style={{ display: 'grid', gap: 16 }}>
+          <Card title="Business Settings & Subdomains" subtitle="Public: domain.tld · Daily Team PWA: daily.domain.tld · Admin PWA: admin.domain.tld">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void apiJson('/api/settings', { method: 'PUT', body: JSON.stringify({ business_name: settings.business_name, tagline: settings.tagline }) });
+              }}
+              style={{ display: 'grid', gap: 10, maxWidth: 420 }}
+            >
+              <Field label="Business Name">
+                <Input value={settings.business_name} onChange={(e) => onSettingsChange({ ...settings, business_name: e.target.value })} />
+              </Field>
+              <Field label="Tagline">
+                <Input value={settings.tagline} onChange={(e) => onSettingsChange({ ...settings, tagline: e.target.value })} />
+              </Field>
+              <Button type="submit">Save Settings</Button>
+            </form>
+          </Card>
+          <Card title="Free Composable Product Modules" subtitle="All 4 products are free — enable any combination for your Public & Daily apps">
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {(['cafe', 'gym', 'book', 'store'] as ModuleId[]).map((m) => (
+                <Badge key={m} tone="accent">{m.toUpperCase()} · Active</Badge>
+              ))}
+            </div>
+          </Card>
+        </div>
+      )}
+
+      <Suspense fallback={<Notice>Loading product module…</Notice>}>
+        {tab === 'cafe' && <CafeMenuModulePanel />}
+        {tab === 'gym' && <GymModulePanel />}
+        {tab === 'book' && <BookingModulePanel />}
+        {tab === 'store' && <StorefrontModulePanel />}
       </Suspense>
     </WorkspaceShell>
   );

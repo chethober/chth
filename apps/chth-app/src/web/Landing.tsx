@@ -161,7 +161,7 @@ export function Landing({
 
   const [domainInput, setDomainInput] = useState('');
   const [activeVertical, setActiveVertical] = useState<BusinessVertical>('cafe');
-  const [pickedModules, setPickedModules] = useState<ModuleId[]>(['cafe-menu', 'inventory', 'loyalty']);
+  const [pickedModules, setPickedModules] = useState<ModuleId[]>(['cafe']);
   const [surfaceTab, setSurfaceTab] = useState<'/' | '/desk' | '/admin'>('/');
   const [codeTab, setCodeTab] = useState<'wrangler' | 'jwt' | 'deploy'>('wrangler');
   const [copied, setCopied] = useState(false);

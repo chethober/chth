@@ -1,5 +1,4 @@
 import type { Hono } from 'hono';
-import { canAccessModule } from '@chth/auth-sdk';
 import type { OrderType } from '@chth/types';
 import type { TenantEnv } from '../env.ts';
 import { buildJournalStatements } from './accounting.ts';
@@ -196,32 +195,28 @@ export function registerOrderRoutes(app: Hono<TenantEnv>) {
       );
     }
 
-    const licenseEval = c.get('license') ?? { state: 'missing' as const, payload: null };
+    // Core Catalog Hook: Inventory BOM recipe deduction (always active)
+    for (const item of resolvedItemIds) {
+      const recipes = (
+        await c.env.DB.prepare('SELECT stock_item_id, quantity_required FROM recipes WHERE catalog_item_id = ?')
+          .bind(item.id)
+          .all<{ stock_item_id: string; quantity_required: number }>()
+      ).results ?? [];
 
-    // Optional Module Hook: Inventory BOM recipe deduction
-    if (canAccessModule(licenseEval, 'inventory', 'POST').allowed) {
-      for (const item of resolvedItemIds) {
-        const recipes = (
-          await c.env.DB.prepare('SELECT stock_item_id, quantity_required FROM recipes WHERE catalog_item_id = ?')
-            .bind(item.id)
-            .all<{ stock_item_id: string; quantity_required: number }>()
-        ).results ?? [];
-
-        for (const r of recipes) {
-          const qtyUsed = Number((r.quantity_required * item.quantity).toFixed(6));
-          if (qtyUsed > 0) {
-            stmts.push(
-              c.env.DB.prepare(
-                "INSERT INTO inventory_movements (id, stock_item_id, kind, quantity, notes, order_id, reason, created_at) VALUES (?, ?, 'consumption', ?, 'Order BOM deduction', ?, '', ?)",
-              ).bind(`mov_${crypto.randomUUID()}`, r.stock_item_id, -qtyUsed, orderId, now),
-            );
-          }
+      for (const r of recipes) {
+        const qtyUsed = Number((r.quantity_required * item.quantity).toFixed(6));
+        if (qtyUsed > 0) {
+          stmts.push(
+            c.env.DB.prepare(
+              "INSERT INTO inventory_movements (id, stock_item_id, kind, quantity, notes, order_id, reason, created_at) VALUES (?, ?, 'consumption', ?, 'Order BOM deduction', ?, '', ?)",
+            ).bind(`mov_${crypto.randomUUID()}`, r.stock_item_id, -qtyUsed, orderId, now),
+          );
         }
       }
     }
 
-    // Optional Module Hook: Cafe-Menu KDS kitchen ticket emission
-    if (kdsItems.length > 0 && canAccessModule(licenseEval, 'cafe-menu', 'POST').allowed) {
+    // Cafe Product Hook: KDS kitchen ticket emission
+    if (kdsItems.length > 0) {
       stmts.push(
         c.env.DB.prepare(
           "INSERT INTO kitchen_tickets (id, order_id, station, status, items_json, created_at, updated_at) VALUES (?, ?, 'bar', 'queued', ?, ?, ?)",
@@ -229,8 +224,8 @@ export function registerOrderRoutes(app: Hono<TenantEnv>) {
       );
     }
 
-    // Optional Module Hook: Loyalty points & cashback accrual
-    if (authed && body.customer_id && canAccessModule(licenseEval, 'loyalty', 'POST').allowed) {
+    // Core CRM Hook: Loyalty points & cashback accrual (always active)
+    if (authed && body.customer_id) {
       const points = Math.floor(totalAmount);
       const cashbackCents = Math.round(totalAmount * 100 * 0.02); // default 2% cashback
       if (points > 0 || cashbackCents > 0) {

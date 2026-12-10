@@ -37,14 +37,13 @@ export function Onboarding({
   const { locale } = useLocale();
   const t = useTranslator(APP_STRINGS);
 
-  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [step, setStep] = useState<1 | 2>(1);
   const [vertical, setVertical] = useState<BusinessVertical>(initialVertical);
   const [selectedModules, setSelectedModules] = useState<ModuleId[]>(initialModules);
   const [tier, setTier] = useState<PlanTier>(initialTier);
   const [businessName, setBusinessName] = useState('');
   const [city, setCity] = useState('');
-  const [customDomain, setCustomDomain] = useState('');
-  const [cfToken, setCfToken] = useState('');
+  const [slug, setSlug] = useState('');
   const [deployStatus, setDeployStatus] = useState<{ tone: 'info' | 'success' | 'danger'; text: string } | null>(null);
 
   if (unauth) {
@@ -72,11 +71,17 @@ export function Onboarding({
     setSelectedModules((prev) => (next ? [...new Set([...prev, id])] : prev.filter((m) => m !== id)));
   };
 
+  const derivedSlug = (slug || businessName || 'my-business')
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .slice(0, 32) || 'my-business';
+
   return (
     <div className="chth-wrap" style={{ paddingBlock: 'clamp(1.5rem, 4vw, 2.5rem)', maxWidth: '54rem', display: 'grid', gap: '1.25rem' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
         <div>
-          <span className="chth-kicker">{t('Step {n} of {total}', { n: formatNumber(step, locale), total: formatNumber(3, locale) })}</span>
+          <span className="chth-kicker">{t('Step {n} of {total}', { n: formatNumber(step, locale), total: formatNumber(2, locale) })}</span>
           <h1 className="chth-display" style={{ margin: '4px 0 0', fontSize: 'var(--chth-type-2xl)' }}>
             {t('Launch your node')}
           </h1>
@@ -87,19 +92,69 @@ export function Onboarding({
         </div>
       </div>
 
-      <KitProgress locale={locale} value={step} max={3} label={t('Launch your node')} />
+      <KitProgress locale={locale} value={step} max={2} label={t('Launch your node')} />
 
       {step === 1 && (
         <div key="step-1" className="bento-tile chth-step-enter">
           <div className="onb-head-row">
             <div>
-              <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 1: Select your vertical')}</h2>
+              <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 1: Name your business')}</h2>
               <p className="bento-tile__desc" style={{ marginTop: 4 }}>
-                {t('Choose a business preset to preload your free modules and workflows.')}
+                {t('Launches immediately on')} <code>{derivedSlug}.chth.app</code> — {t('attach your custom domain + 3 subdomains later in Admin.')}
               </p>
             </div>
             <OnboardingStepGraphic step={1} />
           </div>
+
+          <div style={{ display: 'grid', gap: '0.75rem' }}>
+            <KitField
+              locale={locale}
+              name="business_name"
+              label={t('Business Name')}
+              placeholder="Botanical Roastery"
+              value={businessName}
+              onChange={setBusinessName}
+            />
+            <KitField
+              locale={locale}
+              name="slug"
+              label={t('App Address (slug.chth.app)')}
+              placeholder={derivedSlug}
+              value={slug}
+              onChange={setSlug}
+            />
+            <KitField
+              locale={locale}
+              name="city"
+              label={t('City')}
+              placeholder="Austin"
+              value={city}
+              onChange={setCity}
+            />
+          </div>
+
+          <div>
+            <KitButton locale={locale} variant="solid" tone="accent" label={t('Continue')} onClick={() => setStep(2)} />
+          </div>
+        </div>
+      )}
+
+      {step === 2 && (
+        <div key="step-2" className="bento-tile chth-step-enter">
+          <div className="onb-head-row">
+            <div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.625rem' }}>
+                <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 2: Pick vertical & products')}</h2>
+                <span className="free-pill">{t('All 4 products free')}</span>
+              </div>
+              <p className="bento-tile__desc" style={{ marginTop: 4 }}>
+                {t('Includes Core Engine (Catalog+Inventory, CRM+Loyalty, Accounting, HR) + your chosen products.')}
+              </p>
+            </div>
+            <OnboardingStepGraphic step={2} />
+          </div>
+
+          {deployStatus && <KitNotice locale={locale} tone={deployStatus.tone} text={deployStatus.text} />}
 
           <div className="hairline-grid hairline-grid--3">
             {verticals.map((v) => {
@@ -127,27 +182,6 @@ export function Onboarding({
             })}
           </div>
 
-          <div>
-            <KitButton locale={locale} variant="solid" tone="accent" label={t('Continue')} onClick={() => setStep(2)} />
-          </div>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div key="step-2" className="bento-tile chth-step-enter">
-          <div className="onb-head-row">
-            <div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.625rem' }}>
-                <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 2: Customize modules')}</h2>
-                <span className="free-pill">{t('All modules enabled free')}</span>
-              </div>
-              <p className="bento-tile__desc" style={{ marginTop: 4 }}>
-                {t('Enable any combination of modules — every feature is $0 forever.')}
-              </p>
-            </div>
-            <OnboardingStepGraphic step={2} />
-          </div>
-
           <div className="module-list">
             {modules.map((m) => (
               <div className="module-row" key={m.id}>
@@ -171,121 +205,30 @@ export function Onboarding({
 
           <div className="chth-cta-row">
             <KitButton locale={locale} variant="outline" label={t('Back')} onClick={() => setStep(1)} />
-            <KitButton locale={locale} variant="solid" tone="accent" label={t('Continue')} onClick={() => setStep(3)} />
-          </div>
-        </div>
-      )}
-
-      {step === 3 && (
-        <div key="step-3" className="bento-tile chth-step-enter">
-          <div className="onb-head-row">
-            <div>
-              <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 3: Connect Cloudflare & deploy')}</h2>
-              <p className="bento-tile__desc" style={{ marginTop: 4 }}>
-                {t('Your Worker deploys directly to your Cloudflare account with PKCE SSO ready.')}
-              </p>
-            </div>
-            <OnboardingStepGraphic step={3} />
-          </div>
-
-          {deployStatus && <KitNotice locale={locale} tone={deployStatus.tone} text={deployStatus.text} />}
-
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
-            <KitField
-              locale={locale}
-              name="business_name"
-              label={t('Business Name')}
-              placeholder="Botanical Roastery"
-              value={businessName}
-              onChange={setBusinessName}
-            />
-            <KitField
-              locale={locale}
-              name="city"
-              label={t('City')}
-              placeholder="Austin"
-              value={city}
-              onChange={setCity}
-            />
-            <KitField
-              locale={locale}
-              name="custom_domain"
-              label={t('Custom Domain (optional)')}
-              placeholder="mycafe.com"
-              value={customDomain}
-              onChange={setCustomDomain}
-            />
-
-            {!(me?.connections?.length > 0) && (
-              <div style={{ display: 'grid', gap: '0.75rem', padding: '1rem', borderRadius: 'var(--chth-radius-md)', border: '1px solid var(--line)', background: 'var(--surface-0)' }}>
-                <KitField
-                  locale={locale}
-                  name="cf_token"
-                  type="password"
-                  label={t('Cloudflare API Token')}
-                  value={cfToken}
-                  onChange={setCfToken}
-                />
-                <div className="chth-cta-row">
-                  <KitButton
-                    locale={locale}
-                    variant="outline"
-                    label={t('Save API Token')}
-                    onClick={() => {
-                      void fetch('/api/onboarding/connect-token', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ token: cfToken }),
-                      })
-                        .then((r) => r.json())
-                        .then((d: any) => {
-                          if (d.ok) {
-                            toast.success(t('Cloudflare connected'));
-                            setDeployStatus({ tone: 'success', text: t('Cloudflare account connected.') });
-                          } else {
-                            setDeployStatus({ tone: 'danger', text: d.error || t('Could not save Cloudflare token.') });
-                          }
-                        });
-                    }}
-                  />
-                  {me?.oauthAvailable && (
-                    <KitButton
-                      locale={locale}
-                      variant="ghost"
-                      label={t('Connect with Cloudflare OAuth')}
-                      onClick={() => { window.location.href = '/api/onboarding/cf-oauth'; }}
-                    />
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="chth-cta-row">
-            <KitButton locale={locale} variant="outline" label={t('Back')} onClick={() => setStep(2)} />
             <KitButton
               locale={locale}
               variant="solid"
               tone="accent"
-              label={t('Deploy to My Cloudflare')}
+              label={t('Launch Business OS')}
               onClick={() => {
-                setDeployStatus({ tone: 'info', text: t('Provisioning KV, Worker, and deploying your node...') });
+                setDeployStatus({ tone: 'info', text: t('Provisioning your Business OS node and opening Admin...') });
                 void fetch('/api/onboarding/deploy', {
                   method: 'POST',
                   headers: { 'Content-Type': 'application/json' },
                   body: JSON.stringify({
                     name: businessName || 'My CHTH Business',
+                    slug: derivedSlug,
                     vertical,
                     city,
                     modules: selectedModules,
                     planTier: tier,
-                    customDomain: customDomain || null,
                   }),
                 })
                   .then((r) => r.json())
                   .then((d: any) => {
                     if (d.ok) {
-                      setDeployStatus({ tone: 'success', text: `Live at ${d.url} (Setup link: ${d.adminUrl}#setup=${d.setupToken})` });
+                      setDeployStatus({ tone: 'success', text: `Live at ${d.url} — Admin: ${d.adminUrl || `${d.url}/admin`}` });
+                      if (d.adminUrl) window.location.href = d.adminUrl;
                     } else {
                       setDeployStatus({ tone: 'danger', text: d.error || t('Provisioning endpoint not connected yet.') });
                     }

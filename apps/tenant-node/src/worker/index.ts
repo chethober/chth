@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { licenseMiddleware } from '@chth/auth-sdk';
 import type { TenantEnv } from './env.ts';
-import { authContextMiddleware, registerAuthRoutes, requireAuth } from './core/auth.ts';
+import { authContextMiddleware, detectSurface, registerAuthRoutes, requireAuth } from './core/auth.ts';
 import { ensureTenantSchema } from './core/db.ts';
 import { registerSettingsRoutes } from './core/settings.ts';
 import { registerCatalogRoutes } from './core/catalog.ts';
@@ -13,18 +13,55 @@ import { createCafeMenuRouter } from './modules/cafe-menu.ts';
 import { createGymRouter } from './modules/gym.ts';
 import { createBookingRouter } from './modules/booking.ts';
 import { createStorefrontRouter } from './modules/storefront.ts';
-import { createInventoryRouter } from './modules/inventory.ts';
-import { createLoyaltyRouter } from './modules/loyalty.ts';
 
 export function createTenantApp() {
   const app = new Hono<TenantEnv>();
 
-  // Legacy /panel -> /desk 301 redirect for migrating chth.cafe deployments
-  app.all('/panel', (c) => c.redirect('/desk', 301));
+  // Legacy /panel -> /daily 301 redirect for migrating chth.cafe deployments
+  app.all('/panel', (c) => c.redirect('/daily', 301));
   app.all('/panel/*', (c) => {
     const url = new URL(c.req.url);
-    url.pathname = url.pathname.replace(/^\/panel/, '/desk');
+    url.pathname = url.pathname.replace(/^\/panel/, '/daily');
     return c.redirect(url.toString(), 301);
+  });
+
+  // Dynamic per-surface PWA Manifest (works across domain.tld, daily.domain.tld, admin.domain.tld & *.chth.app paths)
+  app.get('/manifest.webmanifest', async (c) => {
+    const surface = detectSurface(c);
+    const settings = await c.env.DB?.prepare('SELECT business_name, brand_primary FROM business_settings WHERE id = ?')
+      .bind('business_config')
+      .first<{ business_name: string; brand_primary: string }>()
+      .catch(() => null);
+    const biz = settings?.business_name || 'CHTH Business';
+    const theme = settings?.brand_primary || '#059669';
+    const reqUrl = new URL(c.req.url);
+    const isSubdomain = reqUrl.hostname.startsWith('admin.') || reqUrl.hostname.startsWith('daily.') || reqUrl.hostname.startsWith('desk.');
+    const startUrl = isSubdomain ? '/' : surface === 'admin' ? '/admin' : surface === 'desk' ? '/daily' : '/';
+    const suffix = surface === 'admin' ? ' · Admin' : surface === 'desk' ? ' · Daily' : '';
+
+    return c.json(
+      {
+        name: `${biz}${suffix}`,
+        short_name: surface === 'public' ? biz : `${biz}${suffix}`,
+        start_url: startUrl,
+        scope: startUrl,
+        display: 'standalone',
+        background_color: '#0b0c10',
+        theme_color: theme,
+        icons: [
+          { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+          { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+        ],
+      },
+      200,
+      { 'Content-Type': 'application/manifest+json; charset=utf-8', 'Cache-Control': 'no-store' },
+    );
+  });
+
+  // Lightweight per-origin Service Worker for installable PWAs
+  app.get('/sw.js', (c) => {
+    const sw = `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});`;
+    return c.text(sw, 200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
   });
 
   // License & schema initialization for API endpoints
@@ -76,24 +113,29 @@ export function createTenantApp() {
     }
   });
 
-  // Core routes (always active even if paid modules expire)
+  // Core routes (7 consolidated modules — always active)
   registerAuthRoutes(app);
   registerSettingsRoutes(app);
-  registerCatalogRoutes(app);
+  registerCatalogRoutes(app); // includes Inventory, BOM Recipes, Movements & Suppliers
   registerOrderRoutes(app);
   registerAccountingRoutes(app);
   registerHrRoutes(app);
-  registerCrmRoutes(app);
+  registerCrmRoutes(app); // includes Loyalty, Cashback & Wallet
 
-  // 6 Plug-and-Play Modules gated by LICENSE_JWT middleware
-  app.route('/api/modules/cafe-menu', createCafeMenuRouter());
-  app.route('/api/modules/gym', createGymRouter());
-  app.route('/api/modules/booking', createBookingRouter());
-  app.route('/api/modules/storefront', createStorefrontRouter());
-  app.route('/api/modules/inventory', createInventoryRouter());
-  app.route('/api/modules/loyalty', createLoyaltyRouter());
+  // 4 Free Composable Product Modules (cafe, gym, book, store) + legacy aliases
+  const cafeRouter = createCafeMenuRouter();
+  const gymRouter = createGymRouter();
+  const bookRouter = createBookingRouter();
+  const storeRouter = createStorefrontRouter();
+  app.route('/api/modules/cafe', cafeRouter);
+  app.route('/api/modules/cafe-menu', cafeRouter);
+  app.route('/api/modules/gym', gymRouter);
+  app.route('/api/modules/book', bookRouter);
+  app.route('/api/modules/booking', bookRouter);
+  app.route('/api/modules/store', storeRouter);
+  app.route('/api/modules/storefront', storeRouter);
 
-  // SPA fallback serving Vite assets (/, /desk, /admin)
+  // SPA fallback serving Vite assets (domain.tld, daily.domain.tld, admin.domain.tld, or /, /daily, /admin)
   app.get('*', async (c) => {
     if (c.env?.ASSETS) {
       const res = await c.env.ASSETS.fetch(c.req.raw);

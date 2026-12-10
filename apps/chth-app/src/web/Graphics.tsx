@@ -62,7 +62,7 @@ export function VerticalIcon({ vertical, className = '' }: { vertical: string } 
 
 export function ModuleIcon({ moduleId, className = '' }: { moduleId: string } & IconProps) {
   const icons: Record<string, ReactNode> = {
-    'cafe-menu': (
+    cafe: (
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <rect x="4.5" y="4.5" width="10.5" height="15" rx="2" stroke="currentColor" strokeWidth="1.6" />
         <path d="M7.5 8.5h4.5M7.5 11.5h4.5M7.5 14.5h3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
@@ -76,39 +76,23 @@ export function ModuleIcon({ moduleId, className = '' }: { moduleId: string } & 
         <path d="M12 13V9M12 13l3 1.8M9.5 4h5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
-    booking: (
+    book: (
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <rect x="4" y="5.5" width="16" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
         <path d="M4 10h16M8.5 3.5V7M15.5 3.5V7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
         <path d="m9.5 14.5 2 2 3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
-    storefront: (
+    store: (
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M4 9.5h16l-1.2-4.5H5.2L4 9.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
         <path d="M5.5 9.5v9.5h13V9.5" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
         <path d="M10 19v-5h4v5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
       </svg>
     ),
-    inventory: (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M12 3.5 19.5 7.75v8.5L12 20.5l-7.5-4.25v-8.5L12 3.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M4.5 7.75 12 12l7.5-4.25M12 12v8.5" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
-      </svg>
-    ),
-    loyalty: (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="m12 4 2.4 4.9 5.4.8-3.9 3.8.9 5.4L12 16.3l-4.8 2.6.9-5.4-3.9-3.8 5.4-.8L12 4Z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-      </svg>
-    ),
   };
 
-  return <span className={`arch-icon ${className}`.trim()}>{icons[moduleId] ?? icons.storefront}</span>;
+  return <span className={`arch-icon ${className}`.trim()}>{icons[moduleId] ?? icons.store}</span>;
 }
 
 export function ByocWireSvg({

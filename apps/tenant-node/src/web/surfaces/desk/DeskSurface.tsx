@@ -1,11 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { ModuleGate } from '@chth/auth-sdk/react';
 import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, Order } from '@chth/types';
-import { CalendarDays, ChefHat, CheckSquare, Clock, Plus, ShoppingBag } from 'lucide-react';
+import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
 import { apiJson, offlineStore } from '../../offline.ts';
 
-type DeskTab = 'pos' | 'orders' | 'kds' | 'bookings' | 'tasks' | 'shifts';
+type DeskTab = 'pos' | 'orders' | 'kds' | 'book' | 'store' | 'gym' | 'tasks' | 'shifts';
 
 export default function DeskSurface({
   settings,
@@ -17,6 +16,7 @@ export default function DeskSurface({
   onToggleTheme: () => void;
 }) {
   const [authed, setAuthed] = useState(false);
+  const [permissions, setPermissions] = useState<string[]>(['*']);
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
@@ -24,9 +24,17 @@ export default function DeskSurface({
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [tickets, setTickets] = useState<Record<string, any>[]>([]);
+  const [appointments, setAppointments] = useState<Record<string, any>[]>([]);
+  const [shipments, setShipments] = useState<Record<string, any>[]>([]);
+  const [trackingInput, setTrackingInput] = useState<Record<string, string>>({});
+  const [checkinId, setCheckinId] = useState('');
+  const [checkinMsg, setCheckinMsg] = useState<string | null>(null);
   const [cart, setCart] = useState<{ item: CatalogItem; quantity: number }[]>([]);
   const [queuedCount, setQueuedCount] = useState(0);
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+
+  const hasPerm = (p: string) =>
+    permissions.includes('*') || permissions.includes('daily:*') || permissions.includes(p) || permissions.length === 0;
 
   const refreshData = async () => {
     try {
@@ -49,9 +57,10 @@ export default function DeskSurface({
   };
 
   useEffect(() => {
-    void apiJson<{ authenticated: boolean }>('/api/auth/session')
+    void apiJson<{ authenticated: boolean; permissions?: string[] }>('/api/auth/session')
       .then((s) => {
         setAuthed(s.authenticated);
+        if (Array.isArray(s.permissions)) setPermissions(s.permissions);
         if (s.authenticated) void refreshData();
       })
       .catch(() => {});
@@ -128,14 +137,22 @@ export default function DeskSurface({
   if (!authed) {
     return (
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
-        <Card title={`${settings?.business_name || 'CHTH'} Daily Desk`} subtitle="Fast POS, order fulfillment & staff shift clock">
-          <div style={{ display: 'grid', gap: 16, width: 320 }}>
+        <Card title={`${settings?.business_name || 'CHTH'} Daily`} subtitle="Team operations, POS, KDS, bookings & fulfillment">
+          <div style={{ display: 'grid', gap: 14, width: 320 }}>
             {authError && <Notice tone="danger">{authError}</Notice>}
+            <Button
+              type="button"
+              onClick={() => {
+                window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
+              }}
+            >
+              Sign in with CHTH ID
+            </Button>
             <form onSubmit={(e) => void loginPassword(e)} style={{ display: 'grid', gap: 10 }}>
-              <Field label="Desk password">
+              <Field label="Or Daily Password">
                 <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
               </Field>
-              <Button type="submit">Sign in with Desk Password</Button>
+              <Button type="submit" variant="ghost">Sign in with Password</Button>
             </form>
             <form onSubmit={(e) => void loginPin(e)} style={{ display: 'grid', gap: 10 }}>
               <Field label="Or Staff Quick PIN">
@@ -150,25 +167,31 @@ export default function DeskSurface({
   }
 
   const nav: WorkspaceNavItem<DeskTab>[] = [
-    { id: 'pos', label: 'Quick POS', icon: Plus },
-    { id: 'orders', label: 'Orders', icon: ShoppingBag, badge: orders.filter((o) => o.status === 'open').length },
-    { id: 'kds', label: 'Kitchen KDS', icon: ChefHat },
-    { id: 'bookings', label: 'Appointments', icon: CalendarDays },
+    ...(hasPerm('orders') ? [{ id: 'pos' as const, label: 'Quick POS', icon: Plus }] : []),
+    ...(hasPerm('orders') ? [{ id: 'orders' as const, label: 'Orders', icon: ShoppingBag, badge: orders.filter((o) => o.status === 'open').length }] : []),
+    ...(hasPerm('cafe') ? [{ id: 'kds' as const, label: 'Kitchen KDS', icon: ChefHat }] : []),
+    ...(hasPerm('book') ? [{ id: 'book' as const, label: 'Bookings', icon: CalendarDays }] : []),
+    ...(hasPerm('store') ? [{ id: 'store' as const, label: 'Fulfillment', icon: PackageCheck }] : []),
+    ...(hasPerm('gym') ? [{ id: 'gym' as const, label: 'Gym Check-in', icon: Dumbbell }] : []),
     { id: 'tasks', label: 'Checklist', icon: CheckSquare },
     { id: 'shifts', label: 'Shifts', icon: Clock },
   ];
 
   return (
     <WorkspaceShell
-      kind="Desk"
-      businessName={settings?.business_name || 'CHTH Desk'}
+      kind="Daily"
+      businessName={settings?.business_name || 'CHTH Daily'}
       logoUrl={settings?.logo_url}
       nav={nav}
       active={tab}
       onNavigate={(next) => {
         setTab(next);
         if (next === 'kds') {
-          void apiJson<{ data: Record<string, any>[] }>('/api/modules/cafe-menu/kds').then((r) => setTickets(r.data ?? [])).catch(() => {});
+          void apiJson<{ data: Record<string, any>[] }>('/api/modules/cafe/kds').then((r) => setTickets(r.data ?? [])).catch(() => {});
+        } else if (next === 'book') {
+          void apiJson<{ data: Record<string, any>[] }>('/api/modules/book/appointments').then((r) => setAppointments(r.data ?? [])).catch(() => {});
+        } else if (next === 'store') {
+          void apiJson<{ data: Record<string, any>[] }>('/api/modules/store/shipments').then((r) => setShipments(r.data ?? [])).catch(() => {});
         }
       }}
       theme={theme}
@@ -219,32 +242,94 @@ export default function DeskSurface({
       )}
 
       {tab === 'kds' && (
-        <ModuleGate module="cafe-menu" fallback={<Notice>Enable the cafe-menu module to use KDS kitchen tickets.</Notice>}>
-          <Card title="Kitchen Display Queue">
-            <div style={{ display: 'grid', gap: 10 }}>
-              {tickets.map((t) => (
-                <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)' }}>
-                  <span>{t.station} · {t.items_json}</span>
-                  <Button
-                    size="sm"
-                    onClick={() => void apiJson(`/api/modules/cafe-menu/kds/${t.id}/status`, { method: 'PUT', body: JSON.stringify({ status: 'bumped' }) })}
-                  >
-                    Bump
-                  </Button>
-                </div>
-              ))}
-              {tickets.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No active kitchen tickets.</p>}
-            </div>
-          </Card>
-        </ModuleGate>
+        <Card title="Kitchen Display Queue">
+          <div style={{ display: 'grid', gap: 10 }}>
+            {tickets.map((t) => (
+              <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)' }}>
+                <span><strong>{t.station}</strong> · {t.items_json} <Badge>{t.status}</Badge></span>
+                <Button
+                  size="sm"
+                  onClick={() => void apiJson(`/api/modules/cafe/kds/${t.id}/status`, { method: 'PUT', body: JSON.stringify({ status: 'bumped' }) })
+                    .then(() => setTickets((prev) => prev.filter((x) => x.id !== t.id)))}
+                >
+                  Bump
+                </Button>
+              </div>
+            ))}
+            {tickets.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No active kitchen tickets.</p>}
+          </div>
+        </Card>
       )}
 
-      {tab === 'bookings' && (
-        <ModuleGate module="booking" fallback={<Notice>Enable the booking module to view appointments.</Notice>}>
-          <Card title="Upcoming Appointments">
-            <p style={{ opacity: 0.75, margin: 0 }}>Manage check-ins and slot availability.</p>
-          </Card>
-        </ModuleGate>
+      {tab === 'book' && (
+        <Card title="Today's Appointments & Check-ins" subtitle="Staff timeline board">
+          <div style={{ display: 'grid', gap: 8 }}>
+            {appointments.map((a) => (
+              <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)' }}>
+                <div>
+                  <strong>{a.customer_name}</strong> · {new Date(a.start_at).toLocaleString()}
+                  <div style={{ fontSize: 12, opacity: 0.75 }}>{a.customer_phone || 'No phone'} · Party of {a.party_size || 1}</div>
+                </div>
+                <Badge tone={a.status === 'confirmed' ? 'success' : 'accent'}>{a.status}</Badge>
+              </div>
+            ))}
+            {appointments.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No appointments scheduled yet.</p>}
+          </div>
+        </Card>
+      )}
+
+      {tab === 'store' && (
+        <Card title="Store Fulfillment Pick-Pack Queue" subtitle="Pack orders, enter tracking & mark shipped">
+          <div style={{ display: 'grid', gap: 10 }}>
+            {shipments.map((s) => (
+              <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
+                <div>
+                  <strong>Order {String(s.order_id).slice(0, 10)}</strong> · <Badge tone={s.status === 'shipped' ? 'success' : 'warning'}>{s.status}</Badge>
+                  {s.tracking_code && <div style={{ fontSize: 12, opacity: 0.75 }}>Tracking: {s.tracking_code}</div>}
+                </div>
+                {s.status !== 'shipped' && (
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <Input
+                      placeholder="Tracking #"
+                      value={trackingInput[s.id] || ''}
+                      onChange={(e) => setTrackingInput((p) => ({ ...p, [s.id]: e.target.value }))}
+                    />
+                    <Button
+                      size="sm"
+                      onClick={() =>
+                        void apiJson(`/api/modules/store/shipments/${s.id}`, {
+                          method: 'PUT',
+                          body: JSON.stringify({ status: 'shipped', tracking_code: trackingInput[s.id] || '' }),
+                        }).then(() => setShipments((prev) => prev.map((x) => (x.id === s.id ? { ...x, status: 'shipped', tracking_code: trackingInput[s.id] } : x))))
+                      }
+                    >
+                      Mark Shipped
+                    </Button>
+                  </div>
+                )}
+              </div>
+            ))}
+            {shipments.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No pending shipments.</p>}
+          </div>
+        </Card>
+      )}
+
+      {tab === 'gym' && (
+        <Card title="Member Check-in" subtitle="Fast desk check-in via customer ID or QR">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void apiJson('/api/modules/gym/checkins', { method: 'POST', body: JSON.stringify({ customer_id: checkinId }) })
+                .then(() => { setCheckinMsg(`Checked in ${checkinId}`); setCheckinId(''); })
+                .catch(() => setCheckinMsg('Check-in failed'));
+            }}
+            style={{ display: 'flex', gap: 8, maxWidth: 420 }}
+          >
+            <Input placeholder="Customer ID" value={checkinId} onChange={(e) => setCheckinId(e.target.value)} required />
+            <Button type="submit">Check In</Button>
+          </form>
+          {checkinMsg && <div style={{ marginTop: 10 }}><Notice tone="success">{checkinMsg}</Notice></div>}
+        </Card>
       )}
 
       {(tab === 'tasks' || tab === 'shifts') && (

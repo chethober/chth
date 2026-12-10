@@ -40,7 +40,7 @@ export default function App() {
             surface === 'admin'
               ? `${res.data.business_name} · Admin`
               : surface === 'desk'
-                ? `${res.data.business_name} · Desk`
+                ? `${res.data.business_name} · Daily`
                 : res.data.business_name;
         }
       })

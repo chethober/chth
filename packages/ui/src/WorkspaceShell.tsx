@@ -12,7 +12,7 @@ export interface WorkspaceNavItem<T extends string = string> {
 }
 
 export interface WorkspaceShellProps<T extends string = string> {
-  kind: 'Admin' | 'Desk' | 'Control Plane' | 'Advertiser';
+  kind: 'Admin' | 'Daily' | 'Desk' | 'Control Plane' | 'Advertiser';
   businessName: string;
   logoUrl?: string;
   nav: WorkspaceNavItem<T>[];

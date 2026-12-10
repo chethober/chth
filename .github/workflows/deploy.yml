@@ -5,6 +5,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   deploy:
     if: github.event_name == 'workflow_dispatch' || vars.CHTH_DEPLOY == 'true'
@@ -16,6 +19,8 @@ jobs:
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -27,3 +32,23 @@ jobs:
         run: npx wrangler deploy -c apps/chth-app/wrangler.jsonc
       - name: Deploy chth-ad Worker
         run: npx wrangler deploy -c apps/chth-ad/wrangler.jsonc
+      - name: Deploy chth-id Worker
+        run: npx wrangler deploy -c apps/chth-id/wrangler.jsonc
+      - name: Deploy chth-hub Worker
+        run: npx wrangler deploy -c apps/chth-hub/wrangler.jsonc
+      - name: Publish chth.app release (v0.0.1+)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_PREFIX: app-
+          RELEASE_TITLE: CHTH App
+          RELEASE_PACKAGE: apps/chth-app/package.json
+          RELEASE_PATHS: apps/chth-app packages
+        run: node .github/scripts/release.mjs publish
+      - name: Publish chth.ad release (v0.0.1+)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RELEASE_PREFIX: ad-
+          RELEASE_TITLE: CHTH Ad
+          RELEASE_PACKAGE: apps/chth-ad/package.json
+          RELEASE_PATHS: apps/chth-ad packages
+        run: node .github/scripts/release.mjs publish

@@ -57,7 +57,7 @@ export function WorkspaceShell<T extends string>({
     >
       <aside
         style={{
-          borderRight: '1px solid var(--chth-line, rgba(148,163,184,0.18))',
+          borderInlineEnd: '1px solid var(--chth-line, rgba(148,163,184,0.18))',
           padding: '16px',
           display: 'flex',
           flexDirection: 'column',
@@ -118,7 +118,7 @@ export function WorkspaceShell<T extends string>({
                   fontWeight: isActive ? 600 : 500,
                   fontSize: '13px',
                   cursor: 'pointer',
-                  textAlign: 'left',
+                  textAlign: 'start',
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

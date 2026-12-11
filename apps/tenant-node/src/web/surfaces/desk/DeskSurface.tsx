@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem } from '@chth/ui';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, Order } from '@chth/types';
 import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
 import { apiJson, offlineStore } from '../../offline.ts';
+
+const ServiceDeskPanel = lazy(() => import('@chth/module-service/web/desk'));
 
 type DeskTab = 'pos' | 'orders' | 'kds' | 'book' | 'store' | 'gym' | 'tasks' | 'shifts';
 
@@ -15,6 +17,7 @@ export default function DeskSurface({
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }) {
+  const { locale, setLocale } = useLocale();
   const [authed, setAuthed] = useState(false);
   const [permissions, setPermissions] = useState<string[]>(['*']);
   const [password, setPassword] = useState('');
@@ -24,7 +27,6 @@ export default function DeskSurface({
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [tickets, setTickets] = useState<Record<string, any>[]>([]);
-  const [appointments, setAppointments] = useState<Record<string, any>[]>([]);
   const [shipments, setShipments] = useState<Record<string, any>[]>([]);
   const [trackingInput, setTrackingInput] = useState<Record<string, string>>({});
   const [checkinId, setCheckinId] = useState('');
@@ -170,7 +172,7 @@ export default function DeskSurface({
     ...(hasPerm('orders') ? [{ id: 'pos' as const, label: 'Quick POS', icon: Plus }] : []),
     ...(hasPerm('orders') ? [{ id: 'orders' as const, label: 'Orders', icon: ShoppingBag, badge: orders.filter((o) => o.status === 'open').length }] : []),
     ...(hasPerm('cafe') ? [{ id: 'kds' as const, label: 'Kitchen KDS', icon: ChefHat }] : []),
-    ...(hasPerm('book') ? [{ id: 'book' as const, label: 'Bookings', icon: CalendarDays }] : []),
+    ...(hasPerm('book') || hasPerm('service') ? [{ id: 'book' as const, label: 'Bookings', icon: CalendarDays }] : []),
     ...(hasPerm('store') ? [{ id: 'store' as const, label: 'Fulfillment', icon: PackageCheck }] : []),
     ...(hasPerm('gym') ? [{ id: 'gym' as const, label: 'Gym Check-in', icon: Dumbbell }] : []),
     { id: 'tasks', label: 'Checklist', icon: CheckSquare },
@@ -188,8 +190,6 @@ export default function DeskSurface({
         setTab(next);
         if (next === 'kds') {
           void apiJson<{ data: Record<string, any>[] }>('/api/modules/cafe/kds').then((r) => setTickets(r.data ?? [])).catch(() => {});
-        } else if (next === 'book') {
-          void apiJson<{ data: Record<string, any>[] }>('/api/modules/book/appointments').then((r) => setAppointments(r.data ?? [])).catch(() => {});
         } else if (next === 'store') {
           void apiJson<{ data: Record<string, any>[] }>('/api/modules/store/shipments').then((r) => setShipments(r.data ?? [])).catch(() => {});
         }
@@ -198,6 +198,13 @@ export default function DeskSurface({
       onToggleTheme={onToggleTheme}
       offline={offline}
       queuedChanges={queuedCount}
+      topBanner={
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+          <Button size="sm" variant="secondary" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
+            {locale === 'fa' ? 'EN' : 'فا'}
+          </Button>
+        </div>
+      }
       onSignOut={() => void apiJson('/api/auth/logout', { method: 'POST' }).then(() => setAuthed(false))}
     >
       {tab === 'pos' && (
@@ -262,20 +269,9 @@ export default function DeskSurface({
       )}
 
       {tab === 'book' && (
-        <Card title="Today's Appointments & Check-ins" subtitle="Staff timeline board">
-          <div style={{ display: 'grid', gap: 8 }}>
-            {appointments.map((a) => (
-              <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)' }}>
-                <div>
-                  <strong>{a.customer_name}</strong> · {new Date(a.start_at).toLocaleString()}
-                  <div style={{ fontSize: 12, opacity: 0.75 }}>{a.customer_phone || 'No phone'} · Party of {a.party_size || 1}</div>
-                </div>
-                <Badge tone={a.status === 'confirmed' ? 'success' : 'accent'}>{a.status}</Badge>
-              </div>
-            ))}
-            {appointments.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No appointments scheduled yet.</p>}
-          </div>
-        </Card>
+        <Suspense fallback={<Notice>Loading bookings…</Notice>}>
+          <ServiceDeskPanel items={items.filter((i) => i.item_type === 'service' || i.item_type === 'bookable')} />
+        </Suspense>
       )}
 
       {tab === 'store' && (

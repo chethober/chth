@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { expireStaleServiceHolds, sendDueServiceReminders } from '@chth/module-service';
 import type { TenantEnv } from './env.ts';
 import { authContextMiddleware, detectSurface, registerAuthRoutes, requireAuth } from './core/auth.ts';
 import { ensureTenantSchema } from './core/db.ts';
@@ -10,7 +11,7 @@ import { registerHrRoutes } from './core/hr.ts';
 import { registerCrmRoutes } from './core/crm.ts';
 import { mountVerticalModules } from './modules/registry.ts';
 
-export function createTenantApp() {
+export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
   const app = new Hono<TenantEnv>();
 
   // Legacy /panel -> /daily 301 redirect for migrating chth.cafe deployments
@@ -60,6 +61,15 @@ export function createTenantApp() {
     return c.text(sw, 200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
   });
 
+  app.get('/sitemap.xml', (c) => {
+    const origin = new URL(c.req.url).origin.replace(/[<>&"']/g, '');
+    const paths = ['/', '/book'];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
+      .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
+      .join('\n')}\n</urlset>\n`;
+    return c.text(xml, 200, { 'Content-Type': 'application/xml; charset=utf-8' });
+  });
+
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
     if (c.env?.DB) await ensureTenantSchema(c.env.DB);
@@ -84,7 +94,7 @@ export function createTenantApp() {
       .bind('business_config')
       .first<{ vertical: string; city: string; country: string; enabled_modules_json?: string }>()
       .catch(() => null);
-    const enabled = settings?.enabled_modules_json || c.env.ENABLED_MODULES || 'cafe,gym,book,store';
+    const enabled = settings?.enabled_modules_json || c.env.ENABLED_MODULES || 'cafe,gym,service,store';
 
     const target = new URL(serveUrl);
     target.searchParams.set('tenant_id', c.env.TENANT_ID || 'local-tenant');
@@ -119,14 +129,36 @@ export function createTenantApp() {
   app.get('*', async (c) => {
     if (c.env?.ASSETS) {
       const res = await c.env.ASSETS.fetch(c.req.raw);
-      if (res.status !== 404) return res;
-      const indexUrl = new URL(c.req.url);
-      indexUrl.pathname = '/index.html';
-      return c.env.ASSETS.fetch(indexUrl.toString());
+      const htmlRes =
+        res.status !== 404
+          ? res
+          : await (() => {
+              const indexUrl = new URL(c.req.url);
+              indexUrl.pathname = '/index.html';
+              return c.env.ASSETS.fetch(indexUrl.toString());
+            })();
+      const pathname = new URL(c.req.url).pathname;
+      const ctype = htmlRes.headers.get('Content-Type') || '';
+      if (ctype.includes('text/html') && pathname === '/book' && c.env?.DB) {
+        await ensureTenantSchema(c.env.DB);
+        const settings = await c.env.DB.prepare('SELECT business_name, tagline FROM business_settings WHERE id = ?').bind('business_config').first<Record<string, any>>().catch(() => null);
+        const svcs = (await c.env.DB.prepare("SELECT name, description, base_price FROM catalog_items WHERE is_active = 1 AND item_type IN ('service','bookable') LIMIT 20").all<Record<string, any>>().catch(() => ({ results: [] }))).results ?? [];
+        const jsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          provider: { '@type': 'LocalBusiness', name: settings?.business_name || 'CHTH Business' },
+          serviceType: svcs.map((s) => s.name),
+          description: settings?.tagline || '',
+        };
+        const html = (await htmlRes.text()).replace('</head>', `  <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n</head>`);
+        return new Response(html, { status: htmlRes.status, headers: htmlRes.headers });
+      }
+      return htmlRes;
     }
     return c.text('ASSETS binding not configured', 404);
   });
 
+  void options;
   return app;
 }
 
@@ -134,7 +166,14 @@ const app = createTenantApp();
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: ScheduledController, _env: TenantEnv['Bindings'], _ctx: ExecutionContext) {
-    // Hourly maintenance hook (telemetry / daily report dispatch)
+  async scheduled(_event: ScheduledController, env: TenantEnv['Bindings'], ctx: ExecutionContext) {
+    if (env?.DB) {
+      ctx.waitUntil(
+        ensureTenantSchema(env.DB).then(async () => {
+          await expireStaleServiceHolds(env.DB);
+          await sendDueServiceReminders(env.DB);
+        }),
+      );
+    }
   },
 };

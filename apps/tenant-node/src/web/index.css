@@ -3,15 +3,26 @@
 
 :root {
   --chth-line: rgba(148, 163, 184, 0.22);
-  --chth-surface: rgba(255, 255, 255, 0.04);
+  --chth-surface: #121215;
+  --chth-bg: #09090b;
+  --chth-fg: #f4f4f5;
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'],
+:root.light {
   --chth-line: rgba(15, 23, 42, 0.14);
-  --chth-surface: rgba(15, 23, 42, 0.03);
+  --chth-surface: #ffffff;
+  --chth-bg: #fafafa;
+  --chth-fg: #18181b;
 }
 
 body {
   margin: 0;
+  background: var(--chth-bg);
+  color: var(--chth-fg);
   font-family: var(--chth-font-sans, system-ui, sans-serif);
+}
+
+:root[dir='rtl'] body {
+  font-family: var(--chth-font-rtl, 'Vazirmatn', system-ui, sans-serif);
 }

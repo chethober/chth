@@ -1,9 +1,24 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
+const nm = (p: string) => fileURLToPath(new URL(`./node_modules/${p}`, import.meta.url));
+
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  resolve: {
+    alias: [
+      { find: /^react$/, replacement: nm('react') },
+      { find: /^react\/(.+)$/, replacement: `${nm('react')}/$1` },
+      { find: /^react-dom$/, replacement: nm('react-dom') },
+      { find: /^react-dom\/(.+)$/, replacement: `${nm('react-dom')}/$1` },
+      { find: /^lucide-react$/, replacement: nm('lucide-react') },
+      { find: /^@chth\/ui$/, replacement: nm('@chth/ui') },
+      { find: /^@chth\/ui\/(.+)$/, replacement: `${nm('@chth/ui')}/$1` },
+      { find: /^@chth\/types$/, replacement: nm('@chth/types') },
+    ],
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

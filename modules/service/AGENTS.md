@@ -20,6 +20,6 @@ pnpm --filter @chth/module-service test
 
 ## Rules
 
-- Onboarding presets still list `book` (`apps/chth-app/src/worker/verticals.ts`). Leave that until #11 can change `@chth/types` `MODULE_IDS`.
+- Onboarding presets (`apps/chth-app/src/worker/verticals.ts`) and `@chth/types` `MODULE_IDS` now use `service`; `canonicalModuleId('book')` and `hasModulePermission(..., 'service.*')` remain aliases for backwards compatibility with older stored payloads.
 - A permission grant of `book` satisfies `service.*` via `hasModulePermission`.
 - Follow `docs/guides/add-a-module.md`.

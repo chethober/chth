@@ -19,5 +19,5 @@ pnpm --filter @chth/id test
 - New public routes are designed as `/id/...` even while this worker still serves them at the root on its current host.
 - Do not add a hostname that starts with `id.`.
 - Do not edit `wrangler.jsonc` routes or `ID_ORIGIN` here. #5 and Cheth switch the origin at cut-over.
-- Do not extend license issuance. #4 removes it. New work does not add callers.
+- License issuance is removed. Do not add it back.
 - The README still names old hosts. ADR-007 wins.

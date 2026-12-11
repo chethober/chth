@@ -34,7 +34,7 @@ LaunchDarkly is a midnight control room: deep charcoal canvas, cool violet-blue 
 - **Role:** bodyFont — detected in extracted data but not described by AI
 
 ### Sohne / custom grotesk — Primary interface and display typeface. Weight 500 dominates headings — heavier than typical marketing sites (400-600) but lighter than editorial displays (700-800), landing in a confident middle register. The largest sizes (84-125px) carry very tight line-height (1.0-1.09), letting headlines stack as a solid block of type. Letter-spacing opens up to 0.129-0.167em on small uppercase labels (eyebrows, tags) but stays normal on body and display. · `--font-sohne-custom-grotesk`
-- **Substitute:** Inter, Geist, Söhne (if licensed), or Space Grotesk
+- **Substitute:** Inter, Geist, Söhne (if you have it), or Space Grotesk
 - **Weights:** 400, 500, 600, 700
 - **Sizes:** 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 66, 84, 85, 100, 125
 - **Line height:** 1.20, 1.30, 1.40, 1.50, 1.60

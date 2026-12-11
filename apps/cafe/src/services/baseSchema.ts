@@ -10,7 +10,7 @@ export function baseStatements(sql = schema) {
 }
 
 const ready = new WeakMap<object, Promise<void>>();
-/** A brand-new database, as made by the Deploy button or the control plane, gets its tables on first use. */
+/** A brand-new database gets its tables on first use. */
 export function ensureBaseSchema(db: D1Database) {
   let pending = ready.get(db);
   if (!pending) {

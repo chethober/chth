@@ -15,7 +15,7 @@ pnpm --filter chth-cafe-manager test
 ## Rules
 
 - Production bugfixes land here when the live cafe needs them. Port the same behavior into `modules/cafe` when that screen exists there.
-- The control plane under `control-plane/` and its marketing landing are retired by decision (ADR-008). Deleting them is a follow-up that also updates `tests/control-plane.test.mjs`. Do not add features to the control plane. Do not document `deploy:control-plane` as a supported path.
+- The Café Cloud control plane (`control-plane/`, `deploy:control-plane`, `tests/control-plane.test.mjs`) is deleted (ADR-008, #4). Do not add it back.
 - Nested `.github/` is historical. Do not copy it to the repo root.
 - `migrations/` here is this app's D1 history. Tenant migrations go in `modules/cafe/migrations`.
 - The README's deploy button targets the archived repo. ADR-008 wins.

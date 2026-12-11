@@ -6,7 +6,7 @@ import { nowS, parseJson, ulid } from './util';
 
 export interface Account {
   id: string; display_name: string; avatar_url: string | null; primary_email: string | null; phone_norm: string | null;
-  locale: string; plan: string; plan_status: string; plan_expires_at: number | null; plan_ver: number;
+  locale: string;
   merged_into: string | null; disabled_at: number | null; created_at: number;
 }
 export interface Identity {
@@ -133,7 +133,6 @@ export async function mergeAccounts(env: Env, keepId: string, fromId: string): P
   const from = await env.DB.prepare('SELECT * FROM accounts WHERE id = ?').bind(fromId).first<Account>();
   if (!keep || !from || from.merged_into) return false;
   const now = nowS();
-  const pro = from.plan === 'pro' && (from.plan_expires_at == null || from.plan_expires_at > now) && keep.plan !== 'pro';
   await env.DB.batch([
     env.DB.prepare('UPDATE identities SET account_id = ? WHERE account_id = ?').bind(keepId, fromId),
     // A café the surviving account already knows keeps its own grant; the other one moves over.
@@ -147,9 +146,8 @@ export async function mergeAccounts(env: Env, keepId: string, fromId: string): P
     env.DB.prepare('UPDATE auth_sessions SET account_id = ? WHERE account_id = ?').bind(keepId, fromId),
     env.DB.prepare('UPDATE account_aliases SET account_id = ? WHERE account_id = ?').bind(keepId, fromId),
     env.DB.prepare('INSERT OR REPLACE INTO account_aliases (alias_id, account_id, created_at) VALUES (?, ?, ?)').bind(fromId, keepId, now),
-    env.DB.prepare(`UPDATE accounts SET avatar_url = COALESCE(avatar_url, ?2), primary_email = COALESCE(primary_email, ?3), phone_norm = COALESCE(phone_norm, ?4),
-      plan = CASE WHEN ?5 THEN 'pro' ELSE plan END, plan_status = CASE WHEN ?5 THEN ?6 ELSE plan_status END, plan_expires_at = CASE WHEN ?5 THEN ?7 ELSE plan_expires_at END,
-      plan_ver = plan_ver + 1 WHERE id = ?1`).bind(keepId, from.avatar_url, from.primary_email, from.phone_norm, pro ? 1 : 0, from.plan_status, from.plan_expires_at),
+    env.DB.prepare(`UPDATE accounts SET avatar_url = COALESCE(avatar_url, ?2), primary_email = COALESCE(primary_email, ?3), phone_norm = COALESCE(phone_norm, ?4)
+      WHERE id = ?1`).bind(keepId, from.avatar_url, from.primary_email, from.phone_norm),
     env.DB.prepare('UPDATE accounts SET merged_into = ?, disabled_at = ? WHERE id = ?').bind(keepId, now, fromId),
   ]);
   return true;
@@ -158,7 +156,7 @@ export async function mergeAccounts(env: Env, keepId: string, fromId: string): P
 export interface AccountPayload {
   account_id: string; name: string; picture: string | null; email?: string; email_verified?: boolean; locale: string;
   providers: string[]; telegram: { linked: boolean; handle: string | null };
-  plan: { tier: string; active: boolean; expires_at: number | null; ver: number }; aliases: string[];
+  aliases: string[];
 }
 
 /** What a first-party product learns about an account. The Telegram chat id is never in it. */
@@ -167,12 +165,11 @@ export async function accountPayload(env: Env, account: Account, opts: { email?:
   const google = ids.find((i) => i.provider === 'google');
   const telegram = ids.find((i) => i.provider === 'telegram');
   const aliases = ((await env.DB.prepare('SELECT alias_id FROM account_aliases WHERE account_id = ?').bind(account.id).all<{ alias_id: string }>()).results ?? []).map((r) => r.alias_id);
-  const active = account.plan === 'pro' && (account.plan_expires_at == null || account.plan_expires_at > nowS());
   return {
     account_id: account.id, name: account.display_name, picture: account.avatar_url, locale: account.locale,
     ...(opts.email && google?.email_verified ? { email: google.email ?? undefined, email_verified: true } : {}),
     providers: ids.map((i) => i.provider), telegram: { linked: !!telegram, handle: telegram?.handle ?? null },
-    plan: { tier: account.plan, active, expires_at: account.plan_expires_at, ver: account.plan_ver }, aliases,
+    aliases,
   };
 }
 

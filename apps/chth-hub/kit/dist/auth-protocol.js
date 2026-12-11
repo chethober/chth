@@ -152,41 +152,6 @@ export async function verifyIdToken(token, o) {
   return { ok: true, claims };
 }
 
-/** Signs a tenant LICENSE_JWT (`typ: 'chth-license+jwt'`) with an Ed25519 private JWK. */
-export async function signLicenseToken(privateJwk, claims) {
-  const header = { alg: 'EdDSA', typ: 'chth-license+jwt', kid: privateJwk.kid };
-  const input = `${b64urlEncode(te.encode(JSON.stringify(header)))}.${b64urlEncode(te.encode(JSON.stringify(claims)))}`;
-  const key = await crypto.subtle.importKey('jwk', privateJwk, ED, false, ['sign']);
-  return `${input}.${b64urlEncode(new Uint8Array(await crypto.subtle.sign(ED, key, te.encode(input))))}`;
-}
-
-/** Verifies a LICENSE_JWT signature and claims (returning expired=true instead of failing when ignoreExpiration is true). */
-export async function verifyLicenseToken(token, o = {}) {
-  const parts = String(token ?? '').split('.');
-  if (parts.length !== 3) return { ok: false, error: 'malformed' };
-  let header; let claims;
-  try {
-    header = JSON.parse(td.decode(b64urlDecode(parts[0])));
-    claims = JSON.parse(td.decode(b64urlDecode(parts[1])));
-  } catch { return { ok: false, error: 'malformed' }; }
-  if (header.alg !== 'EdDSA') return { ok: false, error: 'alg' };
-  const keys = (o.keys ?? CHTH_ID_PUBLIC_KEYS).filter((k) => !header.kid || !k.kid || k.kid === header.kid);
-  let valid = false;
-  for (const jwk of keys) {
-    try {
-      const key = await crypto.subtle.importKey('jwk', pub(jwk), ED, false, ['verify']);
-      if (await crypto.subtle.verify(ED, key, b64urlDecode(parts[2]), te.encode(`${parts[0]}.${parts[1]}`))) { valid = true; break; }
-    } catch { /* try next key */ }
-  }
-  if (!valid) return { ok: false, error: 'signature' };
-  const now = Math.floor((o.now ?? Date.now()) / 1000);
-  const leeway = o.leewaySeconds ?? 60;
-  if (o.issuer && claims.iss !== o.issuer) return { ok: false, error: 'iss' };
-  const expired = typeof claims.exp !== 'number' || claims.exp + leeway < now;
-  if (expired && !o.ignoreExpiration) return { ok: false, error: 'expired' };
-  return { ok: true, claims, expired };
-}
-
 // ---------------------------------------------------------------- notifications
 
 /**

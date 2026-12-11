@@ -56,7 +56,7 @@ const DB = {
 };
 
 const idCalls = [];
-let account = { account_id: 'usr_01A', name: 'Sara', picture: null, email: 'sara@example.com', email_verified: true, locale: 'fa', providers: ['google'], telegram: { linked: false, handle: null }, plan: { tier: 'free', active: false, expires_at: null, ver: 1 }, aliases: [] };
+let account = { account_id: 'usr_01A', name: 'Sara', picture: null, email: 'sara@example.com', email_verified: true, locale: 'fa', providers: ['google'], telegram: { linked: false, handle: null }, aliases: [] };
 let prefs = { telegram_linked: false, prefs: { gym_reminders: false } };
 const ID = {
   fetch: async (url, init) => {

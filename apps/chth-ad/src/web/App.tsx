@@ -436,7 +436,7 @@ function AdAppShell() {
                     <div className="ld-subcard">
                       <strong style={{ fontSize: '0.9375rem' }}>{t('Funding open Business OS for everyone')}</strong>
                       <p className="ad-tile__desc">
-                        {t('B2B partner spend sustains free Cloudflare deployments, core ledgers, and all six modules on chth.xyz without paywalls or seat fees.')}
+                        {t('B2B partner spend is the only revenue. It sustains Cloudflare deployments, core ledgers, and every product module.')}
                       </p>
                       <div className="ad-cta-row">
                         <KitButton

@@ -53,7 +53,7 @@ export type Env = {
     ASSETS: Fetcher;
     TELEGRAM_BOT_TOKEN?: string;
     TELEGRAM_CHAT_ID?: string;
-    /** Set by CHTH Café Cloud: where the admin and panel ask for the platform's notice line, and this café's ID there. */
+    /** Optional platform notice URL and this café's id there. The old Café Cloud control plane is gone. */
     PLATFORM_URL?: string;
     PLATFORM_CAFE_ID?: string;
   };
@@ -225,7 +225,7 @@ const app = new Hono<Env>();
 // Every API request is same-origin; cookies are never accepted from another origin.
 app.use('/api/*', async (c, next) => {
   // API data always comes from D1. The Cache API is not available on every
-  // Workers deployment target (notably some workers.dev/free-tier setups).
+  // Workers deployment target (notably some workers.dev setups).
   c.header('Cache-Control', 'no-store');
   const requestUrl = new URL(c.req.url);
   // Only local Workers accept the host supplied by our development proxy.

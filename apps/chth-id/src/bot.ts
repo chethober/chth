@@ -212,8 +212,7 @@ export async function handleBot(request: Request, env: Env, name: string): Promi
     case 'account': {
       if (!linked) return json({ ok: true, linked: false });
       const google = (await identityOf(env, linked.account.id, 'google'))?.email ?? null;
-      const active = linked.account.plan === 'pro' && (linked.account.plan_expires_at == null || linked.account.plan_expires_at > nowS());
-      return ok({ linked: true, name: linked.account.display_name, plan: active ? 'pro' : 'free', ...(google ? { google: mask(google) } : {}), telegram: linked.identity.handle ?? undefined, phone: !!linked.account.phone_norm });
+      return ok({ linked: true, name: linked.account.display_name, ...(google ? { google: mask(google) } : {}), telegram: linked.identity.handle ?? undefined, phone: !!linked.account.phone_norm });
     }
     case 'phone': {
       if (!linked) return fail('not_linked');

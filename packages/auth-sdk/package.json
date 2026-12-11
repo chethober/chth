@@ -5,8 +5,6 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./react": "./src/react-entry.ts",
-    "./hono": "./src/hono.ts",
     "./passwords": "./src/passwords.ts"
   },
   "scripts": {

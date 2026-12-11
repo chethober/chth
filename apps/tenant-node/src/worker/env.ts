@@ -1,5 +1,3 @@
-import type { LicenseVariables } from '@chth/auth-sdk';
-
 export type WorkspaceSurface = 'public' | 'desk' | 'admin';
 
 export interface TenantBindings {
@@ -7,7 +5,6 @@ export interface TenantBindings {
   KV: KVNamespace;
   ASSETS: Fetcher;
   MEDIA_R2?: R2Bucket;
-  LICENSE_JWT?: string;
   CHTH_ID_ORIGIN?: string;
   CHTH_JWKS_URL?: string;
   AD_SERVE_URL?: string;
@@ -24,9 +21,11 @@ export interface TenantBindings {
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   ZARINPAL_MERCHANT_ID?: string;
+  /** Comma-separated product ids set by the chth.app dashboard deployer. */
+  ENABLED_MODULES?: string;
 }
 
-export interface TenantVariables extends Partial<LicenseVariables> {
+export interface TenantVariables {
   surface: WorkspaceSurface;
   authed: boolean;
   actorId?: string;

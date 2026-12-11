@@ -37,7 +37,7 @@ Built with React, TypeScript and Tailwind CSS, served by Hono on Cloudflare Work
 | 🎟️ **Customer club** | Stamp cards and points, earned on completed orders and spent at the till |
 | 👥 **Staff and shifts** | Team rates, clocked shifts and wages |
 | 🤖 **Telegram bot** | Sales, shift, checklist and low-stock alerts, plus commands to run the café from the chat |
-| ☁️ **One-click deploys** | CHTH Café Cloud deploys and updates a café in the owner's own Cloudflare account |
+| ☁️ **Deploys** | Cafés are deployed from the chth.app dashboard |
 | 🌍 **Five languages** | Menu, admin and panel in English, Persian, Arabic, Russian and Spanish, right-to-left where needed |
 | 🧩 **Part of CHTH** | The shared CHTH brand kit and "Part of CHTH" footer |
 
@@ -66,7 +66,7 @@ Screenshots use the demo menu from `schema.sql` with two weeks of sample orders,
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-staff.png" alt="Admin staff and shifts"><br><sub><b>Admin, staff and shifts</b>: who's on shift, hours and wages</sub></td>
-    <td width="50%"><img src="docs/screenshots/cloud-landing.png" alt="CHTH Café Cloud landing page"><br><sub><b>Café Cloud</b>: sign in with Cloudflare and deploy in one click</sub></td>
+    <td width="50%"><img src="docs/screenshots/cloud-landing.png" alt="Former café landing page"><br><sub>Historical landing screenshot. Deploy is the chth.app dashboard.</sub></td>
   </tr>
 </table>
 
@@ -79,7 +79,7 @@ Screenshots use the demo menu from `schema.sql` with two weeks of sample orders,
 | Database | Cloudflare D1 (SQLite) |
 | Cache and state | Cloudflare KV |
 | Frontend | React 18, Vite, Tailwind CSS 4, Lucide |
-| Control plane | A separate Worker in [`control-plane/`](control-plane/README.md) |
+| Deploy | From the chth.app dashboard |
 
 ## Quick start
 
@@ -112,11 +112,10 @@ Vite runs on port 3000 and proxies `/api` to the local Worker on port 8787. The 
 | `npm run dev:worker` | Start only the local Worker (build first) |
 | `npm run db:seed` | Initialize the local database from `schema.sql` |
 | `npm run db:migrate:local` | Apply `backup.sql` to the local database |
-| `npm test` | Run Worker/D1 integration, setup, control plane and release tests |
+| `npm test` | Run Worker/D1 integration, setup and release tests |
 | `npm run check` | Check TypeScript types |
 | `npm run build` | Check types and build production assets |
-| `npm run release` | Build and package a versioned release for the control plane in `release/` |
-| `npm run deploy:control-plane` | Package a release and deploy the control plane |
+| `npm run release` | Build and package a versioned café Worker in `release/` |
 
 ## Staff apps and access
 
@@ -124,11 +123,7 @@ Admin and panel use separate passwords and sessions. Admin manages finances, men
 
 ## Deploy
 
-There are three ways to put a café online. Each café gets its own Worker, D1 database and KV namespace.
-
-### One click from CHTH Café Cloud
-
-The control plane in [`control-plane/`](control-plane/README.md) lets owners sign in with their own Cloudflare account (with Cloudflare's consent screen or an API token), with no separate account to create, and deploy or update a café with one click. The café runs in the owner's account; the control plane never sees its passwords.
+Cafés are deployed from the chth.app dashboard. Each café gets its own Worker, D1 database and KV namespace. This repository no longer ships a separate Café Cloud control plane.
 
 ### Deploy button
 
@@ -164,7 +159,7 @@ See [`.dev.vars.example`](.dev.vars.example) for local values.
 
 ## Customer sign-in with CHTH ID
 
-Guests can order without an account. A customer who signs in on the public menu (the round account button beside the language picker) does so through `id.chth.wtf` with Google or Telegram, with nothing to set up: the café is a public client of that service and no secret is stored. Signing in links their orders to the club balance (staff see the member with a CHTH ID tag; a member without a phone number is allowed), and lets them switch on Telegram updates for order status and, at most twice a week, offers. Messages come from `@chththcbot`, never a café-specific bot, and only after the customer opts in. A guest can also follow a single order in `@chththcbot` from the receipt. Staff can send a running promotion to opted-in subscribers from **Promotions**. The control plane keeps Cloudflare sign-in only; this is for each café's own customers.
+Guests can order without an account. A customer who signs in on the public menu (the round account button beside the language picker) does so through `id.chth.wtf` with Google or Telegram, with nothing to set up: the café is a public client of that service and no secret is stored. Signing in links their orders to the club balance (staff see the member with a CHTH ID tag; a member without a phone number is allowed), and lets them switch on Telegram updates for order status and, at most twice a week, offers. Messages come from `@chththcbot`, never a café-specific bot, and only after the customer opts in. A guest can also follow a single order in `@chththcbot` from the receipt. Staff can send a running promotion to opted-in subscribers from **Promotions**. This sign-in is for each café's own customers.
 
 ## AI agents (MCP)
 
@@ -245,8 +240,7 @@ follows `?lang=`, the `chth_lang` cookie shared by CHTH sites, or the browser.
 
 Strings are keyed by their English text, so a missing translation shows English:
 `src/i18n/public.ts` for customers, `src/i18n/staff.ts` for the admin and panel (loaded only when a
-workspace opens, so customers never download it), and `control-plane/src/i18n.ts` for the landing
-page. In code, wrap text in `tr('Saved {count} items', { count })` from `src/i18n`; dates and times
+workspace opens, so customers never download it). In code, wrap text in `tr('Saved {count} items', { count })` from `src/i18n`; dates and times
 follow the chosen language. Layout uses logical CSS properties (`margin-inline-start`, `inset-inline-end`,
 `text-align: start`), so new styles mirror on their own. Categories and menu items can carry their own name
 (and an item its description) in each language, under **Other languages** in the menu editor;
@@ -260,21 +254,16 @@ messages are English.
 tokens, logo, languages and product links, the CHTH footer (under the public menu without CHTH's
 privacy and terms, since the menu is the café's), and the CHTH shell (`shell.js`): the theme toggle
 (the saved `chth_theme`, used by the menu and the dashboards), toasts, and for chth.cafe's own
-pages the CHTH navbar (`cafeNav()` in `control-plane/src/design.ts`), the banner and the
-essential-cookies notice. The landing's only script is the shell, allowed by its hash in the
-CSP; its theme toggle still works without it (it posts to `/theme`). The control
-plane can report landing visits from other CHTH products, sign-ins and deploys to a CHTH hub and
-answer signed `GET /internal/stats` and `POST /internal/announcement` (the banner across the
-landing and dashboard pages, from the hub's 📢 Banners); set `HUB_URL` and `HUB_SECRET` to switch that on. Without
+pages the CHTH navbar, the banner and the essential-cookies notice. The landing's only script is the shell, allowed by its hash in the
+CSP; its theme toggle still works without it (it posts to `/theme`). Set `HUB_URL` and `HUB_SECRET` to report signed stats to the CHTH hub. Without
 them nothing is sent and `/internal/stats` refuses every call. Self-hosted cafés send nothing.
 
 ## Project structure
 
 ```
-├── control-plane/       CHTH Café Cloud: sign in with Cloudflare, deploy and update cafés
 ├── migrations/          D1 migrations
 ├── public/              Static assets (favicon, manifest, service worker)
-├── scripts/             Dev startup, release packaging, control plane deploy
+├── scripts/             Dev startup and release packaging
 ├── src/
 │   ├── components/      Public menu, panel and admin screens
 │   ├── chth-kit/        Generated CHTH brand kit (do not edit)

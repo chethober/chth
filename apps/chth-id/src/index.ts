@@ -1,7 +1,6 @@
-// CHTH Core Authority (`id.chth.me`):
+// CHTH identity on chth.app (SSO):
 // - Central SSO (Google OAuth PKCE, Telegram @chththcbot QR login, Ed25519 /.well-known/jwks.json)
-// - License Authority (/internal/license/*, /api/license/refresh)
-// - BYOC Provisioning Engine (/internal/provision/*)
+// - Tenant provisioning for the chth.app dashboard (/internal/provision/*)
 // - Smart Links API (/internal/links/*, /api/links/resolve/:code)
 
 import { BRAND_CSS } from '../../chth-hub/kit/dist/brand.js';
@@ -12,7 +11,6 @@ import { handleBot } from './bot';
 import type { Env } from './env';
 import * as flow from './flow';
 import { notify, prefs, telegramWebapp } from './internal';
-import { issueLicenseEndpoint, refreshLicenseEndpoint, revokeLicenseEndpoint } from './license';
 import { deleteLinkEndpoint, listLinksEndpoint, resolveLinkEndpoint, upsertLinkEndpoint } from './links';
 import { securityHeaders } from './pages';
 import { handleProvisionRoute } from './provisioning/routes';
@@ -20,6 +18,20 @@ import { cafeToken, firstPartyToken, jwks } from './tokens';
 import { json } from './util';
 
 type Handler = (request: Request, env: Env) => Promise<Response> | Response;
+
+const schemaReady = new WeakSet<D1Database>();
+
+/** Drops leftover licensing tables and paid-plan columns on databases created before ads-only. */
+async function ensureIdentitySchema(env: Env): Promise<void> {
+  if (!env.DB || schemaReady.has(env.DB)) return;
+  await env.DB.prepare('DROP TABLE IF EXISTS license_revocations').run().catch(() => {});
+  await env.DB.prepare('DROP TABLE IF EXISTS licenses').run().catch(() => {});
+  await env.DB.prepare(`ALTER TABLE tenants ADD COLUMN modules_json TEXT NOT NULL DEFAULT '[]'`).run().catch(() => {});
+  for (const column of ['plan_source', 'plan_ver', 'plan_expires_at', 'plan_status', 'plan']) {
+    await env.DB.prepare(`ALTER TABLE accounts DROP COLUMN ${column}`).run().catch(() => {});
+  }
+  schemaReady.add(env.DB);
+}
 
 const GET: Record<string, Handler> = {
   '/': flow.home,
@@ -46,13 +58,10 @@ const POST: Record<string, Handler> = {
   '/api/cafe-optout': optout,
   '/api/cafe-order-link': orderLink,
   '/api/cafe-notify': cafeNotify,
-  '/api/license/refresh': refreshLicenseEndpoint,
   '/internal/id/token': firstPartyToken,
   '/internal/id/notify': notify,
   '/internal/id/prefs': prefs,
   '/internal/id/telegram-webapp': telegramWebapp,
-  '/internal/license/issue': issueLicenseEndpoint,
-  '/internal/license/revoke': revokeLicenseEndpoint,
   '/internal/links': upsertLinkEndpoint,
   '/internal/links/list': listLinksEndpoint,
   '/internal/links/delete': deleteLinkEndpoint,
@@ -63,6 +72,7 @@ const LINK_RESOLVE = /^\/api\/links\/resolve\/([a-zA-Z0-9_-]{2,40})$/;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    await ensureIdentitySchema(env);
     const url = new URL(request.url);
     const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : url.pathname;
     try {

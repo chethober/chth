@@ -37,7 +37,7 @@ async function outbound(request) {
   return new Response('unexpected ' + request.url, { status: 500 });
 }
 
-const bundle = await build({ entryPoints: ['id/src/index.ts'], bundle: true, format: 'esm', write: false, platform: 'neutral', target: 'es2022', mainFields: ['module', 'main'] });
+const bundle = await build({ entryPoints: ['../chth-id/src/index.ts'], bundle: true, format: 'esm', write: false, platform: 'neutral', target: 'es2022', mainFields: ['module', 'main'] });
 const mf = new Miniflare(convertV4MiniflareOptions({
   modules: true,
   script: bundle.outputFiles[0].text,
@@ -56,7 +56,7 @@ const mf = new Miniflare(convertV4MiniflareOptions({
 }));
 
 const db = await mf.getD1Database('DB');
-for (const stmt of readFileSync('id/schema.sql', 'utf8').replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean)) await db.prepare(stmt).run();
+for (const stmt of readFileSync('../chth-id/schema.sql', 'utf8').replace(/--.*$/gm, '').split(';').map((s) => s.trim()).filter(Boolean)) await db.prepare(stmt).run();
 
 // ---- helpers
 
@@ -201,7 +201,7 @@ try {
   await test('the bot shows and edits the account: account, phone, prefs', async () => {
     assert.deepEqual(await bot('account', { user: U(2) }), { status: 200, ok: true, linked: false });
     const acc = await bot('account', { user: U(111) });
-    assert.equal(acc.linked, true); assert.equal(acc.name, 'Ada'); assert.equal(acc.plan, 'free'); assert.equal(acc.phone, false);
+    assert.equal(acc.linked, true); assert.equal(acc.name, 'Ada'); assert.equal(acc.plan, undefined); assert.equal(acc.phone, false);
     assert.equal((await bot('phone', { user: U(111), action: 'set', phone: '12345' })).status, 400);
     assert.equal((await bot('phone', { user: U(111), action: 'set', phone: '+989121234567' })).ok, true);
     assert.equal((await bot('account', { user: U(111) })).phone, true);
@@ -413,7 +413,7 @@ try {
     assert.equal(instant.status, 302, 'a first-party client with a live session gets its code at once');
     const acc = await exchangeShop(where(instant).searchParams.get('code'), b.pk.verifier);
     assert.equal(acc.status, 200);
-    assert.match(acc.account_id, /^usr_/); assert.equal(acc.email, 'katherine@gmail.com'); assert.deepEqual(acc.plan, { tier: 'free', active: false, expires_at: null, ver: 1 });
+    assert.match(acc.account_id, /^usr_/); assert.equal(acc.email, 'katherine@gmail.com'); assert.equal(acc.plan, undefined);
     assert.equal(acc.telegram.chat_id, undefined);
     const accountId = acc.account_id;
     // Switches

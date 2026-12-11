@@ -1,12 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createAppControlPlane } from '../src/worker/index.ts';
-import { calculateMonthlyTotalCents } from '../src/worker/verticals.ts';
 import { createMemoryD1, createMemoryKv } from '../../tenant-node/tests/d1-shim.ts';
 
 const SCHEMA_PATH = new URL('../src/db/schema.sql', import.meta.url).pathname;
 
-test('chth.app health, vertical presets (Cafe & Gym), and pricing calculator', async () => {
+test('chth.app health and vertical presets (Cafe & Gym) with no paid plan', async () => {
   const db = createMemoryD1(SCHEMA_PATH);
   const kv = createMemoryKv();
   const app = createAppControlPlane();
@@ -26,10 +25,11 @@ test('chth.app health, vertical presets (Cafe & Gym), and pricing calculator', a
   assert.ok(verts.verticals.some((v) => v.id === 'cafe' && v.defaultModules.includes('cafe')));
   assert.ok(verts.verticals.some((v) => v.id === 'gym' && v.defaultModules.includes('gym')));
   assert.equal(verts.modules.length, 4);
+  assert.equal('monthlyPriceCents' in verts.modules[0], false);
+  assert.equal('recommendedTier' in verts.verticals[0], false);
 
-  assert.equal(calculateMonthlyTotalCents([], 'free'), 0);
-  assert.equal(calculateMonthlyTotalCents(['cafe', 'store'], 'starter'), 0);
-  assert.equal(calculateMonthlyTotalCents(['gym', 'book', 'store'], 'pro'), 0);
+  const billing = await app.fetch(new Request('https://chth.app/api/billing/checkout', { method: 'POST' }), env);
+  assert.equal(billing.status, 404);
 });
 
 test('chth.app works in KV-only mode (without DB) and redirects public_pkce SSO to id.chth.wtf', async () => {

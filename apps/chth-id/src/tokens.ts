@@ -76,7 +76,7 @@ export async function cafeToken(request: Request, env: Env): Promise<Response> {
   return json({ id_token: await signIdToken(key, claims), token_type: 'id_token', expires_in: ID_TOKEN_TTL_SECONDS, optin_ticket: ticket });
 }
 
-/** GET /.well-known/jwks.json — publishes active ID + License signing public keys + retired keys. */
+/** GET /.well-known/jwks.json — publishes the active SSO signing public key and retired keys. */
 export async function jwks(env: Env): Promise<Response> {
   const keys: PublicJwk[] = [];
   const seenKids = new Set<string>();
@@ -88,7 +88,6 @@ export async function jwks(env: Env): Promise<Response> {
     keys.push({ kty: 'OKP', crv: 'Ed25519', x: k.x, kid: k.kid });
   };
   addKey(parseJson<PrivateJwk | null>(env.ID_SIGNING_KEY, null));
-  addKey(parseJson<PrivateJwk | null>(env.LICENSE_SIGNING_KEY, null));
   for (const prev of parseJson<PublicJwk[]>(env.ID_PREVIOUS_PUBLIC_KEYS, [])) addKey(prev);
   try {
     const dbKeys = await env.DB.prepare("SELECT public_jwk_json FROM signing_keys WHERE status IN ('active','retired')").all<{ public_jwk_json: string }>();

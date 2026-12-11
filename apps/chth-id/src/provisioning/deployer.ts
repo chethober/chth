@@ -1,5 +1,4 @@
 import { idOrigin, type Env } from '../env';
-import { issueTenantLicense } from '../license';
 import { rand } from '../util';
 import { CloudflareClient, CloudflareError, type CfReleaseManifest, type ReleaseFetcher } from './cf-client';
 
@@ -17,7 +16,6 @@ export interface DeployTenantOptions {
   kvNamespaceId?: string | null;
   r2BucketName?: string | null;
   customDomain?: string | null;
-  planTier: string;
   modules: string[];
   setupToken?: string;
   demoData?: boolean;
@@ -35,7 +33,6 @@ export interface DeployTenantResult {
   deskUrl: string;
   adminUrl: string;
   deployedVersion: string;
-  licenseJwt: string;
   setupToken?: string;
 }
 
@@ -91,15 +88,6 @@ export async function deployTenantWorker(
 
   const assetsJwt = await client.uploadAssets(opts.cfAccountId, opts.scriptName, release, files);
 
-  const issuedLicense = await issueTenantLicense(env, {
-    tenantId: opts.tenantId,
-    ownerAccountId: opts.ownerAccountId,
-    cfAccountId: opts.cfAccountId,
-    vertical: opts.vertical,
-    planTier: opts.planTier,
-    modules: opts.modules,
-  });
-
   const issuer = idOrigin(env);
   const bindings: Record<string, unknown>[] = [
     { type: 'd1', name: 'DB', id: d1DatabaseId },
@@ -112,7 +100,7 @@ export async function deployTenantWorker(
     { type: 'plain_text', name: 'CHTH_ID_ORIGIN', text: issuer },
     { type: 'plain_text', name: 'CHTH_JWKS_URL', text: `${issuer}/.well-known/jwks.json` },
     { type: 'plain_text', name: 'AD_SERVE_URL', text: env.AD_SERVE_URL || 'https://chth.ad/serve' },
-    { type: 'secret_text', name: 'LICENSE_JWT', text: issuedLicense.jwt },
+    { type: 'plain_text', name: 'ENABLED_MODULES', text: opts.modules.join(',') },
   ];
 
   if (r2Result.r2Enabled && r2Result.bucketName) {
@@ -164,35 +152,8 @@ export async function deployTenantWorker(
     deskUrl: `${baseUrl}/desk`,
     adminUrl: `${baseUrl}/admin`,
     deployedVersion: release.version,
-    licenseJwt: issuedLicense.jwt,
     setupToken: opts.setupToken,
   };
-}
-
-/** Updates only the LICENSE_JWT secret on an already deployed tenant Worker. */
-export async function pushTenantLicenseSecret(
-  env: Env,
-  client: CloudflareClient,
-  tenant: {
-    id: string;
-    owner_account_id: string;
-    cf_account_id: string;
-    script_name: string;
-    vertical: string;
-  },
-  planTier: string,
-  modules: string[],
-) {
-  const issued = await issueTenantLicense(env, {
-    tenantId: tenant.id,
-    ownerAccountId: tenant.owner_account_id,
-    cfAccountId: tenant.cf_account_id,
-    vertical: tenant.vertical,
-    planTier,
-    modules,
-  });
-  await client.putSecret(tenant.cf_account_id, tenant.script_name, 'LICENSE_JWT', issued.jwt);
-  return issued;
 }
 
 export function generateSetupToken(): string {

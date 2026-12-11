@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { BusinessVertical, ModuleId, ModuleMetadata, PlanTier } from '@chth/types';
+import type { BusinessVertical, ModuleId, ModuleMetadata } from '@chth/types';
 import {
   formatNumber,
   KitButton,
@@ -17,7 +17,6 @@ export interface VerticalPresetView {
   name: string;
   tagline: string;
   defaultModules: ModuleId[];
-  recommendedTier: PlanTier;
 }
 
 interface WorkbenchPreset {
@@ -153,7 +152,7 @@ export function Landing({
 }: {
   verticals: VerticalPresetView[];
   modules: ModuleMetadata[];
-  onLaunch: (vertical: BusinessVertical, pickedModules: ModuleId[], tier: PlanTier) => void;
+  onLaunch: (vertical: BusinessVertical, pickedModules: ModuleId[]) => void;
   onOpenDashboard: () => void;
 }) {
   const { locale } = useLocale();
@@ -201,7 +200,7 @@ export function Landing({
     codeTab === 'wrangler'
       ? `{\n  "name": "${wb.script}",\n  "routes": [{ "pattern": "${domainInput.trim() || wb.domain}", "custom_domain": true }],\n  "vars": { "COST_PER_MONTH": "$0", "AUTH": "id.chth.wtf" }\n}`
       : codeTab === 'jwt'
-        ? `{\n  "iss": "https://id.chth.wtf",\n  "vertical": "${activeVertical}",\n  "modules": ${JSON.stringify(pickedModules)},\n  "tier": "free_forever"\n}`
+        ? `{\n  "iss": "https://id.chth.wtf",\n  "vertical": "${activeVertical}",\n  "modules": ${JSON.stringify(pickedModules)}\n}`
         : `await chth.deployNode({\n  vertical: "${activeVertical}",\n  domain: "${domainInput.trim() || wb.domain}",\n  modules: ${JSON.stringify(pickedModules)}\n});`;
 
   const copySnippet = () => {
@@ -231,7 +230,7 @@ export function Landing({
             className="ld-console-form"
             onSubmit={(e) => {
               e.preventDefault();
-              onLaunch(activeVertical, pickedModules, 'starter');
+              onLaunch(activeVertical, pickedModules);
             }}
           >
             <input
@@ -395,7 +394,7 @@ export function Landing({
                         type="button"
                         className="ld-wp-btn"
                         style={{ background: '#405bff', color: '#ffffff', borderColor: '#405bff' }}
-                        onClick={() => onLaunch(activeVertical, pickedModules, 'starter')}
+                        onClick={() => onLaunch(activeVertical, pickedModules)}
                       >
                         {t('Deploy this preset')}
                       </button>
@@ -482,7 +481,7 @@ export function Landing({
                 <span className="ld-tag" dir="ltr">$0 / mo</span>
               </div>
               <p className="ld-body-muted">
-                {t('Core Engine plus every industry module run on your own Cloudflare free tier for $0/mo forever.')}
+                {t('Core Engine plus every product module. Revenue is ads only.')}
               </p>
 
               <div className="module-list">
@@ -523,7 +522,7 @@ export function Landing({
                   variant="solid"
                   tone="accent"
                   label={t('Continue with selected modules')}
-                  onClick={() => onLaunch(activeVertical, pickedModules, 'starter')}
+                  onClick={() => onLaunch(activeVertical, pickedModules)}
                 />
                 <a className="ld-ghost-btn" href="https://ad.chth.xyz" target="_blank" rel="noreferrer">
                   {t('Explore ad.chth.xyz')}
@@ -537,7 +536,7 @@ export function Landing({
                 <div className="ld-code-tabs" role="tablist">
                   {([
                     ['wrangler', 'wrangler.jsonc'],
-                    ['jwt', 'LICENSE_JWT'],
+                    ['jwt', 'session.json'],
                     ['deploy', 'deploy.ts'],
                   ] as const).map(([key, label]) => (
                     <button
@@ -653,7 +652,7 @@ export function Landing({
                   <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">chth.wtf/docs</span>
                 </div>
                 <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH Hub & Docs')}</strong>
-                <p className="bento-tile__desc">{t('Architecture docs, BYOC guides, and open-source code.')}</p>
+                <p className="bento-tile__desc">{t('Architecture docs and open-source code.')}</p>
               </a>
 
               <a href="https://id.chth.wtf" target="_blank" rel="noreferrer" className="ld-card">
@@ -683,7 +682,7 @@ export function Landing({
               </details>
               <details className="faq-item">
                 <summary>{t('Can I combine Café Menu, Gym Coaching, and E-Commerce in one business?')}</summary>
-                <p>{t('Yes. Every tenant node ships one unified D1 schema covering all modules. Enabling or removing modules updates your signed LICENSE_JWT and lazy-loads the UI without migrations.')}</p>
+                <p>{t('Yes. Every tenant node ships one unified D1 schema. Turning a product on or off is a setting for that business, and no purchase is required.')}</p>
               </details>
               <details className="faq-item">
                 <summary>{t('Why does CHTH App authenticate through CHTH ID?')}</summary>

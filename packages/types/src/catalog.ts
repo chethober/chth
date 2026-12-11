@@ -1,4 +1,4 @@
-import type { BusinessVertical } from './license.ts';
+import type { BusinessVertical } from './modules.ts';
 
 export const CATALOG_ITEM_TYPES = [
   'physical',

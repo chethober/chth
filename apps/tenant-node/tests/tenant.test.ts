@@ -1,60 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { webcrypto as crypto } from 'node:crypto';
-import { signEdDsaJwt } from '@chth/auth-sdk';
-import type { ModuleId } from '@chth/types';
+import { hashPassword } from '@chth/auth-sdk';
 import { createTenantApp } from '../src/worker/index.ts';
 import { createMemoryD1, createMemoryKv } from './d1-shim.ts';
 
 const SCHEMA_PATH = new URL('../src/db/tenant-schema.sql', import.meta.url).pathname;
 const asJson = (res: Response): Promise<any> => res.json();
 
-async function generateSigningKey(kid = 'test-k1') {
-  const kp = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair;
-  const priv = (await crypto.subtle.exportKey('jwk', kp.privateKey)) as any;
-  return { kty: 'OKP' as const, crv: 'Ed25519' as const, x: priv.x as string, d: priv.d as string, kid };
-}
-
-async function mintLicense(
-  privJwk: { kty: 'OKP'; crv: 'Ed25519'; x: string; d: string; kid: string },
-  modules: ModuleId[],
-  expOffsetSec = 3600,
-) {
-  const now = Math.floor(Date.now() / 1000);
-  return signEdDsaJwt(
-    privJwk,
-    {
-      iss: 'https://id.chth.me',
-      sub: 'tnt_test',
-      aud: 'chth-tenant-node',
-      iat: now - 10,
-      exp: now + expOffsetSec,
-      jti: 'lic_1',
-      ver: 1,
-      tenant_id: 'tnt_test',
-      cf_account_id: 'cf_1',
-      vertical: 'cafe',
-      tier: 'pro',
-      modules,
-      limits: { max_staff: 20, max_locations: 1 },
-    },
-    'chth-license+jwt',
-  );
-}
-
-function makeEnv(db: D1Database, kv: KVNamespace, licenseJwt: string, pubKey: any) {
+function makeEnv(db: D1Database, kv: KVNamespace) {
   return {
     DB: db,
     KV: kv,
-    LICENSE_JWT: licenseJwt,
     TENANT_ID: 'tnt_test',
+    TENANT_OWNER_ID: 'usr_owner',
     ADMIN_PASSWORD: 'admin-password-1234',
     DESK_PASSWORD: 'desk-password-1234',
     SESSION_SECRET: 'super-secret-session-key-123456',
-    CHTH_JWKS_URL: 'https://jwks.test/.well-known/jwks.json',
+    CHTH_ID_ORIGIN: 'https://id.example',
     GYM_CDN_BASE_URL: 'https://cdn.chth.me/gym-gifs',
     ASSETS: { fetch: async () => new Response('html', { status: 200 }) } as any,
-    _pubKey: pubKey,
   };
 }
 
@@ -74,15 +38,19 @@ async function loginCookie(app: ReturnType<typeof createTenantApp>, env: any, wo
   return res.headers.get('Set-Cookie')!.split(';')[0];
 }
 
-test('4 Free Product Modules + Subdomain Surface Routing + Dynamic PWA Manifests', async () => {
-  const key = await generateSigningKey('k1');
+test('product modules, surfaces and PWA manifests work with no licence input', async () => {
   const db = createMemoryD1(SCHEMA_PATH);
   const kv = createMemoryKv();
-  await kv.put('chth:jwks', JSON.stringify([{ kty: 'OKP', crv: 'Ed25519', x: key.x, kid: key.kid }]));
 
   const app = createTenantApp();
-  const envFree = makeEnv(db, kv, '', key);
+  const envFree = makeEnv(db, kv);
   const adminCookie = await loginCookie(app, envFree, 'admin');
+
+  const gone = await app.fetch(new Request('https://tenant.test/api/license'), envFree);
+  const goneBody = await gone.text();
+  let goneJson: { state?: string } | null = null;
+  try { goneJson = JSON.parse(goneBody); } catch { goneJson = null; }
+  assert.equal(goneJson?.state, undefined);
 
   for (const modPath of ['/api/modules/cafe/tables', '/api/modules/gym/exercises', '/api/modules/book/availability?catalog_item_id=x', '/api/modules/store/shipping-zones']) {
     const res = await app.fetch(
@@ -104,13 +72,9 @@ test('4 Free Product Modules + Subdomain Surface Routing + Dynamic PWA Manifests
 });
 
 test('Full Core & 4-Product Integration: Catalog+Inventory, Double-Entry, Commission Payroll, BOM, Booking conflict, Gym, Storefront, CRM+Loyalty, /panel 301', async () => {
-  const key = await generateSigningKey('k2');
   const db = createMemoryD1(SCHEMA_PATH);
   const kv = createMemoryKv();
-  await kv.put('chth:jwks', JSON.stringify([{ kty: 'OKP', crv: 'Ed25519', x: key.x, kid: key.kid }]));
-
-  const jwt = await mintLicense(key, ['cafe', 'gym', 'book', 'store'], 3600);
-  const env = makeEnv(db, kv, jwt, key);
+  const env = makeEnv(db, kv);
   const app = createTenantApp();
   const adminCookie = await loginCookie(app, env, 'admin');
 
@@ -225,4 +189,55 @@ test('Full Core & 4-Product Integration: Catalog+Inventory, Double-Entry, Commis
     body: JSON.stringify({ name: 'US Ground', flat_rate: 8.5 }),
   }), env);
   assert.equal(zoneRes.status, 201);
+});
+
+test('SSO start, invites and staff PIN work with no licence input', async () => {
+  const db = createMemoryD1(SCHEMA_PATH);
+  const kv = createMemoryKv();
+  const env = makeEnv(db, kv);
+  const app = createTenantApp();
+  const adminCookie = await loginCookie(app, env, 'admin');
+  const hdrs = { Cookie: adminCookie, 'X-CHTH-Surface': 'admin', 'Content-Type': 'application/json' };
+
+  const start = await app.fetch(new Request('https://tenant.test/api/auth/chth/start'), env);
+  assert.equal(start.status, 302);
+  const location = start.headers.get('Location') || '';
+  assert.ok(location.startsWith('https://id.example/authorize?'), location);
+  assert.ok(location.includes('code_challenge='));
+  assert.ok(location.includes('code_challenge_method=S256'));
+
+  const inviteRes = await app.fetch(new Request('https://tenant.test/api/auth/invites', {
+    method: 'POST',
+    headers: hdrs,
+    body: JSON.stringify({ role: 'staff', permissions: ['cafe', 'orders'] }),
+  }), env);
+  assert.equal(inviteRes.status, 201);
+  const invite = await asJson(inviteRes);
+  assert.equal(typeof invite.token, 'string');
+  assert.ok(String(invite.inviteUrl).includes(invite.token));
+
+  const listed = await asJson(await app.fetch(new Request('https://tenant.test/api/auth/invites', { headers: hdrs }), env));
+  assert.ok((listed.data as { token: string }[]).some((row) => row.token === invite.token));
+
+  const now = new Date().toISOString();
+  await db.prepare(
+    `INSERT INTO tenant_users (chth_user_id, name, email, avatar_url, role, surfaces_json, permissions_json, staff_pin_hash, created_at, last_seen_at)
+     VALUES (?, ?, '', '', 'staff', '["daily"]', '["orders"]', ?, ?, ?)`,
+  ).bind('usr_staff', 'Nila', await hashPassword('1234'), now, now).run();
+
+  const bad = await app.fetch(new Request('https://tenant.test/api/auth/staff-pin', {
+    method: 'POST',
+    headers: hdrs,
+    body: JSON.stringify({ chth_user_id: 'usr_staff', pin: '0000' }),
+  }), env);
+  assert.equal(bad.status, 401);
+
+  const ok = await asJson(await app.fetch(new Request('https://tenant.test/api/auth/staff-pin', {
+    method: 'POST',
+    headers: hdrs,
+    body: JSON.stringify({ chth_user_id: 'usr_staff', pin: '1234' }),
+  }), env));
+  assert.equal(ok.success, true);
+  assert.equal(ok.staff.id, 'usr_staff');
+  assert.equal(ok.staff.role, 'staff');
 });

@@ -31,7 +31,7 @@ Panels are declared per surface (`public`, `desk`, `admin`). `desk` is the Daily
 
 Offline cache keys and outbox handler names are declared for #9. Branding slot names are declared for #8. Neither declaration changes runtime behavior on its own.
 
-`@chth/types` `MODULE_IDS` still lists `book` because that union sits next to the license payload #4 deletes. New module code uses `VERTICAL_IDS` from `@chth/module-sdk`. #11 updates onboarding presets when that union can change. Until then, a stored `book` means this service module.
+`@chth/types` `MODULE_IDS` still lists `book` until #11 retargets onboarding presets. There is no license payload. New module code uses `VERTICAL_IDS` from `@chth/module-sdk`. Until that preset change, a stored `book` means this service module.
 
 ## Consequences
 

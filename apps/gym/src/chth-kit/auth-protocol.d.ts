@@ -15,7 +15,7 @@ type Fetcher = { fetch?: typeof fetch; idOrigin?: string };
 export interface IdAccount {
   account_id: string; name: string; picture: string | null; email?: string; email_verified?: boolean; locale: string;
   providers: ('google' | 'telegram')[]; telegram: { linked: boolean; handle: string | null };
-  plan: { tier: 'free' | 'pro'; active: boolean; expires_at: number | null; ver: number }; aliases: string[];
+  aliases: string[];
 }
 export function exchangeFirstPartyCode(o: Fetcher & { source: string; secret: string; clientId: string; code: string; codeVerifier: string; redirectUri: string }): Promise<IdAccount>;
 export function exchangeCafeCode(o: Fetcher & { clientId: string; code: string; codeVerifier: string; redirectUri: string }): Promise<{ id_token: string; expires_in: number; optin_ticket: string }>;

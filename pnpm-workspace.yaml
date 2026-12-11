@@ -5,3 +5,5 @@ packages:
 allowBuilds:
   esbuild: true
   workerd: true
+  # Cafe pulls sharp transitively (image tooling). Tests do not use it, so skip the native build.
+  sharp: false

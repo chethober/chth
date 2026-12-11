@@ -21,6 +21,10 @@ export interface TenantBindings {
   STRIPE_SECRET_KEY?: string;
   STRIPE_WEBHOOK_SECRET?: string;
   ZARINPAL_MERCHANT_ID?: string;
+  TURNSTILE_SITE_KEY?: string;
+  TURNSTILE_SECRET_KEY?: string;
+  TURNSTILE_SECRET?: string;
+  TURNSTILE_HOSTNAMES?: string;
   /** Comma-separated product ids set by the chth.app dashboard deployer. */
   ENABLED_MODULES?: string;
 }

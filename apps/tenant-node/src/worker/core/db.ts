@@ -1,6 +1,7 @@
 import { planModuleMigrations } from '@chth/module-sdk';
 import { verticalModules } from '../modules/verticals.ts';
 import tenantSchemaSql from '../../db/tenant-schema.sql';
+import brandingMigrationSql from '../../../migrations/0002_core_branding.sql';
 
 const initializedDbs = new WeakSet<D1Database>();
 
@@ -68,7 +69,33 @@ export async function ensureTenantSchema(db: D1Database): Promise<void> {
   }
   await db.prepare(`ALTER TABLE business_settings ADD COLUMN enabled_modules_json TEXT NOT NULL DEFAULT '["cafe","gym","book","store"]'`).run().catch(() => {});
   await applyModuleMigrations(db);
+  await applyBrandingMigrations(db);
   initializedDbs.add(db);
+}
+
+export async function applyBrandingMigrations(db: D1Database): Promise<void> {
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS chth_module_migrations (
+      module_id TEXT NOT NULL,
+      migration_id TEXT NOT NULL,
+      applied_at TEXT NOT NULL,
+      PRIMARY KEY (module_id, migration_id)
+    )`,
+  ).run();
+  const migrationId = '0002_core_branding';
+  const existing = await db
+    .prepare('SELECT migration_id FROM chth_module_migrations WHERE module_id = ? AND migration_id = ?')
+    .bind('branding', migrationId)
+    .first<{ migration_id: string }>()
+    .catch(() => null);
+  if (existing) return;
+  for (const stmt of splitSqlStatements(brandingMigrationSql)) {
+    await db.prepare(stmt).run();
+  }
+  await db
+    .prepare('INSERT OR IGNORE INTO chth_module_migrations (module_id, migration_id, applied_at) VALUES (?, ?, ?)')
+    .bind('branding', migrationId, new Date().toISOString())
+    .run();
 }
 
 /**

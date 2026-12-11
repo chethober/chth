@@ -12,3 +12,4 @@ Accepted records are the source of truth when a guide or an older README disagre
 | [006](./006-kit-canonical-legacy.md) | Canonical kit and frozen legacy kit | Accepted |
 | [007](./007-identity-on-chth-app.md) | Identity on chth.app | Accepted |
 | [008](./008-dashboard-deploy-only.md) | Dashboard is the only deploy path | Accepted |
+| [011](./011-store-module.md) | Store module and checkout architecture | Accepted |

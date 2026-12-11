@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, Select, WorkspaceShell, type WorkspaceNavItem } from '@chth/ui';
+import { Badge, Button, Card, Field, Input, Notice, Select, WorkspaceShell, type WorkspaceNavItem, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, CatalogItemType, Customer, ModuleId, StaffMember } from '@chth/types';
 import {
   CalendarDays, Contact, Dumbbell, Package, Settings,
@@ -10,7 +10,7 @@ import { apiJson } from '../../offline.ts';
 const CafeMenuModulePanel = lazy(() => import('./modules/CafeMenuModulePanel.tsx'));
 const GymModulePanel = lazy(() => import('./modules/GymModulePanel.tsx'));
 const BookingModulePanel = lazy(() => import('./modules/BookingModulePanel.tsx'));
-const StorefrontModulePanel = lazy(() => import('./modules/StorefrontModulePanel.tsx'));
+const StoreAdminPanel = lazy(() => import('@chth/module-store/web/admin'));
 const InventoryModulePanel = lazy(() => import('./modules/InventoryModulePanel.tsx'));
 const LoyaltyModulePanel = lazy(() => import('./modules/LoyaltyModulePanel.tsx'));
 
@@ -37,6 +37,7 @@ export default function AdminSurface({
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }) {
+  const { locale, setLocale } = useLocale();
   const [authed, setAuthed] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
   const [password, setPassword] = useState('');
@@ -197,6 +198,13 @@ export default function AdminSurface({
       theme={theme}
       onToggleTheme={onToggleTheme}
       showB2BAdSlot
+      topBanner={
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+          <Button size="sm" variant="secondary" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
+            {locale === 'fa' ? 'EN' : 'فا'}
+          </Button>
+        </div>
+      }
       onSignOut={() => void apiJson('/api/auth/logout', { method: 'POST' }).then(() => setAuthed(false))}
     >
       {tab === 'accounting' && (
@@ -402,7 +410,7 @@ export default function AdminSurface({
         {tab === 'cafe' && <CafeMenuModulePanel />}
         {tab === 'gym' && <GymModulePanel />}
         {tab === 'book' && <BookingModulePanel />}
-        {tab === 'store' && <StorefrontModulePanel />}
+        {tab === 'store' && <StoreAdminPanel currency={settings?.currency || 'تومان'} />}
       </Suspense>
     </WorkspaceShell>
   );

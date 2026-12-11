@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, Select } from '@chth/ui';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Badge, Button, Card, Field, Input, Notice, Select, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
 import { Calendar, CheckCircle2, Dumbbell, ShoppingBag, Sparkles, Truck, UtensilsCrossed } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
+
+const StorePublicPanel = lazy(() => import('@chth/module-store/web/public'));
 
 function surfaceUrl(target: 'daily' | 'admin'): string {
   if (typeof window === 'undefined') return `/${target}`;
@@ -23,6 +25,9 @@ export default function PublicSurface({
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }) {
+  const { locale, setLocale } = useLocale();
+  const lang: 'fa' | 'en' = locale === 'en' ? 'en' : 'fa';
+  const [pathname, setPathname] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [shippingZones, setShippingZones] = useState<Record<string, any>[]>([]);
@@ -41,6 +46,19 @@ export default function PublicSurface({
   const [bookingMsg, setBookingMsg] = useState<string | null>(null);
 
   const tableParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('table') : null;
+
+  const navigate = (nextPath: string) => {
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath + window.location.search);
+    }
+    setPathname(nextPath);
+  };
+
+  useEffect(() => {
+    const onPop = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   useEffect(() => {
     void apiJson<{ categories: CatalogCategory[]; items: CatalogItem[] }>('/api/catalog')
@@ -136,6 +154,10 @@ export default function PublicSurface({
   const storeItems = items.filter((i) => i.item_type === 'physical');
   const menuItems = items.filter((i) => i.item_type === 'menu_item');
 
+  const isStoreRoute = pathname === '/store' || pathname.startsWith('/store/');
+  const trackMatch = pathname.match(/^\/store\/track\/([^/]+)/);
+  const trackCodeParam = trackMatch ? decodeURIComponent(trackMatch[1]!) : undefined;
+
   return (
     <div style={{ minHeight: '100dvh', maxWidth: 1160, margin: '0 auto', padding: '24px 20px' }}>
       <header style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: 24 }}>
@@ -152,19 +174,39 @@ export default function PublicSurface({
             {settings?.tagline && <p style={{ margin: '2px 0 0', fontSize: 13, opacity: 0.75 }}>{settings.tagline}</p>}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <nav style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <Button size="sm" variant={!isStoreRoute ? 'primary' : 'ghost'} onClick={() => navigate('/')}>
+            {lang === 'fa' ? 'خانه' : 'Home'}
+          </Button>
+          <Button size="sm" variant={isStoreRoute ? 'primary' : 'ghost'} onClick={() => navigate('/store')}>
+            {lang === 'fa' ? 'فروشگاه' : 'Store'}
+          </Button>
           <a href="/api/auth/chth/start" style={{ fontSize: 13, textDecoration: 'none', color: 'var(--chth-accent, #f59e0b)', fontWeight: 600 }}>
-            Sign in with CHTH ID
+            {lang === 'fa' ? 'ورود با CHTH ID' : 'Sign in with CHTH ID'}
           </a>
-          <a href={surfaceUrl('daily')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>Daily</a>
-          <a href={surfaceUrl('admin')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>Admin</a>
-          <Button size="sm" variant="secondary" onClick={onToggleTheme}>{theme === 'dark' ? 'Light' : 'Dark'}</Button>
-        </div>
+          <a href={surfaceUrl('daily')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>{lang === 'fa' ? 'پیشخوان' : 'Daily'}</a>
+          <a href={surfaceUrl('admin')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>{lang === 'fa' ? 'مدیریت' : 'Admin'}</a>
+          <Button size="sm" variant="secondary" onClick={() => setLocale(lang === 'fa' ? 'en' : 'fa')}>
+            {lang === 'fa' ? 'EN' : 'فا'}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={onToggleTheme}>
+            {lang === 'fa' ? (theme === 'dark' ? 'روشن' : 'تیره') : (theme === 'dark' ? 'Light' : 'Dark')}
+          </Button>
+        </nav>
       </header>
 
       {orderDone && <div style={{ marginBottom: 16 }}><Notice tone="success">{orderDone}</Notice></div>}
       {bookingMsg && <div style={{ marginBottom: 16 }}><Notice tone="success">{bookingMsg}</Notice></div>}
 
+      {isStoreRoute ? (
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری فروشگاه...' : 'Loading storefront...'}</Notice>}>
+          <StorePublicPanel
+            currency={settings?.currency || 'تومان'}
+            trackCodeParam={trackCodeParam}
+            onNavigate={navigate}
+          />
+        </Suspense>
+      ) : (
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(300px, 1fr)', gap: 20, alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 20 }}>
           {/* Cafe Menu Section */}
@@ -334,6 +376,7 @@ export default function PublicSurface({
           </form>
         </Card>
       </div>
+      )}
     </div>
   );
 }

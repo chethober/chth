@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, Select } from '@chth/ui';
+import { Badge, Button, Card, Field, Input, Notice, Select, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
-import { Calendar, CheckCircle2, Dumbbell, ShoppingBag, Sparkles, Truck, UtensilsCrossed } from 'lucide-react';
+import { Calendar, CheckCircle2, ShoppingBag, Sparkles, Truck, UtensilsCrossed } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
+import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
+import { PublicBrandingPages, type PublicBrandingPageKind } from '../../branding/PublicBrandingPages.tsx';
 
 function surfaceUrl(target: 'daily' | 'admin'): string {
   if (typeof window === 'undefined') return `/${target}`;
@@ -14,6 +16,16 @@ function surfaceUrl(target: 'daily' | 'admin'): string {
   return `${window.location.protocol}//${target}.${bare}`;
 }
 
+function resolvePublicRoute(): 'home' | PublicBrandingPageKind {
+  if (typeof window === 'undefined') return 'home';
+  const p = window.location.pathname;
+  if (p === '/about') return 'about';
+  if (p === '/contact') return 'contact';
+  if (p === '/feedback') return 'feedback';
+  if (p === '/partnership') return 'partnership';
+  return 'home';
+}
+
 export default function PublicSurface({
   settings,
   theme,
@@ -23,6 +35,10 @@ export default function PublicSurface({
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }) {
+  const { locale, setLocale } = useLocale();
+  const lang = resolveBrandingLang(locale);
+  const bt = BRANDING_COPY[lang];
+  const [route, setRoute] = useState<'home' | PublicBrandingPageKind>(() => resolvePublicRoute());
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [shippingZones, setShippingZones] = useState<Record<string, any>[]>([]);
@@ -41,6 +57,19 @@ export default function PublicSurface({
   const [bookingMsg, setBookingMsg] = useState<string | null>(null);
 
   const tableParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('table') : null;
+
+  const navigate = (path: string) => {
+    if (typeof window !== 'undefined' && window.location.pathname !== path) {
+      window.history.pushState({}, '', path + window.location.search);
+    }
+    setRoute(path === '/about' ? 'about' : path === '/contact' ? 'contact' : path === '/feedback' ? 'feedback' : path === '/partnership' ? 'partnership' : 'home');
+  };
+
+  useEffect(() => {
+    const onPop = () => setRoute(resolvePublicRoute());
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
 
   useEffect(() => {
     void apiJson<{ categories: CatalogCategory[]; items: CatalogItem[] }>('/api/catalog')
@@ -152,19 +181,51 @@ export default function PublicSurface({
             {settings?.tagline && <p style={{ margin: '2px 0 0', fontSize: 13, opacity: 0.75 }}>{settings.tagline}</p>}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <a href="/api/auth/chth/start" style={{ fontSize: 13, textDecoration: 'none', color: 'var(--chth-accent, #f59e0b)', fontWeight: 600 }}>
-            Sign in with CHTH ID
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <nav style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }} aria-label="Branding navigation">
+            {(
+              [
+                ['/', bt.navHome],
+                ['/about', bt.navAbout],
+                ['/contact', bt.navContact],
+                ['/feedback', bt.navFeedback],
+                ['/partnership', bt.navPartnership],
+              ] as const
+            ).map(([path, label]) => (
+              <Button
+                key={path}
+                size="sm"
+                variant={(path === '/' && route === 'home') || path === `/${route}` ? 'primary' : 'ghost'}
+                onClick={() => navigate(path)}
+              >
+                {label}
+              </Button>
+            ))}
+          </nav>
+          <a href="/api/auth/chth/start" style={{ fontSize: 13, textDecoration: 'none', color: 'var(--chth-accent-text, #f59e0b)', fontWeight: 600 }}>
+            {lang === 'fa' ? 'ورود با CHTH ID' : 'Sign in with CHTH ID'}
           </a>
-          <a href={surfaceUrl('daily')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>Daily</a>
-          <a href={surfaceUrl('admin')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>Admin</a>
-          <Button size="sm" variant="secondary" onClick={onToggleTheme}>{theme === 'dark' ? 'Light' : 'Dark'}</Button>
+          <a href={surfaceUrl('daily')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>
+            {lang === 'fa' ? 'پیشخوان' : 'Daily'}
+          </a>
+          <a href={surfaceUrl('admin')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>
+            {lang === 'fa' ? 'مدیریت' : 'Admin'}
+          </a>
+          <Button size="sm" variant="secondary" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
+            {locale === 'fa' ? 'EN' : 'فا'}
+          </Button>
+          <Button size="sm" variant="secondary" onClick={onToggleTheme}>
+            {lang === 'fa' ? (theme === 'dark' ? 'روشن' : 'تیره') : (theme === 'dark' ? 'Light' : 'Dark')}
+          </Button>
         </div>
       </header>
 
       {orderDone && <div style={{ marginBottom: 16 }}><Notice tone="success">{orderDone}</Notice></div>}
       {bookingMsg && <div style={{ marginBottom: 16 }}><Notice tone="success">{bookingMsg}</Notice></div>}
 
+      {route !== 'home' ? (
+        <PublicBrandingPages page={route} settings={settings} onNavigate={navigate} />
+      ) : (
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(300px, 1fr)', gap: 20, alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 20 }}>
           {/* Cafe Menu Section */}
@@ -334,6 +395,7 @@ export default function PublicSurface({
           </form>
         </Card>
       </div>
+      )}
     </div>
   );
 }

@@ -5,3 +5,7 @@ SESSION_SECRET=replace-with-32-byte-hex-session-secret
 AD_SIGNING_SECRET=replace-with-32-byte-hex-ad-signing-secret
 STRIPE_SECRET_KEY=optional-sk_live_or_test
 ZARINPAL_MERCHANT_ID=optional-zarinpal-merchant-uuid
+TURNSTILE_SITE_KEY=optional-turnstile-site-key
+TURNSTILE_SECRET_KEY=optional-turnstile-secret-key
+TURNSTILE_HOSTNAMES=localhost,127.0.0.1
+

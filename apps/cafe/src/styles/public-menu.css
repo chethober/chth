@@ -339,7 +339,7 @@ html .app-shell .pm .pm-search input:focus { border-color: var(--menu-accent) !i
 }
 .pm-rail-scroller::-webkit-scrollbar { display: none; }
 /* One pill slides between chips, so the eye follows the move instead of seeing two chips swap colours. */
-.pm-rail-indicator { position: absolute; left: 0; top: 2px; bottom: 2px; width: 0; border-radius: var(--chth-radius-full); background: var(--menu-ink); pointer-events: none; }
+.pm-rail-indicator { position: absolute; inset-inline-start: 0; top: 2px; bottom: 2px; width: 0; border-radius: var(--chth-radius-full); background: var(--menu-ink); pointer-events: none; }
 .pm-rail-indicator[data-ready] { transition: transform var(--chth-dur-300) var(--pm-move), width var(--chth-dur-300) var(--pm-move), opacity var(--chth-dur-150) ease; }
 .pm-rail-chip {
   position: relative; z-index: 1; flex-shrink: 0; display: inline-flex; align-items: center; gap: var(--chth-space-8);
@@ -413,7 +413,7 @@ html .app-shell .pm .pm-search input:focus { border-color: var(--menu-accent) !i
 .pm-heart.is-saved:has(.pm-heart-burst) svg { animation: pm-heart-pop var(--chth-dur-400) var(--pm-spring); }
 .pm-heart-burst { position: absolute; inset: 0; border-radius: 50%; border: 2px solid var(--pm-heart); pointer-events: none; animation: pm-ring var(--chth-dur-600) var(--ease-out) forwards; }
 .pm-heart-burst::after {
-  content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; margin: calc(-1 * var(--chth-space-2)); border-radius: 50%;
+  content: ''; position: absolute; inset-inline-start: 50%; top: 50%; width: 5px; height: 5px; margin: calc(-1 * var(--chth-space-2)); border-radius: 50%;
   box-shadow: 0 -24px var(--pm-heart), 17px -17px #f5b748, 24px 0 var(--pm-heart), 17px 17px #f5b748,
               0 24px var(--pm-heart), -17px 17px #f5b748, -24px 0 var(--pm-heart), -17px -17px #f5b748;
   animation: pm-sparks var(--chth-dur-600) var(--ease-out) forwards;
@@ -473,7 +473,7 @@ html .app-shell .pm .pm-search input:focus { border-color: var(--menu-accent) !i
 .pm-cart-total { display: inline-flex; align-items: center; gap: var(--chth-space-4); font-weight: 700; font-variant-numeric: tabular-nums; }
 
 
-.pm-confetti { position: fixed; z-index: 10001; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; }
+.pm-confetti { position: fixed; z-index: 10001; inset-inline-start: 50%; top: 42%; width: 0; height: 0; pointer-events: none; }
 .pm-confetti i { position: absolute; width: 8px; height: 12px; border-radius: var(--chth-radius-2); background: hsl(var(--h) 80% 60%); animation: pm-confetti var(--chth-dur-1200) cubic-bezier(0.2, 0.7, 0.3, 1) forwards; }
 
 /* ── Sheets: the shared dialog, shaped like the menu's cards ── */
@@ -670,7 +670,7 @@ html .menu-paper-dialog .pm-checkout-field input:focus { border-color: var(--men
 [dir='rtl'] .public-menu :is(input[type='tel'], input[type='email'], input[type='number']) { direction: ltr; text-align: end; }
 /* What the café wrote (names, descriptions) may be English inside a Persian or Arabic page: each
    line takes its own direction so punctuation stays put, and stays aligned with the page. */
-[dir='rtl'] .pm-own { unicode-bidi: plaintext; text-align: right; }
+[dir='rtl'] .pm-own { unicode-bidi: plaintext; text-align: start; }
 
 /* ── Showcase: the café's picks, in a row guests swipe through ───────── */
 .pm-showcase { padding: var(--chth-space-18) 0 var(--chth-space-6); border-radius: var(--chth-radius-26); background: color-mix(in srgb, var(--menu-accent) 9%, transparent); }

@@ -277,7 +277,7 @@ export function Purchasing({ settings, stockItems, suppliers, onSuppliersChanged
             )}</Field>
             <Field label={tr('Needed by')} optional>{id => <Input id={id} type="date" value={form.expectedOn} onChange={e => setForm({ ...form, expectedOn: e.target.value })} />}</Field>
           </div>
-          {form.lines.length === 0 ? <div className="ws-lane-empty">{tr('No materials yet.')}</div> : (
+          {form.lines.length === 0 ? <EmptyState title={tr('No materials yet.')} /> : (
             <div className="ws-po-lines">
               {form.lines.map((line, index) => {
                 const material = stockItems.find(i => i.id === line.stockItemId);

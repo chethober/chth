@@ -16,9 +16,9 @@ Built with React, TypeScript and Tailwind CSS, served by Hono on Cloudflare Work
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178c6?logo=typescript&logoColor=white)
 ![Languages](https://img.shields.io/badge/i18n-en%20·%20fa%20·%20ar%20·%20ru%20·%20es-6b819e)
 
-[Café Cloud](https://chth.cafe) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Deploy](#deploy) · [Contributing](CONTRIBUTING.md)
+[Screenshots](#screenshots) · [Quick start](#quick-start) · [Contributing](CONTRIBUTING.md)
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/chethober/chth.cafe)
+Deployed from the [chth.app](https://chth.app) dashboard (ADR-008).
 
 <img src="docs/screenshots/panel.png" alt="Daily panel live order board" width="100%">
 
@@ -66,7 +66,7 @@ Screenshots use the demo menu from `schema.sql` with two weeks of sample orders,
   </tr>
   <tr>
     <td width="50%"><img src="docs/screenshots/admin-staff.png" alt="Admin staff and shifts"><br><sub><b>Admin, staff and shifts</b>: who's on shift, hours and wages</sub></td>
-    <td width="50%"><img src="docs/screenshots/cloud-landing.png" alt="Former café landing page"><br><sub>Historical landing screenshot. Deploy is the chth.app dashboard.</sub></td>
+    <td width="50%"></td>
   </tr>
 </table>
 
@@ -234,7 +234,7 @@ The cron runs hourly. After midnight café time it sends yesterday's report, and
 
 The whole café comes in English, Persian, Arabic, Russian and Spanish, with right-to-left layout
 for Persian and Arabic: what customers see (the menu, ordering, order tracking, events and opening
-hours), the admin and daily panel, and the chth.cafe landing page. Guests pick a language from the
+hours), and the admin and daily panel. Guests pick a language from the
 menu's language picker or the footer, staff from the sidebar or the sign-in screen; otherwise it
 follows `?lang=`, the `chth_lang` cookie shared by CHTH sites, or the browser.
 
@@ -253,9 +253,7 @@ messages are English.
 `src/chth-kit/` is generated from the shared CHTH kit: don't edit it here. It holds the brand
 tokens, logo, languages and product links, the CHTH footer (under the public menu without CHTH's
 privacy and terms, since the menu is the café's), and the CHTH shell (`shell.js`): the theme toggle
-(the saved `chth_theme`, used by the menu and the dashboards), toasts, and for chth.cafe's own
-pages the CHTH navbar, the banner and the essential-cookies notice. The landing's only script is the shell, allowed by its hash in the
-CSP; its theme toggle still works without it (it posts to `/theme`). Set `HUB_URL` and `HUB_SECRET` to report signed stats to the CHTH hub. Without
+(the saved `chth_theme`, used by the menu and the dashboards) and toasts. Deployment and setup are handled from the [chth.app](https://chth.app) dashboard (ADR-008). Set `HUB_URL` and `HUB_SECRET` to report signed stats to the CHTH hub. Without
 them nothing is sent and `/internal/stats` refuses every call. Self-hosted cafés send nothing.
 
 ## Project structure

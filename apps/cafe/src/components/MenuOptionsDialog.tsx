@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Trash2 } from 'lucide-react';
 import { MenuItemSelect, MenuVariantSelect, StockItemSelect, VariantStockDelta } from '../db/schema';
 import { store } from '../db/store';
-import { AffixInput, Button, Dialog, Field, IconButton, Input, Notice, Select, money } from '../ui';
+import { AffixInput, Button, Dialog, EmptyState, Field, IconButton, Input, Notice, Select, money } from '../ui';
 import { tr } from '../i18n';
 
 interface DraftOption { id: string; group: string; name: string; price: string; stock: { stockItemId: string; quantity: string }[] }
@@ -79,7 +79,7 @@ export function MenuOptionsDialog({ item, variants, stock, currency, onClose, on
     >
       <div className="ws-form">
         {error && <Notice tone="danger">{error}</Notice>}
-        {groups.length === 0 && <div className="ws-lane-empty">{tr('No options yet. Add a group such as Milk or Size.')}</div>}
+        {groups.length === 0 && <EmptyState title={tr('No options yet. Add a group such as Milk or Size.')} />}
         {groups.map(group => (
           <section key={group.key} className="ws-options-group">
             <div className="ws-options-group-head">

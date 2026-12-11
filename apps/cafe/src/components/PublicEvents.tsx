@@ -153,7 +153,7 @@ function EventCard({ occurrence: o, calendar, seats, timeZone, now, today, onOpe
       aria-label={`${event.title}, ${describeOccurrence(event, o.date, calendar)}${event.status === 'cancelled' ? t(', cancelled') : ''}`}>
       {!compact && <span className="pm-ev-art" style={{ '--pm-hue': hueFor(event.title) } as React.CSSProperties}>
         {event.imageUrl ? <img src={event.imageUrl} alt="" loading="lazy" decoding="async" /> : <CalendarDays size={28} aria-hidden="true" />}
-        {event.tag && <span className="pm-badge">{event.tag}</span>}
+        {event.tag && <span className="chth-badge chth-badge--accent pm-badge">{event.tag}</span>}
       </span>}
       <span className="pm-ev-body">
         <DateTile date={o.date} calendar={calendar} />

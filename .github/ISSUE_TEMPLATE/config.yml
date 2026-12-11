@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Architecture docs
+    url: https://github.com/chethober/chth/blob/main/docs/README.md
+    about: Read the ADRs and the module guide before opening a task.

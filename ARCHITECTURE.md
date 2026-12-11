@@ -1,68 +1,157 @@
-# CHTH Architecture & Design Decisions
+# CHTH architecture
 
-## 1. Monorepo Layout
+chth.app is one platform: a dashboard, identity, four business verticals, and an ad network. This file is the map. Decisions live in [docs/adr](./docs/adr/README.md). The module contract lives in [docs/guides/add-a-module.md](./docs/guides/add-a-module.md).
+
+## 1. Scope
+
+| In this repo | Elsewhere |
+|---|---|
+| `apps/chth-app`, `apps/chth-ad`, `apps/chth-id`, `apps/chth-hub`, `apps/tenant-node` | `chethober/chethober` — the personal site |
+| `apps/cafe`, `apps/gym` until parity (ADR-003) | `chethober/chth.shop`, `chethober/bots` |
+| `modules/cafe`, `modules/gym`, `modules/store`, `modules/service` | Archived repos stay archived |
+| `packages/*` | |
+
+## 2. Layout
+
+Current and target are the same tree. Feature code for cafe and gym still mostly sits in the standalone apps and in the small routers under tenant-node. The module packages hold the contract, copy, and the place new tables and screens go.
 
 ```text
-chethober/chth
-├── apps/
-│   ├── chth-app/      # Control Plane, 2-Step Onboarding & Smart-Link Redirector (/l/:code, /q/:code)
-│   ├── chth-ad/       # B2B Edge Ad Network (/serve + HMAC-signed click/impression tracking)
-│   ├── chth-id/       # Central OAuth PKCE SSO, Ed25519 JWKS, BYOC Provisioning & Smart Links
-│   ├── chth-hub/      # Private Telegram Ops Bot, Signed Event Ingest, Release Watcher & Kit Builder
-│   ├── tenant-node/   # Single-Worker Multi-Surface BYOC Tenant Node (Public, Daily, Admin PWAs)
-│   ├── cafe/          # Standalone cafe Worker (imported from chth.cafe; own D1, not tenant-node)
-│   └── gym/           # Standalone gym Worker (imported from chth.gym; live at chth.space)
-└── packages/
-    ├── types/         # @chth/types (MODULE_IDS, TenantUserAccess, Catalog, Payment, Ad, Provisioning)
-    ├── auth-sdk/      # @chth/auth-sdk (Ed25519 JWT, JWKS, PKCE SSO helpers, PBKDF2 passwords)
-    ├── ui/            # @chth/ui (WorkspaceShell, primitives, B2BAdSlot, PaymentAdapter, i18n)
-    ├── kit/           # @chth/kit (Shared design tokens, CSS, flags, synced from chth-hub/kit)
-    └── tsconfig/      # @chth/tsconfig (base, worker, react)
+apps/chth-app       Dashboard and onboarding. The only deploy path (ADR-008).
+apps/chth-ad        Ad network. This is how CHTH is paid.
+apps/chth-id        Identity handlers. Public URL is https://chth.app/id (ADR-007).
+apps/chth-hub       Telegram ops bot and the kit builder.
+apps/tenant-node    One Worker per business: public, Daily, and admin PWAs.
+apps/cafe           Live standalone cafe. Transitional.
+apps/gym            Live standalone gym. Transitional.
+modules/<id>        Vertical package. Manifest, migrations, panels, fa/en.
+packages/module-sdk Contract and registry.
+packages/offline    Offline constants. Implementation is #9.
+packages/kit        Shared kit consumed by the platform apps.
+packages/kit-legacy Empty until #6 freezes the pre-v2 kit here.
+packages/ui         WorkspaceShell, buttons, customer payment adapters, i18n helpers.
+packages/auth-sdk   Session and token helpers used by the apps.
+packages/types      Shared domain types.
+packages/tsconfig   base, worker, react.
 ```
 
----
+```mermaid
+flowchart LR
+  owner[Owner browser] --> app[chth.app dashboard]
+  app --> id["/id identity"]
+  app --> deploy[Deploy tenant-node]
+  guest[Guest or staff] --> node[tenant-node]
+  node --> public[Public PWA]
+  node --> daily[Daily PWA]
+  node --> admin[Admin PWA]
+  admin --> ads[chth.ad]
+  hub[chth-hub bot] --> app
+  hub --> ads
+```
 
-## 2. Tenant Node: 7 Core + 4 Free Products
+## 3. Request flow on a tenant
 
-### Core Engine (Always Active)
-| Module | Worker File | Key Endpoints |
+`apps/tenant-node/src/worker/index.ts` builds one Hono app.
+
+```mermaid
+flowchart TD
+  req[Request] --> surface[detectSurface]
+  surface --> pwa{Path}
+  pwa -->|"/manifest.webmanifest or /sw.js"| manifest[Per-origin PWA files]
+  pwa -->|"/panel"| redir["301 to /daily"]
+  pwa -->|"/api/*"| schema[ensureTenantSchema and module migrations]
+  schema --> core[Core routers]
+  schema --> mods[mountVerticalModules]
+  pwa -->|other| spa[ASSETS then index.html]
+  mods --> cafe[cafe and cafe-menu]
+  mods --> gym[gym]
+  mods --> service[service and book and booking]
+  mods --> store[store and storefront]
+```
+
+`detectSurface` (`core/auth.ts`): hostname `admin.*` or path `/admin` is admin; `daily.*`, `desk.*`, `/daily`, `/desk`, `/panel` is Daily (`desk`); everything else is public.
+
+Core routers register their own `/api/...` paths. Vertical prefixes come from the module manifests (`apps/tenant-node/src/worker/modules/verticals.ts`). Inventory routes are registered by catalog. Loyalty routes are registered by crm.
+
+## 4. Identity
+
+People sign in with CHTH identity. The target origin is `https://chth.app/id`. Route-for-route map, cookie rules, and the note that Wrangler hosts are unchanged until #5: ADR-007.
+
+`apps/chth-app` already starts dashboard login at `/api/auth/chth/start` and `/api/auth/chth/callback`. Those routes stay. The identity UI and token endpoints move under `/id`.
+
+On a custom domain the tenant sets `chth_unified_session` with `Domain=.domain.tld`, so public, Daily, and admin share it. On `*.chth.app`, `*.workers.dev`, and localhost the cookie is host-only.
+
+`TENANT_OWNER_ID` is the creator. That account gets the `owner` role and full admin access on first sign-in. The owner, in Admin, promotes other signed-in people, issues a one-time Daily invite (`POST /api/auth/invites`), or sets a 4-digit staff PIN for a shared till (`POST /api/auth/staff-pin`).
+
+Roles are `owner`, `admin`, `manager`, `staff`, `customer`. Permission strings live on `tenant_users.permissions_json`. `DeskSurface` hides Daily tabs the session cannot use. New module checks use `hasModulePermission` from `@chth/module-sdk`. Existing handlers keep `requireAuth(['admin'])` or `requireAuth(['admin', 'desk'])`.
+
+## 5. Data
+
+| Store | Binding | Holds |
 |---|---|---|
-| **Auth & RBAC** | `core/auth.ts` | `/api/auth/session`, `/api/auth/chth/*`, `/api/auth/users`, `/api/auth/invites`, `/api/auth/staff-pin` |
-| **Settings & Media** | `core/settings.ts` | `/api/settings`, `/api/media/upload`, `/api/media/*` |
-| **Catalog + Inventory** | `core/catalog.ts` | `/api/catalog/*`, `/api/catalog/stock`, `recipes`, `movements`, `suppliers` |
-| **Orders & POS** | `core/orders.ts` | `/api/orders/*` (auto-deducts BOM stock, emits KDS tickets, accrues CRM cashback) |
-| **Accounting** | `core/accounting.ts` | `/api/accounting/*`, `/api/expenses`, `/api/reconciliation` |
-| **HR & Payroll** | `core/hr.ts` | `/api/staff/*`, `/api/payroll/runs`, `/api/tasks/*` |
-| **CRM + Loyalty** | `core/crm.ts` | `/api/customers`, `/api/promotions`, `/api/crm/loyalty/*` |
+| D1 | `DB` on tenant-node | Business data. Schema file plus `chth_module_migrations`. |
+| KV | `KV` | Sessions and cached JWKS. chth-app uses KV when D1 is absent. |
+| R2 | `MEDIA_R2` optional | Uploaded media. `/api/media/upload`, `/api/media/*`. |
 
-### 4 Free Composable Products
-| Product ID | Route Prefix | Public (`domain.tld`) | Daily (`daily.domain.tld`) | Admin (`admin.domain.tld`) |
-|---|---|---|---|---|
-| `cafe` | `/api/modules/cafe/*` | QR Menu, Table ordering | Kitchen Display Queue (KDS) | Tables, Stations, Menu |
-| `gym` | `/api/modules/gym/*` | Programs, Exercises | Member Check-in | Exercise Library, Programs |
-| `book` | `/api/modules/book/*` | Service Cards, Slot Calendar Grid, Event Seats | Staff Timeline Board | Weekly Schedule Matrix, Buffers |
-| `store` | `/api/modules/store/*` | Product Gallery, Free-Shipping Bar, Multi-Gateway Checkout | Pick-Pack Fulfillment Queue | Shipping Zones, Variants |
+Tenant schema source of truth for tables that already exist: `apps/tenant-node/src/db/tenant-schema.sql`. New vertical tables: `modules/<id>/migrations`, applied by `applyModuleMigrations`. Rules: [add a migration](./docs/guides/add-a-migration.md).
 
----
+## 6. Surfaces and PWAs
 
-## 3. Subdomain Routing, PWAs & Unified `chth.id` Auth
+Each origin serves its own `/manifest.webmanifest` and `/sw.js`, so the public site, Daily, and admin install as three PWAs. Names and theme color come from `business_settings`.
 
-1. **Surface Detection** (`detectSurface` in `core/auth.ts`, `currentSurface` in `offline.ts`):
-   - `admin.*` or `/admin` → `admin`
-   - `daily.*`, `desk.*`, `/daily`, `/desk`, `/panel` → `desk` (Daily UI)
-   - Everything else → `public`
-2. **3 Installable PWAs**:
-   - `/manifest.webmanifest` dynamically sets `name`, `start_url`, `scope`, and `theme_color` per surface/origin.
-   - `/sw.js` registers per origin so `domain.tld`, `daily.domain.tld`, and `admin.domain.tld` install as 3 independent PWAs without scope conflicts.
-3. **Cross-Subdomain Session**:
-   - `chth_unified_session` cookie is set with `Domain=.domain.tld` on custom domains (host-only on `*.chth.app` / `*.workers.dev` / `localhost`).
-   - `TENANT_OWNER_ID` env var automatically grants `owner` role on login.
-   - RBAC state is stored in `tenant_users` and `tenant_invites` D1 tables.
+Instant preview uses paths (`/`, `/daily`, `/admin`) on `*.chth.app`, `*.workers.dev`, and localhost. A custom domain uses hostnames (`domain.tld`, `daily.domain.tld`, `admin.domain.tld`).
 
----
+## 7. Core
 
-## 4. Hub Bot & Release Pipeline
+Always on, for every business.
 
-- **Dashboard Buttons & Slash Commands**: `today`, `week`, `month`, `app`, `ad`, `bots`, `errors`, `reports`, `banners`.
-- **GitHub Releases**: `.github/workflows/deploy.yml` runs `.github/scripts/release.mjs publish` with `RELEASE_PREFIX=app-` (`app-v0.0.1+`) and `RELEASE_PREFIX=ad-` (`ad-v0.0.1+`).
-- **Release Watcher**: `apps/chth-hub/worker/src/releases.ts` + `wrangler.jsonc` (`RELEASE_REPOS`) watches `chethober/chth` and posts new releases to `@chthober`.
+| Core | File | Paths |
+|---|---|---|
+| auth | `core/auth.ts` | `/api/auth/session`, login, PIN, invites, `/api/auth/chth/*`, `/api/auth/users` |
+| settings | `core/settings.ts` | `/api/settings`, `/api/media/*` |
+| catalog | `core/catalog.ts` | `/api/catalog/*` and `/api/modules/inventory/*` (stock, recipes, movements, suppliers) |
+| orders | `core/orders.ts` | `/api/orders/*` |
+| accounting | `core/accounting.ts` | `/api/accounting/*`, `/api/expenses`, `/api/reconciliation` |
+| hr | `core/hr.ts` | `/api/staff/*`, `/api/payroll/runs`, `/api/tasks/*` |
+| crm | `core/crm.ts` | `/api/customers`, `/api/promotions`, `/api/crm/loyalty/*`, `/api/modules/loyalty/*` |
+| branding | #8, not built yet | `/api/branding`, `/api/branding/feedback`, `/api/branding/partnership` |
+
+Branding is per business: an about section, an address with a map, a feedback form, and a partnership form. Modules may declare `branding.extends` when they add copy. They do not replace the core section.
+
+## 8. Verticals
+
+| Id | What the screens are | Live router until the port |
+|---|---|---|
+| cafe | Table map, QR menu, kitchen board | `worker/modules/cafe-menu.ts` (#12) |
+| gym | Exercise media, programs, check-ins | `worker/modules/gym.ts` (#13) |
+| store | Variant gallery, shipping bar, checkout, pick-pack | `worker/modules/storefront.ts` (#10) |
+| service | Slot calendar, staff timeline, rooms and services | `worker/modules/booking.ts` (#11) |
+
+Customer checkout on store and service uses `@chth/ui/payments` (Stripe, Zarinpal). That charges the business's customer.
+
+Onboarding presets in `apps/chth-app/src/worker/verticals.ts` still list `book`. `canonicalModuleId('book')` is `service`. #11 renames the preset when `@chth/types` can drop `book`.
+
+## 9. Standalone cafe and gym
+
+`apps/cafe` and `apps/gym` are the live products. Modules are where multi-tenant parity is built. Retirement waits for the checklists in ADR-003 and for Cheth. Their marketing landings are removed by a follow-up; the decision is ADR-008.
+
+Both apps use the root `pnpm-lock.yaml`. Do not add `package-lock.json` back.
+
+## 10. Deploy and release
+
+A new business is created in the chth.app dashboard and deployed from there. There is no second control plane (ADR-008).
+
+Root `.github/workflows/deploy.yml` deploys the platform workers when `CHTH_DEPLOY` is set, and publishes `app-vX.Y.Z` and `ad-vX.Y.Z` releases through `.github/scripts/release.mjs`. The hub release watcher posts those tags. The tag pattern is `/^(?:([a-z][a-z0-9]{0,39})-)?(v\d+\.\d+\.\d+)$/`.
+
+Hub commands and buttons: `today`, `week`, `month`, `app`, `ad`, `bots`, `errors`, `reports`, `banners`.
+
+Agents do not run deploys and do not edit workflow secrets.
+
+## 11. Kit and offline
+
+Kit v2 is the canonical design system. Until #6, platform apps import `@chth/kit` and the standalone apps import `src/chth-kit`. `packages/kit-legacy` is the reserved name for the frozen pre-v2 kit (ADR-006).
+
+Admin and Daily are offline-capable. The working client is `src/web/offline.ts`. The shared layer is #9 (ADR-005, [offline guide](./docs/guides/offline.md)).
+
+## 12. Language
+
+Persian and English on every new string. Vazirmatn, Persian digits, Jalali when the business asks for it, 24-hour times, logical CSS. [i18n guide](./docs/guides/i18n-rtl.md).

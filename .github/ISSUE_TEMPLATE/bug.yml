@@ -1,0 +1,49 @@
+name: Bug
+description: Something in chth.app, a vertical, or a standalone app behaves wrong.
+title: "[bug]: "
+labels: []
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - chth-app
+        - tenant-node
+        - cafe module
+        - gym module
+        - store module
+        - service module
+        - apps/cafe
+        - apps/gym
+        - identity
+        - ads
+        - hub
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps
+      description: No customer names, tokens, or private URLs.
+    validations:
+      required: true
+  - type: input
+    id: locale
+    attributes:
+      label: Locale and direction
+      placeholder: fa / rtl
+    validations:
+      required: true

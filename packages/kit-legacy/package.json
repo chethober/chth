@@ -1,0 +1,10 @@
+{
+  "name": "@chth/kit-legacy",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Placeholder for the frozen pre-v2 kit. Issue #6 moves the snapshot here. Do not import this package.",
+  "scripts": {
+    "typecheck": "node -e \"process.exit(0)\"",
+    "build": "node -e \"process.exit(0)\""
+  }
+}

@@ -1,53 +1,40 @@
-# AGENTS.md — Guidance for AI Coding Agents
+# AGENTS.md
 
-Read this file and [ARCHITECTURE.md](./ARCHITECTURE.md) before making changes in `chethober/chth`.
+Read this file, [ARCHITECTURE.md](./ARCHITECTURE.md), and [docs/](./docs/README.md) before changing `chethober/chth`. When they disagree, the newest accepted ADR in [docs/adr](./docs/adr/README.md) wins.
 
-## Repository Scope & History
-`chethober/chth` is the consolidated monorepo for the entire CHTH ecosystem:
-- **Included**: `apps/chth-app`, `apps/chth-ad`, `apps/tenant-node`, `apps/chth-id` (migrated from `chth.me/id`), `apps/chth-hub` (migrated from `chth.hub/hub`), `apps/cafe` (full history imported from archived `chethober/chth.cafe`), `apps/gym` (full history imported from archived `chethober/chth.gym`), and `packages/*` (`types`, `auth-sdk`, `ui`, `kit`, `tsconfig`).
-- **Archived GitHub repos** (do not unarchive, push, or sync back): `chethober/chth.cafe`, `chethober/chth.gym`, `chethober/chth.hub`, `chethober/chth.me`. Cafe and gym now live here as `apps/cafe` and `apps/gym`; those GitHub repos stay archived.
-- **Personal CV site (`chth.wtf`)**: Lives in `chethober/chethober` (migrated from `chth.hub/wtf`).
+## What this repo is
 
-## Non-Negotiable Architectural Decisions
+`chethober/chth` is the public monorepo for **chth.app**: identity, the business dashboard, the ad network, the ops bot, and four verticals — **cafe**, **gym**, **store**, and **service** (online booking for services, salons, and rooms).
 
-1. **7 Core Modules + 4 Free Composable Products**:
-   - **Core Engine (always active, never paywall-locked)**:
-     - `auth` (Unified `chth.id` SSO + RBAC + Staff PIN)
-     - `settings` (Business config, brand accents, R2 media)
-     - `catalog` (Universal Catalog **+ Inventory, BOM Recipes, Movements & Suppliers**)
-     - `orders` (POS/Online orders + offline IndexedDB outbox + auto BOM & loyalty hooks)
-     - `accounting` (Double-entry ledger, trial balance, expenses, reconciliation)
-     - `hr` (Staff, clock-in/out shifts, commission payroll, tasks)
-     - `crm` (Customers, promotions **+ Loyalty, Cashback & Stored-Value Wallet**)
-   - **4 Free Product Modules** (`MODULE_IDS = ['cafe', 'gym', 'book', 'store']`):
-     - All 4 are **$0/mo forever** and multi-product composable (tenants can toggle any combination on/off).
-     - Keep legacy route aliases (`/api/modules/cafe-menu`, `/api/modules/booking`, `/api/modules/storefront`, `/api/modules/inventory`, `/api/modules/loyalty`) working alongside `/api/modules/cafe`, `/api/modules/book`, `/api/modules/store`, `/api/catalog/*`, `/api/crm/*`.
+The personal site stays in `chethober/chethober`. It has no folder and no plan in this repo. `chethober/chth.shop` and `chethober/bots` stay separate. Archived repos (`chth.cafe`, `chth.gym`, `chth.hub`, `chth.me`) stay archived.
 
-2. **3 Surfaces & 3 Installable PWAs (`tenant-node`)**:
-   - **Custom domains**: `domain.tld` (Public), `daily.domain.tld` (Team Daily), `admin.domain.tld` (Owner Admin).
-   - **Instant preview (`*.chth.app` / `*.workers.dev` / `localhost`)**: Path fallbacks `/`, `/daily` (or `/desk`), `/admin`.
-   - Every origin serves its own dynamic `/manifest.webmanifest` and `/sw.js` so all 3 surfaces install cleanly as separate PWAs.
+## Layout
 
-3. **Unified `chth.id` Login & RBAC**:
-   - One signed `chth_unified_session` cookie scoped to `Domain=.domain.tld` on custom domains.
-   - Creator (`TENANT_OWNER_ID`) automatically receives `owner` role + full `admin` access.
-   - Owner manages team access in Admin (`rbac` tab): promote signed-in `chth.id` users, generate 1-time Daily Invite Links (`/api/auth/invites`), or set 4-digit Staff PINs for shared POS counter tablets.
-   - `DeskSurface.tsx` (`Daily`) dynamically filters tabs by the signed-in user's `permissions`.
+```text
+apps/       deployable workers, including transitional apps/cafe and apps/gym
+modules/    verticals: cafe, gym, store, service
+packages/   shared libraries, including @chth/module-sdk
+docs/       architecture notes, ADRs, guides
+```
 
-4. **2-Step Instant Onboarding (`chth-app`)**:
-   - Step 1: Business Name, City & Slug (`slug.chth.app`).
-   - Step 2: Pick Vertical Preset / toggle `cafe`, `gym`, `book`, `store` → 1-click Launch straight into Admin. Custom domain setup lives in Admin → Settings.
+Detail, naming, and the module contract: [docs/conventions.md](./docs/conventions.md), [docs/guides/add-a-module.md](./docs/guides/add-a-module.md), ADR-001, ADR-002.
 
-5. **Unified Design System + Bespoke Vertical Components**:
-   - Share `@chth/ui` (`WorkspaceShell`, tokens, dark/light themes, `Button` variants: `'primary' | 'secondary' | 'ghost' | 'danger'`).
-   - Build domain-specific UI per product rather than generic CRUD tables (e.g., `book` Slot Calendar Grid + Staff Timeline; `store` Variant Gallery + Free-Shipping Progress Bar + Multi-Gateway Checkout + Pick-Pack Queue; `cafe` Table Map + KDS Board; `gym` Exercise GIFs + Check-ins).
+## Rules
 
-6. **Hub Bot & Releases (`apps/chth-hub`, `.github/workflows/deploy.yml`)**:
-   - Hub bot dashboard buttons & slash commands: `{today, week, month, app, ad, bots, errors, reports, banners}`.
-   - Releases use `.github/scripts/release.mjs` with `app-vX.Y.Z` and `ad-vX.Y.Z` prefixes (starting at `v0.0.1`), matching `feed.ts`'s `parseTag` regex `/^(?:([a-z][a-z0-9]{0,39})-)?(v\d+\.\d+\.\d+)$/`.
+- This repo is public. Commit placeholders in `*.example` files. Leave secrets, tokens, private keys, `.dev.vars`, and client names or content out of git.
+- Leave deployment config, DNS, domains, GitHub settings, and Cloudflare secrets alone. When one of those is required, comment on the issue and tag `agent:cheth`.
+- Every business deploys from the chth.app dashboard. There is no per-app deploy button and no control plane outside that dashboard (ADR-008).
+- `apps/cafe` and `apps/gym` stay deployable until their modules reach parity and Cheth signs off (ADR-003).
+- Identity is a path on chth.app, `https://chth.app/id` (ADR-007). The code still lives in `apps/chth-id` until #5. Do not add an `id.*` hostname.
+- Revenue is advertising in `apps/chth-ad` (ADR-004). A store or service may still charge its own customers.
+- Persian and RTL are first-class. Follow [docs/guides/i18n-rtl.md](./docs/guides/i18n-rtl.md).
+- Each area has its own `AGENTS.md`. Read the one next to the files you touch.
+- Keep pull requests focused. Reference the issue (`Closes #N` or `Part of #N`). Leave the merge to Cheth.
 
-## Verification Commands
-Always run before committing:
+## Verify
+
+Before every commit:
+
 ```bash
 pnpm typecheck
 pnpm build

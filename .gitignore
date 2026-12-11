@@ -5,3 +5,6 @@ apps/*/release
 .dev.vars
 *.tsbuildinfo
 .DS_Store
+# Cafe and gym use the root pnpm-lock.yaml. See docs/adr/001-monorepo-layout.md.
+apps/cafe/package-lock.json
+apps/gym/package-lock.json

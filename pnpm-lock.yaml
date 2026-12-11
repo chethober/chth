@@ -444,6 +444,21 @@ importers:
       '@chth/kit':
         specifier: workspace:*
         version: link:../../packages/kit
+      '@chth/module-cafe':
+        specifier: workspace:*
+        version: link:../../modules/cafe
+      '@chth/module-gym':
+        specifier: workspace:*
+        version: link:../../modules/gym
+      '@chth/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+      '@chth/module-service':
+        specifier: workspace:*
+        version: link:../../modules/service
+      '@chth/module-store':
+        specifier: workspace:*
+        version: link:../../modules/store
       '@chth/types':
         specifier: workspace:*
         version: link:../../packages/types
@@ -503,6 +518,70 @@ importers:
         specifier: ^4.147.0
         version: 4.171.0(@cloudflare/workers-types@4.20260702.1)(@types/node@22.20.7)
 
+  modules/cafe:
+    dependencies:
+      '@chth/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@chth/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
+  modules/gym:
+    dependencies:
+      '@chth/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@chth/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
+  modules/service:
+    dependencies:
+      '@chth/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@chth/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
+  modules/store:
+    dependencies:
+      '@chth/module-sdk':
+        specifier: workspace:*
+        version: link:../../packages/module-sdk
+    devDependencies:
+      '@chth/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
   packages/auth-sdk:
     dependencies:
       '@chth/kit':
@@ -532,6 +611,33 @@ importers:
         version: 5.9.3
 
   packages/kit: {}
+
+  packages/kit-legacy: {}
+
+  packages/module-sdk:
+    devDependencies:
+      '@chth/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.7
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
+
+  packages/offline:
+    dependencies:
+      '@chth/module-sdk':
+        specifier: workspace:*
+        version: link:../module-sdk
+    devDependencies:
+      '@chth/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      typescript:
+        specifier: ^5.7.3
+        version: 5.9.3
 
   packages/tsconfig: {}
 

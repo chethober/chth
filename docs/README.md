@@ -1,0 +1,33 @@
+# CHTH docs
+
+Start here after [AGENTS.md](../AGENTS.md) and [ARCHITECTURE.md](../ARCHITECTURE.md).
+
+## Decisions
+
+[docs/adr](./adr/README.md) — accepted ADRs. The newest accepted ADR wins when prose disagrees.
+
+| ADR | Decision |
+|---|---|
+| [001](./adr/001-monorepo-layout.md) | Monorepo layout, naming, one pnpm lockfile |
+| [002](./adr/002-module-contract.md) | How a vertical plugs into tenant-node |
+| [003](./adr/003-standalone-cafe-gym.md) | Keep `apps/cafe` and `apps/gym` live until module parity |
+| [004](./adr/004-ads-only.md) | Ads are the only CHTH revenue |
+| [005](./adr/005-offline-first-admin.md) | Admin PWAs work offline |
+| [006](./adr/006-kit-canonical-legacy.md) | Kit v2 is canonical; the old kit is frozen |
+| [007](./adr/007-identity-on-chth-app.md) | Identity is `https://chth.app/id` |
+| [008](./adr/008-dashboard-deploy-only.md) | Deploy only from the chth.app dashboard |
+
+## Guides
+
+| Guide | Use it when you |
+|---|---|
+| [Add a module](./guides/add-a-module.md) | Add or extend cafe, gym, store, or service |
+| [Add a migration](./guides/add-a-migration.md) | Add a D1 table or column |
+| [i18n and RTL](./guides/i18n-rtl.md) | Add copy, layout, dates, or digits |
+| [Offline](./guides/offline.md) | Touch the admin cache or the outbox |
+| [Testing](./guides/testing.md) | Add or run tests |
+| [Conventions](./conventions.md) | Name a file, route, table, env var, or commit |
+
+## Area notes
+
+Every folder directly under `apps/`, `modules/`, and `packages/` has an `AGENTS.md` for commands and local rules.

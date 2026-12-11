@@ -1,0 +1,21 @@
+{
+  "name": "@chth/offline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Shared offline-first admin PWA types. The implementation lands in #9.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@chth/module-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@chth/tsconfig": "workspace:*",
+    "typescript": "^5.7.3"
+  }
+}

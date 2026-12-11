@@ -1,0 +1,20 @@
+{
+  "name": "@chth/module-sdk",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Contract and registry for CHTH vertical modules (cafe, gym, store, service).",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
+  },
+  "devDependencies": {
+    "@chth/tsconfig": "workspace:*",
+    "@types/node": "^22.10.7",
+    "typescript": "^5.7.3"
+  }
+}

@@ -9,10 +9,7 @@ import { registerOrderRoutes } from './core/orders.ts';
 import { registerAccountingRoutes } from './core/accounting.ts';
 import { registerHrRoutes } from './core/hr.ts';
 import { registerCrmRoutes } from './core/crm.ts';
-import { createCafeMenuRouter } from './modules/cafe-menu.ts';
-import { createGymRouter } from './modules/gym.ts';
-import { createBookingRouter } from './modules/booking.ts';
-import { createStorefrontRouter } from './modules/storefront.ts';
+import { mountVerticalModules } from './modules/registry.ts';
 
 export function createTenantApp() {
   const app = new Hono<TenantEnv>();
@@ -122,18 +119,8 @@ export function createTenantApp() {
   registerHrRoutes(app);
   registerCrmRoutes(app); // includes Loyalty, Cashback & Wallet
 
-  // 4 Free Composable Product Modules (cafe, gym, book, store) + legacy aliases
-  const cafeRouter = createCafeMenuRouter();
-  const gymRouter = createGymRouter();
-  const bookRouter = createBookingRouter();
-  const storeRouter = createStorefrontRouter();
-  app.route('/api/modules/cafe', cafeRouter);
-  app.route('/api/modules/cafe-menu', cafeRouter);
-  app.route('/api/modules/gym', gymRouter);
-  app.route('/api/modules/book', bookRouter);
-  app.route('/api/modules/booking', bookRouter);
-  app.route('/api/modules/store', storeRouter);
-  app.route('/api/modules/storefront', storeRouter);
+  // Verticals: cafe, gym, service, store. Prefixes and aliases come from modules/*/src.
+  mountVerticalModules(app);
 
   // SPA fallback serving Vite assets (domain.tld, daily.domain.tld, admin.domain.tld, or /, /daily, /admin)
   app.get('*', async (c) => {

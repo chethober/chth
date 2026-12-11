@@ -1,3 +1,5 @@
+import { planModuleMigrations } from '@chth/module-sdk';
+import { verticalModules } from '../modules/verticals.ts';
 import tenantSchemaSql from '../../db/tenant-schema.sql';
 
 const initializedDbs = new WeakSet<D1Database>();
@@ -65,7 +67,41 @@ export async function ensureTenantSchema(db: D1Database): Promise<void> {
     )`).run().catch(() => {});
   }
   await db.prepare(`ALTER TABLE business_settings ADD COLUMN enabled_modules_json TEXT NOT NULL DEFAULT '["cafe","gym","book","store"]'`).run().catch(() => {});
+  await applyModuleMigrations(db);
   initializedDbs.add(db);
+}
+
+/**
+ * Applies each vertical's pending `migrations` once. SQL must be idempotent:
+ * a statement that fails leaves the id unrecorded, and the next request runs
+ * the file again. The ledger table is the only schema this function creates
+ * when every module's list is empty.
+ */
+export async function applyModuleMigrations(db: D1Database): Promise<void> {
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS chth_module_migrations (
+      module_id TEXT NOT NULL,
+      migration_id TEXT NOT NULL,
+      applied_at TEXT NOT NULL,
+      PRIMARY KEY (module_id, migration_id)
+    )`,
+  ).run();
+  for (const module of verticalModules) {
+    const applied = await db
+      .prepare('SELECT migration_id FROM chth_module_migrations WHERE module_id = ?')
+      .bind(module.id)
+      .all<{ migration_id: string }>();
+    const pending = planModuleMigrations(module.migrations, (applied.results ?? []).map((row) => row.migration_id));
+    for (const migration of pending) {
+      for (const stmt of splitSqlStatements(migration.sql)) {
+        await db.prepare(stmt).run();
+      }
+      await db
+        .prepare('INSERT INTO chth_module_migrations (module_id, migration_id, applied_at) VALUES (?, ?, ?)')
+        .bind(module.id, migration.id, new Date().toISOString())
+        .run();
+    }
+  }
 }
 
 export async function bumpSyncVersion(db: D1Database): Promise<void> {

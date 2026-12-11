@@ -1,0 +1,67 @@
+name: Agent task
+description: A scoped change for a coding agent, with a definition of done.
+title: "[area]: "
+labels: []
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What is true when this is done?
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - core
+        - cafe
+        - gym
+        - store
+        - service
+        - dashboard
+        - identity
+        - ads
+        - hub
+        - docs
+    validations:
+      required: true
+  - type: textarea
+    id: read
+    attributes:
+      label: Read first
+      description: Files, ADRs, and the epic.
+      value: |
+        AGENTS.md, ARCHITECTURE.md, docs/adr/, and the area AGENTS.md.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+    validations:
+      required: true
+  - type: textarea
+    id: out
+    attributes:
+      label: Out of scope
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: Acceptance criteria
+      value: |
+        - [ ] pnpm typecheck && pnpm build && pnpm test
+        - [ ] fa and en copy, logical CSS
+        - [ ] No deploy, DNS, or secret changes
+    validations:
+      required: true
+  - type: textarea
+    id: prompt
+    attributes:
+      label: Prompt for the next agent
+      description: Paste the task as the agent should read it, including Closes #N.
+    validations:
+      required: true

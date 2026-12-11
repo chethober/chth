@@ -1,0 +1,4 @@
+{
+  "extends": "@chth/tsconfig/base.json",
+  "include": ["src"]
+}

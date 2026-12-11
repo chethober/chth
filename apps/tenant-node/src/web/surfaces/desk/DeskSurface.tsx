@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem } from '@chth/ui';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, Order } from '@chth/types';
 import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
 import { apiJson, offlineStore } from '../../offline.ts';
+
+const StoreDeskPanel = lazy(() => import('@chth/module-store/web/desk'));
 
 type DeskTab = 'pos' | 'orders' | 'kds' | 'book' | 'store' | 'gym' | 'tasks' | 'shifts';
 
@@ -15,6 +17,7 @@ export default function DeskSurface({
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }) {
+  const { locale, setLocale } = useLocale();
   const [authed, setAuthed] = useState(false);
   const [permissions, setPermissions] = useState<string[]>(['*']);
   const [password, setPassword] = useState('');
@@ -198,6 +201,13 @@ export default function DeskSurface({
       onToggleTheme={onToggleTheme}
       offline={offline}
       queuedChanges={queuedCount}
+      topBanner={
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+          <Button size="sm" variant="secondary" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
+            {locale === 'fa' ? 'EN' : 'فا'}
+          </Button>
+        </div>
+      }
       onSignOut={() => void apiJson('/api/auth/logout', { method: 'POST' }).then(() => setAuthed(false))}
     >
       {tab === 'pos' && (
@@ -279,39 +289,9 @@ export default function DeskSurface({
       )}
 
       {tab === 'store' && (
-        <Card title="Store Fulfillment Pick-Pack Queue" subtitle="Pack orders, enter tracking & mark shipped">
-          <div style={{ display: 'grid', gap: 10 }}>
-            {shipments.map((s) => (
-              <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
-                <div>
-                  <strong>Order {String(s.order_id).slice(0, 10)}</strong> · <Badge tone={s.status === 'shipped' ? 'success' : 'warning'}>{s.status}</Badge>
-                  {s.tracking_code && <div style={{ fontSize: 12, opacity: 0.75 }}>Tracking: {s.tracking_code}</div>}
-                </div>
-                {s.status !== 'shipped' && (
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <Input
-                      placeholder="Tracking #"
-                      value={trackingInput[s.id] || ''}
-                      onChange={(e) => setTrackingInput((p) => ({ ...p, [s.id]: e.target.value }))}
-                    />
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        void apiJson(`/api/modules/store/shipments/${s.id}`, {
-                          method: 'PUT',
-                          body: JSON.stringify({ status: 'shipped', tracking_code: trackingInput[s.id] || '' }),
-                        }).then(() => setShipments((prev) => prev.map((x) => (x.id === s.id ? { ...x, status: 'shipped', tracking_code: trackingInput[s.id] } : x))))
-                      }
-                    >
-                      Mark Shipped
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-            {shipments.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No pending shipments.</p>}
-          </div>
-        </Card>
+        <Suspense fallback={<Notice>Loading store fulfillment…</Notice>}>
+          <StoreDeskPanel currency={settings?.currency || 'تومان'} />
+        </Suspense>
       )}
 
       {tab === 'gym' && (

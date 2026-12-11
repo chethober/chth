@@ -1,0 +1,624 @@
+@import "tailwindcss";
+
+/* Tailwind's scales come from the CHTH kit's tokens (chth-kit/brand.css), so p-3, text-sm, rounded-xl
+   and the default transition are the same sizes as everywhere else in CHTH. Sizes Tailwind has
+   and the kit doesn't (text-3xl, rounded-4xl…) keep Tailwind's values. The kit's ease-out is
+   stronger than Tailwind's default, so transitions respond instantly. */
+@theme {
+  --spacing: var(--chth-space-4);
+  --text-xs: var(--chth-text-12);
+  --text-sm: var(--chth-text-14);
+  --text-base: var(--chth-text-16);
+  --text-lg: var(--chth-text-18);
+  --text-xl: var(--chth-text-20);
+  --text-2xl: var(--chth-text-24);
+  --text-4xl: var(--chth-text-36);
+  --radius-xs: var(--chth-radius-2);
+  --radius-sm: var(--chth-radius-4);
+  --radius-md: var(--chth-radius-6);
+  --radius-lg: var(--chth-radius-sm);
+  --radius-xl: var(--chth-radius-12);
+  --radius-2xl: var(--chth-radius-16);
+  --radius-3xl: var(--chth-radius-24);
+  --radius-4xl: var(--chth-radius-32);
+  --ease-out: var(--chth-ease-out);
+  --default-transition-timing-function: var(--chth-ease-out);
+  --default-transition-duration: var(--chth-dur-150);
+}
+
+/* Theme switch: App clips the new page in as a growing circle, so the default crossfade is off. */
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@layer base {
+  :root {
+    /* CHTH brand amber. A café's saved colour overrides --brand-primary on <html>. */
+    --brand-primary: var(--chth-accent);
+    --brand-primary-hover: var(--chth-accent-hover);
+    --brand-secondary: var(--chth-accent-text);
+    --brand-light: color-mix(in srgb, var(--chth-accent) 24%, var(--chth-paper));
+    --brand-dark: var(--chth-on-accent);
+    --brand-glow: color-mix(in srgb, var(--chth-accent) 20%, transparent);
+
+    --accent-emerald: var(--chth-success);
+    --accent-indigo: var(--chth-info);
+    --accent-rose: var(--chth-danger);
+    --accent-amber: var(--chth-warning);
+
+    --font-heading: var(--chth-font-display);
+    --font-sans: var(--chth-font-sans);
+    --font-mono: var(--chth-font-mono);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: var(--menu-paper, var(--chth-ink));
+    color: var(--menu-ink, var(--chth-fg));
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+  }
+
+  /* Mobile baseline: no tap flash, no landscape font inflation, no instant-click delay. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  button, [role="button"], a {
+    touch-action: manipulation;
+  }
+
+  button, [role="button"] {
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  /* iOS zooms into inputs under 16px and never zooms back out. */
+  @media (pointer: coarse) {
+    input, textarea, select {
+      font-size: var(--chth-text-16) !important;
+    }
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Horizontal rails (category chips, status filters) scroll without a visible bar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* Fast, Lightweight Glassmorphism Utilities (Hardware Accelerated) */
+.glass-panel {
+  background: rgba(24, 24, 27, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glass-panel-classy {
+  background: rgba(30, 30, 35, 0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+}
+
+.glass-card {
+  background: rgba(39, 39, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  transition: transform var(--chth-dur-150) ease, border-color var(--chth-dur-150) ease, background-color var(--chth-dur-150) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-card:hover {
+    background: rgba(45, 45, 50, 0.85);
+    border-color: rgba(245, 158, 11, 0.4);
+    transform: translateY(-2px);
+  }
+}
+
+/* Dynamic Brand Primary Button styling */
+.btn-brand {
+  background: var(--brand-primary, var(--chth-accent));
+  color: var(--chth-on-accent);
+  font-weight: 700;
+  transition: transform var(--chth-dur-150) var(--ease-out), filter var(--chth-dur-150) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-brand:hover {
+    filter: brightness(1.12);
+  }
+}
+
+.btn-brand:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.brand-text {
+  color: var(--chth-accent-text) !important;
+}
+
+.brand-bg {
+  background-color: var(--brand-primary, var(--chth-accent)) !important;
+}
+
+.brand-border {
+  border-color: var(--brand-primary, var(--chth-accent)) !important;
+}
+
+.brand-glow {
+  box-shadow: 0 0 20px -5px var(--brand-primary, var(--chth-accent));
+}
+
+/* Fast Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleUp {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; transform: translateY(0); }
+  to { opacity: 0; transform: translateY(2px); }
+}
+
+@keyframes scaleDown {
+  from { opacity: 1; transform: scale(1); }
+  to { opacity: 0; transform: scale(0.985); }
+}
+
+.animate-fade-in {
+  animation: fadeIn var(--chth-dur-200) ease-out forwards;
+}
+
+.animate-scale-up {
+  animation: scaleUp var(--chth-dur-200) ease-out forwards;
+}
+
+.animate-fade-out {
+  animation: fadeOut var(--chth-dur-150) ease-in forwards;
+}
+
+.animate-scale-down {
+  animation: scaleDown var(--chth-dur-150) ease-in forwards;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #09090b;
+}
+::-webkit-scrollbar-thumb {
+  background: #27272a;
+  border-radius: var(--chth-radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #3f3f46;
+}
+
+/* Light Theme Styling System & High-Contrast Typography */
+html.light body {
+  background-color: var(--menu-paper, #f8fafc);
+  color: var(--menu-ink, #0f172a);
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .glass-panel {
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 4px 15px -3px rgba(0, 0, 0, 0.05) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .glass-panel-classy {
+  background: rgba(255, 255, 255, 0.98) !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .glass-card {
+  background: rgba(255, 255, 255, 0.9) !important;
+  border: 1px solid rgba(0, 0, 0, 0.12) !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  html.light :where(.app-menu, .menu-paper-dialog) .glass-card:hover {
+    background: #ffffff !important;
+    border-color: rgba(245, 158, 11, 0.6) !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06) !important;
+  }
+}
+
+/* Background Color Overrides for Light Mode */
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-950 {
+  background-color: #f8fafc !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-950\/80 {
+  background-color: rgba(255, 255, 255, 0.88) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-950\/95 {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-900 {
+  background-color: #ffffff !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-900\/90 {
+  background-color: rgba(255, 255, 255, 0.94) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-900\/80 {
+  background-color: rgba(255, 255, 255, 0.9) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-900\/60 {
+  background-color: rgba(248, 250, 252, 0.95) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-900\/50 {
+  background-color: rgba(241, 245, 249, 0.75) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-800 {
+  background-color: #f1f5f9 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-800\/60 {
+  background-color: rgba(241, 245, 249, 0.85) !important;
+}
+
+/* Colored Container Fill Overrides for Light Mode (Active Orders & Admin Cards) */
+html.light :where(.app-menu, .menu-paper-dialog) .bg-amber-950\/20,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-amber-950\/30,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-amber-950\/40,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-amber-950\/50,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-amber-900\/20 {
+  background-color: #fef3c7 !important;
+  border-color: rgba(245, 158, 11, 0.4) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-indigo-950\/20,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-indigo-950\/30,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-indigo-950\/40,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-indigo-900\/20 {
+  background-color: #e0e7ff !important;
+  border-color: rgba(99, 102, 241, 0.4) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-emerald-950\/20,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-emerald-950\/30,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-emerald-950\/40,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-emerald-900\/20 {
+  background-color: #d1fae5 !important;
+  border-color: rgba(16, 185, 129, 0.4) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-rose-950\/20,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-rose-950\/30,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-rose-950\/40,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-rose-900\/20 {
+  background-color: #ffe4e6 !important;
+  border-color: rgba(244, 63, 94, 0.4) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-blue-950\/20,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-blue-950\/30,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-blue-950\/40 {
+  background-color: #dbeafe !important;
+}
+
+/* Badge Fills for Light Mode */
+html.light :where(.app-menu, .menu-paper-dialog) .bg-amber-500\/20 {
+  background-color: #fef3c7 !important;
+  border-color: #f59e0b !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-indigo-500\/20 {
+  background-color: #e0e7ff !important;
+  border-color: #6366f1 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-emerald-500\/20 {
+  background-color: #d1fae5 !important;
+  border-color: #10b981 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-rose-500\/20 {
+  background-color: #ffe4e6 !important;
+  border-color: #f43f5e !important;
+}
+
+/* Primary, Headings & Secondary High-Contrast Text Overrides for Admin & Panel */
+html.light :where(.app-menu, .menu-paper-dialog) h1,
+html.light :where(.app-menu, .menu-paper-dialog) h2,
+html.light :where(.app-menu, .menu-paper-dialog) h3,
+html.light :where(.app-menu, .menu-paper-dialog) h4,
+html.light :where(.app-menu, .menu-paper-dialog) h5,
+html.light :where(.app-menu, .menu-paper-dialog) h6,
+html.light :where(.app-menu, .menu-paper-dialog) label,
+html.light :where(.app-menu, .menu-paper-dialog) .text-white,
+html.light :where(.app-menu, .menu-paper-dialog) .text-zinc-50,
+html.light :where(.app-menu, .menu-paper-dialog) .text-zinc-100 {
+  color: #0f172a !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-zinc-200 {
+  color: #1e293b !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-zinc-300 {
+  color: #334155 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-zinc-400 {
+  color: #475569 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-zinc-500 {
+  color: #64748b !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-zinc-600 {
+  color: #475569 !important;
+}
+
+/* Accent Text Color Enhancements for Light Mode (High-Contrast WCAG AAA) */
+html.light :where(.app-menu, .menu-paper-dialog) .text-amber-400,
+html.light :where(.app-menu, .menu-paper-dialog) .text-amber-300,
+html.light :where(.app-menu, .menu-paper-dialog) .text-amber-400\/90 {
+  color: #b45309 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-emerald-400,
+html.light :where(.app-menu, .menu-paper-dialog) .text-emerald-300 {
+  color: #047857 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-rose-400,
+html.light :where(.app-menu, .menu-paper-dialog) .text-rose-300 {
+  color: #be123c !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-indigo-400,
+html.light :where(.app-menu, .menu-paper-dialog) .text-indigo-300 {
+  color: #4338ca !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-blue-400,
+html.light :where(.app-menu, .menu-paper-dialog) .text-blue-300 {
+  color: #1d4ed8 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-purple-400 {
+  color: #6b21a8 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-cyan-400 {
+  color: #0e7490 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .text-teal-400 {
+  color: #0f766e !important;
+}
+
+/* Border Color Overrides */
+html.light :where(.app-menu, .menu-paper-dialog) .border-zinc-800 {
+  border-color: #cbd5e1 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .border-zinc-800\/80,
+html.light :where(.app-menu, .menu-paper-dialog) .border-zinc-800\/90 {
+  border-color: rgba(203, 213, 225, 0.9) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .border-zinc-700 {
+  border-color: #94a3b8 !important;
+}
+
+/* Form Controls, Inputs, Dropdowns Contrast in Light Mode */
+html.light :where(.app-menu, .menu-paper-dialog) input,
+html.light :where(.app-menu, .menu-paper-dialog) select,
+html.light :where(.app-menu, .menu-paper-dialog) textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) select option {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) input::placeholder,
+html.light :where(.app-menu, .menu-paper-dialog) textarea::placeholder {
+  color: #64748b !important;
+  opacity: 1 !important;
+}
+
+/* Hover & Focus State Overrides for Light Mode Navbars & Action Controls */
+@media (hover: hover) and (pointer: fine) {
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:bg-zinc-800:hover,
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:bg-zinc-800\/60:hover,
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:bg-zinc-800\/40:hover,
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:bg-zinc-900:hover,
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:bg-zinc-700:hover {
+    background-color: #e2e8f0 !important;
+  }
+
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:text-zinc-100:hover,
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:text-zinc-200:hover,
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:text-white:hover {
+    color: #0f172a !important;
+  }
+
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:text-amber-400:hover {
+    color: #b45309 !important;
+  }
+
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:text-emerald-400:hover {
+    color: #047857 !important;
+  }
+
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:text-rose-400:hover {
+    color: #be123c !important;
+  }
+
+  html.light :where(.app-menu, .menu-paper-dialog) .hover\:text-indigo-400:hover {
+    color: #4338ca !important;
+  }
+}
+
+/* Profit Margin Highlight Box System (Dark & Light Themes) */
+.profit-margin-highlight-box {
+  background-color: rgba(9, 9, 11, 0.7);
+  border-color: rgba(39, 39, 42, 0.9);
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .profit-margin-highlight-box {
+  background-color: #ecfdf5 !important;
+  border-color: #a7f3d0 !important;
+  color: #065f46 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .profit-margin-highlight-box span,
+html.light :where(.app-menu, .menu-paper-dialog) .profit-margin-highlight-box div {
+  color: #065f46 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .profit-margin-highlight-box strong {
+  color: #0f172a !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .profit-margin-highlight-box .font-mono.text-emerald-400,
+html.light :where(.app-menu, .menu-paper-dialog) .profit-margin-highlight-box .text-emerald-400 {
+  color: #047857 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .profit-margin-highlight-box .border-t {
+  border-top-color: #a7f3d0 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .profit-margin-highlight-box .bg-emerald-500\/10 {
+  background-color: #d1fae5 !important;
+  color: #047857 !important;
+  border-color: #34d399 !important;
+  font-weight: 800 !important;
+}
+
+/* Profit Margin & Emerald Highlights in Menu Editor & Admin */
+html.light :where(.app-menu, .menu-paper-dialog) .text-emerald-300 {
+  color: #047857 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-emerald-500\/10 {
+  background-color: #d1fae5 !important;
+  border-color: #10b981 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .border-emerald-500\/40,
+html.light :where(.app-menu, .menu-paper-dialog) .border-emerald-500\/30,
+html.light :where(.app-menu, .menu-paper-dialog) .border-emerald-500\/20 {
+  border-color: #10b981 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .border-t.border-zinc-900 {
+  border-top-color: #e2e8f0 !important;
+}
+
+/* Table Text & Header Colors in Light Mode */
+html.light :where(.app-menu, .menu-paper-dialog) table th {
+  color: #0f172a !important;
+  background-color: #f1f5f9 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) table td {
+  color: #1e293b !important;
+}
+
+/* Custom scrollbars */
+html.light ::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+
+html.light ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+
+html.light ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Stock Management & Low Stock Warning Light Theme Overrides */
+html.light :where(.app-menu, .menu-paper-dialog) .bg-amber-500\/20 {
+  background-color: #fef3c7 !important;
+  border-color: #f59e0b !important;
+  color: #b45309 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-rose-500\/20 {
+  background-color: #ffe4e6 !important;
+  border-color: #f43f5e !important;
+  color: #be123c !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-emerald-500\/20 {
+  background-color: #d1fae5 !important;
+  border-color: #10b981 !important;
+  color: #047857 !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-amber-500\/10 {
+  background-color: #fffbe6 !important;
+  border-color: #f59e0b !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-rose-500\/10 {
+  background-color: #fff1f2 !important;
+  border-color: #f43f5e !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .border-amber-900\/50 {
+  border-color: #f59e0b !important;
+  background: linear-gradient(to bottom, #ffffff, #fffbeb) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .border-rose-900\/50 {
+  border-color: #f43f5e !important;
+  background: linear-gradient(to bottom, #ffffff, #fff1f2) !important;
+}
+
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-950\/60,
+html.light :where(.app-menu, .menu-paper-dialog) .bg-zinc-950 {
+  background-color: #f8fafc !important;
+  border-color: #e2e8f0 !important;
+}

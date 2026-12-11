@@ -1,0 +1,58 @@
+{
+  "name": "chth-cafe-manager",
+  "version": "1.7.0",
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "dev": "node scripts/dev.mjs",
+    "build": "tsc && vite build",
+    "release": "npm run build && node scripts/package-release.mjs",
+    "preview": "vite preview",
+    "check": "tsc --noEmit && tsc --noEmit -p control-plane",
+    "db:seed": "wrangler d1 execute chth-cafe-db --local --file=./schema.sql",
+    "db:seed:remote": "wrangler d1 execute chth-cafe-db --remote --file=./schema.sql",
+    "db:migrate:local": "wrangler d1 execute chth-cafe-db --local --file=./backup.sql",
+    "db:migrate:remote": "wrangler d1 execute chth-cafe-db --remote --file=./backup.sql",
+    "deploy": "npm run build && wrangler deploy",
+    "test": "node tests/operations.test.mjs && node tests/release-1-2.test.mjs && node tests/chth-login.test.mjs && node tests/mcp.test.mjs && node tests/menu-showcase.test.mjs && node tests/telegram.test.mjs && node tests/events.test.mjs && node tests/setup.test.mjs && node tests/control-plane.test.mjs && node tests/release.test.mjs && node --experimental-strip-types tests/menu-polish.test.mjs",
+    "dev:worker": "wrangler dev --local --var CAFE_DEV_PROXY:true",
+    "dev:ui": "vite",
+    "deploy:control-plane": "npm run release && node scripts/deploy-control-plane.mjs"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "drizzle-orm": "^0.45.3",
+    "hono": "^4.13.16",
+    "lucide-react": "^0.471.0",
+    "qrcode-generator": "^2.0.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "tailwind-merge": "^2.6.0"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261002.1",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/node": "^22.10.7",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
+    "miniflare": "^5.20261001.0-alpha",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7",
+    "wrangler": "^4.147.0"
+  },
+  "overrides": {
+    "sharp": "^0.35.4",
+    "undici": "^7.29.1",
+    "ws": "^8.21.0",
+    "@esbuild-kit/core-utils": {
+      "esbuild": "^0.28.2"
+    }
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

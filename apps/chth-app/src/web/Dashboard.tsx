@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  formatNumber,
   KitButton,
   KitEmptyState,
   KitField,
@@ -27,7 +26,7 @@ export function Dashboard({
   const { locale } = useLocale();
   const t = useTranslator(APP_STRINGS);
 
-  const [tab, setTab] = useState<'tenants' | 'domains' | 'links' | 'billing'>('tenants');
+  const [tab, setTab] = useState<'tenants' | 'domains' | 'links'>('tenants');
   const [domainInput, setDomainInput] = useState('');
 
   if (unauth) {
@@ -52,7 +51,6 @@ export function Dashboard({
   }
 
   const tenants = (me?.tenants ?? []) as Record<string, any>[];
-  const subscriptions = (me?.subscriptions ?? []) as Record<string, any>[];
 
   return (
     <div className="chth-wrap" style={{ paddingBlock: 'var(--chth-space-32)', display: 'grid', gap: 'var(--chth-space-20)' }}>
@@ -84,9 +82,8 @@ export function Dashboard({
           { value: 'tenants', label: t('My Nodes & Modules') },
           { value: 'domains', label: t('Custom Domains') },
           { value: 'links', label: t('Smart QR Links') },
-          { value: 'billing', label: t('Subscriptions') },
         ]}
-        onChange={(v) => setTab(v as 'tenants' | 'domains' | 'links' | 'billing')}
+        onChange={(v) => setTab(v as 'tenants' | 'domains' | 'links')}
       />
 
       {tab === 'tenants' && (
@@ -158,23 +155,6 @@ export function Dashboard({
         </div>
       )}
 
-      {tab === 'billing' && (
-        <div className="bento-tile">
-          <h3>{t('Subscriptions')}</h3>
-          {subscriptions.length === 0 ? (
-            <p className="bento-tile__desc">—</p>
-          ) : (
-            <div style={{ display: 'grid', gap: 'var(--chth-space-8)' }}>
-              {subscriptions.map((s) => (
-                <div className="phone-mock__row" key={s.id}>
-                  <span>{s.tenant_id} ({s.plan_tier})</span>
-                  <strong>${formatNumber(Number((s.amount_cents / 100).toFixed(2)), locale)} · {s.status}</strong>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

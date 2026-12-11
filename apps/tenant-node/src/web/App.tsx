@@ -1,6 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { LicenseProvider } from '@chth/auth-sdk/react';
-import type { BusinessSettings, LicenseEvaluation } from '@chth/types';
+import type { BusinessSettings } from '@chth/types';
 import { apiJson, currentSurface } from './offline.ts';
 
 const PublicSurface = lazy(() => import('./surfaces/public/PublicSurface.tsx'));
@@ -9,7 +8,6 @@ const AdminSurface = lazy(() => import('./surfaces/admin/AdminSurface.tsx'));
 
 export default function App() {
   const surface = currentSurface();
-  const [license, setLicense] = useState<LicenseEvaluation>({ state: 'missing', payload: null });
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
@@ -29,9 +27,6 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
-    void apiJson<LicenseEvaluation>('/api/license')
-      .then(setLicense)
-      .catch(() => {});
     void apiJson<{ data: BusinessSettings | null }>('/api/settings')
       .then((res) => {
         if (res.data) {
@@ -56,16 +51,14 @@ export default function App() {
   );
 
   return (
-    <LicenseProvider evaluation={license}>
-      <Suspense fallback={loadingFallback}>
-        {surface === 'admin' ? (
-          <AdminSurface settings={settings} onSettingsChange={setSettings} theme={theme} onToggleTheme={toggleTheme} />
-        ) : surface === 'desk' ? (
-          <DeskSurface settings={settings} theme={theme} onToggleTheme={toggleTheme} />
-        ) : (
-          <PublicSurface settings={settings} theme={theme} onToggleTheme={toggleTheme} />
-        )}
-      </Suspense>
-    </LicenseProvider>
+    <Suspense fallback={loadingFallback}>
+      {surface === 'admin' ? (
+        <AdminSurface settings={settings} onSettingsChange={setSettings} theme={theme} onToggleTheme={toggleTheme} />
+      ) : surface === 'desk' ? (
+        <DeskSurface settings={settings} theme={theme} onToggleTheme={toggleTheme} />
+      ) : (
+        <PublicSurface settings={settings} theme={theme} onToggleTheme={toggleTheme} />
+      )}
+    </Suspense>
   );
 }

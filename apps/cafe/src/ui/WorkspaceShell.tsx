@@ -65,7 +65,7 @@ function SyncStatus({ pendingSaves, saveError, offline, queuedChanges }: { pendi
   return <span className="ws-sync" role="status"><CheckCircle2 width={14} height={14} />{tr('Saved')}</span>;
 }
 
-/** The one line CHTH Café Cloud shows at the top of cafés it deployed: an announcement or an advert. */
+/** Optional notice line fetched from PLATFORM_URL. */
 function PlatformNotice() {
   const [notice, setNotice] = useState<{ text: string; url: string | null } | null>(null);
   useEffect(() => {

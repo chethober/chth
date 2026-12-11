@@ -2,8 +2,7 @@
 GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
 CHTHTHCBOT_TOKEN=123456:your-telegram-bot-token
-ID_SIGNING_KEY={"kty":"OKP","crv":"Ed25519","x":"vn8JEIQnd5WiQ9SiGWB3BHXVMVtbRrRSASjMhRtTPBE","d":"replace-with-existing-id-signing-key-d","kid":"chth-id-2026-11-27"}
-LICENSE_SIGNING_KEY={"kty":"OKP","crv":"Ed25519","x":"FEiZuOoUBFye0-s-tiquoBXx3Ap8Kj_JKsfcF49Y0LA","d":"replace-with-license-signing-key-d","kid":"chth-lic-2026-12-07"}
+ID_SIGNING_KEY={"kty":"OKP","crv":"Ed25519","x":"replace-with-public-x","d":"replace-with-existing-id-signing-key-d","kid":"chth-id-dev"}
 ENCRYPTION_KEY=replace-with-32-byte-base64-key
 SOURCE_SECRET_APP=replace-with-32-byte-hex-secret
 SOURCE_SECRET_AD=replace-with-32-byte-hex-secret

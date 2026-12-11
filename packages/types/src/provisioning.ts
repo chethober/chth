@@ -1,4 +1,4 @@
-import type { BusinessVertical, ModuleId, PlanTier } from './license.ts';
+import type { BusinessVertical, ModuleId } from './modules.ts';
 
 export type TenantStatus = 'provisioning' | 'live' | 'failed' | 'suspended';
 
@@ -37,7 +37,6 @@ export interface ProvisionTenantInput {
   city?: string;
   country?: string;
   modules: ModuleId[];
-  planTier: PlanTier;
   customDomain?: string | null;
   demoData?: boolean;
 }
@@ -55,7 +54,6 @@ export interface ProvisionTenantResult {
   adminUrl: string;
   setupToken: string;
   deployedVersion: string;
-  licenseJwt: string;
 }
 
 export interface ReleaseAssetEntry {

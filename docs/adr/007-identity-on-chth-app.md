@@ -35,7 +35,7 @@ Cheth decided on 2026-12-11 that identity is part of the chth.app platform. Ther
 | `GET /link`, `POST /link/start`, `POST /link/merge` | under `/id/link` |
 | `GET /.well-known/jwks.json` | `GET /id/.well-known/jwks.json` |
 | `GET /health` | `GET /id/health` |
-| `POST /internal/id/*`, `POST /internal/license/*`, `/internal/bot/*`, `/internal/provision/*`, `/internal/links` | same paths under `/id/internal/...` |
+| `POST /internal/id/*`, `/internal/bot/*`, `/internal/provision/*`, `/internal/links` | same paths under `/id/internal/...` |
 | `GET /api/links/resolve/:code` | `GET /id/api/links/resolve/:code` |
 | Cafe opt-in routes (`/api/cafe-optin`, `/api/cafe-notify`, …) | under `/id/api/...` |
 

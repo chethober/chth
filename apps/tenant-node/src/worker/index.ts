@@ -1,5 +1,4 @@
 import { Hono } from 'hono';
-import { licenseMiddleware } from '@chth/auth-sdk';
 import type { TenantEnv } from './env.ts';
 import { authContextMiddleware, detectSurface, registerAuthRoutes, requireAuth } from './core/auth.ts';
 import { ensureTenantSchema } from './core/db.ts';
@@ -61,14 +60,12 @@ export function createTenantApp() {
     return c.text(sw, 200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
   });
 
-  // License & schema initialization for API endpoints
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
     if (c.env?.DB) await ensureTenantSchema(c.env.DB);
     await next();
   });
 
-  app.use('/api/*', licenseMiddleware());
   app.use('/api/*', authContextMiddleware);
 
   app.get('/api/health', (c) =>
@@ -79,19 +76,15 @@ export function createTenantApp() {
     }),
   );
 
-  app.get('/api/license', (c) => {
-    const evaluation = c.get('license') ?? { state: 'missing', payload: null };
-    return c.json(evaluation);
-  });
-
   // Server-side proxy for <B2BAdSlot /> in /admin -> fetches targeted B2B ads from chth.ad/serve
   app.get('/api/b2b-ad', requireAuth(['admin']), async (c) => {
     const serveUrl = c.env.AD_SERVE_URL || 'https://chth.ad/serve';
     const placement = c.req.query('placement') || 'admin_banner';
-    const evaluation = c.get('license');
-    const settings = await c.env.DB.prepare('SELECT vertical, city, country FROM business_settings WHERE id = ?')
+    const settings = await c.env.DB.prepare('SELECT vertical, city, country, enabled_modules_json FROM business_settings WHERE id = ?')
       .bind('business_config')
-      .first<{ vertical: string; city: string; country: string }>();
+      .first<{ vertical: string; city: string; country: string; enabled_modules_json?: string }>()
+      .catch(() => null);
+    const enabled = settings?.enabled_modules_json || c.env.ENABLED_MODULES || 'cafe,gym,book,store';
 
     const target = new URL(serveUrl);
     target.searchParams.set('tenant_id', c.env.TENANT_ID || 'local-tenant');
@@ -99,7 +92,7 @@ export function createTenantApp() {
     target.searchParams.set('city', c.env.TENANT_CITY || settings?.city || '');
     target.searchParams.set('country', c.env.TENANT_COUNTRY || settings?.country || '');
     target.searchParams.set('placement', placement);
-    target.searchParams.set('modules', (evaluation?.payload?.modules ?? []).join(','));
+    target.searchParams.set('modules', enabled.replace(/[\[\]"\s]/g, ''));
 
     try {
       const res = await fetch(target.toString(), { signal: AbortSignal.timeout(2500) });

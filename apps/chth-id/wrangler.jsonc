@@ -20,7 +20,7 @@
   // Secrets:
   //   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
   //   CHTHTHCBOT_TOKEN
-  //   ID_SIGNING_KEY, LICENSE_SIGNING_KEY
+  //   ID_SIGNING_KEY
   //   ENCRYPTION_KEY (32 bytes base64 for CF credentials)
   //   CF_OAUTH_CLIENT_ID, CF_OAUTH_CLIENT_SECRET (optional Cloudflare OAuth)
   //   SOURCE_SECRETS (JSON {"app":"...","ad":"...","chththcbot":"...","gym":"...","shop":"..."})

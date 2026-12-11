@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { Miniflare, Log, LogLevel, convertV4MiniflareOptions } from 'miniflare';
 
-// The packaged release is what the control plane uploads; its single-module Worker must run on its own.
+// The packaged release is the café Worker artifact. It must run on its own.
 if (!existsSync('dist/index.html')) execFileSync('npm', ['run', 'build'], { stdio: 'inherit' });
 execFileSync('node', ['scripts/package-release.mjs'], { stdio: 'inherit' });
 const manifest = JSON.parse(readFileSync('release/manifest.json', 'utf8'));
@@ -19,7 +19,7 @@ for (const [path, asset] of Object.entries(manifest.assets)) {
 const mf = new Miniflare(convertV4MiniflareOptions({
   log: new Log(LogLevel.NONE), modules: true, scriptPath: 'release/server.js', compatibilityDate: manifest.compatibilityDate, compatibilityFlags: manifest.compatibilityFlags,
   d1Databases: { DB: 'release-cafe' }, kvNamespaces: ['KV'], bindings: { SETUP_TOKEN: 'release-setup-token', CAFE_WORKSPACE_PATHS: 'true', PLATFORM_URL: 'https://cloud.example.com', PLATFORM_CAFE_ID: 'cafe-1' },
-  // The control plane's notice line, the only request a café makes to it.
+  // Optional platform notice. The Café Cloud control plane that used to serve it is gone.
   outboundService: request => {
     const url = new URL(request.url);
     assert.equal(`${url.origin}${url.pathname}?${url.searchParams}`, 'https://cloud.example.com/api/notice?cafe=cafe-1');

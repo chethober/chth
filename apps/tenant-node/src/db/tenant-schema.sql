@@ -1,7 +1,5 @@
 -- CHTH Tenant Node Unified D1 Schema
--- Covers Core Engine (Universal Catalog, CRM, Double-Entry Accounting, HR & Commission Payroll, Settings)
--- + all 6 License-Gated Modules (cafe-menu, gym, booking, storefront, inventory, loyalty).
--- Module access is enforced cleanly in Hono middleware & React routing without schema fragmentation.
+-- Core engine plus cafe, gym, book and store. Products are toggled per tenant; none of them are paid.
 
 -- =========================================================================
 -- 1. CORE: BUSINESS SETTINGS, WORKSPACE AUTH & INTEGRATIONS
@@ -38,7 +36,8 @@ CREATE TABLE IF NOT EXISTS business_settings (
   notify_low_stock        INTEGER NOT NULL DEFAULT 1,
   notify_bookings         INTEGER NOT NULL DEFAULT 1,
   stock_categories_json   TEXT,
-  module_configs_json     TEXT NOT NULL DEFAULT '{}', -- JSON for cafe_menu, gym, booking, storefront, loyalty, payroll rules
+  module_configs_json     TEXT NOT NULL DEFAULT '{}', -- JSON for cafe, gym, book, store, payroll rules
+  enabled_modules_json    TEXT NOT NULL DEFAULT '["cafe","gym","book","store"]',
   updated_at              TEXT NOT NULL
 );
 

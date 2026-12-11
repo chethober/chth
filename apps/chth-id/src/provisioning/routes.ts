@@ -3,7 +3,7 @@ import { internalRequest, parseBody } from '../internal-auth';
 import { json, rand } from '../util';
 import { CloudflareClient } from './cf-client';
 import { decryptCredentials, encryptCredentials, sha256B64 } from './crypto';
-import { deployTenantWorker, generateSetupToken, pushTenantLicenseSecret } from './deployer';
+import { deployTenantWorker, generateSetupToken } from './deployer';
 import {
   cfAuthorizeUrl,
   cfOauthConfigured,
@@ -218,9 +218,7 @@ export async function handleProvisionRoute(request: Request, env: Env, path: str
     const ownerAccountId = String(body.ownerAccountId || '');
     if (!ownerAccountId) return json({ ok: false, error: 'invalid_request' }, 400);
     const { results } = await env.DB.prepare(
-      `SELECT t.*, l.plan_tier AS planTier, l.modules_json AS modulesJson, l.status AS licenseStatus, l.expires_at AS licenseExpiresAt
-       FROM tenants t LEFT JOIN licenses l ON l.tenant_id = t.id
-       WHERE t.owner_account_id = ? ORDER BY t.created_at DESC`,
+      'SELECT * FROM tenants WHERE owner_account_id = ? ORDER BY created_at DESC',
     )
       .bind(ownerAccountId)
       .all();
@@ -231,8 +229,7 @@ export async function handleProvisionRoute(request: Request, env: Env, path: str
     const ownerAccountId = String(body.ownerAccountId || '');
     const name = String(body.name || '').trim();
     const vertical = String(body.vertical || 'cafe');
-    const planTier = String(body.planTier || 'free');
-    const modules = Array.isArray(body.modules) ? body.modules.map(String) : ['cafe-menu', 'inventory'];
+    const modules = Array.isArray(body.modules) ? body.modules.map(String) : ['cafe', 'gym', 'book', 'store'];
     if (!ownerAccountId || !name) return json({ ok: false, error: 'invalid_request' }, 400);
 
     const conn = await getConnection(env, ownerAccountId, body.cfAccountId ? String(body.cfAccountId) : undefined);
@@ -245,8 +242,8 @@ export async function handleProvisionRoute(request: Request, env: Env, path: str
     const now = new Date().toISOString();
 
     await env.DB.prepare(
-      `INSERT INTO tenants (id, owner_account_id, cf_connection_id, cf_account_id, name, slug, vertical, city, country, script_name, custom_domain, status, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'provisioning', ?, ?)`,
+      `INSERT INTO tenants (id, owner_account_id, cf_connection_id, cf_account_id, name, slug, vertical, city, country, script_name, custom_domain, modules_json, status, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'provisioning', ?, ?)`,
     )
       .bind(
         tenantId,
@@ -260,6 +257,7 @@ export async function handleProvisionRoute(request: Request, env: Env, path: str
         String(body.country || ''),
         scriptName,
         body.customDomain ? String(body.customDomain).trim() : null,
+        JSON.stringify(modules),
         now,
         now,
       )
@@ -278,7 +276,6 @@ export async function handleProvisionRoute(request: Request, env: Env, path: str
         country: String(body.country || ''),
         scriptName,
         customDomain: body.customDomain ? String(body.customDomain).trim() : null,
-        planTier,
         modules,
         setupToken,
         demoData: body.demoData !== false,
@@ -315,34 +312,19 @@ export async function handleProvisionRoute(request: Request, env: Env, path: str
     }
   }
 
-  if (path === '/internal/provision/tenants/push-license') {
+  if (path === '/internal/provision/tenants/modules') {
     const ownerAccountId = String(body.ownerAccountId || '');
     const tenantId = String(body.tenantId || '');
-    const planTier = String(body.planTier || 'pro');
     const modules = Array.isArray(body.modules) ? body.modules.map(String) : [];
-    const tenant = await env.DB.prepare('SELECT * FROM tenants WHERE id = ? AND owner_account_id = ?')
+    const tenant = await env.DB.prepare('SELECT id FROM tenants WHERE id = ? AND owner_account_id = ?')
       .bind(tenantId, ownerAccountId)
-      .first<Record<string, any>>();
+      .first<{ id: string }>();
     if (!tenant) return json({ ok: false, error: 'tenant_not_found' }, 404);
-    const conn = await getConnection(env, ownerAccountId, tenant.cf_account_id);
-    if (!conn) return json({ ok: false, error: 'cf_not_connected' }, 409);
-
-    const client = await clientForConnection(env, conn);
-    const issued = await pushTenantLicenseSecret(
-      env,
-      client,
-      {
-        id: tenant.id,
-        owner_account_id: tenant.owner_account_id,
-        cf_account_id: tenant.cf_account_id,
-        script_name: tenant.script_name,
-        vertical: tenant.vertical,
-      },
-      planTier,
-      modules,
-    );
-    await writeAudit(env, ownerAccountId, tenantId, 'tenant.push_license', { planTier, modules });
-    return json({ ok: true, ...issued });
+    await env.DB.prepare('UPDATE tenants SET modules_json = ?, updated_at = ? WHERE id = ?')
+      .bind(JSON.stringify(modules), new Date().toISOString(), tenantId)
+      .run();
+    await writeAudit(env, ownerAccountId, tenantId, 'tenant.modules', { modules });
+    return json({ ok: true, modules });
   }
 
   if (path === '/internal/provision/tenants/attach-domain') {

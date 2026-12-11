@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { webcrypto as crypto } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,15 +26,11 @@ test('module migration files match the manifests', () => {
 
 test('service is mounted on /api/modules/service and the book alias', async () => {
   assert.equal(canonicalModuleId('book'), 'service');
-  const key = (await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify'])) as CryptoKeyPair;
-  const priv = (await crypto.subtle.exportKey('jwk', key.privateKey)) as { x: string };
   const db = createMemoryD1(new URL('../src/db/tenant-schema.sql', import.meta.url).pathname);
   const kv = createMemoryKv();
-  await kv.put('chth:jwks', JSON.stringify([{ kty: 'OKP', crv: 'Ed25519', x: priv.x, kid: 'k' }]));
   const env = {
     DB: db,
     KV: kv,
-    LICENSE_JWT: '',
     TENANT_ID: 'tnt_test',
     ADMIN_PASSWORD: 'admin-password-1234',
     DESK_PASSWORD: 'desk-password-1234',

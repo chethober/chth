@@ -21,7 +21,7 @@
     "contrast": "node scripts/contrast.mjs",
     "lint:css": "stylelint \"kit/brand/components.css\"",
     "kit:gallery": "node scripts/gallery.mjs",
-    "test": "node scripts/contrast.mjs && stylelint \"kit/brand/components.css\" && node tests/kit.test.mjs && node tests/hub.test.mjs && node tests/ideas.test.mjs",
+    "test": "node scripts/contrast.mjs && stylelint \"kit/brand/components.css\" && node tests/kit.test.mjs && node tests/hub.test.mjs && node tests/ideas.test.mjs && node tests/id.test.mjs",
     "test:visual": "node scripts/gallery.mjs && playwright test",
     "ideas": "node scripts/ideas.mjs",
     "ideas:auth": "node scripts/google-auth.mjs"

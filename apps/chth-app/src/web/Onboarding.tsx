@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { BusinessVertical, ModuleId, ModuleMetadata, PlanTier } from '@chth/types';
+import type { BusinessVertical, ModuleId, ModuleMetadata } from '@chth/types';
 import {
   formatNumber,
   KitButton,
@@ -22,7 +22,6 @@ export function Onboarding({
   unauth,
   initialVertical,
   initialModules,
-  initialTier,
   onBackLanding,
 }: {
   verticals: VerticalPresetView[];
@@ -31,7 +30,6 @@ export function Onboarding({
   unauth: boolean;
   initialVertical: BusinessVertical;
   initialModules: ModuleId[];
-  initialTier: PlanTier;
   onBackLanding: () => void;
 }) {
   const { locale } = useLocale();
@@ -40,7 +38,6 @@ export function Onboarding({
   const [step, setStep] = useState<1 | 2>(1);
   const [vertical, setVertical] = useState<BusinessVertical>(initialVertical);
   const [selectedModules, setSelectedModules] = useState<ModuleId[]>(initialModules);
-  const [tier, setTier] = useState<PlanTier>(initialTier);
   const [businessName, setBusinessName] = useState('');
   const [city, setCity] = useState('');
   const [slug, setSlug] = useState('');
@@ -87,7 +84,7 @@ export function Onboarding({
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span className="free-pill">{t('100% Free forever')}</span>
+          <span className="free-pill">{t('Ads-only revenue')}</span>
           <KitButton locale={locale} variant="ghost" size="sm" label={t('Back to landing')} onClick={onBackLanding} />
         </div>
       </div>
@@ -165,7 +162,7 @@ export function Onboarding({
                   type="button"
                   aria-pressed={active}
                   className={`hairline-cell vertical-cell ${active ? 'vertical-cell--selected' : ''}`}
-                  onClick={() => { setVertical(v.id); setSelectedModules(v.defaultModules); setTier(v.recommendedTier); }}
+                  onClick={() => { setVertical(v.id); setSelectedModules(v.defaultModules); }}
                 >
                   <div className="vertical-cell__top">
                     <VerticalIcon vertical={v.id} />
@@ -221,7 +218,6 @@ export function Onboarding({
                     vertical,
                     city,
                     modules: selectedModules,
-                    planTier: tier,
                   }),
                 })
                   .then((r) => r.json())

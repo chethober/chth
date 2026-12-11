@@ -6,7 +6,7 @@ export interface Env {
   RELEASE?: Fetcher;
   /** Where this Worker answers; tokens and cookies are scoped to it. Default https://id.chth.me. */
   ID_ORIGIN?: string;
-  /** Public origin for chth.app control plane UI & renewal links. */
+  /** Public origin for the chth.app dashboard. */
   CHTH_APP_ORIGIN?: string;
   /** Public /serve URL for chth.ad injected into provisioned tenants. */
   AD_SERVE_URL?: string;
@@ -17,8 +17,6 @@ export interface Env {
   CHTHTHCBOT_TOKEN: string;
   /** Ed25519 private JWK for SSO id_tokens (secret). */
   ID_SIGNING_KEY: string;
-  /** Ed25519 private JWK for tenant LICENSE_JWTs (secret). Falls back to ID_SIGNING_KEY if omitted. */
-  LICENSE_SIGNING_KEY?: string;
   /** Public JWKs of retired signing keys still inside their lifetime, as a JSON array. */
   ID_PREVIOUS_PUBLIC_KEYS?: string;
   /** 32-byte base64 key used for AES-GCM v2 encryption of tenant Cloudflare credentials. */

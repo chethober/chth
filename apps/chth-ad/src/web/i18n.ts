@@ -281,11 +281,11 @@ export const AD_STRINGS: TranslationTable = {
     'Финансирование бесплатной ОС для бизнеса',
     'Financiando un sistema empresarial gratis para todos',
   ],
-  'B2B partner spend sustains free Cloudflare deployments, core ledgers, and all six modules on chth.xyz without paywalls or seat fees.': [
-    'بودجه کمپین‌های B2B هزینه میزبانی رایگان کلودفلر، حسابداری دوبل و هر ۶ ماژول chth.xyz را بدون هیچ دیوار پرداختی تأمین می‌کند.',
-    'يدعم إنفاق شركاء B2B استضافة Cloudflare المجانية والدفاتر المحاسبية والوحدات الست على chth.xyz بلا أي قيود.',
-    'Бюджеты B2B-партнёров поддерживают бесплатные узлы Cloudflare, бухгалтерию и все шесть модулей на chth.xyz.',
-    'La inversión B2B sostiene los despliegues en Cloudflare, contabilidad y los seis módulos gratis en chth.xyz.',
+  'B2B partner spend is the only revenue. It sustains Cloudflare deployments, core ledgers, and every product module.': [
+    'هزینه شرکای B2B تنها درآمد است و میزبانی کلودفلر، دفتر کل و هر محصول را تأمین می‌کند.',
+    'إنفاق شركاء B2B هو الدخل الوحيد، ويدعم استضافة Cloudflare والدفاتر وكل منتج.',
+    'Расходы B2B-партнёров — единственный доход. Они содержат узлы Cloudflare, учёт и каждый продукт.',
+    'El gasto de socios B2B es el único ingreso. Sostiene Cloudflare, la contabilidad y cada producto.',
   ],
 
   // LaunchDarkly DESIGN.md restyle strings

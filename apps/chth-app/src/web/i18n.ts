@@ -135,11 +135,11 @@ export const APP_STRINGS: TranslationTable = {
     'Токен Cloudflare или OAuth — отзывается в любой момент',
     'Token de Cloudflare u OAuth revocable en cualquier momento',
   ],
-  'Deploys & issues signed licenses': [
-    'انتشار و صدور لایسنس امضاشده',
-    'ينشر العقدة ويُصدر الرخص الموقعة',
-    'Разворачивает и подписывает лицензии',
-    'Despliega y emite licencias firmadas',
+  'Deploys your business node': [
+    'نود کسب‌وکار را منتشر می‌کند',
+    'ينشر عقدة عملك',
+    'Разворачивает узел бизнеса',
+    'Despliega el nodo de tu negocio',
   ],
   'Your Cloudflare account': ['حساب کلادفلر تو', 'حسابك في Cloudflare', 'Ваш аккаунт Cloudflare', 'Tu cuenta Cloudflare'],
   'Orders, catalog, books and customers stay here': [
@@ -151,11 +151,11 @@ export const APP_STRINGS: TranslationTable = {
 
   // Pricing section
   'Transparent add-ons': ['ماژول‌های شفاف', 'إضافات شفافة', 'Прозрачные модули', 'Módulos transparentes'],
-  'Core Engine is free. Pay only for add-on modules.': [
-    'هسته رایگان است. فقط هزینه ماژول‌های اضافه را بده.',
-    'المحرك الأساسي مجاني. ادفع فقط مقابل الوحدات الإضافية.',
-    'Ядро бесплатно. Платите только за нужные модули.',
-    'El núcleo es gratis. Paga solo los módulos que añadas.',
+  'Core Engine is included. Pick any products.': [
+    'هسته همراه است. هر محصولی را انتخاب کنید.',
+    'المحرك الأساسي مشمول. اختر أي منتجات.',
+    'Ядро входит в состав. Выберите любые продукты.',
+    'El núcleo está incluido. Elige cualquier producto.',
   ],
   'Universal Catalog, CRM, Double-Entry Books, HR Payroll, and Custom Domain run at $0/mo on your Cloudflare account.': [
     'کاتالوگ جامع، CRM، حسابداری دوبل، حقوق و دستمزد و دامنه اختصاصی با هزینه ۰ دلار روی کلادفلر خودت کار می‌کنند.',
@@ -181,15 +181,7 @@ export const APP_STRINGS: TranslationTable = {
     'Roles de personal, turnos y nómina por comisión',
   ],
   'Interactive Module Builder': ['محاسبه‌گر ماژول‌ها', 'حاسبة الوحدات', 'Калькулятор модулей', 'Calculadora de módulos'],
-  'Plan tier': ['سطح پلن', 'فئة الخطة', 'Тариф', 'Nivel de plan'],
-  'Estimated monthly license': ['لایسنس ماهانه برآوردی', 'الرخصة الشهرية التقديرية', 'Оценка за месяц', 'Licencia mensual estimada'],
   'per mo': ['/ ماه', '/ شهريًا', '/ мес', '/ mes'],
-  'If a paid license expires, modules switch to read-only export mode. Core read+write never locks.': [
-    'اگر لایسنس ماژولی منقضی شود، فقط به حالت خواندنی می‌رود؛ هسته اصلی هرگز قفل نمی‌شود.',
-    'عند انتهاء صلاحية رخصة مدفوعة تصبح للقراءة فقط؛ المحرك الأساسي لا يُقفل أبدًا.',
-    'Если платная лицензия истекает, модули переходят в режим чтения — ядро не блокируется никогда.',
-    'Si una licencia expira, los módulos pasan a solo lectura; el núcleo base nunca se bloquea.',
-  ],
   'Continue with selected modules': ['ادامه با ماژول‌های انتخابی', 'المتابعة بالوحدات المختارة', 'Продолжить с выбранными модулями', 'Continuar con estos módulos'],
 
   // Modules & Verticals (dynamic matching keys)
@@ -209,17 +201,17 @@ export const APP_STRINGS: TranslationTable = {
 
   // FAQ
   'Common questions': ['سوالات متداول', 'أسئلة شائعة', 'Частые вопросы', 'Preguntas frecuentes'],
-  'What happens if I stop paying or revoke access?': [
-    'اگر پرداخت یا دسترسی را متوقف کنم چه می‌شود؟',
-    'ماذا يحدث إن أوقفت الدفع أو سحبت الوصول؟',
-    'Что будет, если перестать платить или отозвать доступ?',
-    '¿Qué pasa si dejo de pagar o revoco el acceso?',
+  'What happens to my data?': [
+    'داده‌های من چه می‌شود؟',
+    'ماذا يحدث لبياناتي؟',
+    'Что будет с моими данными?',
+    '¿Qué pasa con mis datos?',
   ],
-  'Your Worker stays running on your own Cloudflare account. Core catalog, CRM, orders, accounting ledger, and payroll continue working read+write. Paid modules move to read-only so you never lose historical records or exports.': [
-    'Worker شما روی کلادفلر خودتان به کار ادامه می‌دهد. کاتالوگ، CRM، سفارش‌ها، حسابداری و حقوق بدون محدودیت می‌مانند و ماژول‌های پولی فقط خواندنی می‌شوند تا اطلاعاتی از دست نرود.',
-    'يستمر الـ Worker في العمل على حسابك. الكتالوج والطلبات والمحاسبة والرواتب تبقى كاملة، وتتحول الوحدات المدفوعة إلى وضع القراءة فقط.',
-    'Worker продолжает работать на вашем Cloudflare. Ядро остаётся полностью доступным на чтение и запись, а платные модули переходят в режим чтения.',
-    'Tu Worker sigue corriendo en tu Cloudflare. El núcleo mantiene lectura y escritura, y los módulos de pago pasan a solo lectura.',
+  'Your Worker stays on the Cloudflare account it was deployed to. Catalog, CRM, orders, the ledger and payroll keep working. Nothing is locked for lack of a purchase.': [
+    'Worker روی همان حساب کلادفلر می‌ماند. کاتالوگ، CRM، سفارش‌ها، دفتر کل و حقوق کار می‌کنند. هیچ چیز به‌خاطر نخریدن قفل نمی‌شود.',
+    'يبقى الـ Worker على حساب Cloudflare الذي نُشر فيه. الكتالوج وCRM والطلبات والدفتر والرواتب تبقى تعمل. لا شيء يُقفل لعدم الشراء.',
+    'Worker остаётся в том аккаунте Cloudflare, куда его развернули. Каталог, CRM, заказы, учёт и зарплаты продолжают работать.',
+    'Tu Worker sigue en la cuenta de Cloudflare donde se desplegó. Catálogo, CRM, pedidos, libro y nómina siguen funcionando.',
   ],
   'Can I combine Café Menu, Gym Coaching, and E-Commerce in one business?': [
     'می‌شود منوی کافه، باشگاه و فروشگاه را هم‌زمان در یک نود داشت؟',
@@ -227,11 +219,11 @@ export const APP_STRINGS: TranslationTable = {
     'Можно ли совместить меню кафе, фитнес и магазин в одном узле?',
     '¿Puedo combinar menú café, gimnasio y tienda en un mismo nodo?',
   ],
-  'Yes. Every tenant node ships one unified D1 schema covering all modules. Enabling or removing modules updates your signed LICENSE_JWT and lazy-loads the UI without migrations.': [
-    'بله. هر نود یک اسکیمای واحد D1 دارد. فعال یا غیرفعال کردن ماژول‌ها فقط با آپدیت LICENSE_JWT امضاشده انجام می‌شود و نیازی به تغییر دیتابیس ندارد.',
-    'نعم. كل عقدة تستخدم مخطط D1 موحدًا. تفعيل الوحدات يحدّث رمز LICENSE_JWT ويحمّل الواجهات عند الطلب بلا ترحيلات.',
-    'Да. Каждый узел использует единую схему D1. Модули включаются обновлением подписанного LICENSE_JWT без миграций.',
-    'Sí. Cada nodo usa un esquema D1 unificado; activar módulos actualiza el LICENSE_JWT sin migraciones.',
+  'Yes. Every tenant node ships one unified D1 schema. Turning a product on or off is a setting for that business, and no purchase is required.': [
+    'بله. هر نود یک اسکیمای واحد D1 دارد. روشن یا خاموش کردن هر محصول فقط یک تنظیم برای همان کسب‌وکار است و خریدی لازم نیست.',
+    'نعم. كل عقدة تستخدم مخطط D1 موحدًا. تشغيل منتج أو إيقافه إعداد لذلك النشاط ولا يتطلب شراءً.',
+    'Да. У каждого узла одна схема D1. Включение продукта — настройка бизнеса, покупка не нужна.',
+    'Sí. Cada nodo usa un esquema D1 unificado. Activar un producto es un ajuste del negocio y no requiere compra.',
   ],
   'Why does CHTH App authenticate through CHTH ID?': [
     'چرا ورود از طریق CHTH ID انجام می‌شود؟',
@@ -411,11 +403,17 @@ export const APP_STRINGS: TranslationTable = {
     'Все модули бесплатны. Навсегда.',
     'Todos los módulos son gratis. Para siempre.',
   ],
-  'Core Engine plus all 6 industry modules deploy to your Cloudflare account for $0/mo — zero seat fees, zero module paywalls.': [
-    'هسته مرکزی به همراه هر ۶ ماژول تخصصی با هزینه ۰ دلار روی Cloudflare شما اجرا می‌شود — بدون حق اشتراک و بدون محدودیت کاربر.',
-    'يعمل النظام الأساسي مع جميع الوحدات الـ 6 على حساب Cloudflare الخاص بك مقابل $0 شهرياً — بلا رسوم مقاعد أو قيود.',
-    'Ядро и все 6 отраслевых модулей разворачиваются в вашем Cloudflare за $0/мес — без платы за места и скрытых тарифов.',
-    'El núcleo y los 6 módulos se despliegan en tu Cloudflare por $0/mes: sin cobros por usuario ni muros de pago.',
+  'Ads-only revenue': [
+    'درآمد فقط از تبلیغ',
+    'الدخل من الإعلانات فقط',
+    'Доход только от рекламы',
+    'Ingresos solo por anuncios',
+  ],
+  'Core Engine plus every product module. Revenue is ads only.': [
+    'هسته مرکزی و هر محصول. درآمد فقط از تبلیغ است.',
+    'المحرك الأساسي وكل منتج. الدخل من الإعلانات فقط.',
+    'Ядро и каждый продукт. Доход только от рекламы.',
+    'El núcleo y cada producto. Los ingresos son solo anuncios.',
   ],
   'All 6 modules': ['هر ۶ ماژول', 'الوحدات الـ 6 كلها', 'Все 6 модулей', 'Los 6 módulos'],
   '100% Free forever': ['۱۰۰٪ رایگان و همیشگی', 'مجاني 100% للأبد', '100% бесплатно навсегда', '100% Gratis para siempre'],
@@ -561,11 +559,11 @@ export const APP_STRINGS: TranslationTable = {
     'Все шесть модулей. Без подписок.',
     'Los seis módulos. Cero suscripciones.',
   ],
-  'Core Engine plus every industry module run on your own Cloudflare free tier for $0/mo forever.': [
-    'هسته مرکزی و تمام ماژول‌های تخصصی روی پلن رایگان کلودفلر خودتان با هزینه ۰ دلار اجرا می‌شوند.',
-    'يعمل النظام الأساسي وكل الوحدات على باقة Cloudflare المجانية الخاصة بك مقابل $0 للأبد.',
-    'Ядро и все модули работают на вашем бесплатном тарифе Cloudflare за $0/мес навсегда.',
-    'El núcleo y cada módulo funcionan gratis para siempre en tu plan de Cloudflare.',
+  'Core Engine and every product module. Revenue is ads only.': [
+    'هسته مرکزی و هر محصول. درآمد فقط از تبلیغ است.',
+    'المحرك الأساسي وكل منتج. الدخل من الإعلانات فقط.',
+    'Ядро и каждый продукт. Доход только от рекламы.',
+    'El núcleo y cada producto. Los ingresos son solo anuncios.',
   ],
   'Your cloud account, your database, your domain.': [
     'اکانت ابری شما، دیتابیس شما، دامنه شما.',
@@ -672,11 +670,11 @@ export const APP_STRINGS: TranslationTable = {
     'Integrado en todo el ecosistema CHTH',
   ],
   'CHTH Hub & Docs': ['هاب و مستندات CHTH', 'مركز وتوثيق CHTH', 'Документация CHTH', 'Centro y docs CHTH'],
-  'Architecture docs, BYOC guides, and open-source code.': [
-    'مستندات معماری، راهنمای BYOC و کد منبع باز پروژه.',
-    'أدلة المعمارية وربط Cloudflare والكود مفتوح المصدر.',
-    'Архитектурные гайды, BYOC и открытый исходный код.',
-    'Guías de arquitectura, BYOC y código fuente abierto.',
+  'Architecture docs and open-source code.': [
+    'مستندات معماری و کد منبع‌باز.',
+    'أدلة المعمارية والكود مفتوح المصدر.',
+    'Архитектурные гайды и открытый исходный код.',
+    'Guías de arquitectura y código fuente abierto.',
   ],
   'CHTH ID PKCE': ['احراز هویت CHTH ID PKCE', 'دخول CHTH ID PKCE', 'Единый вход CHTH ID PKCE', 'SSO PKCE con CHTH ID'],
   'Passwordless OAuth & Telegram identity with zero trackers.': [

@@ -1,10 +1,10 @@
 name: Release
 
 # Packages every push to the default branch as a versioned café release (vX.Y.Z, the patch number
-# raised by each push), attaches it to a GitHub release, and deploys the control plane with it, so
-# owners see "Update to <version>" on their dashboard. The CHTH hub posts each release to the
-# updates channel. A push that changes nothing in the café itself (only the landing and control
-# plane, CI, docs or tests) keeps the latest version and publishes no release.
+# raised by each push) and attaches it to a GitHub release. Cafés are deployed from the chth.app
+# dashboard, not from a separate control plane. The CHTH hub posts each release to the updates
+# channel. A push that changes nothing in the café itself (only CI, docs or tests) keeps the latest
+# version and publishes no release.
 on:
   push:
     branches: [main, master]
@@ -28,8 +28,6 @@ jobs:
 
       - name: Work out the version
         id: plan
-        env:
-          RELEASE_EXCLUDE: control-plane
         run: |
           node .github/scripts/release.mjs plan
           echo "RELEASE_VERSION=$(grep '^version=' "$GITHUB_OUTPUT" | tail -1 | cut -d= -f2)" >> "$GITHUB_ENV"
@@ -60,28 +58,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.package.outputs.version }}
-          RELEASE_EXCLUDE: control-plane
           RELEASE_TITLE: CHTH Café
         run: |
           tar -czf "cafe-release-$VERSION.tar.gz" -C release .
           node .github/scripts/release.mjs publish "cafe-release-$VERSION.tar.gz" release/manifest.json
-
-      - name: Check Cloudflare credentials
-        id: check-creds
-        env:
-          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: |
-          if [ -z "$CF_TOKEN" ]; then
-            echo "::warning ::CLOUDFLARE_API_TOKEN is not set. Skipping the control plane deploy."
-            echo "has_token=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_token=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Deploy control plane
-        if: steps.check-creds.outputs.has_token == 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: deploy -c control-plane/wrangler.jsonc

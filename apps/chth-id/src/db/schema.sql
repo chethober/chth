@@ -1,6 +1,5 @@
--- CHTH Core Private (`id.chth.me` & `chth.me`) Unified D1 Schema
--- Preserves all existing `chth-id-db` tables from `chth.hub/hub/id/schema.sql`
--- and adds License Authority, BYOC Cloudflare Provisioning, Smart Links, and Audit logs.
+-- CHTH identity D1 schema (SSO, tenant provisioning for the chth.app dashboard, smart links, audit).
+-- Product licensing is not part of this schema. Revenue is ads only.
 
 -- =========================================================================
 -- 1. CENTRAL SSO & IDENTITY (Preserved from chth-id)
@@ -13,11 +12,6 @@ CREATE TABLE IF NOT EXISTS accounts (
   primary_email   TEXT,
   phone_norm      TEXT,
   locale          TEXT NOT NULL DEFAULT 'en',
-  plan            TEXT NOT NULL DEFAULT 'free',  -- 'free' | 'pro'
-  plan_status     TEXT NOT NULL DEFAULT 'none',  -- 'none' | 'active' | 'grace' | 'expired'
-  plan_expires_at INTEGER,                       -- unix seconds
-  plan_source     TEXT,
-  plan_ver        INTEGER NOT NULL DEFAULT 1,
   merged_into     TEXT,
   created_at      INTEGER NOT NULL,
   disabled_at     INTEGER
@@ -159,12 +153,12 @@ CREATE TABLE IF NOT EXISTS rate_limits (
 );
 
 -- =========================================================================
--- 2. JWKS KEY REGISTRY & LICENSE AUTHORITY
+-- 2. JWKS KEY REGISTRY (SSO signing keys only)
 -- =========================================================================
 
 CREATE TABLE IF NOT EXISTS signing_keys (
   kid             TEXT PRIMARY KEY,
-  purpose         TEXT NOT NULL CHECK (purpose IN ('sso', 'license')),
+  purpose         TEXT NOT NULL CHECK (purpose IN ('sso')),
   public_jwk_json TEXT NOT NULL,
   status          TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'retired', 'revoked')),
   created_at      INTEGER NOT NULL,
@@ -217,6 +211,7 @@ CREATE TABLE IF NOT EXISTS tenants (
   r2_bucket_name   TEXT,
   r2_enabled       INTEGER NOT NULL DEFAULT 0,
   custom_domain    TEXT,
+  modules_json     TEXT NOT NULL DEFAULT '[]',
   url              TEXT,
   desk_url         TEXT,
   admin_url        TEXT,
@@ -234,41 +229,13 @@ CREATE TABLE IF NOT EXISTS tenant_deployments (
   id              TEXT PRIMARY KEY,
   tenant_id       TEXT NOT NULL REFERENCES tenants(id) ON DELETE CASCADE,
   release_version TEXT NOT NULL,
-  action          TEXT NOT NULL CHECK (action IN ('create', 'update', 'push_license', 'attach_domain', 'delete')),
+  action          TEXT NOT NULL CHECK (action IN ('create', 'update', 'attach_domain', 'delete')),
   status          TEXT NOT NULL CHECK (status IN ('running', 'succeeded', 'failed')),
   detail_json     TEXT NOT NULL DEFAULT '{}',
   started_at      TEXT NOT NULL,
   finished_at     TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_tenant_deployments_tenant ON tenant_deployments (tenant_id, started_at);
-
-CREATE TABLE IF NOT EXISTS licenses (
-  id                       TEXT PRIMARY KEY,
-  tenant_id                TEXT NOT NULL UNIQUE REFERENCES tenants(id) ON DELETE CASCADE,
-  owner_account_id         TEXT NOT NULL REFERENCES accounts(id),
-  plan_tier                TEXT NOT NULL DEFAULT 'free' CHECK (plan_tier IN ('free', 'starter', 'pro', 'enterprise')),
-  modules_json             TEXT NOT NULL DEFAULT '[]',
-  max_staff                INTEGER NOT NULL DEFAULT 5,
-  max_locations            INTEGER NOT NULL DEFAULT 1,
-  status                   TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'grace', 'expired', 'revoked')),
-  jti                      TEXT NOT NULL UNIQUE,
-  jwt_version              INTEGER NOT NULL DEFAULT 1,
-  issued_at                INTEGER NOT NULL,
-  expires_at               INTEGER NOT NULL,
-  grace_until              INTEGER,
-  payment_provider         TEXT,
-  external_subscription_id TEXT,
-  updated_at               INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_licenses_owner ON licenses (owner_account_id);
-
-CREATE TABLE IF NOT EXISTS license_revocations (
-  jti        TEXT PRIMARY KEY,
-  tenant_id  TEXT NOT NULL,
-  reason     TEXT NOT NULL DEFAULT '',
-  revoked_at INTEGER NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_license_revocations_tenant ON license_revocations (tenant_id);
 
 -- =========================================================================
 -- 4. SMART LINKS & QR REDIRECTOR (chth.me/l/...)

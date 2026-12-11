@@ -1,4 +1,4 @@
-export * from './license.ts';
+export * from './modules.ts';
 export * from './ad.ts';
 export * from './catalog.ts';
 export * from './payment.ts';

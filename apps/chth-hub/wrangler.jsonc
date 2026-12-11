@@ -27,8 +27,7 @@
     "UTC_OFFSET_MINUTES": "210"
   },
   "services": [
-    { "binding": "GYM", "service": "chth-gym" },
-    { "binding": "CAFE", "service": "chth-cafe-control-plane" }
+    { "binding": "GYM", "service": "chth-gym" }
   ]
   // Secrets (wrangler secret put …):
   //   TELEGRAM_BOT_TOKEN       the admin bot's token from @BotFather

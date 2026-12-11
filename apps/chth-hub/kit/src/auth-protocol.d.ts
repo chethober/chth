@@ -14,14 +14,12 @@ type Fetcher = { fetch?: typeof fetch; idOrigin?: string };
 export interface IdAccount {
   account_id: string; name: string; picture: string | null; email?: string; email_verified?: boolean; locale: string;
   providers: ('google' | 'telegram')[]; telegram: { linked: boolean; handle: string | null };
-  plan: { tier: 'free' | 'pro'; active: boolean; expires_at: number | null; ver: number }; aliases: string[];
+  aliases: string[];
 }
 export function exchangeFirstPartyCode(o: Fetcher & { source: string; secret: string; clientId: string; code: string; codeVerifier: string; redirectUri: string }): Promise<IdAccount>;
 export function exchangeCafeCode(o: Fetcher & { clientId: string; code: string; codeVerifier: string; redirectUri: string }): Promise<{ id_token: string; expires_in: number; optin_ticket: string }>;
 export function signIdToken(privateJwk: PrivateJwk, claims: Record<string, unknown>): Promise<string>;
 export function verifyIdToken(token: string, o: { keys?: readonly { x: string; kid?: string }[]; audience: string; issuer?: string; nonce?: string; now?: number; leewaySeconds?: number }): Promise<{ ok: true; claims: Record<string, any> } | { ok: false; error: string }>;
-export function signLicenseToken(privateJwk: PrivateJwk, claims: Record<string, unknown>): Promise<string>;
-export function verifyLicenseToken(token: string, o?: { keys?: readonly { x: string; kid?: string }[]; issuer?: string; now?: number; leewaySeconds?: number; ignoreExpiration?: boolean }): Promise<{ ok: true; claims: Record<string, any>; expired: boolean } | { ok: false; error: string }>;
 export const NOTIFY_TEMPLATES: Readonly<Record<'shop.order_paid' | 'shop.order_status' | 'shop.seller_sale' | 'shop.payout_sent' | 'gym.workout_reminder', { product: string; scope: string; required: string[] }>>;
 export const CAFE_NOTIFY_TEMPLATES: Readonly<Record<'cafe.order_status' | 'cafe.booking_status' | 'cafe.promotion', { scope: string; required: string[] }>>;
 export const CAFE_ORDER_STATUSES: readonly string[];

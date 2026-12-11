@@ -1,4 +1,4 @@
-/** Password hashing shared by the café Worker and the control plane. */
+/** Password hashing for the café Worker. */
 
 // Cafés usually run on the Workers free plan, whose CPU limit is 10 ms per request; 25,000 rounds take about 6 ms.
 // Each hash records its own count, so raising this later keeps existing passwords working. Sign-in is rate limited too.

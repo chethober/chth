@@ -1,4 +1,4 @@
-import type { BusinessVertical, ModuleId } from './license.ts';
+import type { BusinessVertical, ModuleId } from './modules.ts';
 
 export const AD_PLACEMENTS = [
   'admin_banner',

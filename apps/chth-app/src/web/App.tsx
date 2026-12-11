@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import type { BusinessVertical, ModuleId, ModuleMetadata, PlanTier } from '@chth/types';
+import type { BusinessVertical, ModuleId, ModuleMetadata } from '@chth/types';
 import {
   ChthCookieNotice,
   ChthFooter,
@@ -25,7 +25,6 @@ function AppShell() {
 
   const [launchVertical, setLaunchVertical] = useState<BusinessVertical>('cafe');
   const [launchModules, setLaunchModules] = useState<ModuleId[]>(['cafe']);
-  const [launchTier, setLaunchTier] = useState<PlanTier>('starter');
   const [selectedTenantId, setSelectedTenantId] = useState('');
 
   const navigate = (nextPath: string) => {
@@ -87,7 +86,6 @@ function AppShell() {
             unauth={unauth}
             initialVertical={launchVertical}
             initialModules={launchModules}
-            initialTier={launchTier}
             onBackLanding={() => navigate('/')}
           />
         ) : path.startsWith('/dashboard') ? (
@@ -102,10 +100,9 @@ function AppShell() {
           <Landing
             verticals={verticals}
             modules={modules}
-            onLaunch={(v, mods, tier) => {
+            onLaunch={(v, mods) => {
               setLaunchVertical(v);
               setLaunchModules(mods);
-              setLaunchTier(tier);
               navigate('/onboarding');
             }}
             onOpenDashboard={() => navigate('/dashboard')}

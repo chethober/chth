@@ -371,7 +371,7 @@ export const MenuAdmin: React.FC<MenuAdminProps> = ({ settings, categories, menu
       >
         <div className="ws-form">
           {ingredients.length === 0 ? (
-            <div className="ws-lane-empty">{tr('No ingredients yet.')}</div>
+            <EmptyState title={tr('No ingredients yet.')} />
           ) : (
             <div className="ws-card" style={{ overflow: 'hidden' }}>
               <ul className="ws-list">

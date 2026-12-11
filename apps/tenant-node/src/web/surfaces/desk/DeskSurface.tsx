@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem } from '@chth/ui';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, Order } from '@chth/types';
 import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
 import { apiJson, offlineStore } from '../../offline.ts';
+
+const CafeDeskPanel = lazy(() => import('@chth/module-cafe/web/desk'));
 
 type DeskTab = 'pos' | 'orders' | 'kds' | 'book' | 'store' | 'gym' | 'tasks' | 'shifts';
 
@@ -15,6 +17,7 @@ export default function DeskSurface({
   theme: 'dark' | 'light';
   onToggleTheme: () => void;
 }) {
+  const { locale, setLocale } = useLocale();
   const [authed, setAuthed] = useState(false);
   const [permissions, setPermissions] = useState<string[]>(['*']);
   const [password, setPassword] = useState('');
@@ -23,7 +26,7 @@ export default function DeskSurface({
   const [tab, setTab] = useState<DeskTab>('pos');
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
-  const [tickets, setTickets] = useState<Record<string, any>[]>([]);
+  const [, setTickets] = useState<Record<string, any>[]>([]);
   const [appointments, setAppointments] = useState<Record<string, any>[]>([]);
   const [shipments, setShipments] = useState<Record<string, any>[]>([]);
   const [trackingInput, setTrackingInput] = useState<Record<string, string>>({});
@@ -198,28 +201,37 @@ export default function DeskSurface({
       onToggleTheme={onToggleTheme}
       offline={offline}
       queuedChanges={queuedCount}
+      topBanner={
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+          <Button size="sm" variant="secondary" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
+            {locale === 'fa' ? 'EN' : 'فا'}
+          </Button>
+        </div>
+      }
       onSignOut={() => void apiJson('/api/auth/logout', { method: 'POST' }).then(() => setAuthed(false))}
     >
       {tab === 'pos' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(260px, 1fr)', gap: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
+          <div style={{ flex: '999 1 420px', minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
             {items.map((item) => (
               <Card key={item.id} title={item.name} subtitle={`${item.base_price.toFixed(2)} ${settings?.currency || 'USD'}`}>
                 <Button size="sm" onClick={() => setCart((p) => [...p, { item, quantity: 1 }])}>Add</Button>
               </Card>
             ))}
           </div>
-          <Card title="Current Ticket" subtitle={`${cart.length} line(s)`}>
-            <div style={{ display: 'grid', gap: 8 }}>
-              {cart.map((c, idx) => (
-                <div key={`${c.item.id}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                  <span>{c.quantity}× {c.item.name}</span>
-                  <span>{(c.quantity * c.item.base_price).toFixed(2)}</span>
-                </div>
-              ))}
-              <Button disabled={!cart.length} onClick={() => void submitPosOrder()}>Charge &amp; Complete</Button>
-            </div>
-          </Card>
+          <div style={{ flex: '1 1 260px', minWidth: 0 }}>
+            <Card title="Current Ticket" subtitle={`${cart.length} line(s)`}>
+              <div style={{ display: 'grid', gap: 8 }}>
+                {cart.map((c, idx) => (
+                  <div key={`${c.item.id}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                    <span>{c.quantity}× {c.item.name}</span>
+                    <span>{(c.quantity * c.item.base_price).toFixed(2)}</span>
+                  </div>
+                ))}
+                <Button disabled={!cart.length} onClick={() => void submitPosOrder()}>Charge &amp; Complete</Button>
+              </div>
+            </Card>
+          </div>
         </div>
       )}
 
@@ -242,23 +254,9 @@ export default function DeskSurface({
       )}
 
       {tab === 'kds' && (
-        <Card title="Kitchen Display Queue">
-          <div style={{ display: 'grid', gap: 10 }}>
-            {tickets.map((t) => (
-              <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)' }}>
-                <span><strong>{t.station}</strong> · {t.items_json} <Badge>{t.status}</Badge></span>
-                <Button
-                  size="sm"
-                  onClick={() => void apiJson(`/api/modules/cafe/kds/${t.id}/status`, { method: 'PUT', body: JSON.stringify({ status: 'bumped' }) })
-                    .then(() => setTickets((prev) => prev.filter((x) => x.id !== t.id)))}
-                >
-                  Bump
-                </Button>
-              </div>
-            ))}
-            {tickets.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No active kitchen tickets.</p>}
-          </div>
-        </Card>
+        <Suspense fallback={<Notice>Loading KDS…</Notice>}>
+          <CafeDeskPanel />
+        </Suspense>
       )}
 
       {tab === 'book' && (

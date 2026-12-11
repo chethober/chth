@@ -13,8 +13,12 @@
   /* Semantic roles. */
   --menu-paper: var(--cafe-paper-dark); --menu-sheet: var(--cafe-sheet-dark);
   --menu-ink: var(--cafe-ink-dark); --menu-muted: var(--cafe-muted-dark); --menu-rule: var(--cafe-rule-dark);
-  --menu-accent: color-mix(in srgb, var(--brand-primary) 40%, #f1d8a1);
+  --menu-accent: color-mix(in srgb, var(--brand-primary, var(--chth-accent-text, #f5b83d)) 40%, #f1d8a1);
   --status-positive: #9ac89e; --status-danger: #edaaa0; --status-info: #a7c6db;
+  --chth-viz-s1: #3987e5; --chth-viz-s2: #eb6d3a; --chth-viz-s3: #1fb582; --chth-viz-s4: #d99814;
+  --chth-viz-pos: #3987e5; --chth-viz-neg: #eb6e6e;
+  --chth-viz-s1-light: #2a78d6; --chth-viz-s2-light: #c84d1e; --chth-viz-s3-light: #15845c; --chth-viz-s4-light: #a16a00;
+  --chth-viz-pos-light: #2a78d6; --chth-viz-neg-light: #c63636;
   /* Shared component roles. */
   --panel-bg: var(--menu-sheet); --panel-border: var(--menu-rule);
   --control-bg: var(--menu-paper); --control-fg: var(--menu-ink);
@@ -24,8 +28,21 @@
 html.light {
   --menu-paper: var(--cafe-paper-light); --menu-sheet: var(--cafe-sheet-light);
   --menu-ink: var(--cafe-ink-light); --menu-muted: var(--cafe-muted-light); --menu-rule: var(--cafe-rule-light);
-  --menu-accent: color-mix(in srgb, var(--brand-primary) 75%, #30291e);
+  --menu-accent: var(--chth-accent-text, #7a4e00);
   --status-positive: #356741; --status-danger: #9d3937; --status-info: #355b73;
+}
+html.light .public-menu, html.light .menu-paper-dialog {
+  --menu-accent: color-mix(in srgb, var(--brand-primary, var(--chth-accent-text, #7a4e00)) 30%, var(--cafe-ink-light, #332b22));
+}
+html :is(.app-shell, .menu-paper-dialog) {
+  --chth-surface: var(--menu-paper);
+  --chth-surface-raised: var(--menu-sheet);
+  --chth-fg: var(--menu-ink);
+  --chth-line: var(--menu-rule);
+  --chth-accent-line: var(--menu-accent);
+  --chth-success-text: var(--status-positive);
+  --chth-danger-text: var(--status-danger);
+  --chth-info-text: var(--status-info);
 }
 html .app-shell.app-shell {
   background: var(--menu-paper) !important;

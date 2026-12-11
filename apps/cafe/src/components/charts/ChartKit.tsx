@@ -109,7 +109,7 @@ export const LegendKey = ({ color, shape = 'line' }: { color: string; shape?: 'l
 
 export function Tooltip({ x, align, children }: { x: number; align: 'left' | 'right'; children: React.ReactNode }) {
   return (
-    <div className="viz-tooltip" role="status" style={align === 'left' ? { left: x + 12 } : { right: `calc(100% - ${x - 12}px)` }}>
+    <div className="viz-tooltip" role="status" style={align === 'left' ? { insetInlineStart: x + 12 } : { insetInlineEnd: `calc(100% - ${x - 12}px)` }}>
       {children}
     </div>
   );
@@ -123,4 +123,8 @@ export const TooltipRow = ({ color, label, value }: { color?: string; label: str
   </div>
 );
 
-export const EmptyChart = ({ children }: { children: React.ReactNode }) => <p className="viz-empty">{children}</p>;
+export const EmptyChart = ({ children }: { children: React.ReactNode }) => (
+  <div className="chth-empty chth-empty--compact">
+    <p className="chth-empty__text">{children}</p>
+  </div>
+);

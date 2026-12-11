@@ -425,7 +425,7 @@ export function OrderEditDialog({ order, items, settings, categories, menuItems,
       onSubmit={submit}
     >
       {error && <Notice tone="danger">{error}</Notice>}
-      {lines.length === 0 ? <div className="ws-lane-empty">{tr('An order needs at least one item. Add one below, or cancel the order instead.')}</div>
+      {lines.length === 0 ? <EmptyState title={tr('An order needs at least one item. Add one below, or cancel the order instead.')} />
         : <div className="ws-panel" style={{ padding: 'var(--chth-space-4) var(--chth-space-12)' }}><OrderLinesEditor lines={lines} onChange={setLines} currency={currency} /></div>}
       <div className="ws-field">
         <span className="ws-label">{tr('Add items')}</span>

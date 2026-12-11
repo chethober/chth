@@ -9,7 +9,9 @@ chethober/chth
 │   ├── chth-ad/       # B2B Edge Ad Network (/serve + HMAC-signed click/impression tracking)
 │   ├── chth-id/       # Central OAuth PKCE SSO, Ed25519 JWKS, BYOC Provisioning & Smart Links
 │   ├── chth-hub/      # Private Telegram Ops Bot, Signed Event Ingest, Release Watcher & Kit Builder
-│   └── tenant-node/   # Single-Worker Multi-Surface BYOC Tenant Node (Public, Daily, Admin PWAs)
+│   ├── tenant-node/   # Single-Worker Multi-Surface BYOC Tenant Node (Public, Daily, Admin PWAs)
+│   ├── cafe/          # Standalone cafe Worker (imported from chth.cafe; own D1, not tenant-node)
+│   └── gym/           # Standalone gym Worker (imported from chth.gym; live at chth.space)
 └── packages/
     ├── types/         # @chth/types (MODULE_IDS, TenantUserAccess, Catalog, Payment, Ad, Provisioning)
     ├── auth-sdk/      # @chth/auth-sdk (Ed25519 JWT, JWKS, PKCE SSO helpers, PBKDF2 passwords)

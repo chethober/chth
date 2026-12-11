@@ -4,8 +4,8 @@ Read this file and [ARCHITECTURE.md](./ARCHITECTURE.md) before making changes in
 
 ## Repository Scope & History
 `chethober/chth` is the consolidated monorepo for the entire CHTH ecosystem:
-- **Included**: `apps/chth-app`, `apps/chth-ad`, `apps/tenant-node`, `apps/chth-id` (migrated from `chth.me/id`), `apps/chth-hub` (migrated from `chth.hub/hub`), and `packages/*` (`types`, `auth-sdk`, `ui`, `kit`, `tsconfig`).
-- **Archived repos** (do not migrate back or sync to): `chethober/chth.cafe`, `chethober/chth.gym`, `chethober/chth.hub`, `chethober/chth.me`.
+- **Included**: `apps/chth-app`, `apps/chth-ad`, `apps/tenant-node`, `apps/chth-id` (migrated from `chth.me/id`), `apps/chth-hub` (migrated from `chth.hub/hub`), `apps/cafe` (full history imported from archived `chethober/chth.cafe`), `apps/gym` (full history imported from archived `chethober/chth.gym`), and `packages/*` (`types`, `auth-sdk`, `ui`, `kit`, `tsconfig`).
+- **Archived GitHub repos** (do not unarchive, push, or sync back): `chethober/chth.cafe`, `chethober/chth.gym`, `chethober/chth.hub`, `chethober/chth.me`. Cafe and gym now live here as `apps/cafe` and `apps/gym`; those GitHub repos stay archived.
 - **Personal CV site (`chth.wtf`)**: Lives in `chethober/chethober` (migrated from `chth.hub/wtf`).
 
 ## Non-Negotiable Architectural Decisions

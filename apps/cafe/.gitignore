@@ -1,0 +1,41 @@
+# Environment files
+.env
+.env.*
+
+# Build output
+dist/
+.wrangler/
+
+# Database / Backup files
+backup.sql
+*.csv
+merge_sales_*.sql
+
+# Dependencies
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Local Worker secrets
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+
+# Local production deploy config
+wrangler.production.jsonc
+.prod-credentials
+
+# hastea.shop deploy config, credentials, and DB backups
+wrangler.hastea.jsonc
+wrangler.hastea-new.jsonc
+.hastea-credentials
+backups/
+
+# Local menu/stock data exports
+menu_catalogue_*.json
+stock_inventory_*.json
+
+# Packaged café release (npm run release), deployed by the control plane
+release/

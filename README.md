@@ -26,6 +26,8 @@
 | **`apps/chth-id`** | **Central Identity & Provisioning** | Ed25519/JWKS OAuth PKCE SSO, Telegram login, BYOC Cloudflare provisioning engine, license authority, and smart-link resolver. |
 | **`apps/chth-ad`** | **B2B Ad Network** | Ultra-fast edge `/serve` endpoint, vertical/city targeting, and HMAC-signed single-use impression/click billing. |
 | **`apps/chth-hub`** | **Ops Bot & Shared Kit** | Private Telegram admin bot (`today`, `week`, `month`, `app`, `ad`, `bots`, `errors`, `reports`, `banners`), signed event ingest, and release watcher. |
+| **`apps/cafe`** | **Standalone Cafe Worker** | The chth.cafe app (Workers, D1, React, Hono), history imported from the archived repo. Not deployed from this monorepo's workflow. |
+| **`apps/gym`** | **Standalone Gym Worker** | The chth.space workout PWA, history imported from the archived repo. Not deployed from this monorepo's workflow. |
 | **`packages/*`** | **Shared Foundations** | `@chth/types`, `@chth/auth-sdk`, `@chth/ui` (`WorkspaceShell`, payments, B2B ad slot), `@chth/kit` (tokens/i18n), `@chth/tsconfig`. |
 
 ---

@@ -3,12 +3,11 @@ import { mountModuleRoutes, type MountedModule } from '@chth/module-sdk';
 import type { TenantEnv } from '../env.ts';
 import { createCafeMenuRouter } from './cafe-menu.ts';
 import { createGymRouter } from './gym.ts';
-import { createStorefrontRouter } from './storefront.ts';
 import { verticalModules } from './verticals.ts';
 
 /**
- * Host routers. Service routes now live in `@chth/module-service` and are
- * attached onto an empty Hono router by `mountModuleRoutes`.
+ * Host routers. Service routes live in `@chth/module-service` and store routes
+ * live in `@chth/module-store`. Both attach onto an empty Hono router.
  */
 export function createVerticalMounts(): MountedModule[] {
   const [cafe, gym, service, store] = verticalModules;
@@ -16,7 +15,7 @@ export function createVerticalMounts(): MountedModule[] {
     { module: cafe, router: createCafeMenuRouter() },
     { module: gym, router: createGymRouter() },
     { module: service, router: new Hono<TenantEnv>() },
-    { module: store, router: createStorefrontRouter() },
+    { module: store, router: new Hono<TenantEnv>() },
   ];
 }
 

@@ -13,7 +13,7 @@ import { brandingRepo } from '../../branding/repo.ts';
 const CafeMenuModulePanel = lazy(() => import('./modules/CafeMenuModulePanel.tsx'));
 const GymModulePanel = lazy(() => import('./modules/GymModulePanel.tsx'));
 const ServiceAdminPanel = lazy(() => import('@chth/module-service/web/admin'));
-const StorefrontModulePanel = lazy(() => import('./modules/StorefrontModulePanel.tsx'));
+const StoreAdminPanel = lazy(() => import('@chth/module-store/web/admin'));
 const InventoryModulePanel = lazy(() => import('./modules/InventoryModulePanel.tsx'));
 const LoyaltyModulePanel = lazy(() => import('./modules/LoyaltyModulePanel.tsx'));
 
@@ -421,7 +421,7 @@ export default function AdminSurface({
         {tab === 'cafe' && <CafeMenuModulePanel />}
         {tab === 'gym' && <GymModulePanel />}
         {tab === 'book' && <ServiceAdminPanel />}
-        {tab === 'store' && <StorefrontModulePanel />}
+        {tab === 'store' && <StoreAdminPanel currency={settings?.currency || 'تومان'} />}
       </Suspense>
     </WorkspaceShell>
   );

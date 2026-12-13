@@ -8,6 +8,8 @@ import { PublicBrandingPages, type PublicBrandingPageKind } from '../../branding
 
 const ServicePublicPanel = lazy(() => import('@chth/module-service/web/public'));
 
+const StorePublicPanel = lazy(() => import('@chth/module-store/web/public'));
+
 function surfaceUrl(target: 'daily' | 'admin'): string {
   if (typeof window === 'undefined') return `/${target}`;
   const h = window.location.hostname.toLowerCase();
@@ -131,6 +133,9 @@ export default function PublicSurface({
   const storeItems = items.filter((i) => i.item_type === 'physical');
   const menuItems = items.filter((i) => i.item_type === 'menu_item');
 
+  const isStoreRoute = pathname === '/store' || pathname.startsWith('/store/');
+  const trackMatch = pathname.match(/^\/store\/track\/([^/]+)/);
+  const trackCodeParam = trackMatch ? decodeURIComponent(trackMatch[1]!) : undefined;
   const manageMatch = pathname.match(/^\/book\/manage\/([^/]+)$/);
   const manageToken = manageMatch ? decodeURIComponent(manageMatch[1]!) : undefined;
   const bookingOnlyRoute = pathname === '/book' || Boolean(manageToken);
@@ -162,11 +167,14 @@ export default function PublicSurface({
                 ['/feedback', bt.navFeedback],
                 ['/partnership', bt.navPartnership],
                 ['/book', lang === 'fa' ? 'رزرو نوبت' : 'Book'],
+                ['/store', lang === 'fa' ? 'فروشگاه' : 'Store'],
               ] as const
             ).map(([path, label]) => {
               const active = path === '/book'
-                ? pathname === '/book' || Boolean(manageToken)
-                : pathname === path;
+                ? bookingOnlyRoute
+                : path === '/store'
+                  ? isStoreRoute
+                  : pathname === path;
               return (
                 <Button
                   key={path}
@@ -207,6 +215,14 @@ export default function PublicSurface({
             items={bookableItems}
             currency={settings?.currency || 'IRR'}
             manageToken={manageToken}
+            onNavigate={navigate}
+          />
+        </Suspense>
+      ) : isStoreRoute ? (
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری فروشگاه...' : 'Loading storefront...'}</Notice>}>
+          <StorePublicPanel
+            currency={settings?.currency || 'تومان'}
+            trackCodeParam={trackCodeParam}
             onNavigate={navigate}
           />
         </Suspense>

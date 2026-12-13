@@ -66,9 +66,25 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
     return c.text(sw, 200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
   });
 
-  app.get('/sitemap.xml', (c) => {
+  app.get('/sitemap.xml', async (c) => {
     const origin = new URL(c.req.url).origin.replace(/[<>&"']/g, '');
-    const paths = ['/', '/about', '/contact', '/feedback', '/partnership', '/book'];
+    const products = c.env?.DB
+      ? ((
+          await c.env.DB.prepare("SELECT id FROM catalog_items WHERE item_type = 'physical' AND is_active = 1 LIMIT 200")
+            .all<{ id: string }>()
+            .catch(() => ({ results: [] }))
+        ).results ?? [])
+      : [];
+    const paths = [
+      '/',
+      '/about',
+      '/contact',
+      '/feedback',
+      '/partnership',
+      '/book',
+      '/store',
+      ...products.map((p) => `/store/p/${encodeURIComponent(p.id)}`),
+    ];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
       .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
       .join('\n')}\n</urlset>\n`;
@@ -168,6 +184,45 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
           description: settings?.tagline || '',
         };
         const html = (await htmlRes.text()).replace('</head>', `  <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n</head>`);
+        return new Response(html, { status: htmlRes.status, headers: htmlRes.headers });
+      }
+      if (ctype.includes('text/html') && (pathname === '/store' || pathname.startsWith('/store/p/')) && c.env?.DB) {
+        await ensureTenantSchema(c.env.DB);
+        const settings = await c.env.DB.prepare('SELECT business_name, tagline, currency FROM business_settings WHERE id = ?')
+          .bind('business_config')
+          .first<Record<string, any>>()
+          .catch(() => null);
+        const items = (
+          await c.env.DB.prepare("SELECT id, name, description, base_price, is_in_stock FROM catalog_items WHERE is_active = 1 AND item_type = 'physical' LIMIT 24")
+            .all<Record<string, any>>()
+            .catch(() => ({ results: [] }))
+        ).results ?? [];
+        const jsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'Store',
+          name: settings?.business_name || 'CHTH Store',
+          description: settings?.tagline || '',
+          hasOfferCatalog: {
+            '@type': 'OfferCatalog',
+            itemListElement: items.map((p) => ({
+              '@type': 'Product',
+              name: p.name,
+              description: p.description || '',
+              offers: {
+                '@type': 'Offer',
+                price: Number(p.base_price || 0),
+                priceCurrency: settings?.currency === 'تومان' ? 'IRR' : settings?.currency || 'IRR',
+                availability: p.is_in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+              },
+            })),
+          },
+        };
+        const ogTitle = String(settings?.business_name || 'CHTH Store').replace(/[<>&"]/g, '');
+        const headInject =
+          `  <meta property="og:title" content="${ogTitle}" />\n` +
+          `  <meta property="og:type" content="website" />\n` +
+          `  <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n</head>`;
+        const html = (await htmlRes.text()).replace('</head>', headInject);
         return new Response(html, { status: htmlRes.status, headers: htmlRes.headers });
       }
       return htmlRes;

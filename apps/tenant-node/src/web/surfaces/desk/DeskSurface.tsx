@@ -7,6 +7,7 @@ import { BRANDING_COPY, formatJalaliDate, resolveBrandingLang } from '../../bran
 import { brandingRepo, type BrandingInboxItem } from '../../branding/repo.ts';
 
 const ServiceDeskPanel = lazy(() => import('@chth/module-service/web/desk'));
+const StoreDeskPanel = lazy(() => import('@chth/module-store/web/desk'));
 
 type DeskTab = 'pos' | 'orders' | 'kds' | 'book' | 'store' | 'gym' | 'inbox' | 'tasks' | 'shifts';
 
@@ -31,10 +32,8 @@ export default function DeskSurface({
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [tickets, setTickets] = useState<Record<string, any>[]>([]);
-  const [shipments, setShipments] = useState<Record<string, any>[]>([]);
   const [inboxItems, setInboxItems] = useState<BrandingInboxItem[]>([]);
   const [unreadInbox, setUnreadInbox] = useState(0);
-  const [trackingInput, setTrackingInput] = useState<Record<string, string>>({});
   const [checkinId, setCheckinId] = useState('');
   const [checkinMsg, setCheckinMsg] = useState<string | null>(null);
   const [cart, setCart] = useState<{ item: CatalogItem; quantity: number }[]>([]);
@@ -199,8 +198,6 @@ export default function DeskSurface({
         setTab(next);
         if (next === 'kds') {
           void apiJson<{ data: Record<string, any>[] }>('/api/modules/cafe/kds').then((r) => setTickets(r.data ?? [])).catch(() => {});
-        } else if (next === 'store') {
-          void apiJson<{ data: Record<string, any>[] }>('/api/modules/store/shipments').then((r) => setShipments(r.data ?? [])).catch(() => {});
         } else if (next === 'inbox') {
           void brandingRepo.fetchInbox({ status: 'new' }).then((r) => setInboxItems(r.data ?? [])).catch(() => {});
         }
@@ -286,39 +283,9 @@ export default function DeskSurface({
       )}
 
       {tab === 'store' && (
-        <Card title="Store Fulfillment Pick-Pack Queue" subtitle="Pack orders, enter tracking & mark shipped">
-          <div style={{ display: 'grid', gap: 10 }}>
-            {shipments.map((s) => (
-              <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
-                <div>
-                  <strong>Order {String(s.order_id).slice(0, 10)}</strong> · <Badge tone={s.status === 'shipped' ? 'success' : 'warning'}>{s.status}</Badge>
-                  {s.tracking_code && <div style={{ fontSize: 12, opacity: 0.75 }}>Tracking: {s.tracking_code}</div>}
-                </div>
-                {s.status !== 'shipped' && (
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <Input
-                      placeholder="Tracking #"
-                      value={trackingInput[s.id] || ''}
-                      onChange={(e) => setTrackingInput((p) => ({ ...p, [s.id]: e.target.value }))}
-                    />
-                    <Button
-                      size="sm"
-                      onClick={() =>
-                        void apiJson(`/api/modules/store/shipments/${s.id}`, {
-                          method: 'PUT',
-                          body: JSON.stringify({ status: 'shipped', tracking_code: trackingInput[s.id] || '' }),
-                        }).then(() => setShipments((prev) => prev.map((x) => (x.id === s.id ? { ...x, status: 'shipped', tracking_code: trackingInput[s.id] } : x))))
-                      }
-                    >
-                      Mark Shipped
-                    </Button>
-                  </div>
-                )}
-              </div>
-            ))}
-            {shipments.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No pending shipments.</p>}
-          </div>
-        </Card>
+        <Suspense fallback={<Notice>Loading store fulfillment…</Notice>}>
+          <StoreDeskPanel currency={settings?.currency || 'تومان'} />
+        </Suspense>
       )}
 
       {tab === 'gym' && (

@@ -8,9 +8,14 @@ import { registerOrderRoutes } from './core/orders.ts';
 import { registerAccountingRoutes } from './core/accounting.ts';
 import { registerHrRoutes } from './core/hr.ts';
 import { registerCrmRoutes } from './core/crm.ts';
+import {
+  injectBrandingSeoHtml,
+  purgeExpiredBrandingInbox,
+  registerBrandingRoutes,
+} from './core/branding.ts';
 import { mountVerticalModules } from './modules/registry.ts';
 
-export function createTenantApp() {
+export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
   const app = new Hono<TenantEnv>();
 
   // Legacy /panel -> /daily 301 redirect for migrating chth.cafe deployments
@@ -60,6 +65,20 @@ export function createTenantApp() {
     return c.text(sw, 200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
   });
 
+  app.get('/sitemap.xml', (c) => {
+    const origin = new URL(c.req.url).origin.replace(/[<>&"']/g, '');
+    const paths = ['/', '/about', '/contact', '/feedback', '/partnership'];
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
+      .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
+      .join('\n')}\n</urlset>\n`;
+    return c.text(xml, 200, { 'Content-Type': 'application/xml; charset=utf-8' });
+  });
+
+  app.get('/robots.txt', (c) => {
+    const origin = new URL(c.req.url).origin;
+    return c.text(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /daily\nSitemap: ${origin}/sitemap.xml\n`);
+  });
+
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
     if (c.env?.DB) await ensureTenantSchema(c.env.DB);
@@ -103,7 +122,7 @@ export function createTenantApp() {
     }
   });
 
-  // Core routes (7 consolidated modules — always active)
+  // Core routes (8 consolidated modules — always active)
   registerAuthRoutes(app);
   registerSettingsRoutes(app);
   registerCatalogRoutes(app); // includes Inventory, BOM Recipes, Movements & Suppliers
@@ -111,6 +130,7 @@ export function createTenantApp() {
   registerAccountingRoutes(app);
   registerHrRoutes(app);
   registerCrmRoutes(app); // includes Loyalty, Cashback & Wallet
+  registerBrandingRoutes(app, options);
 
   // Verticals: cafe, gym, service, store. Prefixes and aliases come from modules/*/src.
   mountVerticalModules(app);
@@ -119,10 +139,22 @@ export function createTenantApp() {
   app.get('*', async (c) => {
     if (c.env?.ASSETS) {
       const res = await c.env.ASSETS.fetch(c.req.raw);
-      if (res.status !== 404) return res;
-      const indexUrl = new URL(c.req.url);
-      indexUrl.pathname = '/index.html';
-      return c.env.ASSETS.fetch(indexUrl.toString());
+      const pathname = new URL(c.req.url).pathname;
+      const htmlRes =
+        res.status !== 404
+          ? res
+          : await (() => {
+              const indexUrl = new URL(c.req.url);
+              indexUrl.pathname = '/index.html';
+              return c.env.ASSETS.fetch(indexUrl.toString());
+            })();
+      const ctype = htmlRes.headers.get('Content-Type') || '';
+      if (ctype.includes('text/html') && c.env?.DB && ['/about', '/contact', '/feedback', '/partnership'].includes(pathname)) {
+        await ensureTenantSchema(c.env.DB);
+        const body = await injectBrandingSeoHtml(await htmlRes.text(), c, pathname);
+        return new Response(body, { status: htmlRes.status, headers: htmlRes.headers });
+      }
+      return htmlRes;
     }
     return c.text('ASSETS binding not configured', 404);
   });
@@ -134,7 +166,11 @@ const app = createTenantApp();
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event: ScheduledController, _env: TenantEnv['Bindings'], _ctx: ExecutionContext) {
-    // Hourly maintenance hook (telemetry / daily report dispatch)
+  async scheduled(_event: ScheduledController, env: TenantEnv['Bindings'], ctx: ExecutionContext) {
+    if (env?.DB) {
+      ctx.waitUntil(
+        ensureTenantSchema(env.DB).then(() => purgeExpiredBrandingInbox(env.DB)),
+      );
+    }
   },
 };

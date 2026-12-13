@@ -9,6 +9,11 @@ import { registerOrderRoutes } from './core/orders.ts';
 import { registerAccountingRoutes } from './core/accounting.ts';
 import { registerHrRoutes } from './core/hr.ts';
 import { registerCrmRoutes } from './core/crm.ts';
+import {
+  injectBrandingSeoHtml,
+  purgeExpiredBrandingInbox,
+  registerBrandingRoutes,
+} from './core/branding.ts';
 import { mountVerticalModules } from './modules/registry.ts';
 
 export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
@@ -63,11 +68,16 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
 
   app.get('/sitemap.xml', (c) => {
     const origin = new URL(c.req.url).origin.replace(/[<>&"']/g, '');
-    const paths = ['/', '/book'];
+    const paths = ['/', '/about', '/contact', '/feedback', '/partnership', '/book'];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
       .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
       .join('\n')}\n</urlset>\n`;
     return c.text(xml, 200, { 'Content-Type': 'application/xml; charset=utf-8' });
+  });
+
+  app.get('/robots.txt', (c) => {
+    const origin = new URL(c.req.url).origin;
+    return c.text(`User-agent: *\nAllow: /\nDisallow: /api/\nDisallow: /admin\nDisallow: /daily\nSitemap: ${origin}/sitemap.xml\n`);
   });
 
   app.use('/api/*', async (c, next) => {
@@ -113,7 +123,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
     }
   });
 
-  // Core routes (7 consolidated modules — always active)
+  // Core routes (8 consolidated modules — always active)
   registerAuthRoutes(app);
   registerSettingsRoutes(app);
   registerCatalogRoutes(app); // includes Inventory, BOM Recipes, Movements & Suppliers
@@ -121,6 +131,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
   registerAccountingRoutes(app);
   registerHrRoutes(app);
   registerCrmRoutes(app); // includes Loyalty, Cashback & Wallet
+  registerBrandingRoutes(app, options);
 
   // Verticals: cafe, gym, service, store. Prefixes and aliases come from modules/*/src.
   mountVerticalModules(app);
@@ -129,6 +140,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
   app.get('*', async (c) => {
     if (c.env?.ASSETS) {
       const res = await c.env.ASSETS.fetch(c.req.raw);
+      const pathname = new URL(c.req.url).pathname;
       const htmlRes =
         res.status !== 404
           ? res
@@ -137,8 +149,13 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
               indexUrl.pathname = '/index.html';
               return c.env.ASSETS.fetch(indexUrl.toString());
             })();
-      const pathname = new URL(c.req.url).pathname;
       const ctype = htmlRes.headers.get('Content-Type') || '';
+      const brandingPaths = ['/about', '/contact', '/feedback', '/partnership'];
+      if (ctype.includes('text/html') && c.env?.DB && brandingPaths.includes(pathname)) {
+        await ensureTenantSchema(c.env.DB);
+        const body = await injectBrandingSeoHtml(await htmlRes.text(), c, pathname);
+        return new Response(body, { status: htmlRes.status, headers: htmlRes.headers });
+      }
       if (ctype.includes('text/html') && pathname === '/book' && c.env?.DB) {
         await ensureTenantSchema(c.env.DB);
         const settings = await c.env.DB.prepare('SELECT business_name, tagline FROM business_settings WHERE id = ?').bind('business_config').first<Record<string, any>>().catch(() => null);
@@ -158,7 +175,6 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
     return c.text('ASSETS binding not configured', 404);
   });
 
-  void options;
   return app;
 }
 
@@ -170,6 +186,7 @@ export default {
     if (env?.DB) {
       ctx.waitUntil(
         ensureTenantSchema(env.DB).then(async () => {
+          await purgeExpiredBrandingInbox(env.DB);
           await expireStaleServiceHolds(env.DB);
           await sendDueServiceReminders(env.DB);
         }),

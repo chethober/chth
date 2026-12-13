@@ -3,6 +3,8 @@ import { Badge, Button, Card, Field, Input, Notice, Select, useLocale } from '@c
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
 import { CheckCircle2, ShoppingBag, Sparkles, Truck, UtensilsCrossed } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
+import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
+import { PublicBrandingPages, type PublicBrandingPageKind } from '../../branding/PublicBrandingPages.tsx';
 
 const ServicePublicPanel = lazy(() => import('@chth/module-service/web/public'));
 
@@ -16,6 +18,13 @@ function surfaceUrl(target: 'daily' | 'admin'): string {
   return `${window.location.protocol}//${target}.${bare}`;
 }
 
+function brandingPageOf(path: string): PublicBrandingPageKind | null {
+  if (path === '/about' || path === '/contact' || path === '/feedback' || path === '/partnership') {
+    return path.slice(1) as PublicBrandingPageKind;
+  }
+  return null;
+}
+
 export default function PublicSurface({
   settings,
   theme,
@@ -26,7 +35,8 @@ export default function PublicSurface({
   onToggleTheme: () => void;
 }) {
   const { locale, setLocale } = useLocale();
-  const lang: 'fa' | 'en' = locale === 'en' ? 'en' : 'fa';
+  const lang = resolveBrandingLang(locale);
+  const bt = BRANDING_COPY[lang];
   const [pathname, setPathname] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
@@ -124,6 +134,7 @@ export default function PublicSurface({
   const manageMatch = pathname.match(/^\/book\/manage\/([^/]+)$/);
   const manageToken = manageMatch ? decodeURIComponent(manageMatch[1]!) : undefined;
   const bookingOnlyRoute = pathname === '/book' || Boolean(manageToken);
+  const brandingPage = brandingPageOf(pathname);
 
   return (
     <div style={{ minHeight: '100dvh', maxWidth: 1160, margin: '0 auto', padding: '24px 20px' }}>
@@ -142,13 +153,33 @@ export default function PublicSurface({
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <Button size="sm" variant={!bookingOnlyRoute ? 'primary' : 'ghost'} onClick={() => navigate('/')}>
-            {lang === 'fa' ? 'خانه' : 'Home'}
-          </Button>
-          <Button size="sm" variant={pathname === '/book' ? 'primary' : 'ghost'} onClick={() => navigate('/book')}>
-            {lang === 'fa' ? 'رزرو نوبت' : 'Book'}
-          </Button>
-          <a href="/api/auth/chth/start" style={{ fontSize: 13, textDecoration: 'none', color: 'var(--chth-accent, #f59e0b)', fontWeight: 600 }}>
+          <nav style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }} aria-label="Site">
+            {(
+              [
+                ['/', bt.navHome],
+                ['/about', bt.navAbout],
+                ['/contact', bt.navContact],
+                ['/feedback', bt.navFeedback],
+                ['/partnership', bt.navPartnership],
+                ['/book', lang === 'fa' ? 'رزرو نوبت' : 'Book'],
+              ] as const
+            ).map(([path, label]) => {
+              const active = path === '/book'
+                ? pathname === '/book' || Boolean(manageToken)
+                : pathname === path;
+              return (
+                <Button
+                  key={path}
+                  size="sm"
+                  variant={active ? 'primary' : 'ghost'}
+                  onClick={() => navigate(path)}
+                >
+                  {label}
+                </Button>
+              );
+            })}
+          </nav>
+          <a href="/api/auth/chth/start" style={{ fontSize: 13, textDecoration: 'none', color: 'var(--chth-accent-text, #f59e0b)', fontWeight: 600 }}>
             {lang === 'fa' ? 'ورود با CHTH ID' : 'Sign in with CHTH ID'}
           </a>
           <a href={surfaceUrl('daily')} style={{ fontSize: 13, opacity: 0.75, textDecoration: 'none', color: 'inherit' }}>
@@ -168,7 +199,9 @@ export default function PublicSurface({
 
       {orderDone && <div style={{ marginBottom: 16 }}><Notice tone="success">{orderDone}</Notice></div>}
 
-      {bookingOnlyRoute ? (
+      {brandingPage ? (
+        <PublicBrandingPages page={brandingPage} settings={settings} onNavigate={navigate} />
+      ) : bookingOnlyRoute ? (
         <Suspense fallback={<Notice>Loading booking…</Notice>}>
           <ServicePublicPanel
             items={bookableItems}

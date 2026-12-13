@@ -2,10 +2,13 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Badge, Button, Card, Field, Input, Notice, Select, WorkspaceShell, type WorkspaceNavItem, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, CatalogItemType, Customer, ModuleId, StaffMember } from '@chth/types';
 import {
-  CalendarDays, Contact, Dumbbell, Package, Settings,
+  Building2, CalendarDays, Contact, Dumbbell, Package, Settings,
   ShieldCheck, ShoppingBag, TrendingUp, Users, UtensilsCrossed,
 } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
+import { AdminBrandingPanel } from '../../branding/AdminBrandingPanel.tsx';
+import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
+import { brandingRepo } from '../../branding/repo.ts';
 
 const CafeMenuModulePanel = lazy(() => import('./modules/CafeMenuModulePanel.tsx'));
 const GymModulePanel = lazy(() => import('./modules/GymModulePanel.tsx'));
@@ -19,6 +22,7 @@ type AdminTab =
   | 'catalog'
   | 'crm'
   | 'hr'
+  | 'branding'
   | 'rbac'
   | 'settings'
   | 'cafe'
@@ -38,12 +42,15 @@ export default function AdminSurface({
   onToggleTheme: () => void;
 }) {
   const { locale, setLocale } = useLocale();
+  const lang = resolveBrandingLang(locale);
+  const bt = BRANDING_COPY[lang];
   const [authed, setAuthed] = useState(false);
   const [setupRequired, setSetupRequired] = useState(false);
   const [password, setPassword] = useState('');
   const [setup, setSetup] = useState({ token: '', businessName: '', adminPassword: '', deskPassword: '' });
   const [authError, setAuthError] = useState<string | null>(null);
   const [tab, setTab] = useState<AdminTab>('accounting');
+  const [unreadInbox, setUnreadInbox] = useState(0);
 
   const [reports, setReports] = useState<Record<string, any> | null>(null);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
@@ -60,13 +67,14 @@ export default function AdminSurface({
   const [payrollMsg, setPayrollMsg] = useState<string | null>(null);
 
   const loadCoreData = async () => {
-    const [rep, cat, cust, stf, usersRes, invRes] = await Promise.all([
+    const [rep, cat, cust, stf, usersRes, invRes, unread] = await Promise.all([
       apiJson<Record<string, any>>('/api/accounting/reports').catch(() => null),
       apiJson<{ items: CatalogItem[] }>('/api/catalog').catch(() => ({ items: [] })),
       apiJson<{ data: Customer[] }>('/api/customers').catch(() => ({ data: [] })),
       apiJson<{ data: StaffMember[] }>('/api/staff').catch(() => ({ data: [] })),
       apiJson<{ data: Record<string, any>[] }>('/api/auth/users').catch(() => ({ data: [] })),
       apiJson<{ data: Record<string, any>[] }>('/api/auth/invites').catch(() => ({ data: [] })),
+      brandingRepo.fetchUnreadCount().catch(() => ({ unread: 0 })),
     ]);
     if (rep) setReports(rep);
     setCatalog(cat.items ?? []);
@@ -74,6 +82,7 @@ export default function AdminSurface({
     setStaff(stf.data ?? []);
     setRbacUsers(usersRes.data ?? []);
     setInvites(invRes.data ?? []);
+    setUnreadInbox(Number(unread?.unread || 0));
   };
 
   useEffect(() => {
@@ -179,6 +188,7 @@ export default function AdminSurface({
     { id: 'catalog', label: 'Catalog & Inventory', icon: Package },
     { id: 'crm', label: 'CRM & Loyalty', icon: Contact },
     { id: 'hr', label: 'HR & Payroll', icon: Users },
+    { id: 'branding', label: bt.adminTab, icon: Building2, badge: unreadInbox },
     { id: 'cafe', label: 'Café & KDS', icon: UtensilsCrossed },
     { id: 'gym', label: 'Gym & Coaching', icon: Dumbbell },
     { id: 'book', label: 'Book & Events', icon: CalendarDays },
@@ -207,6 +217,7 @@ export default function AdminSurface({
       }
       onSignOut={() => void apiJson('/api/auth/logout', { method: 'POST' }).then(() => setAuthed(false))}
     >
+      {tab === 'branding' && <AdminBrandingPanel />}
       {tab === 'accounting' && (
         <div style={{ display: 'grid', gap: 16 }}>
           <Card title="Double-Entry Ledger & Trial Balance" subtitle={`Net income: $${(((reports?.summary?.netIncomeCents ?? 0) as number) / 100).toFixed(2)}`}>

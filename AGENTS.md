@@ -40,3 +40,5 @@ pnpm typecheck
 pnpm build
 pnpm test
 ```
+
+CI runs those same scripts per package. A pull request runs the packages pnpm marks as changed, plus their dependents. `main` runs every package. Platform deploys are manual. See [docs/deploy.md](./docs/deploy.md) and ADR-012.

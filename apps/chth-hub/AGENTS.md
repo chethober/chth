@@ -21,4 +21,4 @@ pnpm --filter chth-hub dev
 
 - This package still has `package-lock.json`. Cafe and gym do not. Leave the hub lockfile for a follow-up unless the PR is specifically about it.
 - Do not deploy from an agent PR, and do not edit Wrangler routes.
-- Release tags the hub watches are `app-vX.Y.Z` and `ad-vX.Y.Z` from the root workflow.
+- `parseTag` accepts `app-`, `ad-`, `cafe-`, `gym-`, `tenant-`, `id-`, and `hub-` plus `vX.Y.Z`. The manual platform deploy publishes `id-`, `app-`, and `ad-`. CI runs `check` here because there is no `typecheck` script. `pnpm test:visual` is the Playwright state matrix. CI runs it when this app, `packages/kit`, or `packages/ui` changes.

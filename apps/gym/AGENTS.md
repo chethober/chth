@@ -19,6 +19,6 @@ Tests include `tests/offline.test.cjs` and `tests/landing.test.cjs`.
 - Production bugfixes land here when the live gym needs them. Port the same behavior into `modules/gym` when that screen exists there.
 - `src/frontend/landingUi.ts` is the marketing landing. ADR-008 removes it in a follow-up that also updates `tests/landing.test.cjs`. The tracker UI stays.
 - Sign-in still talks to the current identity host. New docs use `https://chth.app/id` (ADR-007). Do not change the Wrangler vars in an agent PR.
-- Nested `.github/` is historical. Do not copy it to the repo root.
+- The nested `.github/` folder was removed (#7). Do not add it back. Cheth deploys this app with `wrangler` until parity. No workflow migrates `jesm-db` (ADR-003, ADR-008, ADR-012). Root CI runs the scripts below.
 - `migrations/` here is this app's D1 history (`jesm-db` in the npm scripts). Tenant migrations go in `modules/gym/migrations`.
 - Offline behavior is part of parity. Do not drop `tests/offline.test.cjs`.

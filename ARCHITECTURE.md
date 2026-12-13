@@ -140,7 +140,9 @@ Both apps use the root `pnpm-lock.yaml`. Do not add `package-lock.json` back.
 
 A new business is created in the chth.app dashboard and deployed from there. There is no second control plane (ADR-008).
 
-Root `.github/workflows/deploy.yml` deploys the platform workers when `CHTH_DEPLOY` is set, and publishes `app-vX.Y.Z` and `ad-vX.Y.Z` releases through `.github/scripts/release.mjs`. The hub release watcher posts those tags. The tag pattern is `/^(?:([a-z][a-z0-9]{0,39})-)?(v\d+\.\d+\.\d+)$/`.
+Root `.github/workflows/ci.yml` typechecks, builds, tests, and release-bundles each affected package, including `@chth/tenant-node`. Root `.github/workflows/deploy.yml` deploys only `chth-id`, `chth-app`, and `chth-ad`, and only from `workflow_dispatch` when `CHTH_DEPLOY` is `true` and the `production` environment allows it. A push to `main` does not deploy. A tenant update goes out from the chth.app dashboard, or from the Telegram bot. The guide is [docs/deploy.md](./docs/deploy.md) (ADR-012).
+
+A manual deploy publishes `id-vX.Y.Z`, `app-vX.Y.Z`, or `ad-vX.Y.Z` through `.github/scripts/release.mjs`. The hub release watcher posts those tags. The tag pattern is `/^(?:([a-z][a-z0-9]{0,39})-)?(v\d+\.\d+\.\d+)$/`.
 
 Hub commands and buttons: `today`, `week`, `month`, `app`, `ad`, `bots`, `errors`, `reports`, `banners`.
 

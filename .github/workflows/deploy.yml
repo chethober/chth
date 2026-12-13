@@ -1,54 +1,138 @@
-name: Deploy Ecosystem Workers
+name: Deploy platform
+
+# Core platform workers only: chth-id, chth-app, and chth-ad.
+# `all` is those three. Cafe, gym, the hub, and tenant-node are not deployed
+# from here. A customer tenant updates from the chth.app dashboard, or Cheth
+# triggers that from the Telegram bot. See docs/deploy.md.
+# Production deploy and rollback do not run on push. They need all of:
+#   workflow_dispatch, action deploy or rollback, repository variable
+#   CHTH_DEPLOY=true, and the GitHub environment "production".
+# Remote D1 runs only when action is deploy and apply_schema is true.
+# Pull requests only run `wrangler deploy --dry-run`.
 
 on:
-  push:
+  pull_request:
     branches: [main]
+    paths:
+      - 'apps/chth-app/**'
+      - 'apps/chth-ad/**'
+      - 'apps/chth-id/**'
+      - 'packages/**'
+      - '.github/workflows/deploy.yml'
+      - '.github/scripts/platform-deploy.mjs'
+      - '.github/actions/**'
   workflow_dispatch:
+    inputs:
+      target:
+        description: Core platform worker. all is chth-id, chth-app, and chth-ad.
+        type: choice
+        default: all
+        options:
+          - all
+          - chth-id
+          - chth-app
+          - chth-ad
+      action:
+        description: dry-run does not upload. deploy and rollback need CHTH_DEPLOY and the production environment.
+        type: choice
+        default: dry-run
+        options:
+          - dry-run
+          - deploy
+          - rollback
+      apply_schema:
+        description: Apply remote D1 for the targeted worker. Used only when action is deploy.
+        type: boolean
+        default: false
+      message:
+        description: Note stored on the Worker version
+        type: string
+        default: platform workflow
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: deploy-platform-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  deploy:
-    if: github.event_name == 'workflow_dispatch' || vars.CHTH_DEPLOY == 'true'
+  dry-run:
+    if: github.event_name == 'pull_request' || inputs.action == 'dry-run'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency: deploy-chth-ecosystem
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    timeout-minutes: 25
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - name: Fetch pull request base
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags origin ${{ github.event.pull_request.base.sha }}
+      - uses: ./.github/actions/pnpm-install
+      - name: Wrangler dry-run
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PLATFORM_TARGET: ${{ github.event_name == 'workflow_dispatch' && inputs.target || 'all' }}
+          DEPLOY_MESSAGE: ${{ inputs.message || 'dry-run' }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node .github/scripts/platform-deploy.mjs dry-run
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'deploy' && vars.CHTH_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    permissions:
+      contents: write
+    concurrency:
+      group: deploy-platform-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
         with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm -r build
-      - name: Deploy chth-app Worker
-        run: npx wrangler deploy -c apps/chth-app/wrangler.jsonc
-      - name: Deploy chth-ad Worker
-        run: npx wrangler deploy -c apps/chth-ad/wrangler.jsonc
-      - name: Deploy chth-id Worker
-        run: npx wrangler deploy -c apps/chth-id/wrangler.jsonc
-      - name: Deploy chth-hub Worker
-        run: npx wrangler deploy -c apps/chth-hub/wrangler.jsonc
-      - name: Publish chth.app release (v0.0.1+)
+          fetch-depth: 0
+      - uses: ./.github/actions/pnpm-install
+      - name: Deploy core platform workers
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_PREFIX: app-
-          RELEASE_TITLE: CHTH App
-          RELEASE_PACKAGE: apps/chth-app/package.json
-          RELEASE_PATHS: apps/chth-app packages
-        run: node .github/scripts/release.mjs publish
-      - name: Publish chth.ad release (v0.0.1+)
+          GITHUB_EVENT_NAME: workflow_dispatch
+          CHTH_DEPLOY: ${{ vars.CHTH_DEPLOY }}
+          PLATFORM_TARGET: ${{ inputs.target }}
+          APPLY_SCHEMA: ${{ inputs.apply_schema }}
+          DEPLOY_MESSAGE: ${{ inputs.message }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/platform-deploy.mjs deploy
+
+  refused:
+    if: github.event_name == 'workflow_dispatch' && inputs.action != 'dry-run' && vars.CHTH_DEPLOY != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Production stays unchanged
+        run: |
+          echo "CHTH_DEPLOY is not true, so nothing was deployed and nothing was rolled back."
+          exit 1
+
+  rollback:
+    if: github.event_name == 'workflow_dispatch' && inputs.action == 'rollback' && vars.CHTH_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: production
+    concurrency:
+      group: deploy-platform-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/pnpm-install
+      - name: Roll back core platform workers
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_PREFIX: ad-
-          RELEASE_TITLE: CHTH Ad
-          RELEASE_PACKAGE: apps/chth-ad/package.json
-          RELEASE_PATHS: apps/chth-ad packages
-        run: node .github/scripts/release.mjs publish
+          GITHUB_EVENT_NAME: workflow_dispatch
+          CHTH_DEPLOY: ${{ vars.CHTH_DEPLOY }}
+          PLATFORM_TARGET: ${{ inputs.target }}
+          DEPLOY_MESSAGE: ${{ inputs.message }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: node .github/scripts/platform-deploy.mjs rollback

@@ -24,6 +24,19 @@ import { appendFileSync, mkdtempSync, readFileSync, writeFileSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
+// Prefixes the hub parseTag regex accepts (`app-v1.2.3`). cafe- and gym- are recognized
+// so a tag published by hand still posts. This file does not deploy those apps.
+export const KNOWN_RELEASE_PREFIXES = ['app-', 'ad-', 'cafe-', 'gym-', 'tenant-', 'id-', 'hub-'];
+
+/** Empty when `prefix` is blank or matches the hub tag prefix. */
+export function releasePrefixError(prefix) {
+  if (!prefix) return '';
+  if (!/^[a-z][a-z0-9]{0,39}-$/.test(prefix)) {
+    return 'RELEASE_PREFIX must match [a-z][a-z0-9]{0,39}- so the hub parseTag can read the tag.';
+  }
+  return '';
+}
+
 const env = (k) => (process.env[k] ?? '').trim();
 const git = (...args) => { try { return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim(); } catch { return ''; } };
 const words = (s) => s.split(/\s+/).filter(Boolean);
@@ -59,6 +72,11 @@ function subjects(range) {
 export function plan() {
   git('fetch', '--tags', '--force', '--quiet', 'origin');
   const prefix = env('RELEASE_PREFIX');
+  const prefixError = releasePrefixError(prefix);
+  if (prefixError) throw new Error(prefixError);
+  if (prefix && !KNOWN_RELEASE_PREFIXES.includes(prefix)) {
+    console.log(`RELEASE_PREFIX ${prefix} is outside the known set (${KNOWN_RELEASE_PREFIXES.join(' ')}). parseTag still accepts it.`);
+  }
   const latest = latestTag(prefix);
   let pkg = null;
   try { pkg = parse(JSON.parse(readFileSync(env('RELEASE_PACKAGE') || 'package.json', 'utf8')).version); } catch { /* no package.json */ }

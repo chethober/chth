@@ -1,24 +1,151 @@
 name: CI
 
+# Required status check for this workflow: the job id `ci`.
+# A pull request runs the packages pnpm reports as changed, plus their dependents.
+# A push to main runs every package. See docs/deploy.md.
+
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
-  verify:
+  changes:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 10
+    outputs:
+      packages: ${{ steps.affected.outputs.packages }}
+      count: ${{ steps.affected.outputs.count }}
+      visual: ${{ steps.affected.outputs.visual }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fetch pull request base
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags origin ${{ github.event.pull_request.base.sha }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm -r typecheck
-      - run: pnpm -r build
-      - run: pnpm --filter @chth/tenant-node release
-      - run: pnpm -r test
+          package-manager-cache: false
+      - name: Workflow script tests
+        run: node --test .github/scripts/*.test.mjs
+      - name: Affected packages
+        id: affected
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node .github/scripts/affected-packages.mjs
+
+  package:
+    name: ${{ matrix.package.name }}
+    needs: changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        package: ${{ fromJson(needs.changes.outputs.packages) }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: No package affected
+        if: matrix.package.skip
+        run: echo "No workspace package needs typecheck, build, test, or a release bundle."
+      - uses: ./.github/actions/pnpm-install
+        if: ${{ !matrix.package.skip }}
+      - name: Typecheck
+        if: ${{ !matrix.package.skip && matrix.package.typecheck != '' }}
+        env:
+          PKG: ${{ matrix.package.name }}
+          SCRIPT: ${{ matrix.package.typecheck }}
+        run: pnpm --filter "$PKG" run "$SCRIPT"
+      - name: Build
+        if: ${{ !matrix.package.skip && matrix.package.build != '' }}
+        env:
+          PKG: ${{ matrix.package.name }}
+          SCRIPT: ${{ matrix.package.build }}
+        run: pnpm --filter "$PKG" run "$SCRIPT"
+      - name: Release bundle
+        if: ${{ !matrix.package.skip && matrix.package.release != '' }}
+        env:
+          PKG: ${{ matrix.package.name }}
+          SCRIPT: ${{ matrix.package.release }}
+        run: pnpm --filter "$PKG" run "$SCRIPT"
+      - name: Test
+        if: ${{ !matrix.package.skip && matrix.package.test != '' }}
+        env:
+          PKG: ${{ matrix.package.name }}
+          SCRIPT: ${{ matrix.package.test }}
+        run: pnpm --filter "$PKG" run "$SCRIPT"
+
+  visual:
+    name: chth-hub visual
+    needs: changes
+    if: needs.changes.outputs.visual == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/pnpm-install
+      - name: Install Chromium
+        run: pnpm --filter chth-hub exec playwright install --with-deps chromium
+      - name: Playwright state matrix
+        run: pnpm --filter chth-hub run test:visual
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  dependency-review:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
+
+  ci:
+    name: ci
+    needs: [changes, package, visual, gitleaks, dependency-review]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the other jobs
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          PACKAGE: ${{ needs.package.result }}
+          VISUAL: ${{ needs.visual.result }}
+          GITLEAKS: ${{ needs.gitleaks.result }}
+          DEPS: ${{ needs.dependency-review.result }}
+        run: |
+          echo "changes=$CHANGES package=$PACKAGE visual=$VISUAL gitleaks=$GITLEAKS dependency-review=$DEPS"
+          fail=0
+          for result in "$CHANGES" "$PACKAGE" "$VISUAL" "$GITLEAKS" "$DEPS"; do
+            case "$result" in
+              failure|cancelled) fail=1 ;;
+            esac
+          done
+          exit "$fail"

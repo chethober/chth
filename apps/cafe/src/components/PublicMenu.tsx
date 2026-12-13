@@ -638,7 +638,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       <button type="button" className="pm-card-open" onClick={() => openDetail(item)} aria-label={t('{name}, {price}. View details', { name: item.name, price: money(item.basePrice + minimumModifiers) })}>
         <div className="pm-art">
           <ItemArt item={item} Icon={Icon} />
-          {item.badge && <span className="pm-badge">{item.badge}</span>}
+          {item.badge && <span className="chth-badge chth-badge--accent pm-badge">{item.badge}</span>}
           {promo && item.isInStock && <span className="pm-promo-badge"><BadgePercent size={13} aria-hidden="true" />{describePromotion(promo.promotion, money)}</span>}
           {!item.isInStock && <span className="pm-sold-out">{t('Sold out')}</span>}
         </div>
@@ -814,11 +814,11 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
         </div>
       </nav>}
 
-      {sections.length === 0 ? <div className="pm-empty">
-        <Coffee size={36} aria-hidden="true" />
-        <h2>{query ? t('Nothing matches “{query}”.', { query: searchQuery.trim() }) : t('Nothing on this page yet.')}</h2>
-        <p>{t(query ? 'Try a shorter word, or clear your search and filters.' : 'Try resetting your filters.')}</p>
-        <button type="button" className="pm-button" onClick={resetFilters}>{t('Reset filters')}</button>
+      {sections.length === 0 ? <div className="chth-empty pm-empty">
+        <div className="chth-empty__icon" aria-hidden="true"><Coffee size={24} /></div>
+        <h2 className="chth-empty__title">{query ? t('Nothing matches “{query}”.', { query: searchQuery.trim() }) : t('Nothing on this page yet.')}</h2>
+        <p className="chth-empty__text">{t(query ? 'Try a shorter word, or clear your search and filters.' : 'Try resetting your filters.')}</p>
+        <button type="button" className="chth-btn chth-btn--primary pm-button" onClick={resetFilters}>{t('Reset filters')}</button>
       </div> : <div className={`pm-sections ${listRefreshing ? 'is-refreshing' : ''}`}>
         {showcase && <section id="section-showcase" aria-labelledby="category-showcase" className="pm-section pm-showcase">
           <header className="pm-section-head">
@@ -898,7 +898,7 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
       </Modal>
 
       <Modal appearance="paper" isOpen={isCartOpen} closeDisabled={isSubmitting} onClose={() => { if (!submittingRef.current) setIsCartOpen(false); }} title={<span className="text-lg font-semibold flex items-center gap-2"><ShoppingBag size={20} />{t('Your order')}</span>} maxWidth="max-w-lg">
-        {!cart.length ? <div className="pm-checkout-empty"><ShoppingBag aria-hidden="true" /><p>{t('Your order is empty. Choose something from the menu.')}</p></div> : <form onSubmit={handlePlaceOrder} className="public-menu pm-checkout">
+        {!cart.length ? <div className="chth-empty chth-empty--compact pm-checkout-empty"><div className="chth-empty__icon" aria-hidden="true"><ShoppingBag /></div><p className="chth-empty__text">{t('Your order is empty. Choose something from the menu.')}</p></div> : <form onSubmit={handlePlaceOrder} className="public-menu pm-checkout">
           <fieldset disabled={isSubmitting} className="pm-checkout-fields">
             <legend className="sr-only">{t('Order details')}</legend>
             <ul className="pm-checkout-lines">

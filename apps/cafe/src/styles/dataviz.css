@@ -3,8 +3,8 @@
    Light slots 2–4 sit under 3:1 on paper, so every chart ships visible values and a table view.
    Ink, rules and surface come from the paper theme so charts follow every appearance tone. */
 .viz {
-  --viz-s1: #3987e5; --viz-s2: #d95926; --viz-s3: #199e70; --viz-s4: #c98500;
-  --viz-pos: #3987e5; --viz-neg: #e66767;
+  --viz-s1: var(--chth-viz-s1, #3987e5); --viz-s2: var(--chth-viz-s2, #eb6d3a); --viz-s3: var(--chth-viz-s3, #1fb582); --viz-s4: var(--chth-viz-s4, #d99814);
+  --viz-pos: var(--chth-viz-pos, #3987e5); --viz-neg: var(--chth-viz-neg, #eb6e6e);
   --viz-surface: var(--menu-sheet);
   --viz-ink: var(--menu-ink);
   --viz-muted: var(--menu-muted);
@@ -15,8 +15,8 @@
   --viz-bad: var(--status-danger);
 }
 html.light .viz {
-  --viz-s1: #2a78d6; --viz-s2: #eb6834; --viz-s3: #1baf7a; --viz-s4: #eda100;
-  --viz-pos: #2a78d6; --viz-neg: #e34948;
+  --viz-s1: var(--chth-viz-s1-light, #2a78d6); --viz-s2: var(--chth-viz-s2-light, #c84d1e); --viz-s3: var(--chth-viz-s3-light, #15845c); --viz-s4: var(--chth-viz-s4-light, #a16a00);
+  --viz-pos: var(--chth-viz-pos-light, #2a78d6); --viz-neg: var(--chth-viz-neg-light, #c63636);
 }
 
 /* Filter row: one left-aligned row above everything it scopes. */

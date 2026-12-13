@@ -77,15 +77,15 @@ export function parseAppearance(raw?: string | null): AppearanceSettings {
 
 const PAPER_TONES = {
   lavender: { light: '#eee8f4', lightSheet: '#f9f5fc', lightInk: '#372842', lightMuted: '#766181', lightRule: '#b6a1c4', dark: '#261c30', darkSheet: '#31253c', darkInk: '#efe3f8', darkMuted: '#baa6c8', darkRule: '#655175' },
-  mint: { light: '#e5f1eb', lightSheet: '#f2faf5', lightInk: '#243b30', lightMuted: '#567564', lightRule: '#9cbdaa', dark: '#192a22', darkSheet: '#23382d', darkInk: '#e0f2e7', darkMuted: '#9dbdaa', darkRule: '#4b705c' },
+  mint: { light: '#e5f1eb', lightSheet: '#f2faf5', lightInk: '#243b30', lightMuted: '#4e6c5b', lightRule: '#9cbdaa', dark: '#192a22', darkSheet: '#23382d', darkInk: '#e0f2e7', darkMuted: '#9dbdaa', darkRule: '#4b705c' },
   espresso: { light: '#eadfd6', lightSheet: '#f8eee6', lightInk: '#39291f', lightMuted: '#795e4c', lightRule: '#b49a85', dark: '#241a15', darkSheet: '#33251d', darkInk: '#f3e2d4', darkMuted: '#bea18a', darkRule: '#70543e' },
   oat: { light: '#f3eddf', lightSheet: '#faf6eb', lightInk: '#332b22', lightMuted: '#736653', lightRule: '#b6a68e', dark: '#241f19', darkSheet: '#2b251e', darkInk: '#f2e6cf', darkMuted: '#baac97', darkRule: '#625647' },
   sage: { light: '#e9eee3', lightSheet: '#f4f7ee', lightInk: '#293328', lightMuted: '#596853', lightRule: '#a2b09b', dark: '#1c251e', darkSheet: '#253029', darkInk: '#e3edda', darkMuted: '#a9b9a1', darkRule: '#50644f' },
   rose: { light: '#f2e7e1', lightSheet: '#faf2ec', lightInk: '#3b2b28', lightMuted: '#7b625b', lightRule: '#bda098', dark: '#2b1f1e', darkSheet: '#352726', darkInk: '#f3e1d9', darkMuted: '#c2a59b', darkRule: '#765a52' },
   ivory: { light: '#f6f4ee', lightSheet: '#fdfcf8', lightInk: '#30312c', lightMuted: '#6a6c60', lightRule: '#b5b7a9', dark: '#222221', darkSheet: '#2c2d29', darkInk: '#eeeee3', darkMuted: '#b9baab', darkRule: '#606257' },
-  blueprint: { light: '#e7edf4', lightSheet: '#f4f7fb', lightInk: '#25374b', lightMuted: '#5c7087', lightRule: '#9daec2', dark: '#132538', darkSheet: '#1d3045', darkInk: '#e0edf8', darkMuted: '#a5bbd0', darkRule: '#49617b' },
-  terracotta: { light: '#eee2d1', lightSheet: '#faf0e1', lightInk: '#422e21', lightMuted: '#80634d', lightRule: '#b89a7e', dark: '#2f221c', darkSheet: '#3b2a20', darkInk: '#f5e4cf', darkMuted: '#c5a98d', darkRule: '#7a5b44' },
-  ink: { light: '#e9e7e2', lightSheet: '#f5f4f0', lightInk: '#292c36', lightMuted: '#666976', lightRule: '#a7a7b0', dark: '#151619', darkSheet: '#202127', darkInk: '#e7e6df', darkMuted: '#afb0bb', darkRule: '#545662' }
+  blueprint: { light: '#e7edf4', lightSheet: '#f4f7fb', lightInk: '#25374b', lightMuted: '#53677d', lightRule: '#9daec2', dark: '#132538', darkSheet: '#1d3045', darkInk: '#e0edf8', darkMuted: '#a5bbd0', darkRule: '#49617b' },
+  terracotta: { light: '#eee2d1', lightSheet: '#faf0e1', lightInk: '#422e21', lightMuted: '#745742', lightRule: '#b89a7e', dark: '#2f221c', darkSheet: '#3b2a20', darkInk: '#f5e4cf', darkMuted: '#c5a98d', darkRule: '#7a5b44' },
+  ink: { light: '#e9e7e2', lightSheet: '#f5f4f0', lightInk: '#292c36', lightMuted: '#606370', lightRule: '#a7a7b0', dark: '#151619', darkSheet: '#202127', darkInk: '#e7e6df', darkMuted: '#afb0bb', darkRule: '#545662' }
 } as const;
 
 export function appearanceVariables(appearance: AppearanceSettings): CSSProperties & Record<string, string> {

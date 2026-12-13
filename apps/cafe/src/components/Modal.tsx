@@ -89,7 +89,7 @@ export const Modal: React.FC<ModalProps> = ({
         }
       }}
       className={`${appearance === 'paper' ? 'menu-modal-backdrop' : ''} fixed inset-0 z-[9999] bg-zinc-950/80 backdrop-blur-md flex items-center justify-center p-4 sm:p-6 overflow-hidden ${closing ? 'animate-fade-out' : 'animate-fade-in'}`}
-      style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100dvh' }}
+      style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh' }}
     >
       <div
         ref={dialogRef}

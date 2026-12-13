@@ -860,8 +860,8 @@ html[data-motion='reduced'] .ws *, html[data-motion='reduced'] .ws *::before, ht
 /* Amounts like "-₹3,047.11" have no strong direction, so in right-to-left text the minus sign would
    jump to the end. Each number lays itself out by its own content, kept where its column puts it. */
 [dir='rtl'] :is(.ws-stat-value, .viz-stat-value, .viz-hero-value, .viz-barlist-value, .viz-share-pct, .viz-delta, .tabular, .ws-kv > dd, .ws-table td[data-align='right']) { unicode-bidi: plaintext; }
-[dir='rtl'] :is(.ws-stat-value, .viz-stat-value, .viz-hero-value) { text-align: right; }
-[dir='rtl'] :is(.ws-kv > dd, .ws-table :is(th, td)[data-align='right'], .viz-share-pct) { text-align: left; }
+[dir='rtl'] :is(.ws-stat-value, .viz-stat-value, .viz-hero-value) { text-align: start; }
+[dir='rtl'] :is(.ws-kv > dd, .ws-table :is(th, td)[data-align='right'], .viz-share-pct) { text-align: end; }
 
 /* ------------------------------------------- Menu names in other languages */
 .ws-translations { border: 1px solid var(--ws-rule); border-radius: var(--ws-radius); background: var(--ws-sunken); }

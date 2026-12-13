@@ -82,6 +82,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
       '/feedback',
       '/partnership',
       '/book',
+      '/menu',
       '/store',
       ...products.map((p) => `/store/p/${encodeURIComponent(p.id)}`),
     ];

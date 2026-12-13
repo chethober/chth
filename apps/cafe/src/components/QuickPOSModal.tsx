@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { CategorySelect, CustomerSelect, MenuItemSelect, SettingsSelect } from '../db/schema';
 import { store, orderAmounts } from '../db/store';
 import {
-  Field, FormDialog, Input, KeyValue, Notice, SearchInput, Segmented, Select,
+  EmptyState, Field, FormDialog, Input, KeyValue, Notice, SearchInput, Segmented, Select,
   localDateKey, money, paymentLabel, plural, timestampForDay, ORDER_PAYMENT_METHODS, OrderPaymentMethod
 } from '../ui';
 import { CustomerPicker } from './CustomerClub';
@@ -98,7 +98,7 @@ export const QuickPOSModal: React.FC<QuickPOSModalProps> = ({ isOpen, onClose, c
       </div>
 
       {cart.length === 0 ? (
-        <div className="ws-lane-empty">{tr('No items yet.')}</div>
+        <EmptyState title={tr('No items yet.')} />
       ) : (
         <div className="ws-panel" style={{ padding: 'var(--chth-space-4) var(--chth-space-12)' }}>
           <OrderLinesEditor lines={cart} onChange={setCart} currency={settings.currency} />

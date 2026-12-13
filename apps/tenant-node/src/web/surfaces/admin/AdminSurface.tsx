@@ -10,7 +10,7 @@ import { AdminBrandingPanel } from '../../branding/AdminBrandingPanel.tsx';
 import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo } from '../../branding/repo.ts';
 
-const CafeMenuModulePanel = lazy(() => import('./modules/CafeMenuModulePanel.tsx'));
+const CafeAdminPanel = lazy(() => import('@chth/module-cafe/web/admin'));
 const GymModulePanel = lazy(() => import('./modules/GymModulePanel.tsx'));
 const ServiceAdminPanel = lazy(() => import('@chth/module-service/web/admin'));
 const StoreAdminPanel = lazy(() => import('@chth/module-store/web/admin'));
@@ -418,7 +418,7 @@ export default function AdminSurface({
       )}
 
       <Suspense fallback={<Notice>Loading product module…</Notice>}>
-        {tab === 'cafe' && <CafeMenuModulePanel />}
+        {tab === 'cafe' && <CafeAdminPanel />}
         {tab === 'gym' && <GymModulePanel />}
         {tab === 'book' && <ServiceAdminPanel />}
         {tab === 'store' && <StoreAdminPanel currency={settings?.currency || 'تومان'} />}

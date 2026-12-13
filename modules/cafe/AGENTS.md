@@ -1,24 +1,7 @@
 # modules/cafe
 
-`@chth/module-cafe`. Multi-tenant cafe: table map, QR menu, kitchen board. Issue #12 ports `apps/cafe` and replaces `apps/tenant-node/src/worker/modules/cafe-menu.ts`.
+Café vertical implementing `@chth/module-sdk` (`id: 'cafe'`, alias `'cafe-menu'`).
 
-## Commands
-
-```bash
-pnpm --filter @chth/module-cafe typecheck
-pnpm --filter @chth/module-cafe test
-```
-
-## Contract
-
-- Id `cafe`. Alias `cafe-menu` so `/api/modules/cafe-menu/*` stays.
-- Manifest: `src/index.ts`. Copy: `src/i18n/fa.json` and `en.json` (same keys, `title` required).
-- New tables: `cafe_` prefix, files in `migrations/`, same SQL on `cafeModule.migrations`.
-- Panels: `web/public.tsx`, `web/desk.tsx`, `web/admin.tsx`. Daily is `desk`.
-- Permissions already declared: `cafe.tables.read`, `cafe.tables.write`, `cafe.kds.read`, `cafe.kds.write`.
-
-## Rules
-
-- Handlers in tenant-node are the ones that run today. Move them into `registerRoutes` in the port PR. Do not duplicate them meanwhile.
-- Read `apps/cafe/AGENTS.md` before copying a feature. Match behavior, including fa copy.
-- Follow `docs/guides/add-a-module.md`.
+- Backend logic, routes, and D1 migration live in `src/` and `migrations/0001_cafe_features.sql`. Keep the SQL string in `src/index.ts` byte-identical to `migrations/0001_cafe_features.sql`.
+- Frontend surface components (`web/public.tsx`, `web/desk.tsx`, `web/admin.tsx`) use `web/repo.ts` (`CAFE_OFFLINE_HOOKS`) and `@chth/ui` (`useLocale`, logical CSS properties only).
+- Standalone `apps/cafe` remains live and deployable per ADR-003 until parity sign-off. Do not copy any client-specific strings, data, or secrets into this public package.

@@ -10,6 +10,8 @@ const ServicePublicPanel = lazy(() => import('@chth/module-service/web/public'))
 
 const StorePublicPanel = lazy(() => import('@chth/module-store/web/public'));
 
+const CafePublicPanel = lazy(() => import('@chth/module-cafe/web/public'));
+
 function surfaceUrl(target: 'daily' | 'admin'): string {
   if (typeof window === 'undefined') return `/${target}`;
   const h = window.location.hostname.toLowerCase();
@@ -133,9 +135,12 @@ export default function PublicSurface({
   const storeItems = items.filter((i) => i.item_type === 'physical');
   const menuItems = items.filter((i) => i.item_type === 'menu_item');
 
+  const isMenuRoute = pathname === '/menu' || pathname.startsWith('/menu/');
+  const menuTrackMatch = pathname.match(/^\/menu\/track\/([^/]+)/);
+  const menuTrackCode = menuTrackMatch ? decodeURIComponent(menuTrackMatch[1]!) : undefined;
   const isStoreRoute = pathname === '/store' || pathname.startsWith('/store/');
-  const trackMatch = pathname.match(/^\/store\/track\/([^/]+)/);
-  const trackCodeParam = trackMatch ? decodeURIComponent(trackMatch[1]!) : undefined;
+  const storeTrackMatch = pathname.match(/^\/store\/track\/([^/]+)/);
+  const storeTrackCode = storeTrackMatch ? decodeURIComponent(storeTrackMatch[1]!) : undefined;
   const manageMatch = pathname.match(/^\/book\/manage\/([^/]+)$/);
   const manageToken = manageMatch ? decodeURIComponent(manageMatch[1]!) : undefined;
   const bookingOnlyRoute = pathname === '/book' || Boolean(manageToken);
@@ -166,6 +171,7 @@ export default function PublicSurface({
                 ['/contact', bt.navContact],
                 ['/feedback', bt.navFeedback],
                 ['/partnership', bt.navPartnership],
+                ['/menu', lang === 'fa' ? 'منو' : 'Menu'],
                 ['/book', lang === 'fa' ? 'رزرو نوبت' : 'Book'],
                 ['/store', lang === 'fa' ? 'فروشگاه' : 'Store'],
               ] as const
@@ -174,7 +180,9 @@ export default function PublicSurface({
                 ? bookingOnlyRoute
                 : path === '/store'
                   ? isStoreRoute
-                  : pathname === path;
+                  : path === '/menu'
+                    ? isMenuRoute
+                    : pathname === path;
               return (
                 <Button
                   key={path}
@@ -222,13 +230,17 @@ export default function PublicSurface({
         <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری فروشگاه...' : 'Loading storefront...'}</Notice>}>
           <StorePublicPanel
             currency={settings?.currency || 'تومان'}
-            trackCodeParam={trackCodeParam}
+            trackCodeParam={storeTrackCode}
             onNavigate={navigate}
           />
         </Suspense>
+      ) : isMenuRoute ? (
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری منو...' : 'Loading menu...'}</Notice>}>
+          <CafePublicPanel trackCodeParam={menuTrackCode} tableIdParam={tableParam || undefined} onNavigate={navigate} />
+        </Suspense>
       ) : (
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(300px, 1fr)', gap: 20, alignItems: 'start' }}>
-        <div style={{ display: 'grid', gap: 20 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'start' }}>
+        <div style={{ flex: '999 1 480px', minWidth: 0, display: 'grid', gap: 20 }}>
           {/* Cafe Menu Section */}
           {menuItems.length > 0 && (
             <Card title="Menu" subtitle={`${categories.length} categories`} action={<UtensilsCrossed width={18} height={18} />}>
@@ -288,6 +300,7 @@ export default function PublicSurface({
         </div>
 
         {/* Unified Slide-Over / Sidebar Cart & Checkout */}
+        <div style={{ flex: '1 1 300px', minWidth: 0, alignSelf: 'start' }}>
         <Card title="Your Cart" subtitle={`${cart.reduce((s, c) => s + c.quantity, 0)} item(s)`} action={<ShoppingBag width={18} height={18} />}>
           <form onSubmit={(e) => void submitOrder(e)} style={{ display: 'grid', gap: 12 }}>
             {cart.map((c) => (
@@ -349,6 +362,7 @@ export default function PublicSurface({
             <Button type="submit" disabled={cart.length === 0}>Place Order</Button>
           </form>
         </Card>
+        </div>
       </div>
       )}
     </div>

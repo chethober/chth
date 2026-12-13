@@ -318,7 +318,7 @@ export const PanelManager: React.FC<PanelManagerProps> = ({
                         <span className="ws-hint tabular">{laneOrders.length}</span>
                       </div>
                       {laneOrders.length === 0 ? (
-                        <div className="ws-lane-empty">{lane.empty}</div>
+                        <EmptyState title={lane.empty} />
                       ) : laneOrders.map(order => {
                         const lines = itemsByOrder.get(order.id) || [];
                         const age = minutesSince(order.createdAt, now);
@@ -443,7 +443,7 @@ export const PanelManager: React.FC<PanelManagerProps> = ({
                   {orderPlaced && <Notice tone="positive" action={<Button size="sm" variant="ghost" onClick={() => onNavigate('orders')}>{tr('View board')}</Button>}>{orderPlaced}</Notice>}
                   {orderError && <Notice tone="danger">{orderError}</Notice>}
                   {cart.length === 0 ? (
-                    <div className="ws-lane-empty"><Receipt width={20} height={20} style={{ margin: '0 auto var(--chth-space-8)' }} />{tr('The order is empty.')}</div>
+                    <EmptyState icon={<Receipt width={20} height={20} />} title={tr('The order is empty.')} />
                   ) : (
                     <OrderLinesEditor lines={cart} onChange={setCart} currency={currency} editablePrice flush />
                   )}

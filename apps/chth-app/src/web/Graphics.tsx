@@ -83,6 +83,13 @@ export function ModuleIcon({ moduleId, className = '' }: { moduleId: string } & 
         <path d="m9.5 14.5 2 2 3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     ),
+    service: (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="4" y="5.5" width="16" height="14" rx="2.5" stroke="currentColor" strokeWidth="1.6" />
+        <path d="M4 10h16M8.5 3.5V7M15.5 3.5V7" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="m9.5 14.5 2 2 3.5-3.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    ),
     store: (
       <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M4 9.5h16l-1.2-4.5H5.2L4 9.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />

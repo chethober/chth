@@ -3,23 +3,19 @@
 
 :root {
   --chth-line: rgba(148, 163, 184, 0.22);
-  --chth-surface: #121215;
-  --chth-bg: #09090b;
-  --chth-fg: #f4f4f5;
+  --chth-bg: var(--chth-surface, #09090b);
 }
 
 :root[data-theme='light'],
 :root.light {
   --chth-line: rgba(15, 23, 42, 0.14);
-  --chth-surface: #ffffff;
-  --chth-bg: #fafafa;
-  --chth-fg: #18181b;
+  --chth-bg: var(--chth-surface, #fafafa);
 }
 
 body {
   margin: 0;
-  background: var(--chth-bg);
-  color: var(--chth-fg);
+  background: var(--chth-surface, #09090b);
+  color: var(--chth-fg, #fafafa);
   font-family: var(--chth-font-sans, system-ui, sans-serif);
 }
 

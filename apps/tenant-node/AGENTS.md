@@ -21,7 +21,7 @@ pnpm --filter @chth/tenant-node dev
 | Which prefixes exist | `modules/<id>/src/index.ts` `routeAliases` |
 | New table | `modules/<id>/migrations` and the manifest. See `docs/guides/add-a-migration.md` |
 | Core path | `src/worker/core/<name>.ts` |
-| Branding | `/api/branding` in core, issue #8 |
+| Branding | `src/worker/core/branding.ts`, `migrations/0002_core_branding.sql`, `src/web/branding/` (#8) |
 | Daily / admin / public UI | `src/web/surfaces/` until the screen moves to `modules/<id>/web` |
 | Offline client | `src/web/offline.ts` until #9 |
 

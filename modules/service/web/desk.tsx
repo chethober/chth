@@ -95,7 +95,7 @@ export default function ServiceDeskPanel({ items = [] }: { items?: CatalogItem[]
                   </Button>
                 )}
                 {a.status !== 'completed' && a.status !== 'cancelled' && (
-                  <Button size="sm" onClick={() => void updateStatus(a.id, 'completed')}>
+                  <Button variant="primary" size="sm" onClick={() => void updateStatus(a.id, 'completed')}>
                     <CheckCircle2 width={14} height={14} /> {t['service.complete']}
                   </Button>
                 )}
@@ -130,7 +130,7 @@ export default function ServiceDeskPanel({ items = [] }: { items?: CatalogItem[]
           )}
           <Input placeholder={lang === 'fa' ? 'نام مشتری' : 'Customer name'} value={walkIn.customer_name} onChange={(e) => setWalkIn({ ...walkIn, customer_name: e.target.value })} required style={{ flex: '1 1 140px' }} />
           <Input dir="ltr" placeholder="HH:MM" value={walkIn.time} onChange={(e) => setWalkIn({ ...walkIn, time: e.target.value })} style={{ maxWidth: 100 }} />
-          <Button type="submit" size="sm"><Plus width={14} height={14} /> {t['service.confirm_booking']}</Button>
+          <Button variant="primary" type="submit" size="sm"><Plus width={14} height={14} /> {t['service.confirm_booking']}</Button>
         </form>
       </Card>
     </div>

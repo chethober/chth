@@ -1,4 +1,4 @@
-import { CHTH_ID_PUBLIC_KEYS } from '@chth/kit/auth-protocol';
+import { CHTH_ID_PUBLIC_KEYS } from '@chth/ui/auth-protocol';
 import type { PublicEdJwk } from './jwt.ts';
 
 export interface JwksCacheOptions {

@@ -33,7 +33,7 @@ const env = { DB, KV_SESSIONS, HUB, HUB_SECRET: SECRET };
 const ctx = { waitUntil: () => {}, passThroughOnException: () => {} };
 
 (async () => {
-  const { signedHeaders, verifySigned } = await import('../src/chth-kit/hub.js');
+  const { signedHeaders, verifySigned } = await import('@chth/ui/hub');
   const signed = async (method, url, payload, secret = SECRET) => {
     const body = payload === undefined ? '' : JSON.stringify(payload);
     return app.request(url, { method, headers: await signedHeaders({ source: 'hub', secret, method, url, body }), body: body || undefined }, env, ctx);

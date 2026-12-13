@@ -8,7 +8,7 @@ import {
   localeFromCookie,
   pickLocale,
   type Locale,
-} from '@chth/kit/locales';
+} from './kit/locales.js';
 
 export type { Locale };
 export { formatNumber };

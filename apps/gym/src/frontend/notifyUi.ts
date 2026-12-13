@@ -1,4 +1,4 @@
-import { timePickerHtml } from '../chth-kit/ui.js';
+import { timePickerHtml } from '@chth/ui/ui';
 
 // The Telegram reminder card in the profile tab. The card itself (title, switch, the "link
 // Telegram" button) is the CHTH kit's, rendered by GET /api/profile/notifications in the visitor's

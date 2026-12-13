@@ -121,7 +121,7 @@ export default function ServiceAdminPanel() {
             <Card title={`${t['service.reschedule']} · ${selectedAppt.customer_name}`}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <Input dir="ltr" type="datetime-local" value={reschedTime} onChange={(e) => setReschedTime(e.target.value)} style={{ maxWidth: 230 }} />
-                <Button
+                <Button variant="primary"
                   size="sm"
                   onClick={() =>
                     void serviceRepo
@@ -188,7 +188,7 @@ export default function ServiceAdminPanel() {
               <Field label={lang === 'fa' ? 'پایان' : 'End'}>
                 <Input dir="ltr" value={schedDraft.end_time} onChange={(e) => setSchedDraft({ ...schedDraft, end_time: e.target.value })} style={{ maxWidth: 100 }} />
               </Field>
-              <Button type="submit" size="sm">{lang === 'fa' ? 'ذخیره' : 'Save'}</Button>
+              <Button variant="primary" type="submit" size="sm">{lang === 'fa' ? 'ذخیره' : 'Save'}</Button>
             </form>
             <div style={{ display: 'grid', gap: 6 }}>
               {schedules.map((s) => (
@@ -269,7 +269,7 @@ export default function ServiceAdminPanel() {
               <option value="chair">Chair</option>
               <option value="court">Court</option>
             </Select>
-            <Button type="submit" size="sm">+ {lang === 'fa' ? 'افزودن' : 'Add'}</Button>
+            <Button variant="primary" type="submit" size="sm">+ {lang === 'fa' ? 'افزودن' : 'Add'}</Button>
           </form>
           {resources.map((r) => (
             <div key={r.id} style={{ display: 'flex', justifyContent: 'space-between', paddingBlock: 6, borderBottom: '1px solid var(--chth-line)' }}>
@@ -294,7 +294,7 @@ export default function ServiceAdminPanel() {
           >
             <Input placeholder={lang === 'fa' ? 'عنوان کلاس' : 'Class title'} value={classDraft.title_fa} onChange={(e) => setClassDraft({ ...classDraft, title_fa: e.target.value })} required style={{ flex: '1 1 160px' }} />
             <Input dir="ltr" type="number" min={1} value={classDraft.capacity} onChange={(e) => setClassDraft({ ...classDraft, capacity: e.target.value })} style={{ maxWidth: 90 }} />
-            <Button type="submit" size="sm">+ {t['service.classes_tab']}</Button>
+            <Button variant="primary" type="submit" size="sm">+ {t['service.classes_tab']}</Button>
           </form>
           {series.map((s) => (
             <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', paddingBlock: 6, borderBottom: '1px solid var(--chth-line)' }}>

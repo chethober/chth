@@ -2,7 +2,7 @@ import React from 'react';
 import { OrderItemSelect, OrderSelect, SettingsSelect } from '../db/schema';
 import { store } from '../db/store';
 import { getLocale, intlTag, tr } from '../i18n';
-import { dirOf } from '../chth-kit/locales.js';
+import { dirOf } from '@chth/ui/locales';
 import { formatMoney } from '../utils/money';
 import { parseLoyalty } from '../utils/loyalty';
 import { pickupLabel } from '../utils/pickupSlots';

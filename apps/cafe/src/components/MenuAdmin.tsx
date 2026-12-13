@@ -2,7 +2,7 @@ import { ImageUpload } from './ImageUpload';
 import React, { useMemo, useState } from 'react';
 import { ArrowUpDown, Boxes, CheckCircle2, Coffee, Download, EyeOff, FolderPlus, Languages, Pencil, Percent, Plus, SlidersHorizontal, Star, Trash2, UtensilsCrossed, XCircle } from 'lucide-react';
 import { CategorySelect, MenuItemSelect, MenuTranslations, MenuVariantSelect, SettingsSelect } from '../db/schema';
-import { LOCALES } from '../chth-kit/locales.js';
+import { LOCALES } from '@chth/ui/locales';
 import { store } from '../db/store';
 import { copyCSVToClipboard, downloadCSV, downloadJSON, downloadStyledExcel } from '../utils/exportUtils';
 import {

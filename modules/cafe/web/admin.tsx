@@ -89,7 +89,7 @@ export default function CafeAdminPanel() {
             <Field label={lang === 'fa' ? 'ظرفیت' : 'Seats'}>
               <Input type="number" value={tableForm.seats} onChange={(e) => setTableForm({ ...tableForm, seats: e.target.value })} />
             </Field>
-            <Button type="submit">{lang === 'fa' ? 'افزودن میز' : 'Add Table'}</Button>
+            <Button variant="primary" type="submit">{lang === 'fa' ? 'افزودن میز' : 'Add Table'}</Button>
           </form>
           {tables.length === 0 ? (
             <KitEmptyState title={lang === 'fa' ? 'هنوز میزی تعریف نشده' : 'No tables yet'} />
@@ -125,7 +125,7 @@ export default function CafeAdminPanel() {
             <Field label={lang === 'fa' ? 'نشانی' : 'Address'}>
               <Input value={branchForm.address} onChange={(e) => setBranchForm({ ...branchForm, address: e.target.value })} />
             </Field>
-            <Button type="submit">{lang === 'fa' ? 'ثبت شعبه' : 'Save Branch'}</Button>
+            <Button variant="primary" type="submit">{lang === 'fa' ? 'ثبت شعبه' : 'Save Branch'}</Button>
           </form>
           {branches.map((br) => (
             <div key={br.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--chth-line)' }}>
@@ -158,7 +158,7 @@ export default function CafeAdminPanel() {
             <Field label={lang === 'fa' ? 'تولد شمسی' : 'Birthday (Jalali)'}>
               <Input value={clubForm.birthday_jalali} onChange={(e) => setClubForm({ ...clubForm, birthday_jalali: e.target.value })} placeholder="1375-06-15" />
             </Field>
-            <Button type="submit">{lang === 'fa' ? 'ثبت عضو' : 'Enroll Member'}</Button>
+            <Button variant="primary" type="submit">{lang === 'fa' ? 'ثبت عضو' : 'Enroll Member'}</Button>
           </form>
           {members.length === 0 ? (
             <KitEmptyState title={lang === 'fa' ? 'عضوی ثبت نشده' : 'No club members yet'} />
@@ -201,7 +201,7 @@ export default function CafeAdminPanel() {
               <Field label={lang === 'fa' ? 'توضیح' : 'Notes'}>
                 <Input value={cashForm.notes} onChange={(e) => setCashForm({ ...cashForm, notes: e.target.value })} />
               </Field>
-              <Button type="submit">{lang === 'fa' ? 'ثبت شمارش' : 'Log Count'}</Button>
+              <Button variant="primary" type="submit">{lang === 'fa' ? 'ثبت شمارش' : 'Log Count'}</Button>
             </form>
             {cashCounts.map((cc) => (
               <div key={cc.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, padding: '6px 0', borderBottom: '1px solid var(--chth-line)' }}>

@@ -1005,7 +1005,7 @@ ${renderAgentsCard()}
     }
 
     // User and library text goes into innerHTML templates, so it is escaped once, here.
-    // --- Empty states: the CHTH kit's (chth-kit/ui.js emptyStateHtml), with a Lucide icon ---
+    // --- Empty states: the CHTH kit's (@chth/ui/ui emptyStateHtml), with a Lucide icon ---
     // o: { title, text?, icon?: lucide name, action?: { label, onclick }, compact?, className? }
     function kitEmpty(o) {
       return '<div class="chth-empty' + (o.compact ? ' chth-empty--compact' : '') + (o.className ? ' ' + o.className : '') + '">'

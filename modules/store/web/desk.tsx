@@ -101,7 +101,7 @@ export default function StoreDeskPanel({ currency = 'تومان' }: { currency?:
                   >
                     {lang === 'fa' ? 'بسته‌بندی' : 'Pack'}
                   </Button>
-                  <Button
+                  <Button variant="primary"
                     size="sm"
                     onClick={() =>
                       void storeRepo
@@ -145,7 +145,7 @@ export default function StoreDeskPanel({ currency = 'تومان' }: { currency?:
             <div><strong>{labelOrder.customer_name}</strong></div>
             <div>{labelOrder.tracking_code} · {labelOrder.carrier || 'Post'} {labelOrder.tracking_number}</div>
             <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-              <Button size="sm" onClick={() => window.print()}>{lang === 'fa' ? 'چاپ برچسب' : 'Print Label'}</Button>
+              <Button variant="primary" size="sm" onClick={() => window.print()}>{lang === 'fa' ? 'چاپ برچسب' : 'Print Label'}</Button>
               <Button size="sm" variant="ghost" onClick={() => setLabelOrder(null)}>{lang === 'fa' ? 'بستن' : 'Close'}</Button>
             </div>
           </div>

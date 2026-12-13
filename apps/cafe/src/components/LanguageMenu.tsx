@@ -1,5 +1,5 @@
 import React, { useRef } from 'react';
-import { languageMenuModel } from '../chth-kit/language-menu.js';
+import { languageMenuModel } from '@chth/ui/language-menu';
 import { setLocale, useLocale, type Locale } from '../i18n';
 
 /**

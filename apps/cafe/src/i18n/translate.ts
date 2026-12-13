@@ -5,7 +5,7 @@
 // menu reads PUBLIC_STRINGS; the admin and panel load STAFF_STRINGS on top of them (only when
 // they open, so customers never download the staff table).
 
-import { dirOf, isLocale, LOCALE_KEY, localeCookie, localeFromCookie, pickLocale, type Locale } from '../chth-kit/locales.js';
+import { dirOf, isLocale, LOCALE_KEY, localeCookie, localeFromCookie, pickLocale, type Locale } from '@chth/ui/locales';
 import { PUBLIC_STRINGS, type Row } from './public';
 import type { MenuTranslations } from '../db/schema';
 

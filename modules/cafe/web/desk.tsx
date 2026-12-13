@@ -132,7 +132,7 @@ export default function CafeDeskPanel() {
                     >
                       <Printer width={14} height={14} /> {lang === 'fa' ? 'چاپ فیش' : 'Receipt'}
                     </Button>
-                    <Button size="sm" onClick={() => void cafeRepo.updateKdsStatus(tk.id, 'bumped').then(() => void load())}>
+                    <Button variant="primary" size="sm" onClick={() => void cafeRepo.updateKdsStatus(tk.id, 'bumped').then(() => void load())}>
                       {t.bump_ticket}
                     </Button>
                   </div>

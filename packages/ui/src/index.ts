@@ -1,9 +1,30 @@
 export * from './B2BAdSlot.tsx';
 export * from './payments.ts';
-export * from './primitives.tsx';
-export * from './WorkspaceShell.tsx';
+export * from './react/primitives.tsx';
+export * from './react/Dialog.tsx';
+export * from './react/ExportDialog.tsx';
+export * from './react/WorkspaceShell.tsx';
+export * from './react/LineChart.tsx';
+export * from './react/Bars.tsx';
+export * from './react/manage.tsx';
+export * from './react/ImageUpload.tsx';
+export * from './react/locale.tsx';
+export * from './react/image.ts';
 export * from './i18n.tsx';
 export * from './ChthChrome.tsx';
+export {
+  toJalali,
+  toGregorian,
+  toPersianDigits,
+  formatDigits,
+  formatTime24h,
+  formatDisplayDate,
+  formatClock,
+  weekStart,
+  buildMonthGrid,
+  PERSIAN_MONTHS,
+  SATURDAY_FIRST_WEEKDAYS,
+} from './jalali.ts';
 export {
   Button as KitButton,
   Stepper as KitStepper,
@@ -19,4 +40,4 @@ export {
   Slider as KitSlider,
   Progress as KitProgress,
   Notice as KitNotice,
-} from '@chth/kit/react';
+} from './kit/react.js';

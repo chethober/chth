@@ -177,6 +177,9 @@ importers:
 
   apps/cafe:
     dependencies:
+      '@chth/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -422,6 +425,9 @@ importers:
 
   apps/gym:
     dependencies:
+      '@chth/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       hono:
         specifier: ^4.7.2
         version: 4.13.23
@@ -590,6 +596,9 @@ importers:
       '@chth/types':
         specifier: workspace:*
         version: link:../types
+      '@chth/ui':
+        specifier: workspace:*
+        version: link:../ui
     devDependencies:
       '@chth/tsconfig':
         specifier: workspace:*
@@ -610,7 +619,11 @@ importers:
         specifier: ^5.7.3
         version: 5.9.3
 
-  packages/kit: {}
+  packages/kit:
+    dependencies:
+      '@chth/ui':
+        specifier: workspace:*
+        version: link:../ui
 
   packages/kit-legacy: {}
 
@@ -652,9 +665,6 @@ importers:
 
   packages/ui:
     dependencies:
-      '@chth/kit':
-        specifier: workspace:*
-        version: link:../kit
       '@chth/types':
         specifier: workspace:*
         version: link:../types
@@ -662,9 +672,15 @@ importers:
       '@chth/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.7
       '@types/react':
         specifier: ^18.3.18
         version: 18.3.32
+      '@types/react-dom':
+        specifier: ^18.3.5
+        version: 18.3.7(@types/react@18.3.32)
       lucide-react:
         specifier: ^0.471.0
         version: 0.471.2(react@18.3.1)

@@ -1,21 +1,97 @@
 {
   "name": "@chth/ui",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
     "./payments": "./src/payments.ts",
     "./ad-slot": "./src/B2BAdSlot.tsx",
-    "./shell": "./src/WorkspaceShell.tsx",
-    "./primitives": "./src/primitives.tsx"
+    "./shell": "./src/react/WorkspaceShell.tsx",
+    "./primitives": "./src/react/primitives.tsx",
+    "./legacy": "./src/legacy.ts",
+    "./jalali": "./src/jalali.ts",
+    "./catalog": "./src/catalog/Catalog.tsx",
+    "./styles.css": "./src/styles/styles.css",
+    "./brand.css": "./src/styles/brand.css",
+    "./tokens.css": "./src/styles/tokens.css",
+    "./fonts.css": "./src/styles/fonts.css",
+    "./auth-protocol": {
+      "types": "./src/kit/auth-protocol.d.ts",
+      "default": "./src/kit/auth-protocol.js"
+    },
+    "./hub": {
+      "types": "./src/kit/hub.d.ts",
+      "default": "./src/kit/hub.js"
+    },
+    "./locales": {
+      "types": "./src/kit/locales.d.ts",
+      "default": "./src/kit/locales.js"
+    },
+    "./brand": {
+      "types": "./src/kit/brand.d.ts",
+      "default": "./src/kit/brand.js"
+    },
+    "./html-shell": {
+      "types": "./src/kit/shell.d.ts",
+      "default": "./src/kit/shell.js"
+    },
+    "./shell-script": {
+      "types": "./src/kit/shell-script.d.ts",
+      "default": "./src/kit/shell-script.js"
+    },
+    "./language-menu": {
+      "types": "./src/kit/language-menu.d.ts",
+      "default": "./src/kit/language-menu.js"
+    },
+    "./auth": {
+      "types": "./src/kit/auth.d.ts",
+      "default": "./src/kit/auth.js"
+    },
+    "./overlays": {
+      "types": "./src/kit/overlays.d.ts",
+      "default": "./src/kit/overlays.js"
+    },
+    "./datepicker": {
+      "types": "./src/kit/datepicker.d.ts",
+      "default": "./src/kit/datepicker.js"
+    },
+    "./footer": {
+      "types": "./src/kit/footer.d.ts",
+      "default": "./src/kit/footer.js"
+    },
+    "./products": {
+      "types": "./src/kit/products.d.ts",
+      "default": "./src/kit/products.js"
+    },
+    "./react": {
+      "types": "./src/kit/react.d.ts",
+      "default": "./src/kit/react.js"
+    },
+    "./ui": {
+      "types": "./src/kit/ui.d.ts",
+      "default": "./src/kit/ui.js"
+    },
+    "./controls": {
+      "types": "./src/kit/controls.d.ts",
+      "default": "./src/kit/controls.js"
+    },
+    "./html": {
+      "types": "./src/kit/html.d.ts",
+      "default": "./src/kit/html.js"
+    },
+    "./flags": {
+      "types": "./src/kit/flags.d.ts",
+      "default": "./src/kit/flags.js"
+    },
+    "./widgets": "./src/kit/widgets.js"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "build": "tsc --noEmit"
+    "build": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
-    "@chth/kit": "workspace:*",
     "@chth/types": "workspace:*"
   },
   "peerDependencies": {
@@ -24,7 +100,9 @@
   },
   "devDependencies": {
     "@chth/tsconfig": "workspace:*",
+    "@types/node": "^22.10.7",
     "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
     "lucide-react": "^0.471.0",
     "react": "^18.3.1",
     "typescript": "^5.7.3"

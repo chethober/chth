@@ -252,7 +252,7 @@ export default function PublicSurface({
                       <Badge>{item.base_price.toFixed(2)} {settings?.currency || 'USD'}</Badge>
                     </div>
                     {item.description && <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>{item.description}</p>}
-                    <Button size="sm" onClick={() => addToCart(item)}>Add to Order</Button>
+                    <Button variant="primary" size="sm" onClick={() => addToCart(item)}>Add to Order</Button>
                   </div>
                 ))}
               </div>
@@ -273,7 +273,7 @@ export default function PublicSurface({
                     {item.description && <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>{item.description}</p>}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: 12, opacity: 0.7 }}>{item.is_in_stock ? 'In Stock' : 'Sold Out'}</span>
-                      <Button size="sm" disabled={!item.is_in_stock} onClick={() => addToCart(item)}>Add to Cart</Button>
+                      <Button variant="primary" size="sm" disabled={!item.is_in_stock} onClick={() => addToCart(item)}>Add to Cart</Button>
                     </div>
                   </div>
                 ))}
@@ -359,7 +359,7 @@ export default function PublicSurface({
                 <span>{grandTotal.toFixed(2)} {settings?.currency || 'USD'}</span>
               </div>
             </div>
-            <Button type="submit" disabled={cart.length === 0}>Place Order</Button>
+            <Button variant="primary" type="submit" disabled={cart.length === 0}>Place Order</Button>
           </form>
         </Card>
         </div>

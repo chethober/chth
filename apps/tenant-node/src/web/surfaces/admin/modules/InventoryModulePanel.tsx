@@ -26,7 +26,7 @@ export default function InventoryModulePanel() {
       >
         <Field label="Material Name"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Uji Matcha Powder" /></Field>
         <Field label="Initial Quantity"><Input type="number" step="0.1" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
-        <Button type="submit">Add Material</Button>
+        <Button variant="primary" type="submit">Add Material</Button>
       </form>
       <div style={{ display: 'grid', gap: 6 }}>
         {stock.map((s) => (

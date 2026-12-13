@@ -8,7 +8,7 @@ import { Env, User, UserProfile } from '../types';
 import { Database } from '../db/queries';
 import { requireAuth } from '../auth/session';
 import { gymReminderSwitch, idConfigured } from '../auth/chth';
-import { notifyOptInCardHtml, notifyRows } from '../chth-kit/auth.js';
+import { notifyOptInCardHtml, notifyRows } from '@chth/ui/auth';
 import { publicUser } from '../lib/identity';
 import { resolveLocale } from '../i18n';
 

@@ -304,7 +304,7 @@ export default function StorePublicPanel({
                           <Sparkles width={14} height={14} /> {t['store.request_quote']}
                         </Button>
                       ) : (
-                        <Button size="sm" disabled={prod.sold_out} onClick={() => addToCart(prod)}>
+                        <Button variant="primary" size="sm" disabled={prod.sold_out} onClick={() => addToCart(prod)}>
                           {t['store.add_to_cart']}
                         </Button>
                       )}
@@ -338,7 +338,7 @@ export default function StorePublicPanel({
                   <Input dir="ltr" placeholder="0912..." value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required />
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Button type="submit" size="sm">{t['store.request_quote']}</Button>
+                  <Button variant="primary" type="submit" size="sm">{t['store.request_quote']}</Button>
                   {waNum && (
                     <a
                       href={`https://wa.me/${waNum}?text=${encodeURIComponent(`سلام، استعلام قیمت ${rfqItem.name}`)}`}
@@ -477,7 +477,7 @@ export default function StorePublicPanel({
                 </div>
               )}
 
-              <Button type="submit" disabled={cart.length === 0} loading={submitting}>
+              <Button variant="primary" type="submit" disabled={cart.length === 0} loading={submitting}>
                 {t['store.submit_order']}
               </Button>
             </form>

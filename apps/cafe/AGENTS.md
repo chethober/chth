@@ -1,6 +1,6 @@
 # apps/cafe
 
-Standalone cafe, version 1.7.0, kit v2 vendored in `src/chth-kit`. It is live. ADR-003: keep it deployable, port features into `modules/cafe`, retire it only after the parity checklist and Cheth's sign-off.
+Standalone cafe, version 1.7.0. UI comes from `@chth/ui` (ADR-014). It is live. ADR-003: keep it deployable, port features into `modules/cafe`, retire it only after the parity checklist and Cheth's sign-off.
 
 Package name: `chth-cafe-manager`. Lockfile: the repo root `pnpm-lock.yaml`. Do not add `package-lock.json`. Scripts use `pnpm run`.
 

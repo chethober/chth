@@ -3,8 +3,8 @@
 // App shell (the CHTH navbar slot, the tab bar), dialogs and shared modals
 // ============================================================================
 
-import { dialogModel } from '../chth-kit/overlays.js';
-import { skeletonHtml, copyButtonHtml } from '../chth-kit/ui.js';
+import { dialogModel } from '@chth/ui/overlays';
+import { skeletonHtml, copyButtonHtml } from '@chth/ui/ui';
 
 /** Grey card shapes (the kit's skeleton) holding a list's place until the page fills it in. */
 export function cardSkeletons(count: number, height = '5.5rem'): string {
@@ -56,7 +56,7 @@ export function renderMobileBottomNav(): string {
   `;
 }
 
-// The CHTH kit's dialog (chth-kit/overlays.js): the browser's own <dialog> in the kit's glass,
+// The CHTH kit's dialog (@chth/ui/overlays): the browser's own <dialog> in the kit's glass,
 // a bottom sheet on phones that can be dragged down to close. Written out here rather than with
 // dialogHtml() because that wraps the content in <form method="dialog">: the check-in has its
 // own form, and Enter in a search box would close the dialog. Open and close them with

@@ -29,7 +29,7 @@ export default function GymModulePanel() {
             style={{ display: 'flex', gap: 8, alignItems: 'end' }}
           >
             <Field label="Add Exercise"><Input value={exName} onChange={(e) => setExName(e.target.value)} placeholder="Barbell Squat" /></Field>
-            <Button type="submit">Add</Button>
+            <Button variant="primary" type="submit">Add</Button>
           </form>
 
           <form

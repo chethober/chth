@@ -2,6 +2,7 @@ import React, { Suspense, lazy, useEffect, useState } from 'react';
 import type { BusinessSettings } from '@chth/types';
 import { apiJson, currentSurface } from './offline.ts';
 
+const DevCatalog = import.meta.env.DEV ? lazy(() => import('@chth/ui/catalog')) : null;
 const PublicSurface = lazy(() => import('./surfaces/public/PublicSurface.tsx'));
 const DeskSurface = lazy(() => import('./surfaces/desk/DeskSurface.tsx'));
 const AdminSurface = lazy(() => import('./surfaces/admin/AdminSurface.tsx'));
@@ -49,6 +50,14 @@ export default function App() {
       Loading CHTH Business OS…
     </div>
   );
+
+  if (import.meta.env.DEV && typeof window !== 'undefined' && window.location.pathname.startsWith('/dev/ui')) {
+    return (
+      <Suspense fallback={loadingFallback}>
+        {DevCatalog ? <DevCatalog /> : null}
+      </Suspense>
+    );
+  }
 
   return (
     <Suspense fallback={loadingFallback}>

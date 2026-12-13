@@ -1,6 +1,6 @@
 # apps/gym
 
-Standalone gym, version 1.4.0, live at chth.space, kit v2 vendored in `src/chth-kit`. ADR-003: keep it deployable, port features into `modules/gym`, retire it only after the parity checklist and Cheth's sign-off.
+Standalone gym, version 1.4.0, live at chth.space. UI comes from `@chth/ui` (ADR-014). ADR-003: keep it deployable, port features into `modules/gym`, retire it only after the parity checklist and Cheth's sign-off.
 
 Package name: `chth-gym`. Lockfile: the repo root `pnpm-lock.yaml`. Do not add `package-lock.json`.
 

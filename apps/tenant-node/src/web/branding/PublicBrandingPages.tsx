@@ -689,7 +689,7 @@ function PublicSubmissionForm({
         )}
 
         <div>
-          <Button type="submit" loading={submitting} disabled={!consent || message.trim().length < 5}>
+          <Button variant="primary" type="submit" loading={submitting} disabled={!consent || message.trim().length < 5}>
             {kind === 'feedback' ? t.submitFeedback : t.submitPartnership}
           </Button>
         </div>

@@ -372,7 +372,7 @@ export default function ServicePublicPanel({
                       <Input dir="ltr" placeholder={lang === 'fa' ? 'شماره تماس' : 'Phone'} value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
                     </div>
                     <Input placeholder={lang === 'fa' ? 'یادداشت (اختیاری)' : 'Notes (optional)'} value={notes} onChange={(e) => setNotes(e.target.value)} />
-                    <Button type="submit" loading={submitting}>{t['service.confirm_booking']}</Button>
+                    <Button variant="primary" type="submit" loading={submitting}>{t['service.confirm_booking']}</Button>
                   </form>
                 )}
               </div>
@@ -397,7 +397,7 @@ export default function ServicePublicPanel({
                       {formatDisplayDate(cs.start_at, lang, timeZone)} · {formatTime24h(cs.start_at, timeZone, lang)} · <Users width={12} height={12} style={{ display: 'inline' }} /> {formatDigits(spotsLeft, lang)}/{formatDigits(cs.capacity, lang)}
                     </div>
                   </div>
-                  <Button
+                  <Button variant="primary"
                     size="sm"
                     disabled={spotsLeft === 0 || !customerName.trim()}
                     onClick={() =>

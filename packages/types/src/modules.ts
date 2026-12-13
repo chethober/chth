@@ -1,7 +1,7 @@
 export const MODULE_IDS = [
   'cafe',
   'gym',
-  'book',
+  'service',
   'store',
 ] as const;
 

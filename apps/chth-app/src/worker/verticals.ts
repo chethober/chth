@@ -21,7 +21,7 @@ export const MODULE_CATALOG: ModuleMetadata[] = [
     recommendedFor: ['gym'],
   },
   {
-    id: 'book',
+    id: 'service',
     name: 'Book & Events',
     description: 'Staff weekly schedules, conflict-free 1:1 slot booking, deposits, and group event seats.',
     recommendedFor: ['salon', 'clinic', 'gym'],
@@ -45,13 +45,13 @@ export const VERTICAL_PRESETS: VerticalPreset[] = [
     id: 'gym',
     name: 'Gym & Fitness Studio',
     tagline: 'Workout programs, coach scheduling, member check-ins, and supplement storefront.',
-    defaultModules: ['gym', 'book', 'store'],
+    defaultModules: ['gym', 'service', 'store'],
   },
   {
     id: 'salon',
     name: 'Salon, Spa & Wellness',
     tagline: 'Staff time-slot booking, deposit collection, retail care products & commissions.',
-    defaultModules: ['book', 'store'],
+    defaultModules: ['service', 'store'],
   },
   {
     id: 'retail',
@@ -63,12 +63,12 @@ export const VERTICAL_PRESETS: VerticalPreset[] = [
     id: 'clinic',
     name: 'Clinic & Practice',
     tagline: 'Practitioner availability, appointment buffers, deposits & CRM history.',
-    defaultModules: ['book'],
+    defaultModules: ['service'],
   },
   {
     id: 'general',
     name: 'Custom Business OS',
     tagline: 'Core Engine (Catalog+Inventory, CRM+Loyalty, Accounting, HR) + pick any products.',
-    defaultModules: ['cafe', 'gym', 'book', 'store'],
+    defaultModules: ['cafe', 'gym', 'service', 'store'],
   },
 ];

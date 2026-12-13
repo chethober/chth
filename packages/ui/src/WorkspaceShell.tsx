@@ -118,7 +118,7 @@ export function WorkspaceShell<T extends string>({
                   fontWeight: isActive ? 600 : 500,
                   fontSize: '13px',
                   cursor: 'pointer',
-                  textAlign: 'left',
+                  textAlign: 'start',
                 }}
               >
                 <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>

@@ -1,12 +1,15 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, Order } from '@chth/types';
-import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
+import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, Inbox, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
 import { apiJson, offlineStore } from '../../offline.ts';
+import { BRANDING_COPY, formatJalaliDate, resolveBrandingLang } from '../../branding/i18n.ts';
+import { brandingRepo, type BrandingInboxItem } from '../../branding/repo.ts';
 
+const ServiceDeskPanel = lazy(() => import('@chth/module-service/web/desk'));
 const StoreDeskPanel = lazy(() => import('@chth/module-store/web/desk'));
 
-type DeskTab = 'pos' | 'orders' | 'kds' | 'book' | 'store' | 'gym' | 'tasks' | 'shifts';
+type DeskTab = 'pos' | 'orders' | 'kds' | 'book' | 'store' | 'gym' | 'inbox' | 'tasks' | 'shifts';
 
 export default function DeskSurface({
   settings,
@@ -18,6 +21,8 @@ export default function DeskSurface({
   onToggleTheme: () => void;
 }) {
   const { locale, setLocale } = useLocale();
+  const lang = resolveBrandingLang(locale);
+  const bt = BRANDING_COPY[lang];
   const [authed, setAuthed] = useState(false);
   const [permissions, setPermissions] = useState<string[]>(['*']);
   const [password, setPassword] = useState('');
@@ -27,9 +32,8 @@ export default function DeskSurface({
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [tickets, setTickets] = useState<Record<string, any>[]>([]);
-  const [appointments, setAppointments] = useState<Record<string, any>[]>([]);
-  const [shipments, setShipments] = useState<Record<string, any>[]>([]);
-  const [trackingInput, setTrackingInput] = useState<Record<string, string>>({});
+  const [inboxItems, setInboxItems] = useState<BrandingInboxItem[]>([]);
+  const [unreadInbox, setUnreadInbox] = useState(0);
   const [checkinId, setCheckinId] = useState('');
   const [checkinMsg, setCheckinMsg] = useState<string | null>(null);
   const [cart, setCart] = useState<{ item: CatalogItem; quantity: number }[]>([]);
@@ -41,12 +45,14 @@ export default function DeskSurface({
 
   const refreshData = async () => {
     try {
-      const [cat, ord] = await Promise.all([
+      const [cat, ord, unread] = await Promise.all([
         apiJson<{ items: CatalogItem[] }>('/api/catalog'),
         apiJson<{ orders: Order[] }>('/api/orders'),
+        brandingRepo.fetchUnreadCount().catch(() => ({ unread: 0 })),
       ]);
       setItems(cat.items ?? []);
       setOrders(ord.orders ?? []);
+      setUnreadInbox(Number(unread?.unread || 0));
       await offlineStore.writeSnapshot({ items: cat.items, orders: ord.orders });
     } catch {
       const snap = await offlineStore.readSnapshot<{ items?: CatalogItem[]; orders?: Order[] }>();
@@ -173,9 +179,10 @@ export default function DeskSurface({
     ...(hasPerm('orders') ? [{ id: 'pos' as const, label: 'Quick POS', icon: Plus }] : []),
     ...(hasPerm('orders') ? [{ id: 'orders' as const, label: 'Orders', icon: ShoppingBag, badge: orders.filter((o) => o.status === 'open').length }] : []),
     ...(hasPerm('cafe') ? [{ id: 'kds' as const, label: 'Kitchen KDS', icon: ChefHat }] : []),
-    ...(hasPerm('book') ? [{ id: 'book' as const, label: 'Bookings', icon: CalendarDays }] : []),
+    ...(hasPerm('book') || hasPerm('service') ? [{ id: 'book' as const, label: 'Bookings', icon: CalendarDays }] : []),
     ...(hasPerm('store') ? [{ id: 'store' as const, label: 'Fulfillment', icon: PackageCheck }] : []),
     ...(hasPerm('gym') ? [{ id: 'gym' as const, label: 'Gym Check-in', icon: Dumbbell }] : []),
+    ...(hasPerm('branding.inbox.read') ? [{ id: 'inbox' as const, label: bt.deskInboxTab, icon: Inbox, badge: unreadInbox }] : []),
     { id: 'tasks', label: 'Checklist', icon: CheckSquare },
     { id: 'shifts', label: 'Shifts', icon: Clock },
   ];
@@ -191,10 +198,8 @@ export default function DeskSurface({
         setTab(next);
         if (next === 'kds') {
           void apiJson<{ data: Record<string, any>[] }>('/api/modules/cafe/kds').then((r) => setTickets(r.data ?? [])).catch(() => {});
-        } else if (next === 'book') {
-          void apiJson<{ data: Record<string, any>[] }>('/api/modules/book/appointments').then((r) => setAppointments(r.data ?? [])).catch(() => {});
-        } else if (next === 'store') {
-          void apiJson<{ data: Record<string, any>[] }>('/api/modules/store/shipments').then((r) => setShipments(r.data ?? [])).catch(() => {});
+        } else if (next === 'inbox') {
+          void brandingRepo.fetchInbox({ status: 'new' }).then((r) => setInboxItems(r.data ?? [])).catch(() => {});
         }
       }}
       theme={theme}
@@ -272,20 +277,9 @@ export default function DeskSurface({
       )}
 
       {tab === 'book' && (
-        <Card title="Today's Appointments & Check-ins" subtitle="Staff timeline board">
-          <div style={{ display: 'grid', gap: 8 }}>
-            {appointments.map((a) => (
-              <div key={a.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)' }}>
-                <div>
-                  <strong>{a.customer_name}</strong> · {new Date(a.start_at).toLocaleString()}
-                  <div style={{ fontSize: 12, opacity: 0.75 }}>{a.customer_phone || 'No phone'} · Party of {a.party_size || 1}</div>
-                </div>
-                <Badge tone={a.status === 'confirmed' ? 'success' : 'accent'}>{a.status}</Badge>
-              </div>
-            ))}
-            {appointments.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No appointments scheduled yet.</p>}
-          </div>
-        </Card>
+        <Suspense fallback={<Notice>Loading bookings…</Notice>}>
+          <ServiceDeskPanel items={items.filter((i) => i.item_type === 'service' || i.item_type === 'bookable')} />
+        </Suspense>
       )}
 
       {tab === 'store' && (
@@ -309,6 +303,24 @@ export default function DeskSurface({
             <Button type="submit">Check In</Button>
           </form>
           {checkinMsg && <div style={{ marginTop: 10 }}><Notice tone="success">{checkinMsg}</Notice></div>}
+        </Card>
+      )}
+
+      {tab === 'inbox' && (
+        <Card title={bt.deskInboxTab}>
+          <div style={{ display: 'grid', gap: 10 }}>
+            {inboxItems.map((item) => (
+              <div key={item.id} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)', display: 'grid', gap: 4 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong>{item.sender_name || item.company_name || item.kind}</strong>
+                  <Badge tone="warning">{item.subtype || item.kind}</Badge>
+                </div>
+                <p style={{ margin: 0, fontSize: 13 }}>{item.message}</p>
+                <span style={{ fontSize: 11, opacity: 0.7 }}>{formatJalaliDate(item.created_at, lang)}</span>
+              </div>
+            ))}
+            {inboxItems.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>{bt.noMessages}</p>}
+          </div>
         </Card>
       )}
 

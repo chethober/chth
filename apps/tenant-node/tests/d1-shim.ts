@@ -41,6 +41,10 @@ export function createMemoryD1(schemaPath?: string) {
       if (!row) return null;
       return col ? (row as any)[col] ?? null : row;
     },
+    _allSync() {
+      const results = db.prepare(sql).all(...(params as any[]));
+      return { results, success: true };
+    },
     async all() {
       const results = db.prepare(sql).all(...(params as any[]));
       return { results, success: true };
@@ -55,14 +59,18 @@ export function createMemoryD1(schemaPath?: string) {
     raw: db,
     prepare: (sql: string) => makePrepared(sql),
     async batch(stmts: any[]) {
-      db.exec('BEGIN;');
+      db.exec('BEGIN IMMEDIATE;');
       try {
         const out = [];
-        for (const s of stmts) out.push(await s.all());
+        for (const s of stmts) out.push(typeof s._allSync === 'function' ? s._allSync() : await s.all());
         db.exec('COMMIT;');
         return out;
       } catch (err) {
-        db.exec('ROLLBACK;');
+        try {
+          db.exec('ROLLBACK;');
+        } catch {
+          // ignore rollback errors if connection already rolled back
+        }
         throw err;
       }
     },

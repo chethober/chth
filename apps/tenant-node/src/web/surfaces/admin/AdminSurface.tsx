@@ -12,7 +12,7 @@ import { brandingRepo } from '../../branding/repo.ts';
 
 const CafeMenuModulePanel = lazy(() => import('./modules/CafeMenuModulePanel.tsx'));
 const GymModulePanel = lazy(() => import('./modules/GymModulePanel.tsx'));
-const BookingModulePanel = lazy(() => import('./modules/BookingModulePanel.tsx'));
+const ServiceAdminPanel = lazy(() => import('@chth/module-service/web/admin'));
 const StorefrontModulePanel = lazy(() => import('./modules/StorefrontModulePanel.tsx'));
 const InventoryModulePanel = lazy(() => import('./modules/InventoryModulePanel.tsx'));
 const LoyaltyModulePanel = lazy(() => import('./modules/LoyaltyModulePanel.tsx'));
@@ -409,7 +409,7 @@ export default function AdminSurface({
           </Card>
           <Card title="Free Composable Product Modules" subtitle="All 4 products are free — enable any combination for your Public & Daily apps">
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(['cafe', 'gym', 'book', 'store'] as ModuleId[]).map((m) => (
+              {(['cafe', 'gym', 'service', 'store'] as ModuleId[]).map((m) => (
                 <Badge key={m} tone="accent">{m.toUpperCase()} · Active</Badge>
               ))}
             </div>
@@ -420,7 +420,7 @@ export default function AdminSurface({
       <Suspense fallback={<Notice>Loading product module…</Notice>}>
         {tab === 'cafe' && <CafeMenuModulePanel />}
         {tab === 'gym' && <GymModulePanel />}
-        {tab === 'book' && <BookingModulePanel />}
+        {tab === 'book' && <ServiceAdminPanel />}
         {tab === 'store' && <StorefrontModulePanel />}
       </Suspense>
     </WorkspaceShell>

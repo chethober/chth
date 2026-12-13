@@ -13,3 +13,4 @@ Accepted records are the source of truth when a guide or an older README disagre
 | [007](./007-identity-on-chth-app.md) | Identity on chth.app | Accepted |
 | [008](./008-dashboard-deploy-only.md) | Dashboard is the only deploy path | Accepted |
 | [009](./009-core-branding.md) | Core branding section | Accepted |
+| [010](./010-service-booking-module.md) | Service and online booking module | Accepted |

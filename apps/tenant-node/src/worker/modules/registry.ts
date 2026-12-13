@@ -1,21 +1,21 @@
+import { Hono } from 'hono';
 import { mountModuleRoutes, type MountedModule } from '@chth/module-sdk';
-import { createBookingRouter } from './booking.ts';
+import type { TenantEnv } from '../env.ts';
 import { createCafeMenuRouter } from './cafe-menu.ts';
 import { createGymRouter } from './gym.ts';
 import { createStorefrontRouter } from './storefront.ts';
 import { verticalModules } from './verticals.ts';
 
 /**
- * Host routers. Feature code stays in this folder until the owning issue
- * (#10 store, #11 service, #12 cafe, #13 gym) moves handlers into the module
- * package's `registerRoutes`. Prefixes come from the module manifests.
+ * Host routers. Service routes now live in `@chth/module-service` and are
+ * attached onto an empty Hono router by `mountModuleRoutes`.
  */
 export function createVerticalMounts(): MountedModule[] {
   const [cafe, gym, service, store] = verticalModules;
   return [
     { module: cafe, router: createCafeMenuRouter() },
     { module: gym, router: createGymRouter() },
-    { module: service, router: createBookingRouter() },
+    { module: service, router: new Hono<TenantEnv>() },
     { module: store, router: createStorefrontRouter() },
   ];
 }

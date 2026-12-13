@@ -1,7 +1,15 @@
 {
   "extends": "@chth/tsconfig/react.json",
   "compilerOptions": {
-    "types": ["@cloudflare/workers-types", "vite/client", "node"]
+    "types": ["@cloudflare/workers-types", "vite/client", "node"],
+    "paths": {
+      "react": ["./node_modules/@types/react/index.d.ts"],
+      "react/jsx-runtime": ["./node_modules/@types/react/jsx-runtime.d.ts"],
+      "react/jsx-dev-runtime": ["./node_modules/@types/react/jsx-dev-runtime.d.ts"],
+      "lucide-react": ["./node_modules/lucide-react/dist/lucide-react.d.ts"],
+      "@chth/ui": ["./node_modules/@chth/ui/src/index.ts"],
+      "@chth/types": ["./node_modules/@chth/types/src/index.ts"]
+    }
   },
   "include": ["src", "tests"]
 }

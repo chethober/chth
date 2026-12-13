@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { expireStaleServiceHolds, sendDueServiceReminders } from '@chth/module-service';
 import type { TenantEnv } from './env.ts';
 import { authContextMiddleware, detectSurface, registerAuthRoutes, requireAuth } from './core/auth.ts';
 import { ensureTenantSchema } from './core/db.ts';
@@ -67,7 +68,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
 
   app.get('/sitemap.xml', (c) => {
     const origin = new URL(c.req.url).origin.replace(/[<>&"']/g, '');
-    const paths = ['/', '/about', '/contact', '/feedback', '/partnership'];
+    const paths = ['/', '/about', '/contact', '/feedback', '/partnership', '/book'];
     const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${paths
       .map((p) => `  <url><loc>${origin}${p}</loc></url>`)
       .join('\n')}\n</urlset>\n`;
@@ -103,7 +104,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
       .bind('business_config')
       .first<{ vertical: string; city: string; country: string; enabled_modules_json?: string }>()
       .catch(() => null);
-    const enabled = settings?.enabled_modules_json || c.env.ENABLED_MODULES || 'cafe,gym,book,store';
+    const enabled = settings?.enabled_modules_json || c.env.ENABLED_MODULES || 'cafe,gym,service,store';
 
     const target = new URL(serveUrl);
     target.searchParams.set('tenant_id', c.env.TENANT_ID || 'local-tenant');
@@ -149,10 +150,25 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
               return c.env.ASSETS.fetch(indexUrl.toString());
             })();
       const ctype = htmlRes.headers.get('Content-Type') || '';
-      if (ctype.includes('text/html') && c.env?.DB && ['/about', '/contact', '/feedback', '/partnership'].includes(pathname)) {
+      const brandingPaths = ['/about', '/contact', '/feedback', '/partnership'];
+      if (ctype.includes('text/html') && c.env?.DB && brandingPaths.includes(pathname)) {
         await ensureTenantSchema(c.env.DB);
         const body = await injectBrandingSeoHtml(await htmlRes.text(), c, pathname);
         return new Response(body, { status: htmlRes.status, headers: htmlRes.headers });
+      }
+      if (ctype.includes('text/html') && pathname === '/book' && c.env?.DB) {
+        await ensureTenantSchema(c.env.DB);
+        const settings = await c.env.DB.prepare('SELECT business_name, tagline FROM business_settings WHERE id = ?').bind('business_config').first<Record<string, any>>().catch(() => null);
+        const svcs = (await c.env.DB.prepare("SELECT name, description, base_price FROM catalog_items WHERE is_active = 1 AND item_type IN ('service','bookable') LIMIT 20").all<Record<string, any>>().catch(() => ({ results: [] }))).results ?? [];
+        const jsonLd = {
+          '@context': 'https://schema.org',
+          '@type': 'Service',
+          provider: { '@type': 'LocalBusiness', name: settings?.business_name || 'CHTH Business' },
+          serviceType: svcs.map((s) => s.name),
+          description: settings?.tagline || '',
+        };
+        const html = (await htmlRes.text()).replace('</head>', `  <script type="application/ld+json">${JSON.stringify(jsonLd).replace(/</g, '\\u003c')}</script>\n</head>`);
+        return new Response(html, { status: htmlRes.status, headers: htmlRes.headers });
       }
       return htmlRes;
     }
@@ -169,7 +185,11 @@ export default {
   async scheduled(_event: ScheduledController, env: TenantEnv['Bindings'], ctx: ExecutionContext) {
     if (env?.DB) {
       ctx.waitUntil(
-        ensureTenantSchema(env.DB).then(() => purgeExpiredBrandingInbox(env.DB)),
+        ensureTenantSchema(env.DB).then(async () => {
+          await purgeExpiredBrandingInbox(env.DB);
+          await expireStaleServiceHolds(env.DB);
+          await sendDueServiceReminders(env.DB);
+        }),
       );
     }
   },

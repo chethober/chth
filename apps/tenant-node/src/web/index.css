@@ -6,7 +6,8 @@
   --chth-bg: var(--chth-surface, #09090b);
 }
 
-:root[data-theme='light'] {
+:root[data-theme='light'],
+:root.light {
   --chth-line: rgba(15, 23, 42, 0.14);
   --chth-bg: var(--chth-surface, #fafafa);
 }

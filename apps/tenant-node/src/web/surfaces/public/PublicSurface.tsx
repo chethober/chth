@@ -1,10 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useState } from 'react';
 import { Badge, Button, Card, Field, Input, Notice, Select, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
-import { Calendar, CheckCircle2, ShoppingBag, Sparkles, Truck, UtensilsCrossed } from 'lucide-react';
+import { CheckCircle2, ShoppingBag, Sparkles, Truck, UtensilsCrossed } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
 import { PublicBrandingPages, type PublicBrandingPageKind } from '../../branding/PublicBrandingPages.tsx';
+
+const ServicePublicPanel = lazy(() => import('@chth/module-service/web/public'));
 
 function surfaceUrl(target: 'daily' | 'admin'): string {
   if (typeof window === 'undefined') return `/${target}`;
@@ -16,14 +18,11 @@ function surfaceUrl(target: 'daily' | 'admin'): string {
   return `${window.location.protocol}//${target}.${bare}`;
 }
 
-function resolvePublicRoute(): 'home' | PublicBrandingPageKind {
-  if (typeof window === 'undefined') return 'home';
-  const p = window.location.pathname;
-  if (p === '/about') return 'about';
-  if (p === '/contact') return 'contact';
-  if (p === '/feedback') return 'feedback';
-  if (p === '/partnership') return 'partnership';
-  return 'home';
+function brandingPageOf(path: string): PublicBrandingPageKind | null {
+  if (path === '/about' || path === '/contact' || path === '/feedback' || path === '/partnership') {
+    return path.slice(1) as PublicBrandingPageKind;
+  }
+  return null;
 }
 
 export default function PublicSurface({
@@ -38,7 +37,7 @@ export default function PublicSurface({
   const { locale, setLocale } = useLocale();
   const lang = resolveBrandingLang(locale);
   const bt = BRANDING_COPY[lang];
-  const [route, setRoute] = useState<'home' | PublicBrandingPageKind>(() => resolvePublicRoute());
+  const [pathname, setPathname] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [shippingZones, setShippingZones] = useState<Record<string, any>[]>([]);
@@ -49,24 +48,17 @@ export default function PublicSurface({
   const [guestNote, setGuestNote] = useState('');
   const [orderDone, setOrderDone] = useState<string | null>(null);
 
-  // Booking Slot Calendar state
-  const [selectedService, setSelectedService] = useState<CatalogItem | null>(null);
-  const [bookingDate, setBookingDate] = useState(() => new Date().toISOString().slice(0, 10));
-  const [slots, setSlots] = useState<{ start_at: string; end_at: string; available: boolean }[]>([]);
-  const [selectedSlot, setSelectedSlot] = useState('');
-  const [bookingMsg, setBookingMsg] = useState<string | null>(null);
-
   const tableParam = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('table') : null;
 
-  const navigate = (path: string) => {
-    if (typeof window !== 'undefined' && window.location.pathname !== path) {
-      window.history.pushState({}, '', path + window.location.search);
+  const navigate = (nextPath: string) => {
+    if (typeof window !== 'undefined' && window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath + window.location.search);
     }
-    setRoute(path === '/about' ? 'about' : path === '/contact' ? 'contact' : path === '/feedback' ? 'feedback' : path === '/partnership' ? 'partnership' : 'home');
+    setPathname(nextPath);
   };
 
   useEffect(() => {
-    const onPop = () => setRoute(resolvePublicRoute());
+    const onPop = () => setPathname(window.location.pathname);
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
   }, []);
@@ -86,18 +78,6 @@ export default function PublicSurface({
       })
       .catch(() => {});
   }, []);
-
-  useEffect(() => {
-    if (!selectedService) return;
-    void apiJson<{ slots: { start_at: string; end_at: string; available: boolean }[] }>(
-      `/api/modules/book/availability?catalog_item_id=${encodeURIComponent(selectedService.id)}&date=${encodeURIComponent(bookingDate)}`,
-    )
-      .then((res) => {
-        setSlots(res.slots ?? []);
-        setSelectedSlot('');
-      })
-      .catch(() => setSlots([]));
-  }, [selectedService, bookingDate]);
 
   const addToCart = (item: CatalogItem) => {
     setCart((prev) => {
@@ -147,23 +127,14 @@ export default function PublicSurface({
     setCart([]);
   };
 
-  const submitSlotBooking = async () => {
-    if (!selectedService || !selectedSlot) return;
-    const res = await apiJson<{ id: string }>('/api/modules/book/appointments', {
-      method: 'POST',
-      body: JSON.stringify({
-        catalog_item_id: selectedService.id,
-        customer_name: customerName || 'Guest',
-        start_at: selectedSlot,
-      }),
-    });
-    setBookingMsg(`Booked ${selectedService.name} at ${new Date(selectedSlot).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} (${res.id})`);
-    setSelectedSlot('');
-  };
-
   const bookableItems = items.filter((i) => i.item_type === 'service' || i.item_type === 'bookable');
   const storeItems = items.filter((i) => i.item_type === 'physical');
   const menuItems = items.filter((i) => i.item_type === 'menu_item');
+
+  const manageMatch = pathname.match(/^\/book\/manage\/([^/]+)$/);
+  const manageToken = manageMatch ? decodeURIComponent(manageMatch[1]!) : undefined;
+  const bookingOnlyRoute = pathname === '/book' || Boolean(manageToken);
+  const brandingPage = brandingPageOf(pathname);
 
   return (
     <div style={{ minHeight: '100dvh', maxWidth: 1160, margin: '0 auto', padding: '24px 20px' }}>
@@ -182,7 +153,7 @@ export default function PublicSurface({
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-          <nav style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }} aria-label="Branding navigation">
+          <nav style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }} aria-label="Site">
             {(
               [
                 ['/', bt.navHome],
@@ -190,17 +161,23 @@ export default function PublicSurface({
                 ['/contact', bt.navContact],
                 ['/feedback', bt.navFeedback],
                 ['/partnership', bt.navPartnership],
+                ['/book', lang === 'fa' ? 'رزرو نوبت' : 'Book'],
               ] as const
-            ).map(([path, label]) => (
-              <Button
-                key={path}
-                size="sm"
-                variant={(path === '/' && route === 'home') || path === `/${route}` ? 'primary' : 'ghost'}
-                onClick={() => navigate(path)}
-              >
-                {label}
-              </Button>
-            ))}
+            ).map(([path, label]) => {
+              const active = path === '/book'
+                ? pathname === '/book' || Boolean(manageToken)
+                : pathname === path;
+              return (
+                <Button
+                  key={path}
+                  size="sm"
+                  variant={active ? 'primary' : 'ghost'}
+                  onClick={() => navigate(path)}
+                >
+                  {label}
+                </Button>
+              );
+            })}
           </nav>
           <a href="/api/auth/chth/start" style={{ fontSize: 13, textDecoration: 'none', color: 'var(--chth-accent-text, #f59e0b)', fontWeight: 600 }}>
             {lang === 'fa' ? 'ورود با CHTH ID' : 'Sign in with CHTH ID'}
@@ -221,10 +198,18 @@ export default function PublicSurface({
       </header>
 
       {orderDone && <div style={{ marginBottom: 16 }}><Notice tone="success">{orderDone}</Notice></div>}
-      {bookingMsg && <div style={{ marginBottom: 16 }}><Notice tone="success">{bookingMsg}</Notice></div>}
 
-      {route !== 'home' ? (
-        <PublicBrandingPages page={route} settings={settings} onNavigate={navigate} />
+      {brandingPage ? (
+        <PublicBrandingPages page={brandingPage} settings={settings} onNavigate={navigate} />
+      ) : bookingOnlyRoute ? (
+        <Suspense fallback={<Notice>Loading booking…</Notice>}>
+          <ServicePublicPanel
+            items={bookableItems}
+            currency={settings?.currency || 'IRR'}
+            manageToken={manageToken}
+            onNavigate={navigate}
+          />
+        </Suspense>
       ) : (
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 2fr) minmax(300px, 1fr)', gap: 20, alignItems: 'start' }}>
         <div style={{ display: 'grid', gap: 20 }}>
@@ -268,61 +253,15 @@ export default function PublicSurface({
             </Card>
           )}
 
-          {/* Book: Service Cards + Interactive Slot Calendar Grid */}
+          {/* Book: Service module panel */}
           {bookableItems.length > 0 && (
-            <Card title="Book an Appointment" subtitle="Pick a service, date & conflict-free time slot" action={<Calendar width={18} height={18} />}>
-              <div style={{ display: 'grid', gap: 14 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 10 }}>
-                  {bookableItems.map((svc) => (
-                    <div
-                      key={svc.id}
-                      onClick={() => setSelectedService(svc)}
-                      style={{
-                        padding: 12,
-                        borderRadius: 10,
-                        cursor: 'pointer',
-                        border: selectedService?.id === svc.id ? '2px solid var(--chth-accent, #f59e0b)' : '1px solid var(--chth-line)',
-                        display: 'grid',
-                        gap: 6,
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <strong>{svc.name}</strong>
-                        <Badge>{svc.duration_minutes || 30}m</Badge>
-                      </div>
-                      <span style={{ fontSize: 13, opacity: 0.8 }}>{svc.base_price.toFixed(2)} {settings?.currency || 'USD'}</span>
-                    </div>
-                  ))}
-                </div>
-
-                {selectedService && (
-                  <div style={{ padding: 14, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 12 }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                      <strong>Available Slots · {selectedService.name}</strong>
-                      <Input type="date" value={bookingDate} onChange={(e) => setBookingDate(e.target.value)} style={{ maxWidth: 180 }} />
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                      {slots.map((s) => (
-                        <Button
-                          key={s.start_at}
-                          size="sm"
-                          disabled={!s.available}
-                          variant={selectedSlot === s.start_at ? 'primary' : 'ghost'}
-                          onClick={() => setSelectedSlot(s.start_at)}
-                        >
-                          {new Date(s.start_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                        </Button>
-                      ))}
-                      {slots.length === 0 && <span style={{ fontSize: 13, opacity: 0.7 }}>No slots available for this date.</span>}
-                    </div>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                      <Input placeholder="Your name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
-                      <Button disabled={!selectedSlot} onClick={() => void submitSlotBooking()}>Confirm Slot</Button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </Card>
+            <Suspense fallback={<Notice>Loading booking…</Notice>}>
+              <ServicePublicPanel
+                items={bookableItems}
+                currency={settings?.currency || 'IRR'}
+                onNavigate={navigate}
+              />
+            </Suspense>
           )}
 
           {items.length === 0 && (

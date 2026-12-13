@@ -20,6 +20,7 @@ Start here after [AGENTS.md](../AGENTS.md) and [ARCHITECTURE.md](../ARCHITECTURE
 | [010](./adr/010-service-booking-module.md) | Service is the booking vertical |
 | [011](./adr/011-store-module.md) | Store module and checkout |
 | [012](./adr/012-platform-ci-and-gated-deploy.md) | Per-package CI and manual platform deploy |
+| [013](./adr/013-identity-cutover.md) | `/id` on chth.app; `id.chth.me` and `id.chth.wtf` stay until cut-over |
 
 ## Guides
 
@@ -31,6 +32,7 @@ Start here after [AGENTS.md](../AGENTS.md) and [ARCHITECTURE.md](../ARCHITECTURE
 | [i18n and RTL](./guides/i18n-rtl.md) | Add copy, layout, dates, or digits |
 | [Offline](./guides/offline.md) | Touch the admin cache or the outbox |
 | [Testing](./guides/testing.md) | Add or run tests |
+| [Identity](./guides/identity.md) | Sign-in, tokens, scopes, cookies, or the `/id` cut-over |
 | [Conventions](./conventions.md) | Name a file, route, table, env var, or commit |
 
 ## Area notes

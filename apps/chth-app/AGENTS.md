@@ -13,7 +13,7 @@ pnpm --filter @chth/app dev
 
 ## Map
 
-- `src/worker/index.ts` — HTTP. Onboarding deploy is `POST /api/onboarding/deploy`. Smart links are `/l/:code` and `/q/:code`. Login start is `/api/auth/chth/start`.
+- `src/worker/index.ts` — HTTP. Onboarding deploy is `POST /api/onboarding/deploy`. Smart links are `/l/:code` and `/q/:code`. Login start is `/api/auth/chth/start`. `/id` and `/id/*` forward to the identity worker.
 - `src/worker/verticals.ts` — presets now use `service` (`#11`); older stored tenant configs containing `book` still normalize via `canonicalModuleId`.
 - `src/web/` — landing, onboarding, dashboard. Copy is `src/web/i18n.ts`.
 

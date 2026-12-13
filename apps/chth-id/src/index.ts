@@ -12,6 +12,7 @@ import type { Env } from './env';
 import * as flow from './flow';
 import { notify, prefs, telegramWebapp } from './internal';
 import { deleteLinkEndpoint, listLinksEndpoint, resolveLinkEndpoint, upsertLinkEndpoint } from './links';
+import { identityRoutePath } from './mount';
 import { securityHeaders } from './pages';
 import { handleProvisionRoute } from './provisioning/routes';
 import { cafeToken, firstPartyToken, jwks } from './tokens';
@@ -74,7 +75,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     await ensureIdentitySchema(env);
     const url = new URL(request.url);
-    const path = url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : url.pathname;
+    const path = identityRoutePath(url);
     try {
       if (request.method === 'GET' && path === '/assets/brand.css') {
         return new Response(BRAND_CSS, {
@@ -85,7 +86,11 @@ export default {
           },
         });
       }
-      if (request.method === 'GET' && path.startsWith('/chth-flags/')) return env.ASSETS.fetch(request);
+      if (request.method === 'GET' && path.startsWith('/chth-flags/')) {
+        const assetUrl = new URL(request.url);
+        assetUrl.pathname = path;
+        return env.ASSETS.fetch(new Request(assetUrl, request));
+      }
 
       const lang = url.searchParams.get('lang');
       if (request.method === 'GET' && lang && isLocale(lang)) {

@@ -1,6 +1,9 @@
 // Who may ask CHTH ID to sign someone in.
 //   - First-party (app, ad, gym, shop): confidential clients listed in FIRST_PARTY_CLIENTS, exchanged with a signed server call.
-//   - Tenants / Cafes: public clients named tenant_origin:<https origin>, cafe_origin:<https origin>, or tenant_cloud:<tenant_id>.
+//     `app` may return to https://chth.app or the transition dashboard host https://chth.xyz.
+//   - Tenants: public clients named tenant_origin:<https origin>, cafe_origin:<https origin>, or tenant_cloud:<tenant_id>.
+//     The redirect URI must be that exact origin plus /api/auth/chth/callback. https://*.chth.app and custom
+//     domains qualify. http, localhost, IP hosts, and a different origin do not.
 
 import { CALLBACK_PATH } from '../../chth-hub/kit/src/auth-protocol.js';
 import type { Env } from './env';
@@ -20,7 +23,8 @@ export interface Client {
 interface FirstParty { name?: string; product?: string; origins: string[]; source?: string }
 
 const defaultFirstParty: Record<string, FirstParty> = {
-  app: { name: 'CHTH Business OS', product: 'app', origins: ['https://chth.app'] },
+  // chth.xyz is the dashboard host in wrangler until Cheth points chth.app at this worker.
+  app: { name: 'CHTH Business OS', product: 'app', origins: ['https://chth.app', 'https://chth.xyz'] },
   ad: { name: 'CHTH B2B Ads', product: 'ad', origins: ['https://chth.ad'] },
   gym: { name: 'CHTH Gym', product: 'gym', origins: ['https://chth.space'] },
   shop: { name: 'CHTH Shop', product: 'shop', origins: ['https://chth.shop'] },

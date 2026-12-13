@@ -651,6 +651,9 @@ await test('CHTH ID protocol: PKCE, authorize URL, signed id_token', async () =>
   assert.equal(await proto.pkceChallenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'), 'E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');
   const u = new URL(proto.authorizeUrl({ clientId: 'cafe_origin:https://c.example', redirectUri: 'https://c.example/cb', state: 's', codeChallenge: challenge, scope: ['profile', 'email'] }));
   assert.equal(u.origin, 'https://id.chth.me');
+  assert.equal(u.pathname, '/authorize');
+  const prefixed = new URL(proto.authorizeUrl({ idOrigin: 'https://chth.app/id', clientId: 'cafe_origin:https://c.example', redirectUri: 'https://c.example/cb', state: 's', codeChallenge: challenge }));
+  assert.equal(prefixed.origin + prefixed.pathname, 'https://chth.app/id/authorize');
   assert.equal(u.searchParams.get('code_challenge_method'), 'S256');
   assert.equal(u.searchParams.get('scope'), 'profile email');
   const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);

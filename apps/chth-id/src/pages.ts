@@ -6,11 +6,23 @@ import { AUTH_ERROR_CODES } from '../../chth-hub/kit/src/auth.js';
 import { LOCALE_KEY, isLocale, localeFromCookie, pickLocale, type Locale } from '../../chth-hub/kit/src/locales.js';
 import { SHELL_JS } from '../../chth-hub/kit/dist/shell-script.js';
 import type { Client } from './clients';
+import { prefixIdentityPath } from './mount';
 import { rand } from './util';
 
-export const callerOf = (client: Client | null): AuthCaller => (client
-  ? { host: new URL(client.origin).host, name: client.name, org: client.name, product: client.product ?? 'wtf', kind: client.kind === 'cafe' ? 'cafe' : 'first-party', verified: client.verified }
-  : { host: 'id.chth.me', name: 'CHTH ID', org: 'CHTH', product: 'wtf', kind: 'direct' });
+export const callerOf = (client: Client | null, request?: Request): AuthCaller => {
+  if (client) {
+    return {
+      host: new URL(client.origin).host,
+      name: client.name,
+      org: client.name,
+      product: client.product ?? 'app',
+      kind: client.kind === 'cafe' ? 'cafe' : 'first-party',
+      verified: client.verified,
+    };
+  }
+  const host = request ? new URL(request.url).host : 'chth.app';
+  return { host, name: 'CHTH', org: 'CHTH', product: 'app', kind: 'direct' };
+};
 
 /** A visitor's language: what they picked here, then what the site asked for, then their browser. */
 export function localeFor(request: Request, hint?: string | null): Locale {
@@ -49,12 +61,29 @@ export function securityHeaders(nonce?: string): Record<string, string> {
 export function page(request: Request, locale: Locale, opts: Omit<LoginPageOptions, 'langHref' | 'shellJs' | 'scriptNonce' | 'flagBase'> & { status?: number; cookies?: string[] }): Response {
   const nonce = rand(16);
   const url = new URL(request.url);
+  const at = (path: string | undefined) => (typeof path === 'string' ? prefixIdentityPath(request, path) : path);
   const langHref = (code: Locale) => {
     const u = new URLSearchParams(url.searchParams);
     u.set('lang', code);
     return `${url.pathname}?${u}`;
   };
-  const html = loginPageHtml(locale, { ...opts, flagBase: '/chth-flags', shellJs: SHELL_JS, scriptNonce: nonce, langHref, webview: opts.webview ?? isWebview(request, url) });
+  const hrefs = opts.hrefs
+    ? Object.fromEntries(Object.entries(opts.hrefs).map(([key, value]) => [key, at(value)]))
+    : opts.hrefs;
+  const approve = opts.approve
+    ? { ...opts.approve, pollUrl: at(opts.approve.pollUrl) ?? opts.approve.pollUrl, expiredHref: at(opts.approve.expiredHref) ?? opts.approve.expiredHref }
+    : opts.approve;
+  const html = loginPageHtml(locale, {
+    ...opts,
+    hrefs,
+    approve,
+    action: opts.action ?? prefixIdentityPath(request, '/auth/start'),
+    flagBase: prefixIdentityPath(request, '/chth-flags'),
+    shellJs: SHELL_JS,
+    scriptNonce: nonce,
+    langHref,
+    webview: opts.webview ?? isWebview(request, url),
+  });
   const headers = new Headers({ 'Content-Type': 'text/html; charset=utf-8', ...securityHeaders(nonce) });
   for (const c of opts.cookies ?? []) headers.append('Set-Cookie', c);
   return new Response(html, { status: opts.status ?? 200, headers });

@@ -1,4 +1,6 @@
-# Local Wrangler secrets template for id.chth.me (copy to id/.dev.vars — NEVER commit real secrets)
+# Local Wrangler secrets template. Copy to apps/chth-id/.dev.vars — NEVER commit real secrets.
+# The public identity origin is https://chth.app/id. id.chth.me and id.chth.wtf keep working until cut-over.
+# Placeholders only. Do not paste a real client id, bot token, or private key.
 GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=your-google-oauth-client-secret
 CHTHTHCBOT_TOKEN=123456:your-telegram-bot-token

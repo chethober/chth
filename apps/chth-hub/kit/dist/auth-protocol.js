@@ -58,8 +58,14 @@ export async function pkceChallenge(verifier) {
  * The URL that starts a sign-in on CHTH ID.
  * @param {{ idOrigin?: string, clientId: string, redirectUri: string, state: string, codeChallenge: string, scope?: string[], locale?: string, nonce?: string }} p
  */
+/** Join a path onto a base that may already be `https://chth.app/id`. A leading slash must not wipe that path. */
+function joinIdentityUrl(base, path) {
+  const root = String(base || ID_ORIGIN).replace(/\/$/, '');
+  const suffix = String(path || '/').startsWith('/') ? String(path) : `/${path}`;
+  return `${root}${suffix}`;
+}
 export function authorizeUrl(p) {
-  const u = new URL('/authorize', p.idOrigin ?? ID_ORIGIN);
+  const u = new URL(joinIdentityUrl(p.idOrigin ?? ID_ORIGIN, '/authorize'));
   u.searchParams.set('client_id', p.clientId);
   u.searchParams.set('redirect_uri', p.redirectUri);
   u.searchParams.set('response_type', 'code');
@@ -72,7 +78,7 @@ export function authorizeUrl(p) {
   return u.toString();
 }
 
-const idUrl = (o, path) => new URL(path, o.idOrigin ?? ID_ORIGIN).toString();
+const idUrl = (o, path) => joinIdentityUrl(o.idOrigin ?? ID_ORIGIN, path);
 const send = (o) => o.fetch ?? ((...a) => fetch(...a));
 
 async function readJson(res) {

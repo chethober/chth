@@ -25,7 +25,7 @@ Detail, naming, and the module contract: [docs/conventions.md](./docs/convention
 - Leave deployment config, DNS, domains, GitHub settings, and Cloudflare secrets alone. When one of those is required, comment on the issue and tag `agent:cheth`.
 - Every business deploys from the chth.app dashboard. There is no per-app deploy button and no control plane outside that dashboard (ADR-008).
 - `apps/cafe` and `apps/gym` stay deployable until their modules reach parity and Cheth signs off (ADR-003).
-- Identity is a path on chth.app, `https://chth.app/id` (ADR-007). The code still lives in `apps/chth-id` until #5. Do not add an `id.*` hostname.
+- Identity is a path on chth.app, `https://chth.app/id` (ADR-007, ADR-013). Handlers stay in `apps/chth-id`. `apps/chth-app` mounts them at `/id`. Do not add an `id.*` hostname. `id.chth.me` and `id.chth.wtf` keep working until Cheth redirects them.
 - Revenue is advertising in `apps/chth-ad` (ADR-004). A store or service may still charge its own customers.
 - Persian and RTL are first-class. Follow [docs/guides/i18n-rtl.md](./docs/guides/i18n-rtl.md).
 - Each area has its own `AGENTS.md`. Read the one next to the files you touch.

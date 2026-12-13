@@ -74,9 +74,9 @@ Core routers register their own `/api/...` paths. Vertical prefixes come from th
 
 ## 4. Identity
 
-People sign in with CHTH identity. The target origin is `https://chth.app/id`. Route-for-route map, cookie rules, and the note that Wrangler hosts are unchanged until #5: ADR-007.
+People sign in with CHTH identity. The public origin is `https://chth.app/id`. `apps/chth-app` forwards `/id` to the chth-id worker. `id.chth.me` and `id.chth.wtf` still serve the unprefixed routes. Route map, cookies, and the owner cut-over: ADR-007, ADR-013, [identity guide](./docs/guides/identity.md).
 
-`apps/chth-app` already starts dashboard login at `/api/auth/chth/start` and `/api/auth/chth/callback`. Those routes stay. The identity UI and token endpoints move under `/id`.
+`apps/chth-app` starts dashboard login at `/api/auth/chth/start` and `/api/auth/chth/callback`. Those routes stay.
 
 On a custom domain the tenant sets `chth_unified_session` with `Domain=.domain.tld`, so public, Daily, and admin share it. On `*.chth.app`, `*.workers.dev`, and localhost the cookie is host-only.
 

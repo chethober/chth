@@ -16,11 +16,16 @@ Start here after [AGENTS.md](../AGENTS.md) and [ARCHITECTURE.md](../ARCHITECTURE
 | [006](./adr/006-kit-canonical-legacy.md) | Kit v2 is canonical; the old kit is frozen |
 | [007](./adr/007-identity-on-chth-app.md) | Identity is `https://chth.app/id` |
 | [008](./adr/008-dashboard-deploy-only.md) | Deploy only from the chth.app dashboard |
+| [009](./adr/009-core-branding.md) | Core branding on every tenant |
+| [010](./adr/010-service-booking-module.md) | Service is the booking vertical |
+| [011](./adr/011-store-module.md) | Store module and checkout |
+| [012](./adr/012-platform-ci-and-gated-deploy.md) | Per-package CI and manual platform deploy |
 
 ## Guides
 
 | Guide | Use it when you |
 |---|---|
+| [Deploy](./deploy.md) | See how a business or a platform worker is deployed |
 | [Add a module](./guides/add-a-module.md) | Add or extend cafe, gym, store, or service |
 | [Add a migration](./guides/add-a-migration.md) | Add a D1 table or column |
 | [i18n and RTL](./guides/i18n-rtl.md) | Add copy, layout, dates, or digits |

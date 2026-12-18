@@ -12,6 +12,8 @@ pnpm build
 pnpm test
 ```
 
+CI (`.github/workflows/ci.yml`) runs the same scripts with `pnpm --filter`, one job per affected package. A package with a `release` script also builds its local release bundle in that job. `pnpm --filter chth-hub run test:visual` is the Playwright state matrix. CI runs it when `apps/chth-hub`, `packages/kit`, or `packages/ui` changes, and on the full suite. The required check is the job named `ci`. See [deploy](../deploy.md).
+
 One package:
 
 ```bash

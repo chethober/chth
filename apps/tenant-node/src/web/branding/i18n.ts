@@ -1,4 +1,5 @@
 import { formatNumber, type Locale } from '@chth/ui';
+import { SATURDAY_FIRST_WEEKDAYS, WEEKDAY_FULL, toPersianDigits } from '@chth/ui/jalali';
 
 export type BrandingLang = 'fa' | 'en';
 
@@ -11,8 +12,7 @@ export function formatDigits(value: number | string, lang: BrandingLang): string
     return formatNumber(value, lang);
   }
   if (lang === 'en') return value;
-  const faDigits = '۰۱۲۳۴۵۶۷۸۹';
-  return value.replace(/\d/g, (d) => faDigits[Number(d)] ?? d);
+  return toPersianDigits(value);
 }
 
 export function formatJalaliDate(iso: string, lang: BrandingLang): string {
@@ -42,17 +42,9 @@ export function formatJalaliDate(iso: string, lang: BrandingLang): string {
   }
 }
 
-export const SATURDAY_FIRST_WEEKDAYS = [6, 0, 1, 2, 3, 4, 5] as const;
+export { SATURDAY_FIRST_WEEKDAYS };
 
-export const WEEKDAY_LABELS: Record<number, { fa: string; en: string }> = {
-  6: { fa: 'شنبه', en: 'Saturday' },
-  0: { fa: 'یکشنبه', en: 'Sunday' },
-  1: { fa: 'دوشنبه', en: 'Monday' },
-  2: { fa: 'سه‌شنبه', en: 'Tuesday' },
-  3: { fa: 'چهارشنبه', en: 'Wednesday' },
-  4: { fa: 'پنجشنبه', en: 'Thursday' },
-  5: { fa: 'جمعه', en: 'Friday' },
-};
+export const WEEKDAY_LABELS = WEEKDAY_FULL;
 
 export const BRANDING_COPY = {
   fa: {

@@ -5,7 +5,7 @@
 //     The redirect URI must be that exact origin plus /api/auth/chth/callback. https://*.chth.app and custom
 //     domains qualify. http, localhost, IP hosts, and a different origin do not.
 
-import { CALLBACK_PATH } from '../../chth-hub/kit/src/auth-protocol.js';
+import { CALLBACK_PATH } from '@chth/ui/auth-protocol';
 import type { Env } from './env';
 import { parseJson } from './util';
 

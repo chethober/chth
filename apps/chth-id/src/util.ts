@@ -1,4 +1,4 @@
-import { b64urlEncode } from '../../chth-hub/kit/src/auth-protocol.js';
+import { b64urlEncode } from '@chth/ui/auth-protocol';
 import type { Env } from './env';
 
 export const nowS = () => Math.floor(Date.now() / 1000);

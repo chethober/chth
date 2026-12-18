@@ -5,6 +5,14 @@ apps/*/release
 .dev.vars
 *.tsbuildinfo
 .DS_Store
-# Cafe and gym use the root pnpm-lock.yaml. See docs/adr/001-monorepo-layout.md.
+# Cafe, gym, and the hub use the root pnpm-lock.yaml.
 apps/cafe/package-lock.json
 apps/gym/package-lock.json
+apps/chth-hub/package-lock.json
+# Copied from packages/ui by scripts/copy-shared-assets.mjs
+apps/cafe/public/chth-flags/
+apps/gym/public/chth-flags/
+apps/gym/public/chth-fonts/
+apps/chth-id/public/chth-flags/
+apps/chth-app/public/chth-flags/
+apps/chth-ad/public/chth-flags/

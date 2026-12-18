@@ -3,7 +3,7 @@
 // "hub" with the site's own secret. A site on the same Cloudflare account can be reached
 // through a service binding (SITES.<id>.binding) instead of the public internet.
 
-import { signedHeaders } from '../../kit/src/hub.js';
+import { signedHeaders } from '@chth/ui/hub';
 import type { Env, SiteConfig } from './env';
 import { sites, sourceSecrets } from './env';
 import { alertOn, deleteState, getState, setState } from './state';

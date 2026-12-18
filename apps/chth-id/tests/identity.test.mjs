@@ -7,8 +7,8 @@ import { resolveClient } from '../src/clients.ts';
 import { normalizeScopes } from '../src/clients.ts';
 import { columnOfScope } from '../src/scopes.ts';
 import { createSession, currentSession, endSession } from '../src/sessions.ts';
-import { pkcePair, verifyIdToken } from '../../chth-hub/kit/src/auth-protocol.js';
-import { signedHeaders } from '../../chth-hub/kit/src/hub.js';
+import { pkcePair, verifyIdToken } from '@chth/ui/auth-protocol';
+import { signedHeaders } from '@chth/ui/hub';
 
 const SCHEMA = new URL('../schema.sql', import.meta.url).pathname;
 const BOT_SECRET = 'b'.repeat(32);

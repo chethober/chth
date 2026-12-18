@@ -1,17 +1,12 @@
-const PERSIAN_DIGITS = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-const PERSIAN_DIGIT_MAP: Record<string, string> = {
-  '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
-  '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
-  '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
-  '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
-};
+import { toAsciiDigits as sharedAscii, toJalali, toPersianDigits as sharedPersian } from '@chth/ui/jalali';
 
 export function toAsciiDigits(raw: unknown): string {
-  return String(raw ?? '').replace(/[۰-۹٠-٩]/g, (d) => PERSIAN_DIGIT_MAP[d] ?? d);
+  return sharedAscii(raw);
 }
 
 export function toPersianDigits(raw: unknown): string {
-  return String(raw ?? '').replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)] ?? d);
+  if (raw == null) return '';
+  return sharedPersian(typeof raw === 'number' ? raw : String(raw));
 }
 
 export function formatDigits(raw: unknown, lang: 'fa' | 'en'): string {
@@ -81,59 +76,8 @@ export function parseForgivingPrice(raw: unknown): { price: number | null; price
   return { price: Math.round(val * mult), priceOnRequest: false };
 }
 
-const JALALI_BREAKS = [
-  -61, 9, 38, 199, 426, 686, 756, 818, 1111, 1181, 1210, 1635, 2060, 2097, 2192,
-  2262, 2324, 2394, 2456, 3178,
-];
-
-function jalCal(jy: number): { leap: number; gy: number; march: number } {
-  const gy = jy + 621;
-  let leapJ = -14;
-  let jp = JALALI_BREAKS[0];
-  let jm = 0;
-  let jump = 0;
-  for (let i = 1; i < JALALI_BREAKS.length; i++) {
-    jm = JALALI_BREAKS[i];
-    jump = jm - jp;
-    if (jy < jm) break;
-    leapJ += Math.trunc(jump / 33) * 8 + Math.trunc((jump % 33) / 4);
-    jp = jm;
-  }
-  let n = jy - jp;
-  leapJ += Math.trunc(n / 33) * 8 + Math.trunc(((n % 33) + 3) / 4);
-  if (jump % 33 === 4 && jump - n === 4) leapJ += 1;
-  const leapG = Math.trunc(gy / 4) - Math.trunc((Math.trunc(gy / 100) + 1) * 3 / 4) - 150;
-  const march = 20 + leapJ - leapG;
-  if (jump - n < 6) n = n - jump + Math.trunc((jump + 4) / 33) * 33;
-  let leap = (((n + 1) % 33) - 1) % 4;
-  if (leap === -1) leap = 4;
-  return { leap, gy, march };
-}
-
-function g2d(gy: number, gm: number, gd: number): number {
-  let d =
-    Math.trunc(((gy + Math.trunc((gm - 8) / 6) + 100100) * 1461) / 4) +
-    Math.trunc((153 * ((gm + 9) % 12) + 2) / 5) +
-    gd -
-    34840408;
-  d = d - Math.trunc((Math.trunc((gy + 100100 + Math.trunc((gm - 8) / 6)) / 100) * 3) / 4) + 752;
-  return d;
-}
-
 export function toJalaliDate(gy: number, gm: number, gd: number): { jy: number; jm: number; jd: number } {
-  const jdn = g2d(gy, gm, gd);
-  let jy = gy - 621;
-  const r = jalCal(jy);
-  let k = jdn - g2d(gy, 3, r.march);
-  if (k >= 0) {
-    if (k <= 185) return { jy, jm: 1 + Math.trunc(k / 31), jd: (k % 31) + 1 };
-    k -= 186;
-  } else {
-    jy -= 1;
-    k += 179;
-    if (r.leap === 1) k += 1;
-  }
-  return { jy, jm: 7 + Math.trunc(k / 30), jd: (k % 30) + 1 };
+  return toJalali(gy, gm, gd);
 }
 
 export function formatJalaliDateTime(iso: string, lang: 'fa' | 'en', timeZone = 'Asia/Tehran'): string {

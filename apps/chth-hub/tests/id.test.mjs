@@ -3,8 +3,8 @@ import { readFileSync } from 'node:fs';
 import { webcrypto } from 'node:crypto';
 import { build } from 'esbuild';
 import { Miniflare, Log, LogLevel, convertV4MiniflareOptions } from 'miniflare';
-import { signedHeaders } from '../kit/src/hub.js';
-import { pkcePair, verifyIdToken, b64urlEncode } from '../kit/src/auth-protocol.js';
+import { signedHeaders } from '@chth/ui/hub';
+import { pkcePair, verifyIdToken, b64urlEncode } from '@chth/ui/auth-protocol';
 
 // CHTH ID against a fake Telegram and a fake Google: the sign-in flows in a browser, the bot's
 // /internal/bot/* contract (chththcbot/docs/id-interface.md), café and first-party tokens, and notifications.

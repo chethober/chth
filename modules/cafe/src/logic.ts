@@ -1,3 +1,5 @@
+import { toAsciiDigits, toPersianDigits as sharedPersianDigits } from '@chth/ui/jalali';
+
 export interface SmsProvider {
   sendOtp(phone: string, code: string): Promise<{ ok: boolean; provider: string }>;
 }
@@ -26,14 +28,11 @@ export interface ItemAvailabilityRule {
 }
 
 export function normalizePersianDigits(input: string): string {
-  return String(input || '')
-    .replace(/[\u06F0-\u06F9]/g, (c) => String(c.charCodeAt(0) - 0x06f0))
-    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660));
+  return toAsciiDigits(input || '');
 }
 
 export function toPersianDigits(input: string | number): string {
-  const map = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-  return String(input).replace(/\d/g, (d) => map[Number(d)]!);
+  return sharedPersianDigits(input);
 }
 
 export function normalizePersianPhone(raw: string): string {

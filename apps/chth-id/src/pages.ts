@@ -1,10 +1,10 @@
 // Server-rendered pages: the kit's sign-in page plus the security headers every HTML response carries.
 
 import qrcode from 'qrcode-generator';
-import { loginPageHtml, type AuthCaller, type LoginPageOptions } from '../../chth-hub/kit/src/auth.js';
-import { AUTH_ERROR_CODES } from '../../chth-hub/kit/src/auth.js';
-import { LOCALE_KEY, isLocale, localeFromCookie, pickLocale, type Locale } from '../../chth-hub/kit/src/locales.js';
-import { SHELL_JS } from '../../chth-hub/kit/dist/shell-script.js';
+import { loginPageHtml, type AuthCaller, type LoginPageOptions } from '@chth/ui/auth';
+import { AUTH_ERROR_CODES } from '@chth/ui/auth';
+import { LOCALE_KEY, isLocale, localeFromCookie, pickLocale, type Locale } from '@chth/ui/locales';
+import { SHELL_JS } from '@chth/ui/shell-script';
 import type { Client } from './clients';
 import { prefixIdentityPath } from './mount';
 import { rand } from './util';

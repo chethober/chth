@@ -2,7 +2,7 @@
 // (SOURCE_SECRETS), requests older than 5 minutes are refused, and a signature is accepted
 // once, so a captured request can't be replayed.
 
-import { verifySigned } from '../../kit/src/hub.js';
+import { verifySigned } from '@chth/ui/hub';
 import type { Env } from './env';
 import { sourceSecrets } from './env';
 import { onEvents } from './alerts';

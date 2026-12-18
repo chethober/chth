@@ -1,6 +1,6 @@
 // Chart payloads for hub widgets: daily new-user / error bars, and the fleet sparkline board.
 
-import { PRODUCTS } from '../../kit/src/products.js';
+import { PRODUCTS } from '@chth/ui/products';
 import type { Env } from './env';
 import { dayStart, sourceSecrets } from './env';
 import { fit, pack } from './widgets/index';

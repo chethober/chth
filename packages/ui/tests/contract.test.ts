@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { authorizeUrl, joinIdentityUrl } from '../src/kit/auth-protocol.js';
 import { buttonClasses, paint } from '../src/kit/contract.js';
-import { formatClock, toGregorian, toJalali, toPersianDigits, weekStart } from '../src/jalali.ts';
+import { formatClock, toAsciiDigits, toGregorian, toJalali, toPersianDigits, weekStart } from '../src/jalali.ts';
 
 test('legacy variants map onto the v2 contract', () => {
   const primary = paint({ variant: 'primary' });
@@ -52,6 +52,9 @@ test('Jalali conversion, Saturday week start, Persian digits, 24-hour time', () 
   assert.equal(weekStart('ar'), 6);
   assert.equal(weekStart('en'), 0);
   assert.equal(toPersianDigits(1405), '۱۴۰۵');
+  assert.equal(toAsciiDigits('۱۲۳٤٥'), '12345');
+  assert.equal(toAsciiDigits(null), '');
+  assert.equal(toAsciiDigits(0), '0');
   assert.equal(formatClock('18:30', 'fa'), '۱۸:۳۰');
   assert.equal(formatClock('18:30', 'en'), '18:30');
   assert.equal(formatClock('9:05', 'en'), '09:05');

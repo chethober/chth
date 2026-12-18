@@ -1,9 +1,8 @@
 // @chth/ui source. Edit this file; it is the kit, not a generated snapshot.
 // The flag beside each language in the switcher. The flags are real artwork, not drawn here:
-// kit/flags/*.svg, from the flag-icons project (MIT, kit/flags/LICENSE-flag-icons), synced into
-// each site's static files (scripts/kit.mjs, `flags` targets) and shown as lazy <img>s, so a page
-// only fetches them when someone opens the menu. Persian is the Lion and Sun flag (fa.png, the
-// pre-1979 state flag).
+// packages/ui/flags, from the flag-icons project (MIT, LICENSE-flag-icons). scripts/copy-shared-assets.mjs
+// copies them into each app's public/chth-flags. Pages show them as lazy <img>s. Persian is the
+// Lion and Sun flag (fa.png, the pre-1979 state flag).
 
 /** Each language's flag file in kit/flags. */
 export const FLAG_FILES = Object.freeze({ en: 'en.svg', fa: 'fa.png', ar: 'ar.svg', ru: 'ru.svg', es: 'es.svg' });

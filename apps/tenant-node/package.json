@@ -13,7 +13,6 @@
   },
   "dependencies": {
     "@chth/auth-sdk": "workspace:*",
-    "@chth/kit": "workspace:*",
     "@chth/module-cafe": "workspace:*",
     "@chth/module-gym": "workspace:*",
     "@chth/module-sdk": "workspace:*",

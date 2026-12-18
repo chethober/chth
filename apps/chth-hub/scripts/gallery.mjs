@@ -1,16 +1,15 @@
-// Dev-only state matrix. Writes kit/gallery/index.html and stops there.
-// Not part of dist, not copied by `npm run sync`, not a route on any site.
-// `npm run kit:gallery`. The folder is git-ignored.
+// Dev-only state matrix. Writes gallery/index.html for the Playwright visual test.
+// `pnpm --filter chth-hub run kit:gallery`.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from './kit.mjs';
-import * as ui from '../kit/src/ui.js';
-import * as auth from '../kit/src/auth.js';
+import * as ui from '@chth/ui/ui';
+import * as auth from '@chth/ui/auth';
 
-const HUB = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const OUT = join(HUB, 'kit/gallery');
+const HUB = join(dirname(fileURLToPath(import.meta.url)), '..');
+const UI_SRC = fileURLToPath(new URL('./', import.meta.resolve('@chth/ui')));
+const OUT = join(HUB, 'gallery');
 
 function block(locale, theme) {
   const dir = locale === 'fa' || locale === 'ar' ? 'rtl' : 'ltr';
@@ -31,16 +30,24 @@ function block(locale, theme) {
 
 /** Inline the woff2 files so a file:// gallery and CI load the same faces. */
 function embedFonts(css) {
-  const dir = join(HUB, 'kit/dist/fonts');
+  const dir = join(UI_SRC, 'styles/fonts');
   return css.replace(/url\("(?:\.\.\/dist\/)?fonts\/([^"]+)"\)/g, (_, file) => {
     const body = readFileSync(join(dir, file));
     return `url("data:font/woff2;base64,${body.toString('base64')}")`;
   });
 }
 
+function galleryCss() {
+  const styles = join(UI_SRC, 'styles');
+  const tokens = readFileSync(join(styles, 'tokens.css'), 'utf8');
+  const fonts = embedFonts(readFileSync(join(styles, 'fonts.css'), 'utf8'));
+  const components = readFileSync(join(styles, 'components.css'), 'utf8');
+  return `${tokens}\n${fonts}\n${components}`;
+}
+
 export function galleryHtml() {
-  const css = embedFonts(readFileSync(join(HUB, 'kit/dist/brand.css'), 'utf8'));
-  const js = readFileSync(join(HUB, 'kit/src/ui-runtime.js'), 'utf8');
+  const css = galleryCss();
+  const js = readFileSync(join(UI_SRC, 'kit/ui-runtime.js'), 'utf8');
   const sections = ['en', 'fa'].flatMap((locale) => ['dark', 'light'].map((theme) => block(locale, theme))).join('');
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>CHTH kit gallery</title><style>${css}
   body{margin:0;background:#111;color:#eee;font-family:var(--chth-font-sans)}
@@ -51,8 +58,7 @@ export function galleryHtml() {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  build();
   mkdirSync(OUT, { recursive: true });
   writeFileSync(join(OUT, 'index.html'), galleryHtml());
-  console.log('Wrote kit/gallery/index.html (dev only, not synced)');
+  console.log('Wrote gallery/index.html (dev only)');
 }

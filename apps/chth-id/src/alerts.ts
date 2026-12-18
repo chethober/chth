@@ -2,7 +2,7 @@ import type { Env } from './env';
 import { getAccount, identityOf } from './accounts';
 import { sendNotification } from './notify';
 import { getPrefs } from './scopes';
-import type { Locale } from '../../chth-hub/kit/src/locales.js';
+import type { Locale } from '@chth/ui/locales';
 
 /** "New sign-in" message: only for someone who turned the security switch on, only for a device not seen before. */
 export async function newDeviceAlert(env: Env, accountId: string, s: { publicId: string; label: string; country: string | null; newDevice: boolean }) {

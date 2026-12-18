@@ -1,4 +1,4 @@
-import { verifySigned } from '../../chth-hub/kit/src/hub.js';
+import { verifySigned } from '@chth/ui/hub';
 import type { Env } from './env';
 import { sourceSecrets } from './env';
 import { json, nowS } from './util';

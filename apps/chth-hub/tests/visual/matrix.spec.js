@@ -15,7 +15,7 @@ test.beforeAll(() => {
 // states that the audit called out: amber/danger buttons, the Persian dropzone, the
 // 24-hour time, and the login sentence.
 test('state matrix, EN and FA, dark and light', async ({ page }) => {
-  await page.goto(`file://${join(HUB, 'kit/gallery/index.html')}`);
+  await page.goto(`file://${join(HUB, 'gallery/index.html')}`);
   await page.evaluate(() => document.fonts.ready);
   const text = (id) => page.locator(`#${id}`).innerText();
 

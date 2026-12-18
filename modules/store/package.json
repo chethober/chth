@@ -15,7 +15,8 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
-    "@chth/module-sdk": "workspace:*"
+    "@chth/module-sdk": "workspace:*",
+    "@chth/ui": "workspace:*"
   },
   "devDependencies": {
     "@chth/tsconfig": "workspace:*",

@@ -31,7 +31,11 @@ export const chthLoginEnabled = (env: Bindings) => String(env.CHTH_LOGIN ?? '').
 
 function idOrigin(env: Bindings) {
   if (!env.CHTH_ID_ORIGIN) return ID_ORIGIN;
-  try { return new URL(env.CHTH_ID_ORIGIN).origin; } catch { return ID_ORIGIN; }
+  try {
+    const u = new URL(env.CHTH_ID_ORIGIN);
+    const path = u.pathname.replace(/\/$/, '');
+    return path ? `${u.origin}${path}` : u.origin;
+  } catch { return ID_ORIGIN; }
 }
 
 function pinnedKeys(env: Bindings) {

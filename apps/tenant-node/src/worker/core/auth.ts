@@ -20,9 +20,10 @@ export function cookieDomainFor(urlStr: string): string | undefined {
     const host = new URL(urlStr).hostname.toLowerCase();
     if (
       host === 'localhost' ||
+      host === 'chth.app' ||
+      host.endsWith('.chth.app') ||
       /^\d+\.\d+\.\d+\.\d+$/.test(host) ||
-      host.endsWith('.workers.dev') ||
-      host.endsWith('.chth.app')
+      host.endsWith('.workers.dev')
     ) {
       return undefined;
     }

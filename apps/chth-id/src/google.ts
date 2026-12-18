@@ -1,21 +1,25 @@
-// Google sign-in (OpenID Connect, authorization code + PKCE). The client belongs to id.chth.wtf alone.
+// Google sign-in (OpenID Connect, authorization code + PKCE).
+// The redirect URI is the host that started the round trip, so the __Host- cookie comes back
+// to the same browser. Legacy hosts use ID_ORIGIN. chth.app uses https://chth.app/id.
 
 import { b64urlDecode, pkcePair, randomToken } from '../../chth-hub/kit/src/auth-protocol.js';
 import type { GoogleClaims } from './accounts';
 import { idOrigin, type Env } from './env';
+import { publicIdentityBase } from './mount';
 import { createRequest, type LoginRequest } from './requests';
 import { cookies, setCookie, sha256Hex } from './util';
 
 export const GOOGLE_NONCE_COOKIE = '__Host-chth_g';
 const STATE_TTL = 10 * 60;
 
-export const googleRedirectUri = (env: Env) => `${idOrigin(env)}/oauth/google/callback`;
+export const googleRedirectUri = (env: Env, request?: Request) =>
+  `${request ? publicIdentityBase(request, env) : idOrigin(env)}/oauth/google/callback`;
 
 /**
  * Starts a Google round trip. The state row ties the callback to this browser through a cookie, so a
  * callback link opened in another browser (or planted by an attacker) is refused.
  */
-export async function startGoogle(env: Env, parent: string, purpose: 'login' | 'link', accountId?: string): Promise<{ url: string; cookie: string }> {
+export async function startGoogle(env: Env, request: Request, parent: string, purpose: 'login' | 'link', accountId?: string): Promise<{ url: string; cookie: string }> {
   const { verifier, challenge } = await pkcePair();
   const nonce = randomToken(16);
   const browser = randomToken(16);
@@ -24,7 +28,7 @@ export async function startGoogle(env: Env, parent: string, purpose: 'login' | '
   });
   const u = new URL('https://accounts.google.com/o/oauth2/v2/auth');
   u.searchParams.set('client_id', env.GOOGLE_CLIENT_ID);
-  u.searchParams.set('redirect_uri', googleRedirectUri(env));
+  u.searchParams.set('redirect_uri', googleRedirectUri(env, request));
   u.searchParams.set('response_type', 'code');
   u.searchParams.set('scope', 'openid email profile');
   u.searchParams.set('state', id);
@@ -41,11 +45,11 @@ export async function sameBrowser(request: Request, row: LoginRequest, meta: { b
 }
 
 /** Trades the callback's code for the verified profile. Resolves to null for anything that doesn't check out. */
-export async function exchangeGoogleCode(env: Env, code: string, verifier: string, nonce: string): Promise<GoogleClaims | null> {
+export async function exchangeGoogleCode(env: Env, request: Request, code: string, verifier: string, nonce: string): Promise<GoogleClaims | null> {
   const res = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({
-      code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: googleRedirectUri(env),
+      code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: googleRedirectUri(env, request),
       grant_type: 'authorization_code', code_verifier: verifier,
     }),
   }).catch(() => null);

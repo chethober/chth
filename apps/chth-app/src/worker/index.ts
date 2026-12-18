@@ -401,6 +401,16 @@ export function createAppControlPlane() {
   app.get('/l/:code', handleSmartLink);
   app.get('/q/:code', handleSmartLink);
 
+  // Identity lives at /id on this worker (ADR-007). The chth-id worker still
+  // owns the handlers and its D1. Legacy hosts keep calling it at the root.
+  const proxyIdentity = async (c: any) => {
+    const binding = c.env.ID as Fetcher | undefined;
+    if (!binding) return c.json({ error: 'identity_unbound' }, 503);
+    return binding.fetch(c.req.raw);
+  };
+  app.all('/id', proxyIdentity);
+  app.all('/id/*', proxyIdentity);
+
   app.get('*', async (c) => {
     if (c.env?.ASSETS) {
       const res = await c.env.ASSETS.fetch(c.req.raw);

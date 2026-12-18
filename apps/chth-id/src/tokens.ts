@@ -4,7 +4,8 @@
 import { ID_TOKEN_TTL_SECONDS, b64urlEncode, signIdToken, type PrivateJwk, type PublicJwk } from '../../chth-hub/kit/src/auth-protocol.js';
 import { accountPayload, getAccount } from './accounts';
 import { resolveClientAsync, type Client } from './clients';
-import { idOrigin, type Env } from './env';
+import type { Env } from './env';
+import { publicIdentityBase } from './mount';
 import { internalRequest, parseBody } from './internal-auth';
 import { metaOf, takeRequest } from './requests';
 import { cafeRef } from './scopes';
@@ -66,7 +67,7 @@ export async function cafeToken(request: Request, env: Env): Promise<Response> {
     .bind(account.id, origin, r.client.name, await cafeRef(origin), JSON.stringify(granted), await sha256Hex(ticket), now + 3600, now).run();
 
   const claims: Record<string, unknown> = {
-    iss: idOrigin(env), aud: origin, sub: account.id, iat: now, exp: now + ID_TOKEN_TTL_SECONDS, ...(r.nonce ? { nonce: r.nonce } : {}),
+    iss: publicIdentityBase(request, env), aud: origin, sub: account.id, iat: now, exp: now + ID_TOKEN_TTL_SECONDS, ...(r.nonce ? { nonce: r.nonce } : {}),
     name: account.display_name, picture: account.avatar_url, locale: account.locale, telegram_linked: payload.telegram.linked,
     ...(payload.email ? { email: payload.email, email_verified: true } : {}),
     ...(granted.includes('phone') && account.phone_norm ? { phone: account.phone_norm } : {}),

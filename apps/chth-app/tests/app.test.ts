@@ -56,3 +56,41 @@ test('chth.app works in KV-only mode (without DB) and redirects public_pkce SSO 
   assert.ok(location.startsWith('https://id.chth.wtf/authorize?'), `Unexpected Location: ${location}`);
   assert.ok(location.includes('client_id=cafe_origin%3Ahttps%3A%2F%2Fchth.xyz'));
 });
+
+test('chth.app mounts identity under /id and sends new clients there', async () => {
+  const kv = createMemoryKv();
+  const seen: string[] = [];
+  const app = createAppControlPlane();
+  const env = {
+    KV: kv,
+    APP_ORIGIN: 'https://chth.app',
+    CHTH_ID_ORIGIN: 'https://chth.app/id',
+    AUTH_MODE: 'public_pkce' as const,
+    SESSION_SECRET: 'app-session-secret-123456',
+    ID: {
+      fetch: async (input: RequestInfo | URL) => {
+        seen.push(String(input instanceof Request ? input.url : input));
+        return new Response('identity', { status: 200, headers: { 'Content-Type': 'text/plain' } });
+      },
+    },
+  };
+
+  const health = await app.fetch(new Request('https://chth.app/id/health'), env);
+  assert.equal(health.status, 200);
+  assert.equal(await health.text(), 'identity');
+  assert.equal(seen[0], 'https://chth.app/id/health');
+
+  const root = await app.fetch(new Request('https://chth.app/id'), env);
+  assert.equal(root.status, 200);
+  assert.equal(seen[1], 'https://chth.app/id');
+
+  const start = await app.fetch(new Request('https://chth.app/api/auth/chth/start'), env);
+  assert.equal(start.status, 302);
+  const location = start.headers.get('location') || '';
+  assert.ok(location.startsWith('https://chth.app/id/authorize?'), location);
+  assert.ok(location.includes('redirect_uri=https%3A%2F%2Fchth.app%2Fapi%2Fauth%2Fchth%2Fcallback'));
+
+  const dashboard = await app.fetch(new Request('https://chth.app/api/health'), env);
+  assert.equal(dashboard.status, 200);
+  assert.deepEqual(await dashboard.json(), { ok: true, service: 'chth-app' });
+});

@@ -118,7 +118,7 @@ Standalone `apps/cafe/migrations` and `apps/gym/migrations` are those live datab
 | one job per package | Typecheck, build, test, and `release` when that script exists. Pull requests use `pnpm --filter "...[<base>]"`. `main` runs every package that has a script. `@chth/tenant-node` and `chth-cafe-manager` build a local `release/` directory. That does not publish and it does not deploy |
 | `chth-hub visual` | Playwright `tests/visual/matrix.spec.js` when the pull request changes `apps/chth-hub`, `packages/kit`, or `packages/ui`, and on the full suite (`main`, lockfile, or workflow edits). Other pull requests skip it |
 | `gitleaks` | Every run |
-| `dependency-review` | Pull requests only. It looks at dependency changes. It does not enforce an SPDX allow-list |
+| `dependency-review` | Pull requests only, when the dependency graph API answers. It does not enforce an SPDX allow-list. A 403 or 404 (graph not enabled) is a warning, not a failed check |
 | `ci` | Fails if any of those failed. A skipped visual job is fine. This is the check to require |
 
 `@chth/tsconfig` has no scripts, so it is not a job. `chth-hub` has `check` instead of `typecheck`; CI runs `check`.
@@ -144,6 +144,7 @@ Cheth (`agent:cheth`). None of these are done by the pull request.
 - [ ] Create the GitHub environment `production` and add required reviewers.
 - [ ] Confirm `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` exist. Do not print the values.
 - [ ] Require the status check `ci` from the workflow `CI` on `main`.
+- [ ] Enable the dependency graph so dependency review can fail a pull request that adds a vulnerable package. Until then the job warns and continues.
 - [ ] Do not cut DNS. Current routes stay until you choose the cut-over to `chth.app`, `chth.app/id`, `{slug}.chth.app`, and `ad.chth.app` / `chth.ad`.
 - [ ] Deploy standalone cafe and gym with `wrangler` yourself until the ADR-003 checklists pass.
 - [ ] Turn on `apply_schema` only for a `chth-id` deploy that changes `apps/chth-id/schema.sql`.

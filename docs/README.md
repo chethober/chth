@@ -35,7 +35,19 @@ Start here after [AGENTS.md](../AGENTS.md) and [ARCHITECTURE.md](../ARCHITECTURE
 | [Offline](./guides/offline.md) | Touch the admin cache or the outbox |
 | [Testing](./guides/testing.md) | Add or run tests |
 | [Identity](./guides/identity.md) | Sign-in, tokens, scopes, cookies, or the `/id` cut-over |
+| [Local development](./guides/local-dev.md) | Install, set local env and D1, and run a worker |
 | [Conventions](./conventions.md) | Name a file, route, table, env var, or commit |
+
+## Modules
+
+Notes for the verticals and core branding that already have a file under `docs/modules/`. Gym's module note is not here yet.
+
+| Note | What it covers |
+|---|---|
+| [Booking](./modules/booking.md) | `@chth/module-service`: slots, holds, classes, waitlist |
+| [Branding](./modules/branding.md) | Core about, contact, feedback, and partnership (ADR-009) |
+| [Cafe](./modules/cafe.md) | `@chth/module-cafe` and the parity matrix against `apps/cafe` |
+| [Store](./modules/store.md) | `@chth/module-store`: catalog, cart, checkout, pick-pack |
 
 ## Area notes
 

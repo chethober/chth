@@ -4,40 +4,38 @@ Thank you for your interest in contributing to CHTH Cafe! We welcome contributio
 
 ## Getting Started
 
-1. Fork the repository
-2. Clone your fork: `git clone https://github.com/chethober/chth.cafe.git`
-3. Install dependencies: `npm install`
+1. Fork [chethober/chth](https://github.com/chethober/chth)
+2. Clone your fork and work in `apps/cafe`
+3. Install from the repo root: `pnpm install`
 4. Create a new branch: `git checkout -b feature/your-feature-name`
+
+Setup, D1, and the dev server: [local development](../../docs/guides/local-dev.md).
 
 ## Development
 
 ### Prerequisites
 
-- Node.js 18+
-- npm or yarn
-- A Cloudflare account (for D1 and KV bindings)
+- Node.js 22
+- pnpm 12
+- A Cloudflare account when you touch remote D1 or KV. Local D1 does not need one.
 
 ### Local Development
 
 ```bash
 # Start the dev server
-npm run dev
+pnpm --filter chth-cafe-manager dev
 
 # Run type checking
-npm run check
+pnpm --filter chth-cafe-manager typecheck
 
 # Build for production
-npm run build
+pnpm --filter chth-cafe-manager build
 ```
 
 ### Database Setup
 
 ```bash
-# Seed local D1 database
-npm run db:seed
-
-# Run migrations locally
-npm run db:migrate:local
+pnpm --filter chth-cafe-manager db:seed
 ```
 
 ## Project Structure
@@ -65,7 +63,7 @@ npm run db:migrate:local
 
 ## Pull Requests
 
-1. Ensure your code passes type checking (`npm run check`)
+1. Ensure your code passes `pnpm typecheck`, `pnpm build`, and `pnpm test` from the repo root
 2. Write clear commit messages
 3. Update documentation if needed
 4. Keep PRs focused on a single feature or fix
@@ -73,7 +71,7 @@ npm run db:migrate:local
 
 ## Reporting Issues
 
-Please use the [issue tracker](https://github.com/chethober/chth.cafe/issues) to report bugs or request features. Include:
+Please use the [issue tracker](https://github.com/chethober/chth/issues) on `chethober/chth` to report bugs or request features. Include:
 
 - A clear description of the issue
 - Steps to reproduce

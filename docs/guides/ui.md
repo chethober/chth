@@ -1,6 +1,6 @@
 # UI package
 
-`@chth/ui` (`packages/ui`) is the design system. Import it. Do not vendor another copy.
+`@chth/ui` (`packages/ui`) is the design system (ADR-014). Import it. Do not vendor another copy. ADR-006 is the earlier kit split. ADR-014 replaces it.
 
 ```ts
 import { Button, WorkspaceShell } from '@chth/ui';

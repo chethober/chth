@@ -9,7 +9,7 @@ Accepted records are the source of truth when a guide or an older README disagre
 | [003](./003-standalone-cafe-gym.md) | Standalone cafe and gym vs tenant modules | Accepted |
 | [004](./004-ads-only.md) | Ads-only revenue | Accepted |
 | [005](./005-offline-first-admin.md) | Offline-first admin PWAs | Accepted |
-| [006](./006-kit-canonical-legacy.md) | Canonical kit and frozen legacy kit | Accepted |
+| [006](./006-kit-canonical-legacy.md) | Canonical kit and frozen legacy kit | Superseded by [014](./014-one-ui-package.md) |
 | [007](./007-identity-on-chth-app.md) | Identity on chth.app | Accepted |
 | [008](./008-dashboard-deploy-only.md) | Dashboard is the only deploy path | Accepted |
 | [009](./009-core-branding.md) | Core branding section | Accepted |

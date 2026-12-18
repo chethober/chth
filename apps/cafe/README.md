@@ -8,8 +8,8 @@
 
 Built with React, TypeScript and Tailwind CSS, served by Hono on Cloudflare Workers, D1 and KV.
 
-[![CI](https://github.com/chethober/chth.cafe/actions/workflows/ci.yml/badge.svg)](https://github.com/chethober/chth.cafe/actions/workflows/ci.yml)
-[![Release](https://github.com/chethober/chth.cafe/actions/workflows/release.yml/badge.svg)](https://github.com/chethober/chth.cafe/actions/workflows/release.yml)
+This app lives in the [chethober/chth](https://github.com/chethober/chth) monorepo at `apps/cafe`. It stays live until `modules/cafe` reaches parity and Cheth signs off ([ADR-003](../../docs/adr/003-standalone-cafe-gym.md)).
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-f5b83d.svg)](LICENSE)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)
 ![React](https://img.shields.io/badge/React-18-61dafb?logo=react&logoColor=white)
@@ -83,17 +83,17 @@ Screenshots use the demo menu from `schema.sql` with two weeks of sample orders,
 
 ## Quick start
 
-**Requirements:** Node.js 22+ and npm.
+**Requirements:** Node.js 22 and pnpm. Checkout `chethober/chth` and install from the root. The full platform setup is [local development](../../docs/guides/local-dev.md).
 
 ```bash
-git clone https://github.com/chethober/chth.cafe.git
-cd chth.cafe
-npm install
-npm run db:seed
-npm start
+git clone https://github.com/chethober/chth.git
+cd chth
+pnpm install
+pnpm --filter chth-cafe-manager db:seed
+pnpm --filter chth-cafe-manager dev
 ```
 
-`npm start` (or `npm run dev`) generates fresh random admin and panel passwords on every startup and prints both to stdout. It also rotates `SESSION_SECRET`, invalidating previous sessions and order tracking tokens. Credentials are saved in the Git-ignored `.dev.vars` with owner-only permissions; other local bindings are preserved.
+`dev` (and `start`) generates fresh random admin and panel passwords on every startup and prints both to stdout. It also rotates `SESSION_SECRET`, invalidating previous sessions and order tracking tokens. Credentials are saved in the gitignored `apps/cafe/.dev.vars` with owner-only permissions; other local bindings are preserved.
 
 Database seed staff credentials are random and demo staff PINs are unset; set staff PINs in the admin workspace before using clock actions.
 
@@ -107,15 +107,14 @@ Vite runs on port 3000 and proxies `/api` to the local Worker on port 8787. The 
 
 | Command | Purpose |
 |---|---|
-| `npm start` / `npm run dev` | Generate passwords and start the UI and Worker together |
-| `npm run dev:ui` | Start only Vite |
-| `npm run dev:worker` | Start only the local Worker (build first) |
-| `npm run db:seed` | Initialize the local database from `schema.sql` |
-| `npm run db:migrate:local` | Apply `backup.sql` to the local database |
-| `npm test` | Run Worker/D1 integration, setup and release tests |
-| `npm run check` | Check TypeScript types |
-| `npm run build` | Check types and build production assets |
-| `npm run release` | Build and package a versioned café Worker in `release/` |
+| `pnpm --filter chth-cafe-manager dev` | Generate passwords and start the UI and Worker together |
+| `pnpm --filter chth-cafe-manager dev:ui` | Start only Vite |
+| `pnpm --filter chth-cafe-manager dev:worker` | Start only the local Worker |
+| `pnpm --filter chth-cafe-manager db:seed` | Initialize the local database from `schema.sql` |
+| `pnpm --filter chth-cafe-manager test` | Run Worker/D1 integration, setup and release tests |
+| `pnpm --filter chth-cafe-manager typecheck` | Check TypeScript types |
+| `pnpm --filter chth-cafe-manager build` | Check types and build production assets |
+| `pnpm --filter chth-cafe-manager release` | Build a local versioned café Worker in `release/`. It does not publish or deploy |
 
 ## Staff apps and access
 
@@ -123,23 +122,7 @@ Admin and panel use separate passwords and sessions. Admin manages finances, men
 
 ## Deploy
 
-Cafés are deployed from the chth.app dashboard. Each café gets its own Worker, D1 database and KV namespace. This repository no longer ships a separate Café Cloud control plane.
-
-### Deploy button
-
-Use the button above to start the [Cloudflare deployment flow](https://developers.cloudflare.com/workers/platform/deploy-buttons/). Use `npm run deploy` as the deploy command, and enter any long random value for `SETUP_TOKEN` when asked. Wrangler creates the database and namespace, and the Worker creates its tables on first use. Then open `https://<worker>.<subdomain>.workers.dev/admin`, enter the setup code, and choose the admin and panel passwords.
-
-### From the CLI
-
-```bash
-npx wrangler login
-npx wrangler secret put SETUP_TOKEN
-npm run deploy
-```
-
-`wrangler.jsonc` serves the café on workers.dev, with the admin at `/admin` and the panel at `/panel` (`CAFE_WORKSPACE_PATHS`). To use your own domain, add custom domain routes for the main domain and its `admin` and `panel` subdomains, and remove `CAFE_WORKSPACE_PATHS` so the staff apps stay on their subdomains. Keep that configuration in a Git-ignored `wrangler.production.jsonc` and deploy with `npx wrangler deploy -c wrangler.production.jsonc`.
-
-To start with the demo menu instead of an empty café, run `npm run db:seed:remote` before the first visit.
+A new café is created in the chth.app dashboard (ADR-008). This standalone app stays live until ADR-003 parity. Cheth deploys that existing worker with Wrangler. Root CI runs the package scripts. No workflow deploys this app (ADR-012). There is no Café Cloud control plane and no deploy button.
 
 ## Configuration
 
@@ -153,13 +136,13 @@ Passwords chosen at setup can be changed later in **Settings → Sign-in**. Set 
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional Telegram notifications, also settable in **Settings → Notifications** |
 | `CHTH_LOGIN` | Set to `off` to hide customer sign-in on the public menu (on by default) |
 | `CAFE_MCP` | Set to `off` to disable the admin AI-agent (MCP) endpoint and tokens (on by default) |
-| `CHTH_ID_ORIGIN`, `CHTH_ID_PUBLIC_KEYS` | Optional: another CHTH ID origin, and a JSON array of its public JWKs (defaults to `https://id.chth.wtf` and the key pinned in the CHTH kit) |
+| `CHTH_ID_ORIGIN`, `CHTH_ID_PUBLIC_KEYS` | Optional override. The public identity URL is `https://chth.app/id` (ADR-007). An unset origin in this app still falls back to `https://id.chth.wtf` until cut-over |
 
 See [`.dev.vars.example`](.dev.vars.example) for local values.
 
 ## Customer sign-in with CHTH ID
 
-Guests can order without an account. A customer who signs in on the public menu (the round account button beside the language picker) does so through `id.chth.wtf` with Google or Telegram, with nothing to set up: the café is a public client of that service and no secret is stored. Signing in links their orders to the club balance (staff see the member with a CHTH ID tag; a member without a phone number is allowed), and lets them switch on Telegram updates for order status and, at most twice a week, offers. Messages come from `@chththcbot`, never a café-specific bot, and only after the customer opts in. A guest can also follow a single order in `@chththcbot` from the receipt. Staff can send a running promotion to opted-in subscribers from **Promotions**. This sign-in is for each café's own customers.
+Guests can order without an account. A customer who signs in on the public menu (the round account button beside the language picker) does so through CHTH identity (`https://chth.app/id`, ADR-013) with Google or Telegram, with nothing to set up: the café is a public client of that service and no secret is stored. Signing in links their orders to the club balance (staff see the member with a CHTH ID tag; a member without a phone number is allowed), and lets them switch on Telegram updates for order status and, at most twice a week, offers. Messages come from `@chththcbot`, never a café-specific bot, and only after the customer opts in. A guest can also follow a single order in `@chththcbot` from the receipt. Staff can send a running promotion to opted-in subscribers from **Promotions**. This sign-in is for each café's own customers.
 
 ## AI agents (MCP)
 
@@ -248,13 +231,9 @@ guests see them in their language and the café's own text otherwise, and orders
 name. Other text the café enters is shown as written, laid out in its own direction. The Telegram bot and server error
 messages are English.
 
-## CHTH kit and hub
+## UI
 
-`src/chth-kit/` is generated from the shared CHTH kit: don't edit it here. It holds the brand
-tokens, logo, languages and product links, the CHTH footer (under the public menu without CHTH's
-privacy and terms, since the menu is the café's), and the CHTH shell (`shell.js`): the theme toggle
-(the saved `chth_theme`, used by the menu and the dashboards) and toasts. Deployment and setup are handled from the [chth.app](https://chth.app) dashboard (ADR-008). Set `HUB_URL` and `HUB_SECRET` to report signed stats to the CHTH hub. Without
-them nothing is sent and `/internal/stats` refuses every call. Self-hosted cafés send nothing.
+Screens import `@chth/ui` (ADR-014). A new café is set up from the [chth.app](https://chth.app) dashboard (ADR-008).
 
 ## Project structure
 
@@ -264,7 +243,7 @@ them nothing is sent and `/internal/stats` refuses every call. Self-hosted café
 ├── scripts/             Dev startup and release packaging
 ├── src/
 │   ├── components/      Public menu, panel and admin screens
-│   ├── chth-kit/        Generated CHTH brand kit (do not edit)
+│   ├── ui/              Re-exports @chth/ui, plus local format helpers
 │   ├── db/              Drizzle schema, offline store and seed
 │   ├── i18n/            Translations (customers, staff)
 │   ├── services/        API clients
@@ -280,7 +259,7 @@ them nothing is sent and `/internal/stats` refuses every call. Self-hosted café
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
 
-Report security issues through a [private security advisory](https://github.com/chethober/chth.cafe/security/advisories/new); see [SECURITY.md](SECURITY.md).
+Report security issues through a [private security advisory](https://github.com/chethober/chth/security/advisories/new) on `chethober/chth`; see [SECURITY.md](SECURITY.md).
 
 ## License
 

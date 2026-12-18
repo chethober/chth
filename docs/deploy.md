@@ -158,7 +158,7 @@ Cheth (`agent:cheth`). None of these are done by the pull request.
 | `chth.hub` `id.yml` | Deploy id when `CHTH_ID_DEPLOY` is set, and apply remote D1 | Replace | `chth-id` is a core target. One variable, `CHTH_DEPLOY`, gates every core worker. Remote schema is the `apply_schema` input, default off |
 | `chth.hub` `ideas.yml` | Hourly Google Tasks to issues | Drop | Not ported |
 | `chth.hub` `issues.yml` | Auto-label and thank-you comment | Drop | The monorepo has its own issue templates |
-| `chth.hub` `kit.yml` | Diff kit copies in other repos and `wtf` | Drop | ADR-006: `packages/kit` is the canonical kit. #6 owns the move |
+| `chth.hub` `kit.yml` | Diff kit copies in other repos and `wtf` | Drop | Copies are not synced. `@chth/ui` is the design system (ADR-014) |
 | `chth.hub` `wtf.yml` | Build and deploy the personal site | Drop | The site moves to `chethober/chethober` |
 | `chth.me` `deploy-id.yml` | Deploy id on push and apply remote D1 | Replace | Same as `id.yml` |
 | `chth.me` `deploy-site.yml` | Build and deploy the `chth.me` site | Drop | Not this repo |

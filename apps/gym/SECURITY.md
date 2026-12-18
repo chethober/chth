@@ -14,7 +14,7 @@ We take security seriously. If you discover a security vulnerability, please rep
 
 Instead, please report vulnerabilities by:
 
-1. Opening a [private security advisory](https://github.com/chethober/chth.gym/security/advisories/new) on GitHub
+1. Opening a [private security advisory](https://github.com/chethober/chth/security/advisories/new) on `chethober/chth`
 2. Or emailing the maintainers directly
 
 Please include:

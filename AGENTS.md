@@ -27,6 +27,7 @@ Detail, naming, and the module contract: [docs/conventions.md](./docs/convention
 - `apps/cafe` and `apps/gym` stay deployable until their modules reach parity and Cheth signs off (ADR-003).
 - Identity is a path on chth.app, `https://chth.app/id` (ADR-007, ADR-013). Handlers stay in `apps/chth-id`. `apps/chth-app` mounts them at `/id`. Do not add an `id.*` hostname. `id.chth.me` and `id.chth.wtf` keep working until Cheth redirects them.
 - Revenue is advertising in `apps/chth-ad` (ADR-004). A store or service may still charge its own customers.
+- UI is `@chth/ui` (`packages/ui`, ADR-014). `@chth/kit` re-exports it. Do not import `@chth/kit-legacy`.
 - Persian and RTL are first-class. Follow [docs/guides/i18n-rtl.md](./docs/guides/i18n-rtl.md).
 - Each area has its own `AGENTS.md`. Read the one next to the files you touch.
 - Keep pull requests focused. Reference the issue (`Closes #N` or `Part of #N`). Leave the merge to Cheth.

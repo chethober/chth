@@ -20,7 +20,7 @@ The host sets `document.documentElement.lang` and `dir`. `fa` and `ar` are `rtl`
 
 ## Typography and digits
 
-- Use Vazirmatn for Persian and Arabic text. Kit v2 already ships the files (ADR-006). Do not add another Persian face.
+- Use Vazirmatn for Persian and Arabic text. The files ship in `@chth/ui` (`packages/ui/src/styles/fonts`, ADR-014). Do not add another Persian face.
 - Render numbers that a person reads (prices, counts, dates) with Persian digits in `fa` and Arabic-Indic only when the locale is `ar`. English keeps Western digits. A shared formatter belongs next to the existing `formatNumber` in `@chth/ui` / `@chth/kit/locales`. Do not sprinkle `toLocaleString` with a random locale.
 - Times are 24-hour (`18:30`). Do not use AM/PM in `fa` or `en` product UI.
 - Calendars follow the business `calendar_system` on `business_settings` (`gregory` or Jalali). Store instants as ISO-8601 UTC. Convert for display only.

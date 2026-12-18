@@ -1,6 +1,6 @@
 # Contributing
 
-`chethober/chth` is a public pnpm workspace. Read [AGENTS.md](./AGENTS.md), [ARCHITECTURE.md](./ARCHITECTURE.md), and [docs/](./docs/README.md) first. Accepted ADRs override older sentences in READMEs inside `apps/cafe` and `apps/gym`.
+`chethober/chth` is a public pnpm workspace. Read [AGENTS.md](./AGENTS.md), [ARCHITECTURE.md](./ARCHITECTURE.md), and [docs/](./docs/README.md) first. Run the apps with [local development](./docs/guides/local-dev.md). Accepted ADRs override older sentences in READMEs inside `apps/cafe` and `apps/gym`.
 
 ## Pull requests
 

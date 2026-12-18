@@ -31,14 +31,14 @@ Architecture, ADRs, and the module guide: [ARCHITECTURE.md](./ARCHITECTURE.md), 
 
 ## Quick start
 
+Node 22. One lockfile: `pnpm-lock.yaml`. Install, local D1, and the dev servers: [local development](./docs/guides/local-dev.md).
+
 ```bash
 pnpm install
 pnpm typecheck
 pnpm build
 pnpm test
 ```
-
-Node 22. One lockfile: `pnpm-lock.yaml`.
 
 ---
 

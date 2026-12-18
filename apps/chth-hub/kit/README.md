@@ -1,6 +1,6 @@
 # CHTH kit
 
-The shared frontend kit for chth.cafe, chth.gym, chth.shop and chth.wtf. Edit it here (`hub/kit`), then `npm run sync` from `hub/`. Copies in the other repos are generated. Do not edit those.
+Historical builder at `apps/chth-hub/kit`. Hub tests still load it. The design system is `@chth/ui` (ADR-014). Edit new UI in `packages/ui`. This folder does not publish a copy into `wtf/`, cafe, gym, shop, or bots.
 
 ## Tokens
 
@@ -97,7 +97,7 @@ One ring: `outline: var(--chth-focus-width) solid var(--chth-focus)`. Disabled c
 
 ## Gallery
 
-`npm run kit:gallery` writes `kit/gallery/` (git-ignored, not part of `dist`, not copied by `npm run sync`). It is the state matrix for local review. It is not a route and it is not deployed. `npm run test:visual` screenshots that matrix.
+`pnpm --filter chth-hub kit:gallery` writes `kit/gallery/` (git-ignored, not part of `dist`). It is the state matrix for local review. It is not a route and it is not deployed. `pnpm --filter chth-hub test:visual` screenshots that matrix.
 
 ## Moving a site
 
@@ -106,4 +106,4 @@ One ring: `outline: var(--chth-focus-width) solid var(--chth-focus)`. Disabled c
 3. Text on a light page uses `--chth-accent-text`, not `--chth-accent`. To keep the old grey for a while, set `--chth-accent: var(--chth-accent-v1)`.
 4. Solid danger, success and telegram buttons use `*-fill` and `on-*`. `--chth-danger` on a light page is now the darker text colour.
 5. Import the React wrappers instead of a local Stepper, Switch, Segmented, Chip, EmptyState or Avatar.
-6. `npm run sync` from this repo is still how cafe, gym, shop and wtf receive the kit. Sync those repos in a follow-up; this change does not edit them.
+6. Cafe and gym import `@chth/ui`. Shared UI is that package (ADR-014).

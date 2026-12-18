@@ -4,40 +4,27 @@ Thank you for your interest in contributing to CHTH Gym! We welcome contribution
 
 ## Getting Started
 
-1. Fork the repository
-2. Clone your fork: `git clone https://github.com/chethober/chth.gym.git`
-3. Install dependencies: `npm install`
+1. Fork [chethober/chth](https://github.com/chethober/chth)
+2. Clone your fork and work in `apps/gym`
+3. Install from the repo root: `pnpm install`
 4. Create a new branch: `git checkout -b feature/your-feature-name`
+
+Setup, D1, and the dev server: [local development](../../docs/guides/local-dev.md).
 
 ## Development
 
 ### Prerequisites
 
-- Node.js 18+
-- npm or yarn
-- A Cloudflare account (for D1 and KV bindings)
+- Node.js 22
+- pnpm 12
+- A Cloudflare account when you touch remote D1 or KV. Local D1 does not need one.
 
 ### Local Development
 
 ```bash
-# Start the dev server
-npm run dev
-
-# Run type checking
-npm run build
-
-# Deploy to Cloudflare Workers
-npm run deploy
-```
-
-### Database Setup
-
-```bash
-# Apply migrations locally
-npm run d1:migrate:local
-
-# Apply migrations remotely
-npm run d1:migrate:remote
+pnpm --filter chth-gym dev
+pnpm --filter chth-gym typecheck
+pnpm --filter chth-gym d1:migrate:local
 ```
 
 ## Project Structure
@@ -48,7 +35,7 @@ npm run d1:migrate:remote
 │   ├── 0002_seed_exercises.sql
 │   └── 0003_user_profile_and_daily_logs.sql
 ├── src/
-│   ├── auth/           # Google OAuth & session management
+│   ├── auth/           # CHTH identity sign-in and sessions
 │   ├── db/             # D1 database queries
 │   ├── frontend/       # SPA frontend (HTML, Tailwind, JS)
 │   ├── routes/         # API route handlers
@@ -68,7 +55,7 @@ npm run d1:migrate:remote
 
 ## Pull Requests
 
-1. Ensure your code passes type checking (`npm run build`)
+1. Ensure your code passes `pnpm typecheck`, `pnpm build`, and `pnpm test` from the repo root
 2. Write clear commit messages
 3. Update documentation if needed
 4. Keep PRs focused on a single feature or fix
@@ -76,7 +63,7 @@ npm run d1:migrate:remote
 
 ## Reporting Issues
 
-Please use the [issue tracker](https://github.com/chethober/chth.gym/issues) to report bugs or request features. Include:
+Please use the [issue tracker](https://github.com/chethober/chth/issues) on `chethober/chth` to report bugs or request features. Include:
 
 - A clear description of the issue
 - Steps to reproduce

@@ -13,13 +13,13 @@ chth.app is one platform: a dashboard, identity, four business verticals, and an
 
 ## 2. Layout
 
-Current and target are the same tree. Feature code for cafe and gym still mostly sits in the standalone apps and in the small routers under tenant-node. The module packages hold the contract, copy, and the place new tables and screens go.
+Current and target are the same tree. Cafe, store, and service HTTP handlers live in their module packages. Gym's handlers still sit in `apps/tenant-node/src/worker/modules/gym.ts` until #13. `apps/cafe` and `apps/gym` stay live until parity (ADR-003).
 
 ```text
 apps/chth-app       Dashboard and onboarding. The only deploy path (ADR-008).
 apps/chth-ad        Ad network. This is how CHTH is paid.
 apps/chth-id        Identity handlers. Public URL is https://chth.app/id (ADR-007).
-apps/chth-hub       Telegram ops bot and the kit builder.
+apps/chth-hub       Telegram ops bot. kit/ is the historical builder tests still load.
 apps/tenant-node    One Worker per business: public, Daily, and admin PWAs.
 apps/cafe           Live standalone cafe. Transitional.
 apps/gym            Live standalone gym. Transitional.
@@ -113,26 +113,26 @@ Always on, for every business.
 | accounting | `core/accounting.ts` | `/api/accounting/*`, `/api/expenses`, `/api/reconciliation` |
 | hr | `core/hr.ts` | `/api/staff/*`, `/api/payroll/runs`, `/api/tasks/*` |
 | crm | `core/crm.ts` | `/api/customers`, `/api/promotions`, `/api/crm/loyalty/*`, `/api/modules/loyalty/*` |
-| branding | #8, not built yet | `/api/branding`, `/api/branding/feedback`, `/api/branding/partnership` |
+| branding | `core/branding.ts` | `/api/branding`, `/api/branding/feedback`, `/api/branding/partnership` |
 
-Branding is per business: an about section, an address with a map, a feedback form, and a partnership form. Modules may declare `branding.extends` when they add copy. They do not replace the core section.
+Branding is built (ADR-009). It is per business: an about section, an address with a map, a feedback form, and a partnership form. Public pages are `/about`, `/contact`, `/feedback`, and `/partnership`. Modules may declare `branding.extends` when they add copy. They do not replace the core section. The note is [docs/modules/branding.md](./docs/modules/branding.md).
 
 ## 8. Verticals
 
-| Id | What the screens are | Live router until the port |
+| Id | What the screens are | Where the routes live |
 |---|---|---|
-| cafe | Table map, QR menu, kitchen board | `worker/modules/cafe-menu.ts` (#12) |
-| gym | Exercise media, programs, check-ins | `worker/modules/gym.ts` (#13) |
-| store | Variant gallery, shipping bar, checkout, pick-pack | `worker/modules/storefront.ts` (#10) |
-| service | Slot calendar, staff timeline, rooms and services | `worker/modules/booking.ts` (#11) |
+| cafe | Table map, QR menu, kitchen board | `modules/cafe` (`cafe`, `cafe-menu`) |
+| gym | Exercise media, programs, check-ins | `apps/tenant-node/src/worker/modules/gym.ts` until #13 |
+| store | Variant gallery, shipping bar, checkout, pick-pack | `modules/store` (`store`, `storefront`) |
+| service | Slot calendar, staff timeline, rooms and services | `modules/service` (`service`, `book`, `booking`) |
 
 Customer checkout on store and service uses `@chth/ui/payments` (Stripe, Zarinpal). That charges the business's customer.
 
-Onboarding presets in `apps/chth-app/src/worker/verticals.ts` still list `book`. `canonicalModuleId('book')` is `service`. #11 renames the preset when `@chth/types` can drop `book`.
+Onboarding presets in `apps/chth-app/src/worker/verticals.ts` use `service`. `canonicalModuleId('book')` is still `service` for older stored ids.
 
 ## 9. Standalone cafe and gym
 
-`apps/cafe` and `apps/gym` are the live products. Modules are where multi-tenant parity is built. Retirement waits for the checklists in ADR-003 and for Cheth. Their marketing landings are removed by a follow-up; the decision is ADR-008.
+`apps/cafe` and `apps/gym` are the live products. Modules are where multi-tenant parity is built. Retirement waits for the checklists in ADR-003 and for Cheth. The cafe marketing landing is already removed. The gym marketing landing is still `apps/gym/src/frontend/landingUi.ts`. It is not a deploy path (ADR-008).
 
 Both apps use the root `pnpm-lock.yaml`. Do not add `package-lock.json` back.
 
@@ -148,9 +148,9 @@ Hub commands and buttons: `today`, `week`, `month`, `app`, `ad`, `bots`, `errors
 
 Agents do not run deploys and do not edit workflow secrets.
 
-## 11. Kit and offline
+## 11. UI and offline
 
-`@chth/ui` is the design system (ADR-014). `@chth/kit` re-exports it. Standalone cafe and gym import `@chth/ui` directly. `packages/kit-legacy` is unused.
+`@chth/ui` is the design system (ADR-014). `@chth/kit` re-exports it. Standalone cafe and gym import `@chth/ui` directly. `packages/kit-legacy` is an empty name. Do not import it. The guide is [docs/guides/ui.md](./docs/guides/ui.md).
 
 Admin and Daily are offline-capable. The working client is `src/web/offline.ts`. The shared layer is #9 (ADR-005, [offline guide](./docs/guides/offline.md)).
 

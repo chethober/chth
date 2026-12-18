@@ -8,7 +8,8 @@
 
 Built on Cloudflare Workers with Hono, D1, KV and CHTH ID sign-in (Google or Telegram).
 
-[![CI](https://github.com/chethober/chth.gym/actions/workflows/ci.yml/badge.svg)](https://github.com/chethober/chth.gym/actions/workflows/ci.yml)
+This app lives in the [chethober/chth](https://github.com/chethober/chth) monorepo at `apps/gym`. It stays live until `modules/gym` reaches parity and Cheth signs off ([ADR-003](../../docs/adr/003-standalone-cafe-gym.md)).
+
 [![License: MIT](https://img.shields.io/badge/license-MIT-f5b83d.svg)](LICENSE)
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-f38020?logo=cloudflare&logoColor=white)
 ![Hono](https://img.shields.io/badge/Hono-4-e36002?logo=hono&logoColor=white)
@@ -37,7 +38,7 @@ Built on Cloudflare Workers with Hono, D1, KV and CHTH ID sign-in (Google or Tel
 | 🔁 **Repeat and share** | Repeat the last workout, see previous weights and reps, and share a result image |
 | 📖 **Public program pages** | Rendered program guides at `/programs`, with canonical URLs, social metadata and a sitemap |
 | 🔗 **Trainer program links** | Save and start a shared routine directly from its preview |
-| 🔐 **CHTH sign-in** | One CHTH account through id.chth.wtf, with Google or Telegram, and optional Telegram workout reminders |
+| 🔐 **CHTH sign-in** | One CHTH account through `https://chth.app/id`, with Google or Telegram, and optional Telegram workout reminders |
 | 🤖 **Connect your own AI agent** | An MCP endpoint (`/mcp`) with read and write tools for your gym account, opened by revocable grants you create in Profile; see [docs/mcp.md](docs/mcp.md) |
 | 🌍 **Five languages** | Persian (RTL, Persian numerals, Solar Hijri calendar), English, Arabic, Russian and Spanish; see [Languages](#languages) |
 | 🧩 **Part of CHTH** | The shared CHTH brand kit and footer, linking the other CHTH sites and Telegram bots |
@@ -85,27 +86,27 @@ Screenshots use a local demo account with two weeks of Push/Pull/Legs history.
 
 ## Quick start
 
-**Requirements:** [Node.js](https://nodejs.org/) 18+, npm, and a [Cloudflare](https://www.cloudflare.com/) account for D1 and KV.
+**Requirements:** Node.js 22 and pnpm. Checkout `chethober/chth` and install from the root. The full platform setup is [local development](../../docs/guides/local-dev.md).
 
 ```bash
-git clone https://github.com/chethober/chth.gym.git
-cd chth.gym
-npm install
-npm run d1:migrate:local   # create the local database
-npm run dev                # http://localhost:8787
+git clone https://github.com/chethober/chth.git
+cd chth
+pnpm install
+pnpm --filter chth-gym d1:migrate:local
+pnpm --filter chth-gym dev
 ```
 
+`dev` is `wrangler dev` at http://localhost:8787.
+
 Sign-in needs `SOURCE_SECRET_GYM` (a `.dev.vars` entry locally); without it the site works as a guest and the sign-in link shows an error.
-`node scripts/seed-worst-case.mjs` seeds two local accounts (kind data and worst-case data) for checking layouts.
+`pnpm --filter chth-gym seed:worst-case` seeds two local accounts (kind data and worst-case data) for checking layouts. The worker has to be running; the script defaults to http://localhost:8787.
 
 | Command | Purpose |
 |---|---|
-| `npm run dev` | Start the Worker locally with Wrangler |
-| `npm run build` | Check TypeScript types |
-| `npm test` | Run the i18n, activation, public program, landing, appearance, progression, offline, hub and CHTH sign-in tests |
-| `npm run d1:migrate:local` | Apply D1 migrations to the local database |
-| `npm run d1:migrate:remote` | Apply D1 migrations to the remote database |
-| `npm run deploy` | Deploy the Worker |
+| `pnpm --filter chth-gym dev` | Start the Worker locally with Wrangler |
+| `pnpm --filter chth-gym typecheck` | Check TypeScript types (`build` is the same `tsc --noEmit`) |
+| `pnpm --filter chth-gym test` | Run the i18n, activation, public program, landing, appearance, progression, offline, hub and CHTH sign-in tests |
+| `pnpm --filter chth-gym d1:migrate:local` | Apply `migrations/` to the local `jesm-db` |
 
 The tests cover setup preview and persistence, repeat-workout reconstruction, active-session protection, generated script syntax and public program routes. Image sharing and CHTH sign-in still need a check in a browser or on a device before release.
 
@@ -113,51 +114,21 @@ The tests cover setup preview and persistence, repeat-workout reconstruction, ac
 
 ### CHTH sign-in and Telegram reminders
 
-Sign-in is [CHTH ID](https://id.chth.wtf) (Worker `chth-id`, same Cloudflare account). The gym is a first-party client: `/api/auth/login` sends the visitor to id.chth.wtf with a PKCE challenge, `/api/auth/chth/callback` redeems the one-time code with a signed server call, and the gym then keeps its own session cookie. People who already signed in with Google are matched once by their verified email; everyone else becomes a new gym user. Google and Telegram are equal ways into the same CHTH account.
+Sign-in is CHTH identity. The public URL is `https://chth.app/id` (ADR-007, ADR-013). `id.chth.me` and `id.chth.wtf` keep answering until Cheth redirects them. The gym is a first-party client: `/api/auth/login` starts PKCE, `/api/auth/chth/callback` redeems the code, and the gym keeps its own session cookie. Google and Telegram are equal ways into the same account.
 
-The workout reminder (`gym.workout_reminder`, sent from @chththcbot) is opt-in at CHTH ID: signing in never turns it on. The profile tab shows the CHTH switch once Telegram is linked, and a cron trigger (every 15 minutes, `src/reminders.ts`) sends it at the chosen Tehran time to people who have not trained that day.
+The workout reminder (`gym.workout_reminder`, sent from @chththcbot) is opt-in. Signing in leaves it off. The profile tab shows the switch once Telegram is linked. A cron in `src/reminders.ts` runs every 15 minutes.
 
-Set the shared secret on both Workers, with the same value (generate one with `openssl rand -hex 32`):
-
-```sh
-npx wrangler secret put SOURCE_SECRET_GYM                          # in this repo (chth-gym)
-npx wrangler secret put SOURCE_SECRET_GYM -c id/wrangler.jsonc     # from hub/ in chth.hub (chth-id)
-```
+Local sign-in needs `SOURCE_SECRET_GYM` in `apps/gym/.dev.vars`. That file is gitignored. The `ID` service binding in `wrangler.jsonc` names the `chth-id` worker. Leave routes and bindings as they are committed.
 
 | Variable | Description |
 |---|---|
-| `SOURCE_SECRET_GYM` | Signs the gym's calls to CHTH ID (secret) |
-| `ID` | Service binding to the `chth-id` Worker (in `wrangler.jsonc`) |
-| `ID_ORIGIN` | CHTH ID's URL, only to point at another id (optional, default `https://id.chth.wtf`) |
-| `HUB_SECRET` | CHTH hub reporting, stats and banner (optional, secret) |
-| `HUB_URL` | The hub's URL, only when not using the `HUB` service binding (optional) |
-
-### Cloudflare resources
-
-Point `wrangler.jsonc` at your own D1 database, KV namespace and domain:
-
-```jsonc
-{
-  "d1_databases": [
-    { "binding": "DB", "database_name": "jesm-db", "database_id": "<YOUR_D1_DATABASE_ID>", "migrations_dir": "migrations" }
-  ],
-  "kv_namespaces": [
-    { "binding": "KV_SESSIONS", "id": "<YOUR_KV_NAMESPACE_ID>" }
-  ],
-  "routes": [
-    { "pattern": "<your-domain>", "custom_domain": true }
-  ]
-}
-```
+| `SOURCE_SECRET_GYM` | Signs the gym's calls to CHTH identity. Local value goes in `.dev.vars` |
+| `ID` | Service binding to the `chth-id` worker, already in `wrangler.jsonc` |
+| `HUB_SECRET` | Optional ops-bot reporting. Local value goes in `.dev.vars` |
 
 ## Deploy
 
-```bash
-npm run d1:migrate:remote
-npm run deploy
-```
-
-Pushes to `master` run `.github/workflows/deploy.yml`: it runs the tests, applies D1 migrations and deploys, using the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` repository secrets.
+A new gym business is created in the chth.app dashboard (ADR-008). This standalone app stays live at [chth.space](https://chth.space) until ADR-003 parity. Cheth deploys that existing worker with Wrangler. Root CI runs the package scripts. No workflow deploys this app or migrates `jesm-db` (ADR-012).
 
 ## Connect an AI agent (MCP)
 
@@ -173,31 +144,15 @@ The app is written in Persian, and `src/i18n/catalog.json` maps every Persian UI
 English, Arabic, Russian and Spanish. Pages are translated on the server before they're sent;
 a small browser script translates what the app renders later (lists, toasts, dialogs), switches
 `fa-IR` number and date formatting to the chosen language, and shows exercise names in English
-where the library has them. `npm test` fails when a Persian string has no translation; add it to
+where the library has them. `pnpm --filter chth-gym test` fails when a Persian string has no translation; add it to
 the catalog. Visitors pick a language with `?lang=` (kept in the `chth_lang` cookie, shared by
 every CHTH site); otherwise the browser's languages decide, with Persian as the fallback.
 
-## CHTH kit and hub
+## UI
 
-`src/chth-kit/` is generated from the shared CHTH kit v2 (brand tokens, logo, languages, product
-links, and the CHTH shell: the navbar, footer, theme toggle, toasts, banner and essential-cookies
-notice): don't edit it here. The kit's brand accent is amber. Gym keeps the kit's own product
-accent (`--chth-gym-accent`, zinc) as the default fill, and people can still pick another colour
-in Profile. Focus rings use the brand amber, darker on a light page (`--chth-accent-text`). The landing, `/programs` and the app all open with the shared CHTH
-navbar (`<!--chth-nav:…-->`, filled in per language by `finishPage()`); in the app the account
-chip sits in it and the tabs are the bottom bar, a floating dock on wider screens.
-`showNotification()` shows the shared toasts. The optional CHTH hub integration (`src/hub.ts`) reports
-sign-ups, finished workouts, tagged visits and server errors, and answers the hub's signed calls:
-`GET /internal/stats` (including growth, activation and retention counts for its 📣 Marketing
-screen) and `POST /internal/announcement` (the site banner from the hub's 📢 Banners, kept in KV and shown
-at the top of every page). Visits tagged `?ref=` are remembered for 30 days, so a later sign-up counts for that
-campaign.
+Screens use `@chth/ui` (ADR-014): brand tokens, the navbar, footer, theme toggle, and toasts. The product accent stays `--chth-gym-accent`. Focus rings use the brand amber, and `--chth-accent-text` on a light page. The landing, `/programs`, and the app open with the shared navbar. In the app the account chip sits in it and the tabs are the bottom bar.
 
-Set `HUB_SECRET` (`wrangler secret put HUB_SECRET`, the same value as `gym` in the hub's
-`SOURCE_SECRETS`) to switch it on; without it nothing is sent and the internal routes refuse
-every call. Reports go through the `HUB` service binding to the `chth-hub` Worker, or to
-`HUB_URL` when that var is set. Deploying a fork to another Cloudflare account: remove the
-`services` entry from `wrangler.jsonc`.
+`src/hub.ts` can report sign-ups, finished workouts, tagged visits, and server errors to the ops bot, and it answers `GET /internal/stats` and `POST /internal/announcement`. `HUB_SECRET` turns that on. The value stays in Wrangler, not in git. Without it the internal routes refuse every call. The `HUB` service binding names the `chth-hub` worker.
 
 ## Project structure
 
@@ -205,7 +160,6 @@ every call. Reports go through the `HUB` service binding to the `chth-hub` Worke
 ├── migrations/          D1 migrations (schema, seed data, exercise library, weekly plan)
 ├── src/
 │   ├── auth/            CHTH ID sign-in and sessions
-│   ├── chth-kit/        Generated CHTH brand kit (do not edit)
 │   ├── data/            Preloaded workout programs
 │   ├── db/              D1 queries
 │   ├── frontend/        Server-rendered app, landing and program pages
@@ -226,7 +180,7 @@ every call. Reports go through the `HUB` service binding to the `chth-hub` Worke
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md).
 
-Report security issues through a [private security advisory](https://github.com/chethober/chth.gym/security/advisories/new); see [SECURITY.md](SECURITY.md).
+Report security issues through a [private security advisory](https://github.com/chethober/chth/security/advisories/new) on `chethober/chth`; see [SECURITY.md](SECURITY.md).
 
 ## License
 

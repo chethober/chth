@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { Miniflare, Log, LogLevel, convertV4MiniflareOptions } from 'miniflare';
-import { signedHeaders, verifySigned, pseudonym, verifyCommand } from '../kit/src/hub.js';
+import { signedHeaders, verifySigned, pseudonym, verifyCommand } from '@chth/ui/hub';
 
 // The hub against a fake Telegram and fake sites: signed ingest, replay protection, the admin
 // bot's screens, shop order buttons, stats pulls and the daily digest.
@@ -456,8 +456,8 @@ try {
     await run();
     await waitFor(() => posts().length === 6);
     const chthPosts = posts().slice(4).map((p) => p.body.text.split('\n')[0]);
-    assert.match(chthPosts[0], /CHTH App<\/a><\/b> · <code>v0\.0\.1<\/code>/);
-    assert.match(chthPosts[1], /CHTH Ad<\/a><\/b> · <code>v0\.0\.1<\/code>/);
+    assert.match(chthPosts[0], /CHTH Business OS<\/a><\/b> · <code>v0\.0\.1<\/code>/);
+    assert.match(chthPosts[1], /CHTH B2B Ads<\/a><\/b> · <code>v0\.0\.1<\/code>/);
     // With the API rate limited the Atom feed is read, and a bot the hub knows gets every new release.
     githubLimited = true;
     github['chethober/bots'].unshift(rel('chethober/bots', 'chthvpnbot-v1.0.2', '- Members & servers'));

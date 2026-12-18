@@ -10,7 +10,7 @@ import { READ_ONLY, sendCommand } from './commands';
 import { scheduled } from './cron';
 import type { Env } from './env';
 import { handleIngest } from './ingest';
-import { safeEqual } from '../../kit/src/hub.js';
+import { safeEqual } from '@chth/ui/hub';
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

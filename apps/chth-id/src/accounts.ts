@@ -1,6 +1,6 @@
 // Accounts and identities: Google and Telegram are equal peers, and an account can hold both.
 
-import { pickLocale } from '../../chth-hub/kit/src/locales.js';
+import { pickLocale } from '@chth/ui/locales';
 import type { Env } from './env';
 import { nowS, parseJson, ulid } from './util';
 

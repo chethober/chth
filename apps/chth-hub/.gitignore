@@ -4,7 +4,6 @@ node_modules/
 *.log
 .DS_Store
 .secrets/
-kit/preview/
-kit/gallery/
+gallery/
 test-results/
 playwright-report/

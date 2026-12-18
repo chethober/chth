@@ -13,7 +13,6 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
-    "@chth/kit": "workspace:*",
     "@chth/ui": "workspace:*",
     "@chth/types": "workspace:*"
   },

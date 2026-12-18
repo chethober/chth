@@ -3,7 +3,7 @@
 // repositories are public and only publish a release, so nothing is configured in them. A
 // release is posted once; the first time a product is seen, only its latest release is posted.
 
-import { PRODUCTS } from '../../kit/src/products.js';
+import { PRODUCTS } from '@chth/ui/products';
 import type { Env } from './env';
 import { parseApi, parseAtom, parseTag, type Release } from './feed';
 import { getState, setState } from './state';

@@ -1,7 +1,7 @@
 // Code exchange. First-party products (gym, shop) are confidential clients: a signed server call returns
 // the account. Cafés are public clients: PKCE is the proof and the answer is an Ed25519 id_token.
 
-import { ID_TOKEN_TTL_SECONDS, b64urlEncode, signIdToken, type PrivateJwk, type PublicJwk } from '../../chth-hub/kit/src/auth-protocol.js';
+import { ID_TOKEN_TTL_SECONDS, b64urlEncode, signIdToken, type PrivateJwk, type PublicJwk } from '@chth/ui/auth-protocol';
 import { accountPayload, getAccount } from './accounts';
 import { resolveClientAsync, type Client } from './clients';
 import type { Env } from './env';

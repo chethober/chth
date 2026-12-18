@@ -1,8 +1,8 @@
 // Browser sign-in: /authorize, Google, Telegram, the account page, linking.
 // On chth.app these paths are served under /id. Legacy id.chth.me and id.chth.wtf keep the root.
 
-import { botLink } from '../../chth-hub/kit/src/auth.js';
-import { isLocale, localeCookie, type Locale } from '../../chth-hub/kit/src/locales.js';
+import { botLink } from '@chth/ui/auth';
+import { isLocale, localeCookie, type Locale } from '@chth/ui/locales';
 import { identitiesOf, linkIdentity, loginWithGoogle, mergeAccounts, type Account } from './accounts';
 import { newDeviceAlert } from './alerts';
 import { normalizeScopes, resolveClientAsync, type Client } from './clients';

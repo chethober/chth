@@ -2,7 +2,7 @@
 // The redirect URI is the host that started the round trip, so the __Host- cookie comes back
 // to the same browser. Legacy hosts use ID_ORIGIN. chth.app uses https://chth.app/id.
 
-import { b64urlDecode, pkcePair, randomToken } from '../../chth-hub/kit/src/auth-protocol.js';
+import { b64urlDecode, pkcePair, randomToken } from '@chth/ui/auth-protocol';
 import type { GoogleClaims } from './accounts';
 import { idOrigin, type Env } from './env';
 import { publicIdentityBase } from './mount';

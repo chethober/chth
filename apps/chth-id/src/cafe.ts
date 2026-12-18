@@ -1,9 +1,9 @@
 // Café-facing notification endpoints. A café never holds an account id or a Telegram id: it holds a
 // capability token for one (person, café) pair (cnt_) or for one guest order (ord_).
 
-import { botLink } from '../../chth-hub/kit/src/auth.js';
-import { CAFE_BOOKING_STATUSES, CAFE_NOTIFY_TEMPLATES, CAFE_ORDER_STATUSES } from '../../chth-hub/kit/src/auth-protocol.js';
-import type { Locale } from '../../chth-hub/kit/src/locales.js';
+import { botLink } from '@chth/ui/auth';
+import { CAFE_BOOKING_STATUSES, CAFE_NOTIFY_TEMPLATES, CAFE_ORDER_STATUSES } from '@chth/ui/auth-protocol';
+import type { Locale } from '@chth/ui/locales';
 import { getAccount, identityOf } from './accounts';
 import type { Env } from './env';
 import { sendNotification, type Template } from './notify';

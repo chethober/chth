@@ -4,6 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node ../../scripts/copy-shared-assets.mjs ad",
+    "prebuild": "node ../../scripts/copy-shared-assets.mjs ad",
+    "pretest": "node ../../scripts/copy-shared-assets.mjs ad",
     "dev": "vite",
     "dev:worker": "wrangler dev --local",
     "typecheck": "tsc --noEmit",
@@ -12,7 +15,6 @@
   },
   "dependencies": {
     "@chth/auth-sdk": "workspace:*",
-    "@chth/kit": "workspace:*",
     "@chth/types": "workspace:*",
     "@chth/ui": "workspace:*",
     "hono": "^4.13.16",

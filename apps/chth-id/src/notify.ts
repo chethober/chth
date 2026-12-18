@@ -3,7 +3,7 @@
 // button (callback_data "mute:<scope>") that the bot turns into a pref.set call. The words, the
 // language and the buttons belong to CHTH ID: a product only names a template and its data.
 
-import { translator, type Locale, type Text } from '../../chth-hub/kit/src/locales.js';
+import { translator, type Locale, type Text } from '@chth/ui/locales';
 import type { Env } from './env';
 import { escHtml, nowS, parseJson, rand } from './util';
 

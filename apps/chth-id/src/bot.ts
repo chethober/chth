@@ -2,7 +2,7 @@
 // the bots repo: signed POST (source `chththcbot`, chth_hub signing), JSON in, JSON out; success is HTTP 200
 // {ok:true,...}, failure is a non-200 status with {ok:false,error}. The bot never sees an account id.
 
-import { pickLocale } from '../../chth-hub/kit/src/locales.js';
+import { pickLocale } from '@chth/ui/locales';
 import { getAccount, identitiesOf, identityOf, linkIdentity, loginWithTelegram, mergeAccounts, type Account, type Identity } from './accounts';
 import type { Env } from './env';
 import { internalRequest, parseBody } from './internal-auth';

@@ -1,7 +1,7 @@
 // /internal/id/*: calls from CHTH's own products (gym, shop), each signed with its own secret.
 
-import { NOTIFY_TEMPLATES } from '../../chth-hub/kit/src/auth-protocol.js';
-import type { Locale } from '../../chth-hub/kit/src/locales.js';
+import { NOTIFY_TEMPLATES } from '@chth/ui/auth-protocol';
+import type { Locale } from '@chth/ui/locales';
 import { accountPayload, getAccount, identityOf, loginWithTelegram } from './accounts';
 import { firstPartyClients, originsOfSource } from './clients';
 import type { Env } from './env';

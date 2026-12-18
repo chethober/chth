@@ -5,8 +5,8 @@
 // reaches the events table (see ingest.ts), so player details never rest in the hub.
 // Reviewing reports stays in the bots: it needs message contents, which never leave them.
 
-import { PRODUCTS } from '../../kit/src/products.js';
-import { signCommand } from '../../kit/src/hub.js';
+import { PRODUCTS } from '@chth/ui/products';
+import { signCommand } from '@chth/ui/hub';
 import type { Env } from './env';
 import { sourceSecrets } from './env';
 import type { HubEvent } from './ingest';

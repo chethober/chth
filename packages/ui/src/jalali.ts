@@ -57,9 +57,29 @@ export function toPersianDigits(input: string | number): string {
   return String(input).replace(/\d/g, (d) => PERSIAN_DIGITS[Number(d)] ?? d);
 }
 
+/** Persian (U+06F0) and Arabic-Indic (U+0660) digits to ASCII. Nullish input becomes ''. */
+export function toAsciiDigits(raw: unknown): string {
+  return String(raw ?? '').replace(/[۰-۹٠-٩]/g, (d) => {
+    const code = d.charCodeAt(0);
+    if (code >= 0x06f0 && code <= 0x06f9) return String(code - 0x06f0);
+    if (code >= 0x0660 && code <= 0x0669) return String(code - 0x0660);
+    return d;
+  });
+}
+
 export function formatDigits(input: string | number, lang: 'fa' | 'en'): string {
   return lang === 'fa' ? toPersianDigits(input) : String(input);
 }
+
+/**
+ * The gym tracker's inlined `toPersianDigits`. Null and undefined stay blank, matching the
+ * page script that cannot import this module.
+ */
+export const TO_PERSIAN_DIGITS_SOURCE = `    function toPersianDigits(num) {
+      if (num === null || num === undefined) return '';
+      const persianNumbers = [${PERSIAN_DIGITS.map((d) => `'${d}'`).join(', ')}];
+      return num.toString().replace(/\\d/g, x => persianNumbers[parseInt(x)]);
+    }`;
 
 /**
  * Pure Birashk / Borkowski-exact Iranian Jalali calendar conversion covering 1200–1600 SH

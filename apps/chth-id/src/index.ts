@@ -3,8 +3,8 @@
 // - Tenant provisioning for the chth.app dashboard (/internal/provision/*)
 // - Smart Links API (/internal/links/*, /api/links/resolve/:code)
 
-import { BRAND_CSS } from '../../chth-hub/kit/dist/brand.js';
-import { isLocale, localeCookie, type Locale } from '../../chth-hub/kit/src/locales.js';
+import { BRAND_CSS } from '@chth/ui/brand';
+import { isLocale, localeCookie, type Locale } from '@chth/ui/locales';
 import { cafeNotify, optin, optinPoll, optout, orderLink } from './cafe';
 import { scheduled } from './cron';
 import { handleBot } from './bot';

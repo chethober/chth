@@ -1,6 +1,6 @@
 // The admin bot's screens: numbers from the events table and the latest site snapshots.
 
-import { PRODUCTS } from '../../kit/src/products.js';
+import { PRODUCTS } from '@chth/ui/products';
 import type { Env } from './env';
 import { dayStart, offsetMinutes, sourceSecrets } from './env';
 import { newUsersByDay, sparkline } from './charts';

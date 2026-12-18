@@ -44,7 +44,7 @@
   --font-display: 'Geist', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
   --mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* Override @chth/kit product tokens to Midnight Control Room */
+  /* Override @chth/ui product tokens to Midnight Control Room */
   --chth-ink: var(--color-midnight-ink);
   --chth-ink-soft: var(--color-carbon);
   --chth-surface: var(--color-midnight-ink);

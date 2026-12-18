@@ -5,6 +5,10 @@
   "description": "Cloud-based workout tracker, smart routine planner, and fitness analytics platform",
   "main": "src/index.ts",
   "scripts": {
+    "predev": "node ../../scripts/copy-shared-assets.mjs gym",
+    "prebuild": "node ../../scripts/copy-shared-assets.mjs gym",
+    "pretest": "node ../../scripts/copy-shared-assets.mjs gym",
+    "predeploy": "node ../../scripts/copy-shared-assets.mjs gym",
     "dev": "wrangler dev",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit",
@@ -19,6 +23,7 @@
     "hono": "^4.7.2"
   },
   "devDependencies": {
+    "@chth/tsconfig": "workspace:*",
     "@cloudflare/workers-types": "^4.20250224.0",
     "typescript": "^5.7.3",
     "wrangler": "^3.111.0"

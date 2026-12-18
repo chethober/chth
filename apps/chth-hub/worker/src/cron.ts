@@ -1,7 +1,7 @@
 // Every 15 minutes: pull site stats and post new releases. Once an hour: pull bot metrics.
 // Once a day (at DIGEST_HOUR local time): yesterday's digest, the quiet-bot check, and pruning.
 
-import { PRODUCTS } from '../../kit/src/products.js';
+import { PRODUCTS } from '@chth/ui/products';
 import { BOT_ADMIN, sendCommand } from './commands';
 import type { Env } from './env';
 import { dayStart, localClock, sourceSecrets } from './env';

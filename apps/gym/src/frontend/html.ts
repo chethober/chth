@@ -4,6 +4,7 @@
 // Interactive To-Do Workout Tracker & Same-Page Inline Program Builder
 // ============================================================================
 
+import { TO_PERSIAN_DIGITS_SOURCE } from '@chth/ui/jalali';
 import { renderThemeStyles, ACCENTS, DEFAULT_PREFS } from './theme';
 import { renderAppearanceHead } from './appearanceUi';
 import { TEXT_LIMITS } from '../lib/limits';
@@ -998,11 +999,7 @@ ${renderAgentsCard()}
       } catch (e) {}
     }
 
-    function toPersianDigits(num) {
-      if (num === null || num === undefined) return '';
-      const persianNumbers = ['۰', '۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸', '۹'];
-      return num.toString().replace(/\\d/g, x => persianNumbers[parseInt(x)]);
-    }
+${TO_PERSIAN_DIGITS_SOURCE}
 
     // User and library text goes into innerHTML templates, so it is escaped once, here.
     // --- Empty states: the CHTH kit's (@chth/ui/ui emptyStateHtml), with a Lucide icon ---

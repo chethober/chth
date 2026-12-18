@@ -17,3 +17,4 @@ Accepted records are the source of truth when a guide or an older README disagre
 | [011](./011-store-module.md) | Store module and checkout architecture | Accepted |
 | [012](./012-platform-ci-and-gated-deploy.md) | Platform CI and gated deploy | Accepted |
 | [013](./013-identity-cutover.md) | Identity cut-over; legacy hosts keep answering | Accepted |
+| [014](./014-one-ui-package.md) | One UI package (`@chth/ui`) | Accepted |

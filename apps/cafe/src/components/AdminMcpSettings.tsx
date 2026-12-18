@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Bot, Check, Copy } from 'lucide-react';
 import { Button, Card, Field, Input, Notice, Select } from '../ui';
 import { tr } from '../i18n';
-import { toast } from '../chth-kit/shell.js';
+import { toast } from '@chth/ui/html-shell';
 
 interface Grant {
   id: string; label: string; access: 'read' | 'write'; tokenHint: string;

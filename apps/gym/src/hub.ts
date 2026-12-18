@@ -7,9 +7,9 @@
 // account), or to HUB_URL when it is set. Only counts and pseudonymous ids leave the gym.
 
 import type { Context } from 'hono';
-import { createReporter, verifySigned } from './chth-kit/hub.js';
-import { bannerHtml as kitBannerHtml, parseAnnouncement } from './chth-kit/shell.js';
-import type { Locale } from './chth-kit/locales.js';
+import { createReporter, verifySigned } from '@chth/ui/hub';
+import { bannerHtml as kitBannerHtml, parseAnnouncement } from '@chth/ui/html-shell';
+import type { Locale } from '@chth/ui/locales';
 import type { Env } from './types';
 
 type Ctx = Context<{ Bindings: Env; Variables: any }>;

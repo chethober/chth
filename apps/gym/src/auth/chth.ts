@@ -6,7 +6,6 @@
 
 import {
   CALLBACK_PATH,
-  ID_ORIGIN,
   accountPrefs,
   authorizeUrl,
   exchangeFirstPartyCode,
@@ -14,9 +13,9 @@ import {
   pkcePair,
   randomToken,
   type IdAccount,
-} from '../chth-kit/auth-protocol.js';
-import { AUTH_ERROR_CODES, describeAuthError } from '../chth-kit/auth.js';
-import type { Locale } from '../chth-kit/locales.js';
+} from '@chth/ui/auth-protocol';
+import { AUTH_ERROR_CODES, describeAuthError } from '@chth/ui/auth';
+import type { Locale } from '@chth/ui/locales';
 import type { Env } from '../types';
 
 export const CLIENT_ID = 'gym';
@@ -25,7 +24,8 @@ const LOGIN_TTL_SECONDS = 600;
 
 export type ChthAccount = IdAccount;
 
-const idOrigin = (env: Env) => (env.ID_ORIGIN || ID_ORIGIN).replace(/\/$/, '');
+const GYM_ID_ORIGIN = 'https://id.chth.wtf';
+const idOrigin = (env: Env) => (env.ID_ORIGIN || GYM_ID_ORIGIN).replace(/\/$/, '');
 
 /** Signed calls to CHTH ID go through the service binding when there is one, else over HTTPS. */
 function idCall(env: Env) {

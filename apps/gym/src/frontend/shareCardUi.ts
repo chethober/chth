@@ -1,9 +1,9 @@
 // The image a finished workout is shared as: a summary card (date, title, exercises, body map) or a
 // stats card (volume, time, sets, body map), drawn on a canvas from the CHTH kit's tokens.
-import { BRAND, productTheme } from '../chth-kit/brand.js';
-import { buttonHtml as buttonHtmlRaw, copyButtonHtml as copyButtonHtmlRaw, switchHtml as switchHtmlRaw } from '../chth-kit/controls.js';
-import { ICON } from '../chth-kit/html.js';
-import type { Locale } from '../chth-kit/locales.js';
+import { BRAND, productTheme } from '@chth/ui/brand';
+import { buttonHtml as buttonHtmlRaw, copyButtonHtml as copyButtonHtmlRaw, switchHtml as switchHtmlRaw } from '@chth/ui/controls';
+import { ICON } from '@chth/ui/html';
+import type { Locale } from '@chth/ui/locales';
 import { BRAND_MARK_SVG } from './components';
 
 // The generated .d.ts still describes the legacy call. The kit's JS accepts (locale, { variant, tone }).

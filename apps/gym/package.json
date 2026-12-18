@@ -15,6 +15,7 @@
     "seed:worst-case": "node scripts/seed-worst-case.mjs"
   },
   "dependencies": {
+    "@chth/ui": "workspace:*",
     "hono": "^4.7.2"
   },
   "devDependencies": {

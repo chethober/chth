@@ -4,8 +4,8 @@ import {
   pkcePair,
   randomToken,
   type IdAccount,
-} from '@chth/kit/auth-protocol';
-import { signedHeaders, verifySigned } from '@chth/kit/hub';
+} from '@chth/ui/auth-protocol';
+import { signedHeaders, verifySigned } from '@chth/ui/hub';
 import { JwksCache } from './jwks.ts';
 import { verifyEdDsaJwt } from './jwt.ts';
 

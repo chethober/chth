@@ -228,7 +228,7 @@ export default function CafePublicPanel({
                     {item.description && <p style={{ margin: 0, fontSize: 12, opacity: 0.78 }}>{item.description}</p>}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <span style={{ fontSize: 11, opacity: 0.7 }}>{item.station || 'bar'}</span>
-                      <Button size="sm" disabled={!item.is_available} onClick={() => addToCart(item)}>
+                      <Button variant="primary" size="sm" disabled={!item.is_available} onClick={() => addToCart(item)}>
                         {t.add_to_order}
                       </Button>
                     </div>
@@ -303,7 +303,7 @@ export default function CafePublicPanel({
                     onChange={(e) => setReviewComment(e.target.value)}
                     placeholder={lang === 'fa' ? 'نظر شما درباره نوشیدنی و سرویس...' : 'Share feedback on drinks & service...'}
                   />
-                  <Button size="sm" type="submit">{t.submit_review}</Button>
+                  <Button variant="primary" size="sm" type="submit">{t.submit_review}</Button>
                   {reviewNotice && <Notice tone="success">{reviewNotice}</Notice>}
                 </form>
               </div>
@@ -398,7 +398,7 @@ export default function CafePublicPanel({
             {otpDevHint && (
               <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
                 <Input value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={`Code: ${otpDevHint}`} />
-                <Button
+                <Button variant="primary"
                   type="button"
                   size="sm"
                   onClick={() =>
@@ -437,7 +437,7 @@ export default function CafePublicPanel({
               <span>{formatToman(total, lang)}</span>
             </div>
 
-            <Button type="submit" disabled={cart.length === 0}>
+            <Button variant="primary" type="submit" disabled={cart.length === 0}>
               {t.place_order}
             </Button>
           </form>

@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Award, LogOut, Send, User } from 'lucide-react';
 import { api } from '../services/api';
 import { useLocale, useT, type Locale } from '../i18n';
-import { AUTH_BOT_USERNAME, AUTH_STRINGS, notifyRows } from '../chth-kit/auth.js';
-import { translator } from '../chth-kit/locales.js';
-import { toast } from '../chth-kit/shell.js';
+import { AUTH_BOT_USERNAME, AUTH_STRINGS, notifyRows } from '@chth/ui/auth';
+import { translator } from '@chth/ui/locales';
+import { toast } from '@chth/ui/html-shell';
 import { Modal } from './Modal';
 
 export interface CustomerAccount {

@@ -15,7 +15,6 @@ export default defineConfig({
       { find: /^react-dom\/(.+)$/, replacement: `${nm('react-dom')}/$1` },
       { find: /^lucide-react$/, replacement: nm('lucide-react') },
       { find: /^@chth\/ui$/, replacement: nm('@chth/ui') },
-      { find: /^@chth\/ui\/(.+)$/, replacement: `${nm('@chth/ui')}/$1` },
       { find: /^@chth\/types$/, replacement: nm('@chth/types') },
     ],
   },

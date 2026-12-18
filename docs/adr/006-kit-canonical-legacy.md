@@ -1,7 +1,7 @@
 # ADR-006: Canonical kit and frozen legacy kit
 
 Date: 2026-12-11
-Status: Accepted
+Status: Superseded by [ADR-014](./014-one-ui-package.md)
 
 ## Context
 

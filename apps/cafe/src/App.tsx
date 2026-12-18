@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect } from 'react';
-import { setTheme as setShellTheme } from './chth-kit/shell.js';
+import { setTheme as setShellTheme } from '@chth/ui/html-shell';
 import { flushSync } from 'react-dom';
 import {
   Settings,
@@ -312,7 +312,9 @@ export const App: React.FC = () => {
       offline: store.offline,
       queuedChanges: store.queuedCount,
       rejectedChanges: store.getRejectedChanges(),
-      onDismissRejected: () => { void store.dismissRejectedChanges(); }
+      onDismissRejected: () => { void store.dismissRejectedChanges(); },
+      showLive: true,
+      showPlatformNotice: true,
     };
 
     if (isPanelView) {

@@ -1,0 +1,452 @@
+{
+  "Collapse sidebar (Ctrl+B)": {
+    "fa": "جمع کردن نوار کناری (Ctrl+B)",
+    "ar": "طي الشريط الجانبي (Ctrl+B)",
+    "ru": "Свернуть боковую панель (Ctrl+B)",
+    "es": "Contraer barra lateral (Ctrl+B)"
+  },
+  "Or paste an image URL": {
+    "fa": "یا نشانی تصویر را بچسبانید",
+    "ar": "أو الصق رابط صورة",
+    "ru": "Или вставьте URL изображения",
+    "es": "O pega la URL de una imagen"
+  },
+  "Highest / newest first": {
+    "fa": "بیشترین / جدیدترین اول",
+    "ar": "الأعلى / الأحدث أولًا",
+    "ru": "Сначала больше / новее",
+    "es": "Mayor / más reciente primero"
+  },
+  "Period": {
+    "fa": "دوره",
+    "ar": "الفترة",
+    "ru": "Период",
+    "es": "Periodo"
+  },
+  "Line chart of {value}. Values are listed in the table below.": {
+    "fa": "نمودار خطی {value}. مقادیر در جدول زیر آمده‌اند.",
+    "ar": "مخطط خطي لـ{value}. القيم مدرجة في الجدول أدناه.",
+    "ru": "Линейный график: {value}. Значения — в таблице ниже.",
+    "es": "Gráfico de líneas de {value}. Los valores están en la tabla de abajo."
+  },
+  "Your browser could not process this image.": {
+    "fa": "مرورگر شما نتوانست این تصویر را پردازش کند.",
+    "ar": "تعذّر على متصفحك معالجة هذه الصورة.",
+    "ru": "Браузер не смог обработать это изображение.",
+    "es": "Tu navegador no pudo procesar esta imagen."
+  },
+  "Could not read this image.": {
+    "fa": "این تصویر خوانده نشد.",
+    "ar": "تعذّرت قراءة هذه الصورة.",
+    "ru": "Не удалось прочитать изображение.",
+    "es": "No se pudo leer esta imagen."
+  },
+  "Offline · {queuedChanges} waiting": {
+    "fa": "آفلاین · {queuedChanges} در انتظار",
+    "ar": "غير متصل · {queuedChanges} بالانتظار",
+    "ru": "Офлайн · ожидает: {queuedChanges}",
+    "es": "Sin conexión · {queuedChanges} pendientes"
+  },
+  "Net loss": {
+    "fa": "زیان خالص",
+    "ar": "صافي الخسارة",
+    "ru": "Чистый убыток",
+    "es": "Pérdida neta"
+  },
+  "Export preview": {
+    "fa": "پیش‌نمایش خروجی",
+    "ar": "معاينة التصدير",
+    "ru": "Предпросмотр экспорта",
+    "es": "Vista previa de la exportación"
+  },
+  "Lowest / oldest first": {
+    "fa": "کمترین / قدیمی‌ترین اول",
+    "ar": "الأدنى / الأقدم أولًا",
+    "ru": "Сначала меньше / старее",
+    "es": "Menor / más antiguo primero"
+  },
+  "Saving {pendingSaves}…": {
+    "fa": "در حال ذخیرهٔ {pendingSaves}…",
+    "ar": "جارٍ حفظ {pendingSaves}…",
+    "ru": "Сохраняем {pendingSaves}…",
+    "es": "Guardando {pendingSaves}…"
+  },
+  "CHTH": {
+    "fa": "CHTH",
+    "ar": "CHTH",
+    "ru": "CHTH",
+    "es": "CHTH"
+  },
+  "{label} preview": {
+    "fa": "پیش‌نمایش {label}",
+    "ar": "معاينة {label}",
+    "ru": "Предпросмотр: {label}",
+    "es": "Vista previa: {label}"
+  },
+  "Chart": {
+    "fa": "نمودار",
+    "ar": "المخطط",
+    "ru": "График",
+    "es": "Gráfico"
+  },
+  "Close menu": {
+    "fa": "بستن منو",
+    "ar": "إغلاق القائمة",
+    "ru": "Закрыть меню",
+    "es": "Cerrar menú"
+  },
+  "JPEG, PNG, or WebP up to 10 MB. Resized automatically. Transparency is kept.": {
+    "fa": "JPEG، PNG یا WebP تا ۱۰ مگابایت. خودکار کوچک می‌شود. شفافیت حفظ می‌شود.",
+    "ar": "JPEG أو PNG أو WebP حتى 10 ميجابايت. يُعاد تحجيمه تلقائيًا. تُحفظ الشفافية.",
+    "ru": "JPEG, PNG или WebP до 10 МБ. Размер уменьшается автоматически. Прозрачность сохраняется.",
+    "es": "JPEG, PNG o WebP hasta 10 MB. Se redimensiona solo. Se conserva la transparencia."
+  },
+  "Net profit": {
+    "fa": "سود خالص",
+    "ar": "صافي الربح",
+    "ru": "Чистая прибыль",
+    "es": "Beneficio neto"
+  },
+  "Dismiss": {
+    "fa": "بستن",
+    "ar": "إخفاء",
+    "ru": "Скрыть",
+    "es": "Descartar"
+  },
+  "Upload": {
+    "fa": "بارگذاری",
+    "ar": "رفع",
+    "ru": "Загрузить",
+    "es": "Subir"
+  },
+  "Upload {label}": {
+    "fa": "بارگذاری {label}",
+    "ar": "رفع {label}",
+    "ru": "Загрузить: {label}",
+    "es": "Subir {label}"
+  },
+  "Chart data": {
+    "fa": "داده‌های نمودار",
+    "ar": "بيانات المخطط",
+    "ru": "Данные графика",
+    "es": "Datos del gráfico"
+  },
+  "Clear search": {
+    "fa": "پاک کردن جستجو",
+    "ar": "مسح البحث",
+    "ru": "Очистить поиск",
+    "es": "Borrar búsqueda"
+  },
+  "Saved": {
+    "fa": "ذخیره شد",
+    "ar": "تم الحفظ",
+    "ru": "Сохранено",
+    "es": "Guardado"
+  },
+  "Copy CSV": {
+    "fa": "کپی CSV",
+    "ar": "نسخ CSV",
+    "ru": "Копировать CSV",
+    "es": "Copiar CSV"
+  },
+  "Preparing…": {
+    "fa": "در حال آماده‌سازی…",
+    "ar": "جارٍ التحضير…",
+    "ru": "Подготовка…",
+    "es": "Preparando…"
+  },
+  "Choose a JPEG, PNG, or WebP image.": {
+    "fa": "یک تصویر JPEG، PNG یا WebP انتخاب کنید.",
+    "ar": "اختر صورة JPEG أو PNG أو WebP.",
+    "ru": "Выберите изображение JPEG, PNG или WebP.",
+    "es": "Elige una imagen JPEG, PNG o WebP."
+  },
+  "Cancel": {
+    "fa": "لغو",
+    "ar": "إلغاء",
+    "ru": "Отмена",
+    "es": "Cancelar"
+  },
+  "JSON": {
+    "fa": "JSON",
+    "ar": "JSON",
+    "ru": "JSON",
+    "es": "JSON"
+  },
+  "Table": {
+    "fa": "جدول",
+    "ar": "الجدول",
+    "ru": "Таблица",
+    "es": "Tabla"
+  },
+  "Language": {
+    "fa": "زبان",
+    "ar": "اللغة",
+    "ru": "Язык",
+    "es": "Idioma"
+  },
+  "From": {
+    "fa": "از",
+    "ar": "من",
+    "ru": "С",
+    "es": "Desde"
+  },
+  "Offline": {
+    "fa": "آفلاین",
+    "ar": "غير متصل",
+    "ru": "Офлайн",
+    "es": "Sin conexión"
+  },
+  "Reset filters": {
+    "fa": "پاک کردن فیلترها",
+    "ar": "إعادة ضبط الفلاتر",
+    "ru": "Сбросить фильтры",
+    "es": "Quitar filtros"
+  },
+  "Replace": {
+    "fa": "جایگزینی",
+    "ar": "استبدال",
+    "ru": "Заменить",
+    "es": "Reemplazar"
+  },
+  "Show as table": {
+    "fa": "نمایش جدول",
+    "ar": "عرض كجدول",
+    "ru": "Показать таблицей",
+    "es": "Ver como tabla"
+  },
+  "{label} sections": {
+    "fa": "بخش‌های {label}",
+    "ar": "أقسام {label}",
+    "ru": "Разделы: {label}",
+    "es": "Secciones de {label}"
+  },
+  "Live · syncs every 15s": {
+    "fa": "زنده · همگام‌سازی هر ۱۵ ثانیه",
+    "ar": "مباشر · مزامنة كل 15 ث",
+    "ru": "В реальном времени · синхронизация каждые 15 с",
+    "es": "En vivo · se sincroniza cada 15 s"
+  },
+  "No connection. New orders and order status changes are kept on this device and sent when the connection is back; other changes need a connection.": {
+    "fa": "اتصال برقرار نیست. سفارش‌های جدید و تغییر وضعیت سفارش‌ها روی این دستگاه نگه داشته و با برگشتن اتصال ارسال می‌شوند؛ تغییرات دیگر به اتصال نیاز دارند.",
+    "ar": "لا يوجد اتصال. تُحفظ الطلبات الجديدة وتغييرات حالة الطلبات على هذا الجهاز وتُرسل عند عودة الاتصال؛ التغييرات الأخرى تحتاج اتصالًا.",
+    "ru": "Нет связи. Новые заказы и смена их статуса хранятся на устройстве и отправятся, когда связь появится; остальное требует подключения.",
+    "es": "Sin conexión. Los pedidos nuevos y los cambios de estado se guardan en este dispositivo y se envían al volver la conexión; los demás cambios necesitan conexión."
+  },
+  "Net profit per day": {
+    "fa": "سود خالص روزانه",
+    "ar": "صافي الربح يوميًا",
+    "ru": "Чистая прибыль по дням",
+    "es": "Beneficio neto por día"
+  },
+  "Copied": {
+    "fa": "کپی شد",
+    "ar": "تم النسخ",
+    "ru": "Скопировано",
+    "es": "Copiado"
+  },
+  "(optional)": {
+    "fa": "(اختیاری)",
+    "ar": "(اختياري)",
+    "ru": "(необязательно)",
+    "es": "(opcional)"
+  },
+  "Show chart": {
+    "fa": "نمایش نمودار",
+    "ar": "عرض المخطط",
+    "ru": "Показать график",
+    "es": "Ver gráfico"
+  },
+  "Expenses": {
+    "fa": "هزینه‌ها",
+    "ar": "المصاريف",
+    "ru": "Расходы",
+    "es": "Gastos"
+  },
+  "Sign out": {
+    "fa": "خروج",
+    "ar": "تسجيل الخروج",
+    "ru": "Выйти",
+    "es": "Cerrar sesión"
+  },
+  "Excel ({length})": {
+    "fa": "اکسل ({length})",
+    "ar": "إكسل ({length})",
+    "ru": "Excel ({length})",
+    "es": "Excel ({length})"
+  },
+  "CSV": {
+    "fa": "CSV",
+    "ar": "CSV",
+    "ru": "CSV",
+    "es": "CSV"
+  },
+  "Sending {queuedChanges}…": {
+    "fa": "در حال ارسال {queuedChanges}…",
+    "ar": "جارٍ إرسال {queuedChanges}…",
+    "ru": "Отправляем {queuedChanges}…",
+    "es": "Enviando {queuedChanges}…"
+  },
+  "This image is too detailed. Choose a smaller image.": {
+    "fa": "این تصویر بیش از حد پرجزئیات است. تصویر کوچک‌تری انتخاب کنید.",
+    "ar": "هذه الصورة مفصّلة جدًا. اختر صورة أصغر.",
+    "ru": "Изображение слишком детальное. Выберите поменьше.",
+    "es": "Esta imagen tiene demasiado detalle. Elige una más pequeña."
+  },
+  "Order": {
+    "fa": "ترتیب",
+    "ar": "الترتيب",
+    "ru": "Порядок",
+    "es": "Orden"
+  },
+  "Net profit per month": {
+    "fa": "سود خالص ماهانه",
+    "ar": "صافي الربح شهريًا",
+    "ru": "Чистая прибыль по месяцам",
+    "es": "Beneficio neto por mes"
+  },
+  "No completed sales in this range.": {
+    "fa": "در این بازه فروش تکمیل‌شده‌ای نیست.",
+    "ar": "لا مبيعات مكتملة في هذا النطاق.",
+    "ru": "За этот период завершённых продаж нет.",
+    "es": "No hay ventas completadas en este rango."
+  },
+  "Revenue": {
+    "fa": "درآمد",
+    "ar": "الإيرادات",
+    "ru": "Выручка",
+    "es": "Ingresos"
+  },
+  "Close": {
+    "fa": "بستن",
+    "ar": "إغلاق",
+    "ru": "Закрыть",
+    "es": "Cerrar"
+  },
+  "Dark appearance": {
+    "fa": "حالت تیره",
+    "ar": "المظهر الداكن",
+    "ru": "Тёмная тема",
+    "es": "Modo oscuro"
+  },
+  "Menu": {
+    "fa": "منو",
+    "ar": "القائمة",
+    "ru": "Меню",
+    "es": "Menú"
+  },
+  "A change made offline was refused when it was sent. Re-enter it if it is still needed:": {
+    "fa": "تغییری که آفلاین انجام شده بود هنگام ارسال پذیرفته نشد. اگر هنوز لازم است دوباره واردش کنید:",
+    "ar": "رُفض تغيير أُجري دون اتصال عند إرساله. أدخله مجددًا إن كان ما زال مطلوبًا:",
+    "ru": "Изменение, сделанное офлайн, отклонено при отправке. Введите его снова, если оно нужно:",
+    "es": "Un cambio hecho sin conexión se rechazó al enviarlo. Vuelve a introducirlo si aún hace falta:"
+  },
+  "Changes made offline were refused when they were sent. Re-enter them if they are still needed:": {
+    "fa": "تغییراتی که آفلاین انجام شده بود هنگام ارسال پذیرفته نشدند. اگر هنوز لازم‌اند دوباره واردشان کنید:",
+    "ar": "رُفضت تغييرات أُجريت دون اتصال عند إرسالها. أدخلها مجددًا إن كانت ما زالت مطلوبة:",
+    "ru": "Изменения, сделанные офлайн, отклонены при отправке. Введите их снова, если они нужны:",
+    "es": "Algunos cambios hechos sin conexión se rechazaron al enviarlos. Vuelve a introducirlos si aún hacen falta:"
+  },
+  "Sort by": {
+    "fa": "مرتب‌سازی بر اساس",
+    "ar": "الترتيب حسب",
+    "ru": "Сортировать по",
+    "es": "Ordenar por"
+  },
+  "Expand sidebar (Ctrl+B)": {
+    "fa": "باز کردن نوار کناری (Ctrl+B)",
+    "ar": "توسيع الشريط الجانبي (Ctrl+B)",
+    "ru": "Развернуть боковую панель (Ctrl+B)",
+    "es": "Expandir barra lateral (Ctrl+B)"
+  },
+  "Net profit per week": {
+    "fa": "سود خالص هفتگی",
+    "ar": "صافي الربح أسبوعيًا",
+    "ru": "Чистая прибыль по неделям",
+    "es": "Beneficio neto por semana"
+  },
+  "Remove": {
+    "fa": "حذف",
+    "ar": "إزالة",
+    "ru": "Убрать",
+    "es": "Quitar"
+  },
+  "Light appearance": {
+    "fa": "حالت روشن",
+    "ar": "المظهر الفاتح",
+    "ru": "Светлая тема",
+    "es": "Modo claro"
+  },
+  "Revenue, expenses and net profit over time. Use left and right arrow keys to read each period; the table view lists every value.": {
+    "fa": "درآمد، هزینه‌ها و سود خالص در طول زمان. با کلیدهای جهت چپ و راست هر دوره را بخوانید؛ نمای جدول همهٔ مقادیر را فهرست می‌کند.",
+    "ar": "الإيرادات والمصاريف وصافي الربح عبر الزمن. استخدم مفتاحي السهم الأيسر والأيمن لقراءة كل فترة؛ يعرض الجدول كل القيم.",
+    "ru": "Выручка, расходы и чистая прибыль во времени. Стрелками влево и вправо читайте каждый период; в таблице есть все значения.",
+    "es": "Ingresos, gastos y beneficio neto en el tiempo. Usa las flechas izquierda y derecha para leer cada periodo; la vista de tabla muestra todos los valores."
+  },
+  "No records match these filters.": {
+    "fa": "ردیفی با این فیلترها نیست.",
+    "ar": "لا سجلات تطابق هذه الفلاتر.",
+    "ru": "По этим фильтрам записей нет.",
+    "es": "Ningún registro coincide con estos filtros."
+  },
+  "Time": {
+    "fa": "زمان",
+    "ar": "الوقت",
+    "ru": "Время",
+    "es": "Hora"
+  },
+  "Not saved": {
+    "fa": "ذخیره نشد",
+    "ar": "لم يُحفظ",
+    "ru": "Не сохранено",
+    "es": "Sin guardar"
+  },
+  "Choose an image smaller than 10 MB.": {
+    "fa": "تصویری کوچک‌تر از ۱۰ مگابایت انتخاب کنید.",
+    "ar": "اختر صورة أصغر من 10 ميغابايت.",
+    "ru": "Выберите изображение меньше 10 МБ.",
+    "es": "Elige una imagen de menos de 10 MB."
+  },
+  "{label} URL": {
+    "fa": "نشانی {label}",
+    "ar": "رابط {label}",
+    "ru": "URL: {label}",
+    "es": "URL de {label}"
+  },
+  "No sales or expenses in this range yet.": {
+    "fa": "هنوز در این بازه فروش یا هزینه‌ای نیست.",
+    "ar": "لا مبيعات أو مصاريف في هذا النطاق بعد.",
+    "ru": "За этот период пока нет продаж и расходов.",
+    "es": "Aún no hay ventas ni gastos en este rango."
+  },
+  "Move {name} up": {
+    "fa": "بالا بردن {name}",
+    "ar": "نقل {name} للأعلى",
+    "ru": "Поднять: {name}",
+    "es": "Subir {name}"
+  },
+  "Move {name} down": {
+    "fa": "پایین بردن {name}",
+    "ar": "نقل {name} للأسفل",
+    "ru": "Опустить: {name}",
+    "es": "Bajar {name}"
+  },
+  "Settings": {
+    "fa": "تنظیمات",
+    "ar": "الإعدادات",
+    "ru": "Настройки",
+    "es": "Ajustes"
+  },
+  "Preview": {
+    "fa": "پیش‌نمایش",
+    "ar": "معاينة",
+    "ru": "Предпросмотр",
+    "es": "Vista previa"
+  },
+  "Loading…": {
+    "fa": "در حال بارگذاری…",
+    "ar": "جارٍ التحميل…",
+    "ru": "Загрузка…",
+    "es": "Cargando…"
+  }
+}

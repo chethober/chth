@@ -243,7 +243,7 @@ export function AdminBrandingPanel() {
           </Card>
 
           <div>
-            <Button type="submit">{t.saveProfile}</Button>
+            <Button variant="primary" type="submit">{t.saveProfile}</Button>
           </div>
         </form>
       )}
@@ -362,7 +362,7 @@ export function AdminBrandingPanel() {
                       onChange={(e) => setNoteDrafts((p) => ({ ...p, [item.id]: e.target.value }))}
                       style={{ flex: '1 1 220px' }}
                     />
-                    <Button size="sm" onClick={() => void handleUpdateTicket(item)}>{t.saveNote}</Button>
+                    <Button variant="primary" size="sm" onClick={() => void handleUpdateTicket(item)}>{t.saveNote}</Button>
                   </div>
                 </div>
               );

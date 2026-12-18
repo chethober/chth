@@ -2,7 +2,7 @@
 // opening hours. Keys are the English text, so a missing translation shows English. The admin and
 // panel add their own strings from staff.ts.
 
-import type { Locale } from '../chth-kit/locales.js';
+import type { Locale } from '@chth/ui/locales';
 
 export type Row = Partial<Record<Exclude<Locale, 'en'>, string>>;
 

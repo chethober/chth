@@ -20,8 +20,8 @@ import {
 import { api } from '../services/api';
 import { usePickupSlots } from './usePickupSlots';
 import { applyDocumentLocale, detectLocale, isolateNumber, localizeMenu, setLocale, useLocale, useT, type Locale } from '../i18n';
-import { footerModel } from '../chth-kit/footer.js';
-import { themeToggleModel, toast } from '../chth-kit/shell.js';
+import { footerModel } from '@chth/ui/footer';
+import { themeToggleModel, toast } from '@chth/ui/html-shell';
 
 const DIETARY_OPTIONS: { value: string; label: string; Icon: LucideIcon }[] = [
   { value: 'vegan', label: 'Vegan', Icon: Leaf },

@@ -1,18 +1,30 @@
 # packages/ui
 
-`@chth/ui`. Shared React chrome for platform apps: `WorkspaceShell`, primitives, `Button` variants `'primary' | 'secondary' | 'ghost' | 'danger'`, locale helpers, customer payment adapters, and the admin ad slot.
+`@chth/ui` is the only UI package (ADR-014). Tokens, Vazirmatn, React components, and the framework-free HTML builders.
 
 ## Commands
 
 ```bash
 pnpm --filter @chth/ui typecheck
 pnpm --filter @chth/ui build
+pnpm --filter @chth/ui test
 ```
+
+## Imports
+
+- React: `import { Button, WorkspaceShell } from '@chth/ui'`
+- CSS: `@import '@chth/ui/styles.css'`
+- HTML builders: `@chth/ui/ui`, `@chth/ui/html-shell`, `@chth/ui/brand`
+- Old variant names: `@chth/ui/legacy`
+- Jalali, Persian digits, 24-hour time: `@chth/ui/jalali`
+
+Variants are `solid | soft | outline | ghost`, a tone, and `sm | md | lg`. `primary` still means solid accent.
 
 ## Rules
 
-- Vertical screens (kitchen board, slot calendar, variant gallery, check-in) live in `modules/<id>/web`, not here.
+- Vertical screens stay in `modules/<id>/web`. Shared chrome stays here.
 - `src/payments.ts` charges a business's customer. It does not charge the business.
-- `src/i18n.tsx` is the locale provider. New module strings live in the module's `fa.json` / `en.json`, not in a new table here, unless the string is shared chrome.
-- Logical CSS only. See `docs/guides/i18n-rtl.md`.
+- New module strings live in the module's `fa.json` / `en.json`.
+- Logical CSS only. See `docs/guides/i18n-rtl.md` and `docs/guides/ui.md`.
+- `/dev/ui` is the dev catalog. Do not link it from a production page.
 - Peer dependencies: React 18 or 19, `lucide-react`.

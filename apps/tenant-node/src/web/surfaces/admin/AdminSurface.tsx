@@ -105,7 +105,7 @@ export default function AdminSurface({
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
         <Card title="Set up your Business OS node" subtitle="Sign in with CHTH ID (recommended) or configure fallback passwords">
           <div style={{ display: 'grid', gap: 10, width: 340 }}>
-            <Button
+            <Button variant="primary"
               type="button"
               onClick={() => {
                 window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
@@ -153,7 +153,7 @@ export default function AdminSurface({
       <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
         <Card title={`${settings?.business_name || 'CHTH'} Admin`} subtitle="Owner back-office, accounting, RBAC & all 4 free products">
           <div style={{ display: 'grid', gap: 12, width: 320 }}>
-            <Button
+            <Button variant="primary"
               type="button"
               onClick={() => {
                 window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
@@ -259,7 +259,7 @@ export default function AdminSurface({
               </Select>
             </Field>
             <Field label="Price"><Input type="number" step="0.01" value={newItem.base_price} onChange={(e) => setNewItem((n) => ({ ...n, base_price: e.target.value }))} /></Field>
-            <Button type="submit">Add Catalog Item</Button>
+            <Button variant="primary" type="submit">Add Catalog Item</Button>
           </form>
           {catalog.map((c) => (
             <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--chth-line)' }}>
@@ -299,7 +299,7 @@ export default function AdminSurface({
         <Card
           title="Team & Commission-Based Payroll"
           action={
-            <Button
+            <Button variant="primary"
               size="sm"
               onClick={() =>
                 void apiJson<{ total_gross_cents: number }>('/api/payroll/runs', {
@@ -328,7 +328,7 @@ export default function AdminSurface({
             title="Team Access & Permissions (CHTH ID)"
             subtitle="Grant daily.domain.tld or admin.domain.tld access to your CHTH ID users"
             action={
-              <Button
+              <Button variant="primary"
                 size="sm"
                 onClick={() =>
                   void apiJson<{ inviteUrl: string }>('/api/auth/invites', {
@@ -404,7 +404,7 @@ export default function AdminSurface({
               <Field label="Tagline">
                 <Input value={settings.tagline} onChange={(e) => onSettingsChange({ ...settings, tagline: e.target.value })} />
               </Field>
-              <Button type="submit">Save Settings</Button>
+              <Button variant="primary" type="submit">Save Settings</Button>
             </form>
           </Card>
           <Card title="Free Composable Product Modules" subtitle="All 4 products are free — enable any combination for your Public & Daily apps">

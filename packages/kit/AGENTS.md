@@ -1,8 +1,6 @@
 # packages/kit
 
-`@chth/kit`. Prebuilt kit (`dist/`) used by chth-app, tenant-node, `@chth/ui`, and `@chth/auth-sdk`. The builder is `apps/chth-hub/kit`.
-
-ADR-006: #6 replaces this build with kit v2 and moves the current snapshot to `@chth/kit-legacy`. Until that merges, keep importing this package from platform apps. Do not vendor another copy.
+`@chth/kit` re-exports `@chth/ui` (ADR-014). New code imports `@chth/ui`.
 
 ## Commands
 
@@ -11,10 +9,9 @@ pnpm --filter @chth/kit typecheck
 pnpm --filter @chth/kit build
 ```
 
-Both scripts are no-ops. The files in `dist/` are the build. Rebuild from the hub (`pnpm --filter chth-hub kit:build`) only inside #6.
+Both scripts are no-ops. The files here are re-exports.
 
 ## Rules
 
-- Public entry points are the `exports` map in `package.json` (`./ui`, `./shell`, `./locales`, `./brand`, …).
-- Vazirmatn files live in the kit. New UI uses them for Persian and Arabic.
-- Do not edit `dist/` by hand.
+- Do not add components here.
+- Do not vendor another copy into an app.

@@ -33,4 +33,4 @@ pnpm --filter @chth/tenant-node dev
 - `enabled_modules_json` may still contain `book`. Read it with `canonicalModuleId`.
 - Do not filter mounts by the enabled list. All four verticals stay mounted.
 - Do not edit `wrangler.jsonc`.
-- Button variants from `@chth/ui`: `'primary' | 'secondary' | 'ghost' | 'danger'`.
+- Button variants from `@chth/ui`: `solid | soft | outline | ghost`, plus a tone. `primary` still means solid accent.

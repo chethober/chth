@@ -5,9 +5,9 @@ import {
   themeToggleModel,
   toast,
   type NavbarOptions,
-} from '@chth/kit/shell';
-import { footerModel, type FooterOptions } from '@chth/kit/footer';
-import { languageMenuModel } from '@chth/kit/language-menu';
+} from './kit/shell.js';
+import { footerModel, type FooterOptions } from './kit/footer.js';
+import { languageMenuModel } from './kit/language-menu.js';
 import { useLocale } from './i18n.tsx';
 
 export { toast };

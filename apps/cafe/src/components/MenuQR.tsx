@@ -3,7 +3,7 @@ import qrcode from 'qrcode-generator';
 import { Download, Printer } from 'lucide-react';
 import { Button, Card } from '../ui';
 import { getLocale, tr } from '../i18n';
-import { dirOf } from '../chth-kit/locales.js';
+import { dirOf } from '@chth/ui/locales';
 import { publicMenuUrl } from '../utils/workspace';
 import { escapeHtml, printDocument } from '../utils/print';
 

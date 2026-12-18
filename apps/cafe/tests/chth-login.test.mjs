@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 import { Miniflare, Log, LogLevel, convertV4MiniflareOptions } from 'miniflare';
-import { pkceChallenge, signIdToken } from '../src/chth-kit/auth-protocol.js';
+import { pkceChallenge, signIdToken } from '@chth/ui/auth-protocol';
 
 // Release 1.3: customers sign in with CHTH ID (id.chth.wtf) and hear about their order in @chththcbot.
 // CHTH ID is mocked: it signs id_tokens with a throwaway Ed25519 key that the Worker is told to trust.

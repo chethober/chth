@@ -3,13 +3,13 @@
 // they're sent (no flash of Persian), and the browser script below translates whatever the app
 // renders afterwards: toasts, lists, charts, dialogs.
 
-import { dirOf, isLocale, localeCookie, localeFromCookie } from '../chth-kit/locales.js';
-import type { Locale } from '../chth-kit/locales.js';
-import { footerHtml } from '../chth-kit/footer.js';
-import { languageMenuHtml } from '../chth-kit/language-menu.js';
-import { BRAND_CSS } from '../chth-kit/brand.js';
-import { cookieNoticeHtml, navbarHtml, themeToggleHtml } from '../chth-kit/shell.js';
-import { SHELL_JS } from '../chth-kit/shell-script.js';
+import { dirOf, isLocale, localeCookie, localeFromCookie } from '@chth/ui/locales';
+import type { Locale } from '@chth/ui/locales';
+import { footerHtml } from '@chth/ui/footer';
+import { languageMenuHtml } from '@chth/ui/language-menu';
+import { BRAND_CSS } from '@chth/ui/brand';
+import { cookieNoticeHtml, navbarHtml, themeToggleHtml } from '@chth/ui/html-shell';
+import { SHELL_JS } from '@chth/ui/shell-script';
 import { makeTranslator } from './core.js';
 import catalog from './catalog.json';
 

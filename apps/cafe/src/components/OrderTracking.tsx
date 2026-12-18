@@ -6,7 +6,7 @@ import { pickupLabel } from '../utils/pickupSlots';
 import type { ReceiptData } from '../utils/receipt';
 import { ReceiptView, printReceipt } from './Receipt';
 import { signInUrl, useKit, type CustomerAccount } from './CustomerAccount';
-import { toast } from '../chth-kit/shell.js';
+import { toast } from '@chth/ui/html-shell';
 export interface OrderReceipt { id: string; token: string; number: string }
 export function OrderTracking({ receipt, timeZone = 'UTC', onDismiss, account, clubOn = false, onClaimed }: {
   receipt: OrderReceipt; timeZone?: string; onDismiss: () => void;

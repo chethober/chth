@@ -21,6 +21,7 @@
     "dev:ui": "vite"
   },
   "dependencies": {
+    "@chth/ui": "workspace:*",
     "clsx": "^2.1.1",
     "drizzle-orm": "^0.45.3",
     "hono": "^4.13.16",

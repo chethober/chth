@@ -1,8 +1,8 @@
 import type { Context, Hono } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import {
-  CALLBACK_PATH, CHTH_ID_PUBLIC_KEYS, ID_ORIGIN, authorizeUrl, cafeNotify, cafeOptin, cafeOrderLink, exchangeCafeCode, pkcePair, randomToken, verifyIdToken
-} from '../chth-kit/auth-protocol.js';
+  CALLBACK_PATH, CHTH_ID_PUBLIC_KEYS, authorizeUrl, cafeNotify, cafeOptin, cafeOrderLink, exchangeCafeCode, pkcePair, randomToken, verifyIdToken
+} from '@chth/ui/auth-protocol';
 import type { Env } from '../server';
 import { CHTH_PLACEHOLDER_PREFIX, isChthPlaceholder, normalizePhone } from './customers';
 import { loyaltySettings, memberBalance, syncOrderLoyalty } from './loyalty';
@@ -29,13 +29,15 @@ interface CustomerSession {
 /** Customer sign-in is on unless the deployment sets CHTH_LOGIN=off. */
 export const chthLoginEnabled = (env: Bindings) => String(env.CHTH_LOGIN ?? '').toLowerCase() !== 'off';
 
+const CAFE_ID_ORIGIN = 'https://id.chth.wtf';
+
 function idOrigin(env: Bindings) {
-  if (!env.CHTH_ID_ORIGIN) return ID_ORIGIN;
+  if (!env.CHTH_ID_ORIGIN) return CAFE_ID_ORIGIN;
   try {
     const u = new URL(env.CHTH_ID_ORIGIN);
     const path = u.pathname.replace(/\/$/, '');
     return path ? `${u.origin}${path}` : u.origin;
-  } catch { return ID_ORIGIN; }
+  } catch { return CAFE_ID_ORIGIN; }
 }
 
 function pinnedKeys(env: Bindings) {

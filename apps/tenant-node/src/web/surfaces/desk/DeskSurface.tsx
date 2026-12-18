@@ -149,7 +149,7 @@ export default function DeskSurface({
         <Card title={`${settings?.business_name || 'CHTH'} Daily`} subtitle="Team operations, POS, KDS, bookings & fulfillment">
           <div style={{ display: 'grid', gap: 14, width: 320 }}>
             {authError && <Notice tone="danger">{authError}</Notice>}
-            <Button
+            <Button variant="primary"
               type="button"
               onClick={() => {
                 window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
@@ -218,7 +218,7 @@ export default function DeskSurface({
           <div style={{ flex: '999 1 420px', minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
             {items.map((item) => (
               <Card key={item.id} title={item.name} subtitle={`${item.base_price.toFixed(2)} ${settings?.currency || 'USD'}`}>
-                <Button size="sm" onClick={() => setCart((p) => [...p, { item, quantity: 1 }])}>Add</Button>
+                <Button variant="primary" size="sm" onClick={() => setCart((p) => [...p, { item, quantity: 1 }])}>Add</Button>
               </Card>
             ))}
           </div>
@@ -231,7 +231,7 @@ export default function DeskSurface({
                     <span>{(c.quantity * c.item.base_price).toFixed(2)}</span>
                   </div>
                 ))}
-                <Button disabled={!cart.length} onClick={() => void submitPosOrder()}>Charge &amp; Complete</Button>
+                <Button variant="primary" disabled={!cart.length} onClick={() => void submitPosOrder()}>Charge &amp; Complete</Button>
               </div>
             </Card>
           </div>
@@ -286,7 +286,7 @@ export default function DeskSurface({
             style={{ display: 'flex', gap: 8, maxWidth: 420 }}
           >
             <Input placeholder="Customer ID" value={checkinId} onChange={(e) => setCheckinId(e.target.value)} required />
-            <Button type="submit">Check In</Button>
+            <Button variant="primary" type="submit">Check In</Button>
           </form>
           {checkinMsg && <div style={{ marginTop: 10 }}><Notice tone="success">{checkinMsg}</Notice></div>}
         </Card>

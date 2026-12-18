@@ -26,9 +26,9 @@ apps/gym            Live standalone gym. Transitional.
 modules/<id>        Vertical package. Manifest, migrations, panels, fa/en.
 packages/module-sdk Contract and registry.
 packages/offline    Offline constants. Implementation is #9.
-packages/kit        Shared kit consumed by the platform apps.
-packages/kit-legacy Empty until #6 freezes the pre-v2 kit here.
-packages/ui         WorkspaceShell, buttons, customer payment adapters, i18n helpers.
+packages/ui         The only UI package: tokens, components, HTML builders.
+packages/kit        Thin re-export of @chth/ui.
+packages/kit-legacy Empty name. Do not import it.
 packages/auth-sdk   Session and token helpers used by the apps.
 packages/types      Shared domain types.
 packages/tsconfig   base, worker, react.
@@ -150,7 +150,7 @@ Agents do not run deploys and do not edit workflow secrets.
 
 ## 11. Kit and offline
 
-Kit v2 is the canonical design system. Until #6, platform apps import `@chth/kit` and the standalone apps import `src/chth-kit`. `packages/kit-legacy` is the reserved name for the frozen pre-v2 kit (ADR-006).
+`@chth/ui` is the design system (ADR-014). `@chth/kit` re-exports it. Standalone cafe and gym import `@chth/ui` directly. `packages/kit-legacy` is unused.
 
 Admin and Daily are offline-capable. The working client is `src/web/offline.ts`. The shared layer is #9 (ADR-005, [offline guide](./docs/guides/offline.md)).
 

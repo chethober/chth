@@ -144,7 +144,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
                     style={{ display: 'flex', gap: 8, alignItems: 'center' }}
                   >
                     <Input dir="ltr" value={refundDraft.amount} onChange={(e) => setRefundDraft((p) => ({ ...p, amount: e.target.value }))} style={{ maxWidth: 140 }} />
-                    <Button type="submit" size="sm">{lang === 'fa' ? 'ثبت استرداد' : 'Post refund'}</Button>
+                    <Button variant="primary" type="submit" size="sm">{lang === 'fa' ? 'ثبت استرداد' : 'Post refund'}</Button>
                   </form>
                 )}
               </div>
@@ -183,7 +183,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
               <Input dir="ltr" placeholder="SKU" value={variantDraft.sku} onChange={(e) => setVariantDraft({ ...variantDraft, sku: e.target.value })} style={{ maxWidth: 110 }} />
               <Input dir="ltr" placeholder={lang === 'fa' ? 'قیمت' : 'Price'} value={variantDraft.price} onChange={(e) => setVariantDraft({ ...variantDraft, price: e.target.value })} required style={{ maxWidth: 110 }} />
               <Input dir="ltr" placeholder={lang === 'fa' ? 'موجودی' : 'Stock'} value={variantDraft.stock_qty} onChange={(e) => setVariantDraft({ ...variantDraft, stock_qty: e.target.value })} style={{ maxWidth: 85 }} />
-              <Button type="submit" size="sm">+ {lang === 'fa' ? 'ثبت تنوع' : 'Add Variant'}</Button>
+              <Button variant="primary" type="submit" size="sm">+ {lang === 'fa' ? 'ثبت تنوع' : 'Add Variant'}</Button>
             </form>
           </Card>
 
@@ -245,7 +245,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
             <Input placeholder={lang === 'fa' ? 'نام منطقه (مثلاً تهران - پیک)' : 'Zone name'} value={zoneDraft.name} onChange={(e) => setZoneDraft({ ...zoneDraft, name: e.target.value })} required style={{ flex: '1 1 180px' }} />
             <Input dir="ltr" placeholder={lang === 'fa' ? 'نرخ ثابت' : 'Flat rate'} value={zoneDraft.flat_rate} onChange={(e) => setZoneDraft({ ...zoneDraft, flat_rate: e.target.value })} style={{ maxWidth: 130 }} />
             <Input dir="ltr" placeholder={lang === 'fa' ? 'آستانه رایگان' : 'Free over'} value={zoneDraft.free_over_subtotal} onChange={(e) => setZoneDraft({ ...zoneDraft, free_over_subtotal: e.target.value })} style={{ maxWidth: 140 }} />
-            <Button type="submit" size="sm">+ {lang === 'fa' ? 'افزودن' : 'Add Zone'}</Button>
+            <Button variant="primary" type="submit" size="sm">+ {lang === 'fa' ? 'افزودن' : 'Add Zone'}</Button>
           </form>
           <div style={{ display: 'grid', gap: 6 }}>
             {zones.map((z) => (
@@ -272,7 +272,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
               >
                 <Download width={14} height={14} /> {lang === 'fa' ? 'دریافت خروجی CSV' : 'Load CSV Export'}
               </Button>
-              <Button
+              <Button variant="primary"
                 size="sm"
                 onClick={() =>
                   void storeRepo
@@ -326,7 +326,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
                       onChange={(e) => setQuotePriceById((p) => ({ ...p, [rfq.id]: e.target.value }))}
                       style={{ maxWidth: 160 }}
                     />
-                    <Button
+                    <Button variant="primary"
                       size="sm"
                       onClick={() =>
                         void storeRepo
@@ -387,7 +387,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
             <Field label="Telegram">
               <Input dir="ltr" value={settings.telegram_username || ''} onChange={(e) => setSettings({ ...settings, telegram_username: e.target.value })} placeholder="@store_admin" />
             </Field>
-            <Button type="submit">{lang === 'fa' ? 'ذخیره تنظیمات' : 'Save Settings'}</Button>
+            <Button variant="primary" type="submit">{lang === 'fa' ? 'ذخیره تنظیمات' : 'Save Settings'}</Button>
           </form>
         </Card>
       )}

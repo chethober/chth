@@ -1,24 +1,13 @@
-@import '@chth/ui/styles.css';
 @import 'tailwindcss';
-
-:root {
-  --chth-line: rgba(148, 163, 184, 0.22);
-  --chth-bg: var(--chth-surface, #09090b);
-}
-
-:root[data-theme='light'],
-:root.light {
-  --chth-line: rgba(15, 23, 42, 0.14);
-  --chth-bg: var(--chth-surface, #fafafa);
-}
+@import '@chth/ui/styles.css';
 
 body {
   margin: 0;
-  background: var(--chth-surface, #09090b);
-  color: var(--chth-fg, #fafafa);
-  font-family: var(--chth-font-sans, system-ui, sans-serif);
+  background: var(--chth-surface);
+  color: var(--chth-fg);
+  font-family: var(--chth-font-sans);
 }
 
 :root[dir='rtl'] body {
-  font-family: var(--chth-font-rtl, 'Vazirmatn', system-ui, sans-serif);
+  font-family: var(--chth-font-rtl);
 }

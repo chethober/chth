@@ -145,9 +145,9 @@ export default function DeskSurface({
 
   if (!authed) {
     return (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
+      <div className="ws ws-auth">
         <Card title={`${settings?.business_name || 'CHTH'} Daily`} subtitle="Team operations, POS, KDS, bookings & fulfillment">
-          <div style={{ display: 'grid', gap: 14, width: 320 }}>
+          <div style={{ display: 'grid', gap: 14, width: 320, maxWidth: '100%' }}>
             {authError && <Notice tone="danger">{authError}</Notice>}
             <Button variant="primary"
               type="button"

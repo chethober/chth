@@ -170,7 +170,7 @@ export function PreviewFrame({
     <figure className="ws-card" style={{ margin: 0, overflow: 'hidden' }}>
       <figcaption className="ws-card-head"><h3>{label}</h3></figcaption>
       {src ? (
-        <iframe title={label} src={src} sandbox="" style={{ inlineSize: '100%', blockSize: 420, border: 0, background: 'var(--ws-bg, var(--chth-paper))' }} />
+        <iframe title={label} src={src} sandbox="" style={{ inlineSize: '100%', blockSize: 420, border: 0, background: 'var(--ws-bg, var(--chth-surface))' }} />
       ) : (
         <div className="ws-card-body" style={{ minBlockSize: 180 }}>{children}</div>
       )}

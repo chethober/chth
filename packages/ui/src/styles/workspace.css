@@ -9,24 +9,25 @@
 
 .ws {
   /* Surfaces */
-  --ws-bg: var(--menu-paper, var(--chth-paper));
+  --ws-bg: var(--menu-paper, var(--chth-surface));
   --ws-surface: var(--menu-sheet, var(--chth-surface-raised));
-  --ws-sunken: color-mix(in srgb, var(--menu-paper, var(--chth-paper)) 70%, var(--menu-ink, var(--chth-fg)) 4%);
+  --ws-sunken: color-mix(in srgb, var(--menu-paper, var(--chth-surface)) 70%, var(--menu-ink, var(--chth-fg)) 4%);
   --ws-hover: color-mix(in srgb, var(--menu-ink, var(--chth-fg)) 6%, transparent);
   --ws-pressed: color-mix(in srgb, var(--menu-ink, var(--chth-fg)) 10%, transparent);
-  --ws-material: color-mix(in srgb, var(--menu-paper, var(--chth-paper)) 78%, transparent);
-  --ws-material-heavy: color-mix(in srgb, var(--menu-paper, var(--chth-paper)) 90%, transparent);
+  --ws-material: color-mix(in srgb, var(--menu-paper, var(--chth-surface)) 78%, transparent);
+  --ws-material-heavy: color-mix(in srgb, var(--menu-paper, var(--chth-surface)) 90%, transparent);
   --ws-scrim: color-mix(in srgb, #0d0a07 52%, transparent);
 
   /* Ink */
   --ws-ink: var(--menu-ink, var(--chth-fg));
   --ws-muted: var(--menu-muted, var(--chth-muted));
-  --ws-faint: color-mix(in srgb, var(--menu-muted, var(--chth-muted)) 70%, transparent);
+  --ws-faint: color-mix(in srgb, var(--menu-muted, var(--chth-muted)) 88%, transparent);
   --ws-rule: color-mix(in srgb, var(--menu-rule, var(--chth-line)) 55%, transparent);
   --ws-rule-strong: var(--menu-rule, var(--chth-line));
 
   /* Accent: the café's brand color, tuned for legibility on paper */
-  --ws-accent: var(--menu-accent, var(--chth-accent));
+  --ws-accent: var(--menu-accent, var(--chth-accent-text));
+  --ws-accent-fill: var(--menu-accent, var(--chth-accent));
   --ws-accent-ink: var(--menu-paper, var(--chth-on-accent));
   --ws-accent-soft: color-mix(in srgb, var(--menu-accent, var(--chth-accent)) 14%, transparent);
 
@@ -86,6 +87,8 @@
 html.light .ws,
 :root[data-theme="light"] .ws,
 html[data-theme="light"] .ws {
+  --ws-bg: var(--menu-paper, var(--chth-surface-raised));
+  --ws-surface: var(--menu-sheet, #ffffff);
   --ws-warning: #8a5a00;
   --ws-scrim: color-mix(in srgb, #1d160f 34%, transparent);
   --ws-series-1: #2a78d6;
@@ -312,7 +315,7 @@ a.ws-platform { transition: border-color var(--chth-dur-150) ease, color var(--c
 .ws .chth-btn--ghost { color: var(--ws-muted); }
 .ws .chth-btn--danger { color: var(--chth-on-danger); }
 /* Café variants. The kit also emits solid/soft/ghost + tone, so these match both class sets. */
-.ws :is(.chth-btn--accent, .chth-btn--solid.chth-btn--accent) { background: var(--ws-accent); border-color: var(--ws-accent); color: var(--ws-accent-ink); }
+.ws :is(.chth-btn--accent, .chth-btn--solid.chth-btn--accent) { background: var(--ws-accent-fill); border-color: var(--ws-accent-fill); color: var(--ws-accent-ink); }
 .ws :is(.chth-btn--tonal, .chth-btn--soft.chth-btn--accent) { background: var(--ws-accent-soft); color: var(--ws-accent); }
 .ws :is(.chth-btn--danger-ghost, .chth-btn--ghost.chth-btn--danger) { background: transparent; color: var(--ws-danger); }
 @media (hover: hover) and (pointer: fine) {
@@ -838,7 +841,7 @@ html[data-motion='reduced'] .ws *, html[data-motion='reduced'] .ws *::before, ht
   .ws-shell[data-collapsed] .ws-nav-label::after { content: ''; display: block; height: 1px; background: var(--ws-rule); }
   .ws-shell[data-collapsed] .ws-nav-count {
     position: absolute; top: 4px; inset-inline-end: 6px; min-width: 16px; height: 16px; padding: 0 var(--chth-space-4); border-radius: var(--chth-radius-sm);
-    background: var(--ws-accent); color: var(--ws-accent-ink); font-size: var(--chth-text-10); font-weight: 700; display: grid; place-items: center;
+    background: var(--ws-accent-fill); color: var(--ws-accent-ink); font-size: var(--chth-text-10); font-weight: 700; display: grid; place-items: center;
   }
   .ws-shell[data-collapsed] .ws-live { justify-content: center; padding: var(--chth-space-8) 0; gap: 0; }
   .ws-shell[data-collapsed] .ws-nav-sub { display: none; }

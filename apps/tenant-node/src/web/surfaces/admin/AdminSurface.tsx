@@ -102,9 +102,9 @@ export default function AdminSurface({
 
   if (!authed && setupRequired) {
     return (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
+      <div className="ws ws-auth">
         <Card title="Set up your Business OS node" subtitle="Sign in with CHTH ID (recommended) or configure fallback passwords">
-          <div style={{ display: 'grid', gap: 10, width: 340 }}>
+          <div style={{ display: 'grid', gap: 10, width: 340, maxWidth: '100%' }}>
             <Button variant="primary"
               type="button"
               onClick={() => {
@@ -150,9 +150,9 @@ export default function AdminSurface({
 
   if (!authed) {
     return (
-      <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', padding: 20 }}>
+      <div className="ws ws-auth">
         <Card title={`${settings?.business_name || 'CHTH'} Admin`} subtitle="Owner back-office, accounting, RBAC & all 4 free products">
-          <div style={{ display: 'grid', gap: 12, width: 320 }}>
+          <div style={{ display: 'grid', gap: 12, width: 320, maxWidth: '100%' }}>
             <Button variant="primary"
               type="button"
               onClick={() => {

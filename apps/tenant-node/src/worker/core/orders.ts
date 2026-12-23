@@ -1,9 +1,20 @@
 import type { Hono } from 'hono';
 import type { OrderType } from '@chth/types';
+import { formatMoney } from '@chth/ui/money';
+import { formatDigits, formatDisplayDate, formatTime24h } from '@chth/ui/jalali';
 import type { TenantEnv } from '../env.ts';
 import { buildJournalStatements } from './accounting.ts';
 import { requireAuth } from './auth.ts';
-import { bumpSyncVersion } from './db.ts';
+import { bumpSyncVersion, ensureTenantSeeds } from './db.ts';
+
+function escHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 interface OrderItemInput {
   catalog_item_id: string;
@@ -50,9 +61,15 @@ export function registerOrderRoutes(app: Hono<TenantEnv>) {
     const existing = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(orderId).first();
     if (existing) return c.json({ success: true, data: existing, replayed: true });
 
-    const settings = await c.env.DB.prepare('SELECT tax_rate, currency, module_configs_json FROM business_settings WHERE id = ?')
+    let settings = await c.env.DB.prepare('SELECT tax_rate, currency, module_configs_json FROM business_settings WHERE id = ?')
       .bind('business_config')
       .first<{ tax_rate: number; currency: string; module_configs_json: string }>();
+    if (!settings) {
+      await ensureTenantSeeds(c.env.DB, c.env);
+      settings = await c.env.DB.prepare('SELECT tax_rate, currency, module_configs_json FROM business_settings WHERE id = ?')
+        .bind('business_config')
+        .first<{ tax_rate: number; currency: string; module_configs_json: string }>();
+    }
     const taxRate = Number(settings?.tax_rate ?? 0);
     const currency = settings?.currency || 'IRT';
 
@@ -172,27 +189,26 @@ export function registerOrderRoutes(app: Hono<TenantEnv>) {
       ...skuDeductions,
     ];
 
-    // Automatic balanced double-entry journal entry for paid orders
-    if (authed && totalAmount > 0) {
+    // Automatic balanced double-entry journal entry for ALL orders (paid -> 1000/1010, unpaid public -> 1100 AR)
+    let journalStmts: D1PreparedStatement[] = [];
+    if (totalAmount > 0) {
       const totalCents = Math.round(totalAmount * 100);
       const taxCents = Math.round(taxAmount * 100);
       const revCents = totalCents - taxCents;
-      const assetAcc = paymentMethod === 'cash' ? '1000' : '1010';
+      const debitAcc = authed ? (paymentMethod === 'cash' ? '1000' : '1010') : '1100';
       const lines = [
-        { accountCode: assetAcc, debitCents: totalCents, memo: `Order ${orderNumber}` },
+        { accountCode: debitAcc, debitCents: totalCents, memo: `Order ${orderNumber}` },
         ...(revCents > 0 ? [{ accountCode: '4000', creditCents: revCents, memo: 'Sales revenue' }] : []),
         ...(taxCents > 0 ? [{ accountCode: '2200', creditCents: taxCents, memo: 'Sales tax' }] : []),
       ];
-      stmts.push(
-        ...buildJournalStatements(c.env.DB, {
-          referenceType: 'order',
-          referenceId: orderId,
-          description: `Order ${orderNumber} (${paymentMethod})`,
-          entryDate: now.slice(0, 10),
-          createdBy: c.get('actorId'),
-          lines,
-        }),
-      );
+      journalStmts = buildJournalStatements(c.env.DB, {
+        referenceType: 'order',
+        referenceId: orderId,
+        description: `Order ${orderNumber} (${authed ? paymentMethod : 'unpaid'})`,
+        entryDate: now.slice(0, 10),
+        createdBy: c.get('actorId'),
+        lines,
+      });
     }
 
     // Core Catalog Hook: Inventory BOM recipe deduction (always active)
@@ -249,7 +265,131 @@ export function registerOrderRoutes(app: Hono<TenantEnv>) {
     }
 
     await bumpSyncVersion(c.env.DB);
+
+    if (journalStmts.length > 0) {
+      try {
+        await c.env.DB.batch(journalStmts);
+      } catch (err) {
+        console.error('Order saved but ledger posting failed:', err);
+        return c.json(
+          {
+            success: false,
+            order_saved: true,
+            error: 'ledger_posting_failed',
+            message: `Order was saved, but ledger posting failed: ${err instanceof Error ? err.message : String(err)}`,
+            data: { id: orderId, order_number: orderNumber, total_amount: totalAmount, status },
+          },
+          500,
+        );
+      }
+    }
+
     return c.json({ success: true, data: { id: orderId, order_number: orderNumber, total_amount: totalAmount, status } }, 201);
+  });
+
+  app.get('/api/orders/:id/receipt', requireAuth(['admin', 'desk']), async (c) => {
+    const id = c.req.param('id');
+    const order = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first<Record<string, any>>();
+    if (!order) return c.text('Order not found', 404);
+    const items = (
+      await c.env.DB.prepare('SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC')
+        .bind(id)
+        .all<Record<string, any>>()
+    ).results ?? [];
+    const settings = await c.env.DB.prepare('SELECT business_name, contact_phone, address, city, currency FROM business_settings WHERE id = ?')
+      .bind('business_config')
+      .first<Record<string, any>>();
+
+    const lang: 'fa' | 'en' = c.req.query('lang') === 'en' ? 'en' : 'fa';
+    const dir = lang === 'fa' ? 'rtl' : 'ltr';
+    const currency = String(order.currency || settings?.currency || 'IRT');
+    const businessName = String(settings?.business_name || (lang === 'fa' ? 'کافه نمونه' : 'Sample Cafe'));
+    const money = (v: number) => escHtml(formatMoney(Number(v || 0), { currency, locale: lang }));
+    const qtyText = (v: number) => escHtml(formatDigits(String(v), lang));
+    const dateStr = escHtml(formatDisplayDate(String(order.created_at), lang));
+    const timeStr = escHtml(formatTime24h(String(order.created_at), lang));
+
+    const payLabel = lang === 'fa'
+      ? (order.payment_method === 'cash' ? 'نقدی' : 'کارت‌خوان')
+      : (order.payment_method === 'cash' ? 'Cash' : 'Card');
+
+    const rowsHtml = items.map((item) => {
+      let variants: string[] = [];
+      try {
+        const parsed = JSON.parse(String(item.variants_json || '[]'));
+        if (Array.isArray(parsed)) variants = parsed.map(String);
+      } catch { /* ignore */ }
+      const variantLine = variants.length ? `<div class="muted">${escHtml(variants.join('، '))}</div>` : '';
+      return `
+        <div class="row">
+          <div class="item">
+            <span>${qtyText(Number(item.quantity || 1))}× ${escHtml(item.item_name)}</span>
+            ${variantLine}
+          </div>
+          <div class="num">${money(Number(item.item_total || 0))}</div>
+        </div>
+      `;
+    }).join('');
+
+    const html = `<!doctype html>
+<html lang="${lang}" dir="${dir}">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>${escHtml(order.order_number)} · ${escHtml(businessName)}</title>
+  <style>
+    @page { size: 80mm auto; margin: 0; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: Vazirmatn, system-ui, -apple-system, sans-serif;
+      margin: 0 auto;
+      padding: 12px;
+      width: 80mm;
+      max-width: 100%;
+      color: #111;
+      background: #fff;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    .center { text-align: center; }
+    h1 { font-size: 16px; margin: 0 0 2px; }
+    .muted { color: #555; font-size: 11px; }
+    .hr { border-top: 1px dashed #999; margin: 8px 0; }
+    .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin: 4px 0; }
+    .num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .total { font-weight: 700; font-size: 14px; }
+    .actions { margin-top: 14px; text-align: center; }
+    button { padding: 6px 14px; font-family: inherit; font-size: 12px; cursor: pointer; border: 1px solid #111; background: #111; color: #fff; border-radius: 6px; }
+    @media print { .actions { display: none; } body { padding: 4mm; } }
+  </style>
+</head>
+<body>
+  <div class="center">
+    <h1>${escHtml(businessName)}</h1>
+    ${settings?.address ? `<div class="muted">${escHtml(settings.address)}</div>` : ''}
+    ${settings?.contact_phone ? `<div class="muted" dir="ltr">${escHtml(settings.contact_phone)}</div>` : ''}
+  </div>
+  <div class="hr"></div>
+  <div class="row"><span>${lang === 'fa' ? 'شماره سفارش' : 'Order'}</span><strong class="num" dir="ltr">${escHtml(order.order_number)}</strong></div>
+  <div class="row"><span>${lang === 'fa' ? 'تاریخ' : 'Date'}</span><span class="num">${dateStr} · ${timeStr}</span></div>
+  <div class="row"><span>${lang === 'fa' ? 'مشتری' : 'Customer'}</span><span>${escHtml(order.customer_name || '')}</span></div>
+  <div class="row"><span>${lang === 'fa' ? 'پرداخت' : 'Payment'}</span><span>${escHtml(payLabel)}</span></div>
+  <div class="hr"></div>
+  ${rowsHtml}
+  <div class="hr"></div>
+  <div class="row"><span>${lang === 'fa' ? 'جمع جزء' : 'Subtotal'}</span><span class="num">${money(Number(order.subtotal || 0))}</span></div>
+  ${Number(order.discount_amount || 0) > 0 ? `<div class="row"><span>${lang === 'fa' ? 'تخفیف' : 'Discount'}</span><span class="num">-${money(Number(order.discount_amount))}</span></div>` : ''}
+  ${Number(order.tax_amount || 0) > 0 ? `<div class="row"><span>${lang === 'fa' ? 'مالیات' : 'Tax'}</span><span class="num">${money(Number(order.tax_amount))}</span></div>` : ''}
+  ${Number(order.shipping_fee || 0) > 0 ? `<div class="row"><span>${lang === 'fa' ? 'ارسال' : 'Shipping'}</span><span class="num">${money(Number(order.shipping_fee))}</span></div>` : ''}
+  <div class="hr"></div>
+  <div class="row total"><span>${lang === 'fa' ? 'جمع کل' : 'Total'}</span><span class="num">${money(Number(order.total_amount || 0))}</span></div>
+  ${order.guest_note ? `<div class="hr"></div><div class="muted">${escHtml(order.guest_note)}</div>` : ''}
+  <div class="center muted" style="margin-top:10px">${lang === 'fa' ? 'از خرید شما سپاسگزاریم' : 'Thank you for your order'}</div>
+  <div class="actions"><button type="button" onclick="window.print()">${lang === 'fa' ? 'چاپ رسید' : 'Print receipt'}</button></div>
+</body>
+</html>`;
+
+    return c.html(html);
   });
 
   app.put('/api/orders/:id/status', requireAuth(['admin', 'desk']), async (c) => {

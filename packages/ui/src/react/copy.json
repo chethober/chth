@@ -2080,5 +2080,539 @@
     "ar": "مسودة",
     "ru": "Черновик",
     "es": "Borrador"
+  },
+  "Team operations, POS, KDS, bookings & fulfillment": {
+    "fa": "عملیات تیم، صندوق فروش، آشپزخانه، رزروها و ارسال",
+    "ar": "عمليات الفريق ونقطة البيع والمطبخ والحجوزات",
+    "ru": "Операции, касса, кухня и заказы",
+    "es": "Operaciones, POS, cocina y pedidos"
+  },
+  "Or Daily Password": {
+    "fa": "یا رمز پیشخوان",
+    "ar": "أو كلمة مرور لوحة اليوم",
+    "ru": "Или пароль смены",
+    "es": "O contraseña diaria"
+  },
+  "Sign in with Password": {
+    "fa": "ورود با رمز عبور",
+    "ar": "تسجيل الدخول بكلمة المرور",
+    "ru": "Войти с паролем",
+    "es": "Entrar con contraseña"
+  },
+  "Or Staff Quick PIN": {
+    "fa": "یا پین سریع همکاران",
+    "ar": "أو رمز PIN السريع",
+    "ru": "Или быстрый PIN",
+    "es": "O PIN rápido"
+  },
+  "4-digit PIN": {
+    "fa": "پین ۴ رقمی",
+    "ar": "رمز 4 أرقام",
+    "ru": "4-значный PIN",
+    "es": "PIN de 4 dígitos"
+  },
+  "Clock / Switch via PIN": {
+    "fa": "ورود یا تعویض کاربر با پین",
+    "ar": "تبديل عبر PIN",
+    "ru": "Войти по PIN",
+    "es": "Entrar con PIN"
+  },
+  "PIN login failed": {
+    "fa": "ورود با پین ناموفق بود.",
+    "ar": "فشل الدخول بـ PIN.",
+    "ru": "Ошибка входа по PIN.",
+    "es": "Error de PIN."
+  },
+  "Quick POS": {
+    "fa": "صندوق سریع",
+    "ar": "نقطة بيع سريعة",
+    "ru": "Быстрая касса",
+    "es": "POS rápido"
+  },
+  "Orders": {
+    "fa": "سفارش‌ها",
+    "ar": "الطلبات",
+    "ru": "Заказы",
+    "es": "Pedidos"
+  },
+  "Kitchen KDS": {
+    "fa": "آشپزخانه و بار (KDS)",
+    "ar": "شاشة المطبخ (KDS)",
+    "ru": "Кухня (KDS)",
+    "es": "Cocina (KDS)"
+  },
+  "Bookings": {
+    "fa": "رزروها",
+    "ar": "الحجوزات",
+    "ru": "Бронирования",
+    "es": "Reservas"
+  },
+  "Fulfillment": {
+    "fa": "ارسال و تحویل",
+    "ar": "التجهيز والتوصيل",
+    "ru": "Доставка",
+    "es": "Envíos"
+  },
+  "Gym Check-in": {
+    "fa": "ورود باشگاه",
+    "ar": "تسجيل دخول النادي",
+    "ru": "Вход в зал",
+    "es": "Registro gimnasio"
+  },
+  "Checklist": {
+    "fa": "چک‌لیست روزانه",
+    "ar": "قائمة المهام",
+    "ru": "Чек-лист",
+    "es": "Lista diaria"
+  },
+  "Shifts": {
+    "fa": "شیفت‌ها",
+    "ar": "المناوبات",
+    "ru": "Смены",
+    "es": "Turnos"
+  },
+  "Current Ticket": {
+    "fa": "فاکتور فعلی",
+    "ar": "الطلب الحالي",
+    "ru": "Текущий чек",
+    "es": "Ticket actual"
+  },
+  "Charge & Complete": {
+    "fa": "ثبت و تسویه سفارش",
+    "ar": "تحصيل وإتمام",
+    "ru": "Оплатить и завершить",
+    "es": "Cobrar y completar"
+  },
+  "Search menu or catalog...": {
+    "fa": "جست‌وجو در منو یا کاتالوگ...",
+    "ar": "ابحث في القائمة...",
+    "ru": "Поиск в каталоге...",
+    "es": "Buscar en el catálogo..."
+  },
+  "Customer": {
+    "fa": "مشتری",
+    "ar": "العميل",
+    "ru": "Клиент",
+    "es": "Cliente"
+  },
+  "Walk-in customer": {
+    "fa": "مشتری حضوری",
+    "ar": "عميل مباشر",
+    "ru": "Гость",
+    "es": "Cliente presencial"
+  },
+  "Order type": {
+    "fa": "نوع سفارش",
+    "ar": "نوع الطلب",
+    "ru": "Тип заказа",
+    "es": "Tipo de pedido"
+  },
+  "Order type: pos_sale": {
+    "fa": "فروش حضوری",
+    "ar": "بيع مباشر",
+    "ru": "Касса",
+    "es": "Venta POS"
+  },
+  "Order type: dine_in": {
+    "fa": "سرو در محل",
+    "ar": "داخل المحل",
+    "ru": "В зале",
+    "es": "En mesa"
+  },
+  "Order type: pickup": {
+    "fa": "تحویل حضوری",
+    "ar": "استلام",
+    "ru": "Самовывоз",
+    "es": "Para llevar"
+  },
+  "Order type: shipping": {
+    "fa": "ارسال پستی",
+    "ar": "شحن",
+    "ru": "Доставка",
+    "es": "Envío"
+  },
+  "Table / Note": {
+    "fa": "میز یا یادداشت",
+    "ar": "طاولة أو ملاحظة",
+    "ru": "Стол / заметка",
+    "es": "Mesa o nota"
+  },
+  "Subtotal": {
+    "fa": "جمع جزء",
+    "ar": "المجموع الفرعي",
+    "ru": "Подытог",
+    "es": "Subtotal"
+  },
+  "Total": {
+    "fa": "جمع کل",
+    "ar": "الإجمالي",
+    "ru": "Итого",
+    "es": "Total"
+  },
+  "Order {number} saved!": {
+    "fa": "سفارش {number} ثبت شد.",
+    "ar": "تم حفظ الطلب {number}.",
+    "ru": "Заказ {number} сохранён.",
+    "es": "Pedido {number} guardado."
+  },
+  "Order queued offline. It will sync when back online.": {
+    "fa": "سفارش در صف آفلاین ذخیره شد و پس از اتصال ارسال می‌شود.",
+    "ar": "تم حفظ الطلب دون اتصال.",
+    "ru": "Заказ поставлен в офлайн-очередь.",
+    "es": "Pedido guardado sin conexión."
+  },
+  "Order saved, but ledger posting failed. Check Accounting.": {
+    "fa": "سفارش ذخیره شد اما ثبت سند حسابداری ناموفق بود. دفترکل را بررسی کنید.",
+    "ar": "تم حفظ الطلب لكن تعذر الترحيل.",
+    "ru": "Заказ сохранён, но проводка не удалась.",
+    "es": "Pedido guardado, falló el asiento."
+  },
+  "Print receipt": {
+    "fa": "چاپ رسید",
+    "ar": "طباعة الإيصال",
+    "ru": "Печать чека",
+    "es": "Imprimir recibo"
+  },
+  "Cart is empty": {
+    "fa": "سبد سفارش خالی است.",
+    "ar": "السلة فارغة.",
+    "ru": "Корзина пуста.",
+    "es": "Carrito vacío."
+  },
+  "Recent Orders": {
+    "fa": "سفارش‌های اخیر",
+    "ar": "الطلبات الأخيرة",
+    "ru": "Последние заказы",
+    "es": "Pedidos recientes"
+  },
+  "No orders yet.": {
+    "fa": "هنوز سفارشی ثبت نشده است.",
+    "ar": "لا توجد طلبات بعد.",
+    "ru": "Заказов пока нет.",
+    "es": "Sin pedidos aún."
+  },
+  "All": {
+    "fa": "همه",
+    "ar": "الكل",
+    "ru": "Все",
+    "es": "Todos"
+  },
+  "Order status: open": {
+    "fa": "باز",
+    "ar": "مفتوح",
+    "ru": "Открыт",
+    "es": "Abierto"
+  },
+  "Order status: in_progress": {
+    "fa": "در حال آماده‌سازی",
+    "ar": "قيد التجهيز",
+    "ru": "В работе",
+    "es": "En preparación"
+  },
+  "Order status: fulfilled": {
+    "fa": "تحویل شده",
+    "ar": "مكتمل",
+    "ru": "Выполнен",
+    "es": "Completado"
+  },
+  "Order status: cancelled": {
+    "fa": "لغو شده",
+    "ar": "ملغي",
+    "ru": "Отменён",
+    "es": "Cancelado"
+  },
+  "Start preparing": {
+    "fa": "شروع آماده‌سازی",
+    "ar": "بدء التجهيز",
+    "ru": "В работу",
+    "es": "Preparar"
+  },
+  "Complete": {
+    "fa": "تکمیل",
+    "ar": "إكمال",
+    "ru": "Готово",
+    "es": "Completar"
+  },
+  "Cancel order": {
+    "fa": "لغو سفارش",
+    "ar": "إلغاء الطلب",
+    "ru": "Отменить",
+    "es": "Cancelar"
+  },
+  "Reopen": {
+    "fa": "بازگشایی",
+    "ar": "إعادة فتح",
+    "ru": "Открыть снова",
+    "es": "Reabrir"
+  },
+  "Loading KDS…": {
+    "fa": "در حال بارگذاری آشپزخانه...",
+    "ar": "جاري تحميل المطبخ...",
+    "ru": "Загрузка кухни...",
+    "es": "Cargando cocina..."
+  },
+  "Loading bookings…": {
+    "fa": "در حال بارگذاری رزروها...",
+    "ar": "جاري تحميل الحجوزات...",
+    "ru": "Загрузка броней...",
+    "es": "Cargando reservas..."
+  },
+  "Loading store fulfillment…": {
+    "fa": "در حال بارگذاری ارسال...",
+    "ar": "جاري تحميل التجهيز...",
+    "ru": "Загрузка доставки...",
+    "es": "Cargando envíos..."
+  },
+  "Member Check-in": {
+    "fa": "ورود اعضا",
+    "ar": "تسجيل حضور الأعضاء",
+    "ru": "Вход участников",
+    "es": "Registro"
+  },
+  "Fast desk check-in via customer ID or QR": {
+    "fa": "ثبت ورود سریع با شناسه یا QR",
+    "ar": "تسجيل سريع عبر المعرف أو QR",
+    "ru": "Быстрый вход по ID или QR",
+    "es": "Registro rápido"
+  },
+  "Customer ID": {
+    "fa": "شناسه مشتری",
+    "ar": "معرف العميل",
+    "ru": "ID клиента",
+    "es": "ID de cliente"
+  },
+  "Check In": {
+    "fa": "ثبت ورود",
+    "ar": "تسجيل",
+    "ru": "Отметить",
+    "es": "Registrar"
+  },
+  "Daily Checklist": {
+    "fa": "چک‌لیست روزانه",
+    "ar": "قائمة المهام اليومية",
+    "ru": "Ежедневный чек-лист",
+    "es": "Lista diaria"
+  },
+  "Staff Shifts": {
+    "fa": "شیفت‌های همکاران",
+    "ar": "مناوبات الفريق",
+    "ru": "Смены сотрудников",
+    "es": "Turnos del equipo"
+  },
+  "Operations ready.": {
+    "fa": "آماده برای عملیات روزانه.",
+    "ar": "جاهز للعمل.",
+    "ru": "Готово к работе.",
+    "es": "Listo."
+  },
+  "Task title": {
+    "fa": "عنوان کار",
+    "ar": "عنوان المهمة",
+    "ru": "Задача",
+    "es": "Tarea"
+  },
+  "Add task": {
+    "fa": "افزودن کار",
+    "ar": "إضافة مهمة",
+    "ru": "Добавить задачу",
+    "es": "Añadir tarea"
+  },
+  "Priority": {
+    "fa": "اولویت",
+    "ar": "الأولوية",
+    "ru": "Приоритет",
+    "es": "Prioridad"
+  },
+  "Priority: low": {
+    "fa": "کم",
+    "ar": "منخفضة",
+    "ru": "Низкий",
+    "es": "Baja"
+  },
+  "Priority: medium": {
+    "fa": "متوسط",
+    "ar": "متوسطة",
+    "ru": "Средний",
+    "es": "Media"
+  },
+  "Priority: high": {
+    "fa": "فوری",
+    "ar": "عالية",
+    "ru": "Высокий",
+    "es": "Alta"
+  },
+  "Task category: Opening": {
+    "fa": "بازگشایی",
+    "ar": "الافتتاح",
+    "ru": "Открытие",
+    "es": "Apertura"
+  },
+  "Task category: Service": {
+    "fa": "سرویس",
+    "ar": "الخدمة",
+    "ru": "Сервис",
+    "es": "Servicio"
+  },
+  "Task category: Cleaning": {
+    "fa": "نظافت",
+    "ar": "التنظيف",
+    "ru": "Уборка",
+    "es": "Limpieza"
+  },
+  "Task category: Closing": {
+    "fa": "بستن کافه",
+    "ar": "الإغلاق",
+    "ru": "Закрытие",
+    "es": "Cierre"
+  },
+  "Assigned to": {
+    "fa": "مسئول",
+    "ar": "المسؤول",
+    "ru": "Исполнитель",
+    "es": "Asignado"
+  },
+  "Unassigned": {
+    "fa": "بدون مسئول",
+    "ar": "غير معين",
+    "ru": "Не назначено",
+    "es": "Sin asignar"
+  },
+  "No tasks yet.": {
+    "fa": "هنوز موردی در چک‌لیست نیست.",
+    "ar": "لا توجد مهام بعد.",
+    "ru": "Задач пока нет.",
+    "es": "Sin tareas aún."
+  },
+  "Completed": {
+    "fa": "انجام شده",
+    "ar": "مكتمل",
+    "ru": "Готово",
+    "es": "Completado"
+  },
+  "Active shifts": {
+    "fa": "شیفت‌های فعال",
+    "ar": "المناوبات النشطة",
+    "ru": "Активные смены",
+    "es": "Turnos activos"
+  },
+  "Recent shifts": {
+    "fa": "شیفت‌های اخیر",
+    "ar": "المناوبات الأخيرة",
+    "ru": "Недавние смены",
+    "es": "Turnos recientes"
+  },
+  "Clock in": {
+    "fa": "ثبت ورود",
+    "ar": "بدء المناوبة",
+    "ru": "Начать смену",
+    "es": "Entrar"
+  },
+  "Clock out": {
+    "fa": "ثبت خروج",
+    "ar": "إنهاء المناوبة",
+    "ru": "Завершить смену",
+    "es": "Salir"
+  },
+  "Staff member": {
+    "fa": "همکار",
+    "ar": "الموظف",
+    "ru": "Сотрудник",
+    "es": "Empleado"
+  },
+  "Hours": {
+    "fa": "مدت (ساعت)",
+    "ar": "الساعات",
+    "ru": "Часы",
+    "es": "Horas"
+  },
+  "No active shifts.": {
+    "fa": "شیفت فعالی وجود ندارد.",
+    "ar": "لا توجد مناوبات نشطة.",
+    "ru": "Нет активных смен.",
+    "es": "Sin turnos activos."
+  },
+  "No shifts recorded yet.": {
+    "fa": "هنوز شیفتی ثبت نشده است.",
+    "ar": "لا توجد مناوبات بعد.",
+    "ru": "Смен пока нет.",
+    "es": "Sin turnos aún."
+  },
+  "Mark in progress": {
+    "fa": "در حال بررسی",
+    "ar": "قيد المعالجة",
+    "ru": "В работу",
+    "es": "En curso"
+  },
+  "Resolve": {
+    "fa": "حل شد",
+    "ar": "تم الحل",
+    "ru": "Решено",
+    "es": "Resolver"
+  },
+  "Inbox status: new": {
+    "fa": "جدید",
+    "ar": "جديد",
+    "ru": "Новое",
+    "es": "Nuevo"
+  },
+  "Inbox status: in_progress": {
+    "fa": "در حال بررسی",
+    "ar": "قيد المعالجة",
+    "ru": "В работе",
+    "es": "En curso"
+  },
+  "Inbox status: resolved": {
+    "fa": "پاسخ‌داده‌شده",
+    "ar": "تم الحل",
+    "ru": "Решено",
+    "es": "Resuelto"
+  },
+  "POS sale": {
+    "fa": "فروش حضوری",
+    "ar": "بيع مباشر",
+    "ru": "Касса",
+    "es": "Venta POS"
+  },
+  "Dine in": {
+    "fa": "سرو در محل",
+    "ar": "داخل المحل",
+    "ru": "В зале",
+    "es": "En mesa"
+  },
+  "Pickup": {
+    "fa": "تحویل حضوری",
+    "ar": "استلام",
+    "ru": "Самовывоз",
+    "es": "Para llevar"
+  },
+  "Shipping": {
+    "fa": "ارسال پستی",
+    "ar": "شحن",
+    "ru": "Доставка",
+    "es": "Envío"
+  },
+  "Open": {
+    "fa": "باز",
+    "ar": "مفتوح",
+    "ru": "Открыт",
+    "es": "Abierto"
+  },
+  "In progress": {
+    "fa": "در حال آماده‌سازی",
+    "ar": "قيد التجهيز",
+    "ru": "В работе",
+    "es": "En preparación"
+  },
+  "Fulfilled": {
+    "fa": "تحویل شده",
+    "ar": "مكتمل",
+    "ru": "Выполнен",
+    "es": "Completado"
+  },
+  "Cancelled": {
+    "fa": "لغو شده",
+    "ar": "ملغي",
+    "ru": "Отменён",
+    "es": "Cancelado"
   }
 }

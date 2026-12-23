@@ -448,5 +448,719 @@
     "ar": "جارٍ التحميل…",
     "ru": "Загрузка…",
     "es": "Cargando…"
+  },
+  "Admin": {
+    "fa": "مدیریت",
+    "ar": "الإدارة",
+    "ru": "Админ",
+    "es": "Admin"
+  },
+  "Daily": {
+    "fa": "پیشخوان",
+    "ar": "اليومي",
+    "ru": "Смена",
+    "es": "Diario"
+  },
+  "Admin navigation": {
+    "fa": "منوی مدیریت",
+    "ar": "تنقل الإدارة",
+    "ru": "Навигация админа",
+    "es": "Navegación de administración"
+  },
+  "Panel navigation": {
+    "fa": "منوی پیشخوان",
+    "ar": "تنقل اللوحة",
+    "ru": "Навигация панели",
+    "es": "Navegación del panel"
+  },
+  "CHTH Business": {
+    "fa": "کسب‌وکار CHTH",
+    "ar": "أعمال CHTH",
+    "ru": "Бизнес CHTH",
+    "es": "Negocio CHTH"
+  },
+  "CHTH Admin": {
+    "fa": "مدیریت CHTH",
+    "ar": "إدارة CHTH",
+    "ru": "Админ CHTH",
+    "es": "Admin CHTH"
+  },
+  "CHTH Daily": {
+    "fa": "پیشخوان CHTH",
+    "ar": "يومي CHTH",
+    "ru": "Смена CHTH",
+    "es": "Diario CHTH"
+  },
+  "Loading workspace…": {
+    "fa": "در حال بارگذاری محیط کار…",
+    "ar": "جارٍ تحميل مساحة العمل…",
+    "ru": "Загрузка рабочей среды…",
+    "es": "Cargando espacio…"
+  },
+  "Loading product module…": {
+    "fa": "در حال بارگذاری ماژول…",
+    "ar": "جارٍ تحميل الوحدة…",
+    "ru": "Загрузка модуля…",
+    "es": "Cargando módulo…"
+  },
+  "Loading inventory…": {
+    "fa": "در حال بارگذاری انبار…",
+    "ar": "جارٍ تحميل المخزون…",
+    "ru": "Загрузка склада…",
+    "es": "Cargando inventario…"
+  },
+  "Loading loyalty…": {
+    "fa": "در حال بارگذاری باشگاه مشتریان…",
+    "ar": "جارٍ تحميل الولاء…",
+    "ru": "Загрузка лояльности…",
+    "es": "Cargando fidelidad…"
+  },
+  "Set up your business workspace": {
+    "fa": "راه‌اندازی فضای کسب‌وکار",
+    "ar": "إعداد مساحة العمل",
+    "ru": "Настройка пространства",
+    "es": "Configura tu espacio"
+  },
+  "Sign in with CHTH ID (recommended) or configure fallback passwords": {
+    "fa": "ورود با شناسه CHTH (پیشنهادی) یا تنظیم گذرواژه پشتیبان",
+    "ar": "سجّل الدخول عبر CHTH ID أو اضبط كلمات مرور احتياطية",
+    "ru": "Войдите через CHTH ID или задайте резервные пароли",
+    "es": "Inicia sesión con CHTH ID o configura contraseñas de respaldo"
+  },
+  "Continue with CHTH ID": {
+    "fa": "ادامه با شناسه CHTH",
+    "ar": "المتابعة باستخدام CHTH ID",
+    "ru": "Продолжить с CHTH ID",
+    "es": "Continuar con CHTH ID"
+  },
+  "Sign in with CHTH ID": {
+    "fa": "ورود با شناسه CHTH",
+    "ar": "تسجيل الدخول عبر CHTH ID",
+    "ru": "Войти через CHTH ID",
+    "es": "Iniciar sesión con CHTH ID"
+  },
+  "Setup token (if required)": {
+    "fa": "کد راه‌اندازی (در صورت نیاز)",
+    "ar": "رمز الإعداد (إن لزم)",
+    "ru": "Токен настройки (если нужен)",
+    "es": "Token de configuración (si aplica)"
+  },
+  "Business name": {
+    "fa": "نام کسب‌وکار",
+    "ar": "اسم النشاط",
+    "ru": "Название бизнеса",
+    "es": "Nombre del negocio"
+  },
+  "Admin password (min 10 chars)": {
+    "fa": "گذرواژه مدیریت (حداقل ۱۰ نویسه)",
+    "ar": "كلمة مرور الإدارة (10 أحرف على الأقل)",
+    "ru": "Пароль админа (мин. 10 симв.)",
+    "es": "Contraseña admin (mín. 10 car.)"
+  },
+  "Daily password (min 10 chars, different)": {
+    "fa": "گذرواژه پیشخوان (حداقل ۱۰ نویسه، متفاوت)",
+    "ar": "كلمة مرور اليومي (10 أحرف، مختلفة)",
+    "ru": "Пароль смены (мин. 10 симв., другой)",
+    "es": "Contraseña diaria (mín. 10 car., distinta)"
+  },
+  "Finish password setup": {
+    "fa": "تکمیل تنظیم گذرواژه",
+    "ar": "إنهاء إعداد كلمة المرور",
+    "ru": "Завершить настройку паролей",
+    "es": "Finalizar configuración"
+  },
+  "Setup failed": {
+    "fa": "راه‌اندازی ناموفق بود",
+    "ar": "فشل الإعداد",
+    "ru": "Ошибка настройки",
+    "es": "Error de configuración"
+  },
+  "Owner back-office, accounting, team permissions & modules": {
+    "fa": "پنل مدیریت، حسابداری، دسترسی تیم و ماژول‌ها",
+    "ar": "لوحة المالك والمحاسبة وصلاحيات الفريق والوحدات",
+    "ru": "Панель владельца, учёт, права и модули",
+    "es": "Panel del propietario, contabilidad, permisos y módulos"
+  },
+  "Or admin password": {
+    "fa": "یا گذرواژه مدیریت",
+    "ar": "أو كلمة مرور الإدارة",
+    "ru": "Или пароль админа",
+    "es": "O contraseña de admin"
+  },
+  "Sign in with password": {
+    "fa": "ورود با گذرواژه",
+    "ar": "تسجيل الدخول بكلمة المرور",
+    "ru": "Войти по паролю",
+    "es": "Iniciar sesión con contraseña"
+  },
+  "Sign-in failed": {
+    "fa": "ورود ناموفق بود",
+    "ar": "فشل تسجيل الدخول",
+    "ru": "Ошибка входа",
+    "es": "Error al iniciar sesión"
+  },
+  "{name} · Admin": {
+    "fa": "{name} · مدیریت",
+    "ar": "{name} · الإدارة",
+    "ru": "{name} · Админ",
+    "es": "{name} · Admin"
+  },
+  "{name} · Daily": {
+    "fa": "{name} · پیشخوان",
+    "ar": "{name} · اليومي",
+    "ru": "{name} · Смена",
+    "es": "{name} · Diario"
+  },
+  "Accounting & Ledger": {
+    "fa": "حسابداری و دفترکل",
+    "ar": "المحاسبة والدفتر",
+    "ru": "Учёт и книга",
+    "es": "Contabilidad y libro"
+  },
+  "Catalog & Inventory": {
+    "fa": "کاتالوگ و انبار",
+    "ar": "الكتالوج والمخزون",
+    "ru": "Каталог и склад",
+    "es": "Catálogo e inventario"
+  },
+  "CRM & Loyalty": {
+    "fa": "مشتریان و وفاداری",
+    "ar": "العملاء والولاء",
+    "ru": "Клиенты и лояльность",
+    "es": "CRM y fidelidad"
+  },
+  "HR & Payroll": {
+    "fa": "کارکنان و حقوق",
+    "ar": "الموظفون والرواتب",
+    "ru": "Персонал и зарплаты",
+    "es": "RR. HH. y nómina"
+  },
+  "Café & KDS": {
+    "fa": "کافه و آشپزخانه",
+    "ar": "المقهى والمطبخ",
+    "ru": "Кафе и кухня",
+    "es": "Café y cocina"
+  },
+  "Gym & Coaching": {
+    "fa": "باشگاه و مربیگری",
+    "ar": "النادي والتدريب",
+    "ru": "Зал и тренеры",
+    "es": "Gimnasio y entreno"
+  },
+  "Book & Events": {
+    "fa": "نوبت‌دهی و رویدادها",
+    "ar": "الحجوزات والفعاليات",
+    "ru": "Брони и события",
+    "es": "Reservas y eventos"
+  },
+  "Store & Shipping": {
+    "fa": "فروشگاه و ارسال",
+    "ar": "المتجر والشحن",
+    "ru": "Магазин и доставка",
+    "es": "Tienda y envío"
+  },
+  "Team & Permissions": {
+    "fa": "تیم و دسترسی‌ها",
+    "ar": "الفريق والصلاحيات",
+    "ru": "Команда и права",
+    "es": "Equipo y permisos"
+  },
+  "Double-Entry Ledger & Trial Balance": {
+    "fa": "دفترکل دوبل و تراز آزمایشی",
+    "ar": "القيد المزدوج وميزان المراجعة",
+    "ru": "Двойная запись и баланс",
+    "es": "Libro mayor y balance"
+  },
+  "Net income: {amount}": {
+    "fa": "سود خالص: {amount}",
+    "ar": "صافي الدخل: {amount}",
+    "ru": "Чистый доход: {amount}",
+    "es": "Beneficio neto: {amount}"
+  },
+  "Debit": {
+    "fa": "بدهکار",
+    "ar": "مدين",
+    "ru": "Дебет",
+    "es": "Debe"
+  },
+  "Credit": {
+    "fa": "بستانکار",
+    "ar": "دائن",
+    "ru": "Кредит",
+    "es": "Haber"
+  },
+  "Account type: asset": {
+    "fa": "دارایی",
+    "ar": "أصل",
+    "ru": "Актив",
+    "es": "Activo"
+  },
+  "Account type: liability": {
+    "fa": "بدهی",
+    "ar": "التزام",
+    "ru": "Обязательство",
+    "es": "Pasivo"
+  },
+  "Account type: equity": {
+    "fa": "سرمایه",
+    "ar": "حقوق ملكية",
+    "ru": "Капитал",
+    "es": "Patrimonio"
+  },
+  "Account type: revenue": {
+    "fa": "درآمد",
+    "ar": "إيراد",
+    "ru": "Доход",
+    "es": "Ingreso"
+  },
+  "Account type: expense": {
+    "fa": "هزینه",
+    "ar": "مصروف",
+    "ru": "Расход",
+    "es": "Gasto"
+  },
+  "Cash on Hand": {
+    "fa": "صندوق نقدی",
+    "ar": "النقدية",
+    "ru": "Наличные",
+    "es": "Efectivo"
+  },
+  "Bank & Card Clearing": {
+    "fa": "بانک و تسویه کارت",
+    "ar": "البنك والبطاقات",
+    "ru": "Банк и карты",
+    "es": "Banco y tarjetas"
+  },
+  "Accounts Receivable": {
+    "fa": "حساب‌های دریافتنی",
+    "ar": "الذمم المدينة",
+    "ru": "Дебиторская задолженность",
+    "es": "Cuentas por cobrar"
+  },
+  "Inventory Asset": {
+    "fa": "موجودی انبار",
+    "ar": "أصل المخزون",
+    "ru": "Запасы",
+    "es": "Inventario"
+  },
+  "Customer Wallet Liability": {
+    "fa": "بدهی کیف پول مشتری",
+    "ar": "رصيد محافظ العملاء",
+    "ru": "Кошельки клиентов",
+    "es": "Saldo monedero clientes"
+  },
+  "Sales Tax Payable": {
+    "fa": "مالیات بر فروش پرداختنی",
+    "ar": "ضريبة المبيعات المستحقة",
+    "ru": "Налог с продаж",
+    "es": "Impuestos por pagar"
+  },
+  "Booking Deposits Held": {
+    "fa": "بیعانه‌های رزرو",
+    "ar": "عربونات الحجز",
+    "ru": "Депозиты броней",
+    "es": "Depósitos de reserva"
+  },
+  "Sales & Service Revenue": {
+    "fa": "درآمد فروش و خدمات",
+    "ar": "إيرادات المبيعات والخدمات",
+    "ru": "Выручка от продаж и услуг",
+    "es": "Ingresos por ventas y servicios"
+  },
+  "Cost of Goods Sold (COGS)": {
+    "fa": "بهای تمام‌شده کالای فروش‌رفته",
+    "ar": "تكلفة البضاعة المباعة",
+    "ru": "Себестоимость продаж",
+    "es": "Costo de ventas"
+  },
+  "Payroll & Commissions Expense": {
+    "fa": "هزینه حقوق و پورسانت",
+    "ar": "مصروف الرواتب والعمولات",
+    "ru": "Зарплаты и комиссии",
+    "es": "Gasto de nómina y comisiones"
+  },
+  "Operating Expenses": {
+    "fa": "هزینه‌های عملیاتی",
+    "ar": "المصاريف التشغيلية",
+    "ru": "Операционные расходы",
+    "es": "Gastos operativos"
+  },
+  "Universal Catalog": {
+    "fa": "کاتالوگ جامع",
+    "ar": "الكتالوج الموحد",
+    "ru": "Единый каталог",
+    "es": "Catálogo universal"
+  },
+  "Supports physical goods, menu items, services, and bookable time slots": {
+    "fa": "پشتیبانی از کالای فیزیکی، اقلام منو، خدمات و نوبت‌ها",
+    "ar": "يدعم السلع وعناصر القائمة والخدمات والمواعيد",
+    "ru": "Товары, меню, услуги и записи",
+    "es": "Productos, menú, servicios y reservas"
+  },
+  "Item name": {
+    "fa": "نام قلم",
+    "ar": "اسم العنصر",
+    "ru": "Название",
+    "es": "Nombre"
+  },
+  "Type": {
+    "fa": "نوع",
+    "ar": "النوع",
+    "ru": "Тип",
+    "es": "Tipo"
+  },
+  "Price": {
+    "fa": "قیمت",
+    "ar": "السعر",
+    "ru": "Цена",
+    "es": "Precio"
+  },
+  "Add catalog item": {
+    "fa": "افزودن قلم به کاتالوگ",
+    "ar": "إضافة عنصر",
+    "ru": "Добавить позицию",
+    "es": "Añadir artículo"
+  },
+  "General": {
+    "fa": "عمومی",
+    "ar": "عام",
+    "ru": "Общее",
+    "es": "General"
+  },
+  "Item type: physical": {
+    "fa": "کالای فیزیکی",
+    "ar": "منتج مادي",
+    "ru": "Товар",
+    "es": "Físico"
+  },
+  "Item type: menu_item": {
+    "fa": "قلم منو",
+    "ar": "عنصر قائمة",
+    "ru": "Позиция меню",
+    "es": "Menú"
+  },
+  "Item type: service": {
+    "fa": "خدمت",
+    "ar": "خدمة",
+    "ru": "Услуга",
+    "es": "Servicio"
+  },
+  "Item type: bookable": {
+    "fa": "قابل رزرو",
+    "ar": "قابل للحجز",
+    "ru": "Бронируемое",
+    "es": "Reservable"
+  },
+  "Raw Stock & BOM Materials": {
+    "fa": "مواد اولیه و انبار",
+    "ar": "المواد الخام والمخزون",
+    "ru": "Сырьё и склад",
+    "es": "Insumos e inventario"
+  },
+  "Deducted automatically on order commit via recipes": {
+    "fa": "با ثبت سفارش بر اساس دستور مصرف کسر می‌شود",
+    "ar": "تُخصم تلقائيًا عند تسجيل الطلب حسب الوصفات",
+    "ru": "Списывается автоматически по рецептам",
+    "es": "Se descuenta automáticamente según recetas"
+  },
+  "Material name": {
+    "fa": "نام ماده اولیه",
+    "ar": "اسم المادة",
+    "ru": "Материал",
+    "es": "Material"
+  },
+  "Initial quantity": {
+    "fa": "مقدار اولیه",
+    "ar": "الكمية الأولية",
+    "ru": "Нач. количество",
+    "es": "Cantidad inicial"
+  },
+  "Add material": {
+    "fa": "افزودن ماده اولیه",
+    "ar": "إضافة مادة",
+    "ru": "Добавить материал",
+    "es": "Añadir material"
+  },
+  "e.g. Coffee beans": {
+    "fa": "مثلاً دانه قهوه",
+    "ar": "مثال: حبوب قهوة",
+    "ru": "напр. Зёрна кофе",
+    "es": "ej. Café en grano"
+  },
+  "No stock items yet.": {
+    "fa": "هنوز ماده اولیه‌ای ثبت نشده است.",
+    "ar": "لا توجد مواد مخزون بعد.",
+    "ru": "Материалов пока нет.",
+    "es": "Sin insumos aún."
+  },
+  "Customer Directory (CRM)": {
+    "fa": "دفترچه مشتریان",
+    "ar": "دليل العملاء",
+    "ru": "База клиентов",
+    "es": "Directorio de clientes"
+  },
+  "Wallet {amount}": {
+    "fa": "کیف پول {amount}",
+    "ar": "المحفظة {amount}",
+    "ru": "Кошелёк {amount}",
+    "es": "Monedero {amount}"
+  },
+  "No customers recorded yet.": {
+    "fa": "هنوز مشتری ثبت نشده است.",
+    "ar": "لا يوجد عملاء مسجلون بعد.",
+    "ru": "Клиентов пока нет.",
+    "es": "No hay clientes aún."
+  },
+  "Customer Loyalty, Cashback & Wallets": {
+    "fa": "باشگاه مشتریان، کش‌بک و کیف پول",
+    "ar": "الولاء والاسترداد النقدي والمحافظ",
+    "ru": "Лояльность, кэшбэк и кошельки",
+    "es": "Fidelidad, reembolso y monederos"
+  },
+  "Stamps, points, and stored-value cashback ledger": {
+    "fa": "دفترچه استمپ، امتیاز و اعتبار کش‌بک مشتریان",
+    "ar": "سجل الأختام والنقاط والاسترداد النقدي",
+    "ru": "Журнал штампов, баллов и кэшбэка",
+    "es": "Registro de sellos, puntos y saldo"
+  },
+  "Orders linked to CRM customers automatically accrue loyalty points and 2% wallet cashback.": {
+    "fa": "سفارش‌های متصل به مشتری به‌صورت خودکار امتیاز وفاداری و ۲٪ کش‌بک کیف پول ثبت می‌کنند.",
+    "ar": "تُضاف نقاط الولاء واسترداد نقدي 2% تلقائيًا للطلبات المرتبطة بالعميل.",
+    "ru": "Заказы клиентов автоматически начисляют баллы и 2% кэшбэка.",
+    "es": "Los pedidos vinculados acumulan puntos y 2% de reembolso."
+  },
+  "Team & Commission-Based Payroll": {
+    "fa": "کارکنان و حقوق مبتنی بر پورسانت",
+    "ar": "الفريق والرواتب بالعمولة",
+    "ru": "Команда и расчёт зарплаты",
+    "es": "Equipo y nómina por comisión"
+  },
+  "Run commission payroll": {
+    "fa": "محاسبه و ثبت حقوق",
+    "ar": "تشغيل الرواتب",
+    "ru": "Рассчитать зарплату",
+    "es": "Calcular nómina"
+  },
+  "Payroll run approved: {amount}": {
+    "fa": "لیست حقوق تایید شد: {amount}",
+    "ar": "تم اعتماد الرواتب: {amount}",
+    "ru": "Ведомость утверждена: {amount}",
+    "es": "Nómina aprobada: {amount}"
+  },
+  "Commission: none": {
+    "fa": "بدون پورسانت",
+    "ar": "بدون عمولة",
+    "ru": "Без комиссии",
+    "es": "Sin comisión"
+  },
+  "Commission: percent_revenue": {
+    "fa": "درصد از فروش",
+    "ar": "نسبة من المبيعات",
+    "ru": "% от выручки",
+    "es": "% de ventas"
+  },
+  "Commission: percent_margin": {
+    "fa": "درصد از سود",
+    "ar": "نسبة من الهامش",
+    "ru": "% من маржи",
+    "es": "% de margen"
+  },
+  "Commission: fixed_per_item": {
+    "fa": "مبلغ ثابت هر قلم",
+    "ar": "مبلغ ثابت لكل عنصر",
+    "ru": "Фикс. за позицию",
+    "es": "Fijo por artículo"
+  },
+  "No staff members added yet.": {
+    "fa": "هنوز کارمندی ثبت نشده است.",
+    "ar": "لم يُضف موظفون بعد.",
+    "ru": "Сотрудников пока нет.",
+    "es": "Aún no hay personal."
+  },
+  "Team Access & Permissions (CHTH ID)": {
+    "fa": "دسترسی تیم و مجوزها (شناسه CHTH)",
+    "ar": "صلاحيات الفريق (CHTH ID)",
+    "ru": "Доступ команды (CHTH ID)",
+    "es": "Acceso y permisos (CHTH ID)"
+  },
+  "Grant Daily or Admin access to your CHTH ID users": {
+    "fa": "دسترسی پیشخوان یا مدیریت را به کاربران شناسه CHTH بدهید",
+    "ar": "امنح صلاحيات اليومي أو الإدارة لمستخدمي CHTH ID",
+    "ru": "Выдайте доступ к смене или админу пользователям CHTH ID",
+    "es": "Asigna acceso diario o admin a usuarios de CHTH ID"
+  },
+  "Create Daily invite link": {
+    "fa": "ساخت لینک دعوت پیشخوان",
+    "ar": "إنشاء رابط دعوة يومي",
+    "ru": "Создать приглашение",
+    "es": "Crear enlace de invitación"
+  },
+  "Share this one-time CHTH ID invite link with your teammate:": {
+    "fa": "این لینک دعوت یک‌بارمصرف شناسه CHTH را برای همکار خود بفرستید:",
+    "ar": "شارك رابط الدعوة هذا مع زميلك:",
+    "ru": "Передайте эту одноразовую ссылку коллеге:",
+    "es": "Comparte este enlace de un solo uso con tu compañero:"
+  },
+  "Role: {role} · Surfaces: {surfaces}": {
+    "fa": "نقش: {role} · بخش‌ها: {surfaces}",
+    "ar": "الدور: {role} · الواجهات: {surfaces}",
+    "ru": "Роль: {role} · Разделы: {surfaces}",
+    "es": "Rol: {role} · Superficies: {surfaces}"
+  },
+  "Role: owner": {
+    "fa": "مالک",
+    "ar": "مالك",
+    "ru": "Владелец",
+    "es": "Propietario"
+  },
+  "Role: admin": {
+    "fa": "مدیر",
+    "ar": "مدير",
+    "ru": "Админ",
+    "es": "Admin"
+  },
+  "Role: manager": {
+    "fa": "سرپرست",
+    "ar": "مشرف",
+    "ru": "Менеджер",
+    "es": "Encargado"
+  },
+  "Role: staff": {
+    "fa": "کارمند",
+    "ar": "موظف",
+    "ru": "Сотрудник",
+    "es": "Personal"
+  },
+  "Role: customer": {
+    "fa": "مشتری",
+    "ar": "عميل",
+    "ru": "Клиент",
+    "es": "Cliente"
+  },
+  "Surface: public": {
+    "fa": "عمومی",
+    "ar": "عام",
+    "ru": "Публичный",
+    "es": "Público"
+  },
+  "Surface: daily": {
+    "fa": "پیشخوان",
+    "ar": "يومي",
+    "ru": "Смена",
+    "es": "Diario"
+  },
+  "Surface: admin": {
+    "fa": "مدیریت",
+    "ar": "إدارة",
+    "ru": "Админ",
+    "es": "Admin"
+  },
+  "Users who sign in with CHTH ID will appear here for permission assignment.": {
+    "fa": "کاربرانی که با شناسه CHTH وارد شوند برای تعیین سطح دسترسی اینجا نمایش داده می‌شوند.",
+    "ar": "سيظهر هنا المستخدمون المسجلون عبر CHTH ID لتعيين صلاحياتهم.",
+    "ru": "Пользователи, вошедшие через CHTH ID, появятся здесь.",
+    "es": "Los usuarios que entren con CHTH ID aparecerán aquí."
+  },
+  "Recent invite links": {
+    "fa": "لینک‌های دعوت اخیر",
+    "ar": "روابط الدعوة الأخيرة",
+    "ru": "Недавние приглашения",
+    "es": "Invitaciones recientes"
+  },
+  "7-day single-use CHTH ID onboarding links": {
+    "fa": "لینک‌های یک‌بارمصرف شناسه CHTH با اعتبار ۷ روز",
+    "ar": "روابط دعوة لمرة واحدة صالحة 7 أيام",
+    "ru": "Одноразовые ссылки на 7 дней",
+    "es": "Enlaces de un uso por 7 días"
+  },
+  "Used": {
+    "fa": "استفاده‌شده",
+    "ar": "مستخدم",
+    "ru": "Использовано",
+    "es": "Usado"
+  },
+  "Pending": {
+    "fa": "در انتظار",
+    "ar": "قيد الانتظار",
+    "ru": "Ожидает",
+    "es": "Pendiente"
+  },
+  "Business settings": {
+    "fa": "تنظیمات کسب‌وکار",
+    "ar": "إعدادات النشاط",
+    "ru": "Настройки бизнеса",
+    "es": "Ajustes del negocio"
+  },
+  "Public, Daily team app, and Admin app share these details": {
+    "fa": "بخش عمومی، پیشخوان تیم و پنل مدیریت از این اطلاعات استفاده می‌کنند",
+    "ar": "تشترك الواجهة العامة واليومي والإدارة في هذه البيانات",
+    "ru": "Общие данные для сайта, смены и админа",
+    "es": "Compartido entre público, diario y admin"
+  },
+  "Tagline": {
+    "fa": "شعار کوتاه",
+    "ar": "الشعار",
+    "ru": "Слоган",
+    "es": "Eslogan"
+  },
+  "Save settings": {
+    "fa": "ذخیره تنظیمات",
+    "ar": "حفظ الإعدادات",
+    "ru": "Сохранить настройки",
+    "es": "Guardar ajustes"
+  },
+  "Settings saved.": {
+    "fa": "تنظیمات ذخیره شد.",
+    "ar": "تم حفظ الإعدادات.",
+    "ru": "Настройки сохранены.",
+    "es": "Ajustes guardados."
+  },
+  "Modules": {
+    "fa": "ماژول‌ها",
+    "ar": "الوحدات",
+    "ru": "Модули",
+    "es": "Módulos"
+  },
+  "All four modules are free — choose what appears on your public and Daily apps": {
+    "fa": "هر چهار ماژول رایگان است — بخش‌های فعال برای سایت عمومی و پیشخوان را انتخاب کنید",
+    "ar": "الوحدات الأربع مجانية — اختر ما يظهر في تطبيقاتك",
+    "ru": "Все четыре модуля бесплатны",
+    "es": "Los cuatro módulos son gratuitos"
+  },
+  "Active": {
+    "fa": "فعال",
+    "ar": "نشط",
+    "ru": "Активно",
+    "es": "Activo"
+  },
+  "Module: cafe": {
+    "fa": "کافه",
+    "ar": "مقهى",
+    "ru": "Кафе",
+    "es": "Café"
+  },
+  "Module: gym": {
+    "fa": "باشگاه",
+    "ar": "نادي",
+    "ru": "Зал",
+    "es": "Gimnasio"
+  },
+  "Module: service": {
+    "fa": "نوبت‌دهی",
+    "ar": "حجوزات",
+    "ru": "Запись",
+    "es": "Reservas"
+  },
+  "Module: store": {
+    "fa": "فروشگاه",
+    "ar": "متجر",
+    "ru": "Магазин",
+    "es": "Tienda"
+  },
+  "None": {
+    "fa": "هیچ‌کدام",
+    "ar": "لا شيء",
+    "ru": "Нет",
+    "es": "Ninguno"
   }
 }

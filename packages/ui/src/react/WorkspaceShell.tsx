@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Languages, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Sun, WifiOff, X } from 'lucide-react';
 import { IconButton, Notice, Button, PageContext } from './primitives.tsx';
-import { tr, useSetLocale, useUiLocale } from './locale.tsx';
-import { LOCALES, type Locale } from '../kit/locales.js';
+import { useSetLocale, useUiLocale, useUiTranslator } from './locale.tsx';
+import { formatNumber, LOCALES, type Locale } from '../kit/locales.js';
 import { B2BAdSlot } from '../B2BAdSlot.tsx';
 
 export interface NavSection {
@@ -56,6 +56,7 @@ export type WorkspaceNavItem<T extends string = string> = NavItem<T>;
 
 function Brand({ cafeName, logoUrl, kind }: { cafeName: string; logoUrl?: string | null; kind: string }) {
   // name kept so the café markup stays the same
+  const tr = useUiTranslator();
   const [failed, setFailed] = useState<string | null>(null);
   return (
     <div className="ws-brand">
@@ -68,15 +69,20 @@ function Brand({ cafeName, logoUrl, kind }: { cafeName: string; logoUrl?: string
 }
 
 function SyncStatus({ pendingSaves, saveError, offline, queuedChanges }: { pendingSaves: number; saveError: string; offline: boolean; queuedChanges: number }) {
+  const tr = useUiTranslator();
+  const locale = useUiLocale();
+  const q = formatNumber(queuedChanges, locale);
+  const p = formatNumber(pendingSaves, locale);
   if (saveError) return <span className="ws-sync" data-state="error"><AlertCircle width={14} height={14} />{tr('Not saved')}</span>;
-  if (offline) return <span className="ws-sync" data-state="offline" role="status"><WifiOff width={14} height={14} />{queuedChanges ? tr('Offline · {queuedChanges} waiting', { queuedChanges }) : tr('Offline')}</span>;
-  if (queuedChanges > 0) return <span className="ws-sync" data-state="saving" role="status"><RefreshCw width={14} height={14} className="ws-spin" />{tr('Sending {queuedChanges}…', { queuedChanges })}</span>;
-  if (pendingSaves > 0) return <span className="ws-sync" data-state="saving" role="status"><RefreshCw width={14} height={14} className="ws-spin" />{tr('Saving {pendingSaves}…', { pendingSaves })}</span>;
+  if (offline) return <span className="ws-sync" data-state="offline" role="status"><WifiOff width={14} height={14} />{queuedChanges ? tr('Offline · {queuedChanges} waiting', { queuedChanges: q }) : tr('Offline')}</span>;
+  if (queuedChanges > 0) return <span className="ws-sync" data-state="saving" role="status"><RefreshCw width={14} height={14} className="ws-spin" />{tr('Sending {queuedChanges}…', { queuedChanges: q })}</span>;
+  if (pendingSaves > 0) return <span className="ws-sync" data-state="saving" role="status"><RefreshCw width={14} height={14} className="ws-spin" />{tr('Saving {pendingSaves}…', { pendingSaves: p })}</span>;
   return <span className="ws-sync" role="status"><CheckCircle2 width={14} height={14} />{tr('Saved')}</span>;
 }
 
 /** Optional notice line fetched from PLATFORM_URL. */
 function PlatformNotice() {
+  const tr = useUiTranslator();
   const [notice, setNotice] = useState<{ text: string; url: string | null } | null>(null);
   useEffect(() => {
     let live = true;
@@ -97,6 +103,7 @@ function PlatformNotice() {
 export function LanguageSelect({ variant = 'nav', collapsed }: { variant?: 'nav' | 'button'; collapsed?: boolean }) {
   const locale = useUiLocale();
   const setLocale = useSetLocale();
+  const tr = useUiTranslator();
   const current = LOCALES.find(l => l.code === locale);
   const label = tr('Language');
   return (
@@ -119,6 +126,7 @@ const MOBILE = '(max-width: 1023px)';
  */
 export function WorkspaceShell<T extends string>(props: WorkspaceShellProps<T>) {
   const locale = useUiLocale();
+  const tr = useUiTranslator();
   const businessName = props.businessName || props.cafeName || '';
   const { kind, logoUrl, nav, active, onNavigate, theme, onToggleTheme, onSignOut, pendingSaves = 0, saveError = '', onDismissError, offline = false, queuedChanges = 0, rejectedChanges = [], onDismissRejected, showB2BAdSlot, showLive = false, showPlatformNotice = false, children } = props;
   const current = nav.find(item => item.id === active);
@@ -203,7 +211,7 @@ export function WorkspaceShell<T extends string>(props: WorkspaceShellProps<T>) 
                   <button type="button" className="ws-nav-item" aria-current={active === id ? 'page' : undefined} onClick={() => go(id)} title={collapsed ? label : undefined} aria-label={collapsed ? `${label}${badge ? `, ${badge}` : ''}` : undefined}>
                     <Icon />
                     <span className="ws-nav-text">{label}</span>
-                    {!!badge && <span className="ws-nav-count">{badge}</span>}
+                    {!!badge && <span className="ws-nav-count">{formatNumber(badge, locale)}</span>}
                   </button>
                   {active === id && sections && sections.length > 0 && (
                     <div className="ws-nav-sub" role="group" aria-label={tr('{label} sections', { label })}>

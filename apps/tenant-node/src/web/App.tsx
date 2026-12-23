@@ -1,4 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
+import { useUiTranslator } from '@chth/ui';
 import type { BusinessSettings } from '@chth/types';
 import { apiJson, currentSurface } from './offline.ts';
 
@@ -9,6 +10,7 @@ const AdminSurface = lazy(() => import('./surfaces/admin/AdminSurface.tsx'));
 
 export default function App() {
   const surface = currentSurface();
+  const tr = useUiTranslator();
   const [settings, setSettings] = useState<BusinessSettings | null>(null);
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
@@ -34,20 +36,20 @@ export default function App() {
           setSettings(res.data);
           document.title =
             surface === 'admin'
-              ? `${res.data.business_name} · Admin`
+              ? tr('{name} · Admin', { name: res.data.business_name })
               : surface === 'desk'
-                ? `${res.data.business_name} · Daily`
+                ? tr('{name} · Daily', { name: res.data.business_name })
                 : res.data.business_name;
         }
       })
       .catch(() => {});
-  }, [surface]);
+  }, [surface, tr]);
 
   const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
 
   const loadingFallback = (
     <div style={{ minHeight: '100dvh', display: 'grid', placeItems: 'center', opacity: 0.7 }}>
-      Loading CHTH Business OS…
+      {tr('Loading workspace…')}
     </div>
   );
 

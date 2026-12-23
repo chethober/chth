@@ -19,7 +19,7 @@ import { HrAdminSection } from './sections/HrAdminSection.tsx';
 import { SettingsAdminSection } from './sections/SettingsAdminSection.tsx';
 
 const CafeAdminPanel = lazy(() => import('@chth/module-cafe/web/admin'));
-const GymModulePanel = lazy(() => import('./modules/GymModulePanel.tsx'));
+const GymAdminPanel = lazy(() => import('@chth/module-gym/web/admin'));
 const ServiceAdminPanel = lazy(() => import('@chth/module-service/web/admin'));
 const StoreAdminPanel = lazy(() => import('@chth/module-store/web/admin'));
 
@@ -431,7 +431,7 @@ export default function AdminSurface({
 
       <Suspense fallback={<Notice>{tr('Loading product module…')}</Notice>}>
         {tab === 'cafe' && <CafeAdminPanel />}
-        {tab === 'gym' && <GymModulePanel />}
+        {tab === 'gym' && <GymAdminPanel />}
         {tab === 'book' && <ServiceAdminPanel />}
         {tab === 'store' && <StoreAdminPanel currency={settings?.currency || 'IRT'} />}
       </Suspense>

@@ -554,6 +554,9 @@ importers:
       '@chth/module-sdk':
         specifier: workspace:*
         version: link:../../packages/module-sdk
+      '@chth/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
     devDependencies:
       '@chth/tsconfig':
         specifier: workspace:*

@@ -91,6 +91,12 @@ export function registerHrRoutes(app: Hono<TenantEnv>) {
     const staffId = String(body.staff_id || '');
     const staff = await c.env.DB.prepare('SELECT id FROM staff WHERE id = ?').bind(staffId).first();
     if (!staff) return c.json({ success: false, message: 'Staff not found.' }, 404);
+    const activeShift = await c.env.DB.prepare('SELECT id FROM shifts WHERE staff_id = ? AND clock_out IS NULL LIMIT 1')
+      .bind(staffId)
+      .first();
+    if (activeShift) {
+      return c.json({ success: false, message: 'Staff already clocked in.' }, 409);
+    }
     const id = `shf_${crypto.randomUUID()}`;
     const now = new Date().toISOString();
     await c.env.DB.prepare(
@@ -255,6 +261,37 @@ export function registerHrRoutes(app: Hono<TenantEnv>) {
     await c.env.DB.prepare('UPDATE tasks SET status = ?, completed_at = ? WHERE id = ?')
       .bind(status, completedAt, c.req.param('id'))
       .run();
+    return c.json({ success: true });
+  });
+
+  app.put('/api/tasks/:id', requireAuth(['admin', 'desk']), async (c) => {
+    const id = c.req.param('id');
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const updates: [string, unknown][] = [];
+    if ('title' in body) {
+      const title = String(body.title || '').trim();
+      if (!title) return c.json({ success: false, message: 'Task title required.' }, 400);
+      updates.push(['title', title]);
+    }
+    if ('description' in body) updates.push(['description', String(body.description || '')]);
+    if ('category' in body) updates.push(['category', String(body.category || 'Opening')]);
+    if ('priority' in body) updates.push(['priority', String(body.priority || 'medium')]);
+    if ('assigned_staff_id' in body) updates.push(['assigned_staff_id', body.assigned_staff_id ?? null]);
+    if ('due_date' in body) updates.push(['due_date', String(body.due_date || '')]);
+    if ('status' in body) {
+      const status = String(body.status || 'pending');
+      updates.push(['status', status]);
+      updates.push(['completed_at', status === 'completed' ? new Date().toISOString() : null]);
+    }
+    if (!updates.length) return c.json({ success: false, message: 'No updatable fields provided.' }, 400);
+    await c.env.DB.prepare(`UPDATE tasks SET ${updates.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
+      .bind(...updates.map(([, v]) => v), id)
+      .run();
+    return c.json({ success: true });
+  });
+
+  app.delete('/api/tasks/:id', requireAuth(['admin', 'desk']), async (c) => {
+    await c.env.DB.prepare('DELETE FROM tasks WHERE id = ?').bind(c.req.param('id')).run();
     return c.json({ success: true });
   });
 }

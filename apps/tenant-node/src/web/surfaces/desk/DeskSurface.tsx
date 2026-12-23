@@ -17,12 +17,14 @@ import {
   useLocale,
   useUiTranslator,
 } from '@chth/ui';
-import type { BusinessSettings, CatalogCategory, CatalogItem, Customer, Order, OrderStatus, OrderType } from '@chth/types';
+import type { BusinessSettings, CatalogCategory, CatalogItem, Customer, Order, OrderStatus, OrderType, StaffMember } from '@chth/types';
 import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, Inbox, PackageCheck, Plus, Printer, ShoppingBag, Trash2 } from 'lucide-react';
 import { apiJson, currentSurface, offlineStore } from '../../offline.ts';
 import { parseCafeModuleConfig, parseEnabledModules } from '../../cafeConfig.ts';
 import { BRANDING_COPY, formatJalaliDate, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo, type BrandingInboxItem } from '../../branding/repo.ts';
+import { DeskChecklistSection } from './sections/DeskChecklistSection.tsx';
+import { DeskShiftsSection } from './sections/DeskShiftsSection.tsx';
 
 const CafeDeskPanel = lazy(() => import('@chth/module-cafe/web/desk'));
 const ServiceDeskPanel = lazy(() => import('@chth/module-service/web/desk'));
@@ -64,9 +66,11 @@ export default function DeskSurface({
   const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [items, setItems] = useState<CatalogItem[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
+  const [staff, setStaff] = useState<StaffMember[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [orderItems, setOrderItems] = useState<OrderLine[]>([]);
   const [inboxItems, setInboxItems] = useState<BrandingInboxItem[]>([]);
+  const [inboxFilter, setInboxFilter] = useState<'all' | 'new' | 'in_progress' | 'resolved'>('new');
   const [unreadInbox, setUnreadInbox] = useState(0);
   const [checkinId, setCheckinId] = useState('');
   const [checkinMsg, setCheckinMsg] = useState<string | null>(null);
@@ -93,12 +97,22 @@ export default function DeskSurface({
   const hasPerm = (p: string) =>
     permissions.includes('*') || permissions.includes('daily:*') || permissions.includes(p) || permissions.length === 0;
 
+  const loadInbox = async (status: 'all' | 'new' | 'in_progress' | 'resolved' = inboxFilter) => {
+    const [res, unread] = await Promise.all([
+      brandingRepo.fetchInbox(status === 'all' ? {} : { status }).catch(() => ({ data: [] })),
+      brandingRepo.fetchUnreadCount().catch(() => ({ unread: 0 })),
+    ]);
+    setInboxItems(res.data ?? []);
+    setUnreadInbox(Number(unread?.unread || 0));
+  };
+
   const refreshData = async () => {
     try {
-      const [cat, ord, cust, unread] = await Promise.all([
+      const [cat, ord, cust, stf, unread] = await Promise.all([
         apiJson<{ categories: CatalogCategory[]; items: CatalogItem[] }>('/api/catalog'),
         apiJson<{ orders: Order[]; items: OrderLine[] }>('/api/orders'),
         apiJson<{ data: Customer[] }>('/api/customers').catch(() => ({ data: [] })),
+        apiJson<{ data: StaffMember[] }>('/api/staff').catch(() => ({ data: [] })),
         brandingRepo.fetchUnreadCount().catch(() => ({ unread: 0 })),
       ]);
       setCategories(cat.categories ?? []);
@@ -106,6 +120,7 @@ export default function DeskSurface({
       setOrders(ord.orders ?? []);
       setOrderItems(ord.items ?? []);
       setCustomers(cust.data ?? []);
+      setStaff(stf.data ?? []);
       setUnreadInbox(Number(unread?.unread || 0));
       await offlineStore.writeSnapshot({ categories: cat.categories, items: cat.items, orders: ord.orders, orderItems: ord.items });
     } catch {
@@ -389,7 +404,7 @@ export default function DeskSurface({
       onNavigate={(next) => {
         setTab(next);
         if (next === 'inbox') {
-          void brandingRepo.fetchInbox({ status: 'new' }).then((r) => setInboxItems(r.data ?? [])).catch(() => {});
+          void loadInbox(inboxFilter);
         }
       }}
       theme={theme}
@@ -685,27 +700,65 @@ export default function DeskSurface({
 
       {tab === 'inbox' && (
         <Card title={bt.deskInboxTab}>
-          <div style={{ display: 'grid', gap: 10 }}>
-            {inboxItems.map((item) => (
-              <div key={item.id} style={{ padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)', display: 'grid', gap: 4 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <strong>{item.sender_name || item.company_name || item.kind}</strong>
-                  <Badge tone="warning">{item.subtype || item.kind}</Badge>
-                </div>
-                <p style={{ margin: 0, fontSize: 13 }}>{item.message}</p>
-                <span style={{ fontSize: 11, opacity: 0.7 }}>{formatJalaliDate(item.created_at, lang)}</span>
-              </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+            {(['all', 'new', 'in_progress', 'resolved'] as const).map((st) => (
+              <Button
+                key={st}
+                size="sm"
+                variant={inboxFilter === st ? 'primary' : 'ghost'}
+                onClick={() => { setInboxFilter(st); void loadInbox(st); }}
+              >
+                {st === 'all' ? tr('All') : st === 'new' ? tr('New') : st === 'in_progress' ? tr('In progress') : tr('Resolved')}
+              </Button>
             ))}
+          </div>
+          <div style={{ display: 'grid', gap: 10 }}>
+            {inboxItems.map((item) => {
+              const stLabel = item.status === 'resolved' ? tr('Resolved') : item.status === 'in_progress' ? tr('In progress') : tr('New');
+              const stTone = item.status === 'resolved' ? 'positive' : item.status === 'in_progress' ? 'accent' : 'warning';
+              return (
+                <div key={item.id} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 6 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <strong>{item.sender_name || item.company_name || item.kind}</strong>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <Badge>{item.subtype || item.kind}</Badge>
+                      <Badge tone={stTone}>{stLabel}</Badge>
+                    </div>
+                  </div>
+                  <p style={{ margin: 0, fontSize: 13 }}>{item.message}</p>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 12, color: 'var(--ws-muted)' }}>{formatJalaliDate(item.created_at, lang)}</span>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {item.status !== 'in_progress' && item.status !== 'resolved' && (
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => void brandingRepo.updateInboxItem(item.id, { status: 'in_progress' }).then(() => loadInbox(inboxFilter))}
+                        >
+                          {tr('Mark in progress')}
+                        </Button>
+                      )}
+                      {item.status !== 'resolved' && (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() => void brandingRepo.updateInboxItem(item.id, { status: 'resolved' }).then(() => loadInbox(inboxFilter))}
+                        >
+                          {tr('Resolve')}
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
             {inboxItems.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>{bt.noMessages}</p>}
           </div>
         </Card>
       )}
 
-      {(tab === 'tasks' || tab === 'shifts') && (
-        <Card title={tab === 'tasks' ? tr('Daily Checklist') : tr('Staff Shifts')}>
-          <p style={{ opacity: 0.75, margin: 0 }}>{tr('Operations ready.')}</p>
-        </Card>
-      )}
+      {tab === 'tasks' && <DeskChecklistSection staff={staff} />}
+      {tab === 'shifts' && <DeskShiftsSection staff={staff} currency={settings?.currency} />}
     </WorkspaceShell>
   );
 }

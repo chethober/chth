@@ -1,4 +1,4 @@
-import type { Hono } from 'hono';
+import type { Context, Hono } from 'hono';
 import { CATALOG_ITEM_TYPES, type CatalogItemType } from '@chth/types';
 import type { TenantEnv } from '../env.ts';
 import { requireAuth } from './auth.ts';
@@ -49,6 +49,37 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
       .run();
     await bumpSyncVersion(c.env.DB);
     return c.json({ success: true, id }, 201);
+  });
+
+  app.put('/api/catalog/categories/:id', requireAuth(['admin']), async (c) => {
+    const id = c.req.param('id');
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const updates: [string, unknown][] = [];
+    if ('name' in body) updates.push(['name', String(body.name || '').trim()]);
+    if ('slug' in body) updates.push(['slug', String(body.slug || '').trim()]);
+    if ('icon' in body) updates.push(['icon', String(body.icon || 'Package')]);
+    if ('display_order' in body) updates.push(['display_order', Number(body.display_order || 0)]);
+    if ('is_private' in body) updates.push(['is_private', body.is_private ? 1 : 0]);
+    if ('applicable_types' in body && Array.isArray(body.applicable_types)) {
+      updates.push(['applicable_types_json', JSON.stringify(body.applicable_types)]);
+    } else if ('applicable_types_json' in body) {
+      updates.push(['applicable_types_json', typeof body.applicable_types_json === 'string' ? body.applicable_types_json : JSON.stringify(body.applicable_types_json ?? [])]);
+    }
+    if ('translations' in body) {
+      updates.push(['translations', typeof body.translations === 'string' ? body.translations : JSON.stringify(body.translations ?? {})]);
+    }
+    if (!updates.length) return c.json({ success: false, message: 'No fields to update.' }, 400);
+    await c.env.DB.prepare(`UPDATE catalog_categories SET ${updates.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
+      .bind(...updates.map(([, v]) => v), id)
+      .run();
+    await bumpSyncVersion(c.env.DB);
+    return c.json({ success: true });
+  });
+
+  app.delete('/api/catalog/categories/:id', requireAuth(['admin']), async (c) => {
+    await c.env.DB.prepare('DELETE FROM catalog_categories WHERE id = ?').bind(c.req.param('id')).run();
+    await bumpSyncVersion(c.env.DB);
+    return c.json({ success: true });
   });
 
   app.post('/api/catalog/items', requireAuth(['admin']), async (c) => {
@@ -136,14 +167,51 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
         ];
     const updates: [string, unknown][] = [];
     for (const key of allowed) {
-      if (key in body) updates.push([key, body[key]]);
+      if (key in body) {
+        let val = body[key];
+        if ((key === 'attributes_json' || key === 'translations') && typeof val === 'object' && val !== null) {
+          val = JSON.stringify(val);
+        }
+        if ((key === 'is_active' || key === 'is_in_stock' || key === 'track_inventory' || key === 'requires_shipping') && typeof val === 'boolean') {
+          val = val ? 1 : 0;
+        }
+        updates.push([key, val]);
+      }
     }
-    if (!updates.length) return c.json({ success: false, message: 'No permitted fields to update.' }, 400);
-    await c.env.DB.prepare(
-      `UPDATE catalog_items SET ${updates.map(([k]) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
-    )
-      .bind(...updates.map(([, v]) => v), new Date().toISOString(), id)
-      .run();
+    const replaceVariants = !isDesk && Array.isArray(body.variants);
+    if (!updates.length && !replaceVariants) {
+      return c.json({ success: false, message: 'No permitted fields to update.' }, 400);
+    }
+    if (updates.length) {
+      await c.env.DB.prepare(
+        `UPDATE catalog_items SET ${updates.map(([k]) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+      )
+        .bind(...updates.map(([, v]) => v), new Date().toISOString(), id)
+        .run();
+    }
+    if (replaceVariants) {
+      const stmts: D1PreparedStatement[] = [
+        c.env.DB.prepare('DELETE FROM catalog_variants WHERE catalog_item_id = ?').bind(id),
+      ];
+      for (const v of body.variants as Record<string, unknown>[]) {
+        const vName = String(v.name || '').trim();
+        if (!vName) continue;
+        stmts.push(
+          c.env.DB.prepare(
+            'INSERT INTO catalog_variants (id, catalog_item_id, group_name, name, sku, price_modifier, duration_delta_minutes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          ).bind(
+            typeof v.id === 'string' && v.id ? v.id : `var_${crypto.randomUUID()}`,
+            id,
+            String(v.group_name || 'Option'),
+            vName,
+            v.sku ? String(v.sku) : null,
+            Number(v.price_modifier || 0),
+            Number(v.duration_delta_minutes || 0),
+          ),
+        );
+      }
+      await c.env.DB.batch(stmts);
+    }
     await bumpSyncVersion(c.env.DB);
     return c.json({ success: true });
   });
@@ -155,11 +223,11 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
   });
 
   // Inventory, BOM Recipes, Movements & Suppliers (merged into Core Universal Catalog)
-  const getStock = async (c: any) => {
+  const getStock = async (c: Context<TenantEnv>) => {
     const { results } = await c.env.DB.prepare('SELECT * FROM stock_items ORDER BY category, name').all();
     return c.json({ data: results ?? [] });
   };
-  const createStock = async (c: any) => {
+  const createStock = async (c: Context<TenantEnv>) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const name = String(body.name || '').trim();
     if (!name) return c.json({ success: false, message: 'Stock item name required.' }, 400);
@@ -174,11 +242,40 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
       .run();
     return c.json({ success: true, id }, 201);
   };
-  const getRecipes = async (c: any) => {
+  const updateStock = async (c: Context<TenantEnv>) => {
+    const id = c.req.param('id');
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const existing = await c.env.DB.prepare('SELECT * FROM stock_items WHERE id = ?').bind(id).first<Record<string, any>>();
+    if (!existing) return c.json({ success: false, message: 'Stock item not found.' }, 404);
+    const qty = 'quantity' in body ? Math.max(0, Number(body.quantity || 0)) : Number(existing.quantity || 0);
+    const cost = 'unit_cost' in body ? Math.max(0, Number(body.unit_cost || 0)) : Number(existing.unit_cost || 0);
+    await c.env.DB.prepare(
+      'UPDATE stock_items SET name = ?, category = ?, quantity = ?, unit = ?, unit_cost = ?, total_price = ?, min_threshold = ?, supplier_id = ?, updated_at = ? WHERE id = ?',
+    )
+      .bind(
+        'name' in body ? String(body.name || existing.name).trim() : existing.name,
+        'category' in body ? String(body.category || existing.category) : existing.category,
+        qty,
+        'unit' in body ? String(body.unit || existing.unit) : existing.unit,
+        cost,
+        Number((qty * cost).toFixed(2)),
+        'min_threshold' in body ? Number(body.min_threshold || 0) : existing.min_threshold,
+        'supplier_id' in body ? (body.supplier_id ?? null) : existing.supplier_id,
+        new Date().toISOString(),
+        id,
+      )
+      .run();
+    return c.json({ success: true });
+  };
+  const deleteStock = async (c: Context<TenantEnv>) => {
+    await c.env.DB.prepare('DELETE FROM stock_items WHERE id = ?').bind(c.req.param('id')).run();
+    return c.json({ success: true });
+  };
+  const getRecipes = async (c: Context<TenantEnv>) => {
     const { results } = await c.env.DB.prepare('SELECT * FROM recipes').all();
     return c.json({ data: results ?? [] });
   };
-  const saveRecipes = async (c: any) => {
+  const saveRecipes = async (c: Context<TenantEnv>) => {
     const body = (await c.req.json()) as { catalog_item_id?: string; lines?: { stock_item_id: string; quantity_required: number }[] };
     if (!body.catalog_item_id || !Array.isArray(body.lines)) {
       return c.json({ success: false, message: 'catalog_item_id and lines required.' }, 400);
@@ -195,11 +292,11 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
     await c.env.DB.batch(stmts);
     return c.json({ success: true });
   };
-  const getMovements = async (c: any) => {
+  const getMovements = async (c: Context<TenantEnv>) => {
     const { results } = await c.env.DB.prepare('SELECT * FROM inventory_movements ORDER BY created_at DESC LIMIT 200').all();
     return c.json({ data: results ?? [] });
   };
-  const createMovement = async (c: any) => {
+  const createMovement = async (c: Context<TenantEnv>) => {
     const body = (await c.req.json()) as { stock_item_id?: string; kind?: 'purchase' | 'consumption' | 'waste' | 'adjustment' | 'return'; quantity?: number; notes?: string; reason?: string };
     if (!body.stock_item_id || !body.quantity || !body.kind) {
       return c.json({ success: false, message: 'stock_item_id, kind, and non-zero quantity required.' }, 400);
@@ -217,11 +314,11 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
       throw err;
     }
   };
-  const getSuppliers = async (c: any) => {
+  const getSuppliers = async (c: Context<TenantEnv>) => {
     const { results } = await c.env.DB.prepare('SELECT * FROM suppliers ORDER BY name').all();
     return c.json({ data: results ?? [] });
   };
-  const createSupplier = async (c: any) => {
+  const createSupplier = async (c: Context<TenantEnv>) => {
     const body = (await c.req.json()) as Record<string, unknown>;
     const name = String(body.name || '').trim();
     if (!name) return c.json({ success: false, message: 'Supplier name required.' }, 400);
@@ -235,6 +332,8 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
 
   app.get('/api/catalog/stock', requireAuth(['admin', 'desk']), getStock);
   app.post('/api/catalog/stock', requireAuth(['admin']), createStock);
+  app.put('/api/catalog/stock/:id', requireAuth(['admin']), updateStock);
+  app.delete('/api/catalog/stock/:id', requireAuth(['admin']), deleteStock);
   app.get('/api/catalog/recipes', requireAuth(['admin', 'desk']), getRecipes);
   app.post('/api/catalog/recipes', requireAuth(['admin']), saveRecipes);
   app.get('/api/catalog/movements', requireAuth(['admin', 'desk']), getMovements);
@@ -244,6 +343,8 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
 
   app.get('/api/modules/inventory/stock', requireAuth(['admin', 'desk']), getStock);
   app.post('/api/modules/inventory/stock', requireAuth(['admin']), createStock);
+  app.put('/api/modules/inventory/stock/:id', requireAuth(['admin']), updateStock);
+  app.delete('/api/modules/inventory/stock/:id', requireAuth(['admin']), deleteStock);
   app.get('/api/modules/inventory/recipes', requireAuth(['admin', 'desk']), getRecipes);
   app.post('/api/modules/inventory/recipes', requireAuth(['admin']), saveRecipes);
   app.get('/api/modules/inventory/movements', requireAuth(['admin', 'desk']), getMovements);

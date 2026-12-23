@@ -1162,5 +1162,923 @@
     "ar": "لا شيء",
     "ru": "Нет",
     "es": "Ninguno"
+  },
+  "Edit": {
+    "fa": "ویرایش",
+    "ar": "تعديل",
+    "ru": "Изменить",
+    "es": "Editar"
+  },
+  "Delete": {
+    "fa": "حذف",
+    "ar": "حذف",
+    "ru": "Удалить",
+    "es": "Eliminar"
+  },
+  "Save": {
+    "fa": "ذخیره",
+    "ar": "حفظ",
+    "ru": "Сохранить",
+    "es": "Guardar"
+  },
+  "Add": {
+    "fa": "افزودن",
+    "ar": "إضافة",
+    "ru": "Добавить",
+    "es": "Añadir"
+  },
+  "Search": {
+    "fa": "جست‌وجو",
+    "ar": "بحث",
+    "ru": "Поиск",
+    "es": "Buscar"
+  },
+  "Actions": {
+    "fa": "عملیات",
+    "ar": "إجراءات",
+    "ru": "Действия",
+    "es": "Acciones"
+  },
+  "Date": {
+    "fa": "تاریخ",
+    "ar": "التاريخ",
+    "ru": "Дата",
+    "es": "Fecha"
+  },
+  "Description": {
+    "fa": "توضیحات",
+    "ar": "الوصف",
+    "ru": "Описание",
+    "es": "Descripción"
+  },
+  "Category": {
+    "fa": "دسته‌بندی",
+    "ar": "الفئة",
+    "ru": "Категория",
+    "es": "Categoría"
+  },
+  "Amount": {
+    "fa": "مبلغ",
+    "ar": "المبلغ",
+    "ru": "Сумма",
+    "es": "Importe"
+  },
+  "Notes": {
+    "fa": "یادداشت",
+    "ar": "ملاحظات",
+    "ru": "Заметки",
+    "es": "Notas"
+  },
+  "Name": {
+    "fa": "نام",
+    "ar": "الاسم",
+    "ru": "Имя",
+    "es": "Nombre"
+  },
+  "Phone": {
+    "fa": "شماره تماس",
+    "ar": "الهاتف",
+    "ru": "Телефон",
+    "es": "Teléfono"
+  },
+  "Email": {
+    "fa": "ایمیل",
+    "ar": "البريد الإلكتروني",
+    "ru": "Эл. почта",
+    "es": "Correo"
+  },
+  "Status": {
+    "fa": "وضعیت",
+    "ar": "الحالة",
+    "ru": "Статус",
+    "es": "Estado"
+  },
+  "Inactive": {
+    "fa": "غیرفعال",
+    "ar": "غير نشط",
+    "ru": "Неактивно",
+    "es": "Inactivo"
+  },
+  "Clear": {
+    "fa": "پاک کردن",
+    "ar": "مسح",
+    "ru": "Очистить",
+    "es": "Limpiar"
+  },
+  "Apply": {
+    "fa": "اعمال",
+    "ar": "تطبيق",
+    "ru": "Применить",
+    "es": "Aplicar"
+  },
+  "To": {
+    "fa": "تا تاریخ",
+    "ar": "إلى",
+    "ru": "По",
+    "es": "Hasta"
+  },
+  "All time": {
+    "fa": "همه زمان‌ها",
+    "ar": "كل الوقت",
+    "ru": "За всё время",
+    "es": "Todo"
+  },
+  "Today": {
+    "fa": "امروز",
+    "ar": "اليوم",
+    "ru": "Сегодня",
+    "es": "Hoy"
+  },
+  "Last 7 days": {
+    "fa": "۷ روز گذشته",
+    "ar": "آخر 7 أيام",
+    "ru": "Последние 7 дней",
+    "es": "Últimos 7 días"
+  },
+  "Last 30 days": {
+    "fa": "۳۰ روز گذشته",
+    "ar": "آخر 30 يومًا",
+    "ru": "Последние 30 дней",
+    "es": "Últimos 30 días"
+  },
+  "Payment method": {
+    "fa": "روش پرداخت",
+    "ar": "طريقة الدفع",
+    "ru": "Способ оплаты",
+    "es": "Método de pago"
+  },
+  "Cash": {
+    "fa": "نقدی",
+    "ar": "نقدًا",
+    "ru": "Наличные",
+    "es": "Efectivo"
+  },
+  "Bank transfer": {
+    "fa": "کارت / انتقال بانکی",
+    "ar": "تحويل بنكي / بطاقة",
+    "ru": "Банк / карта",
+    "es": "Transferencia / tarjeta"
+  },
+  "Card": {
+    "fa": "کارت‌خوان",
+    "ar": "بطاقة",
+    "ru": "Карта",
+    "es": "Tarjeta"
+  },
+  "Could not save changes.": {
+    "fa": "ذخیره تغییرات انجام نشد.",
+    "ar": "تعذر حفظ التغييرات.",
+    "ru": "Не удалось сохранить.",
+    "es": "No se pudo guardar."
+  },
+  "Saved successfully.": {
+    "fa": "با موفقیت ذخیره شد.",
+    "ar": "تم الحفظ بنجاح.",
+    "ru": "Сохранено.",
+    "es": "Guardado."
+  },
+  "Net income": {
+    "fa": "سود خالص",
+    "ar": "صافي الدخل",
+    "ru": "Чистая прибыль",
+    "es": "Ingreso neto"
+  },
+  "Orders count": {
+    "fa": "تعداد سفارش‌ها",
+    "ar": "عدد الطلبات",
+    "ru": "Кол-во заказов",
+    "es": "Pedidos"
+  },
+  "Gross sales": {
+    "fa": "فروش ناخالص",
+    "ar": "إجمالي المبيعات",
+    "ru": "Валовые продажи",
+    "es": "Ventas brutas"
+  },
+  "Period Report": {
+    "fa": "گزارش بازه زمانی",
+    "ar": "تقرير الفترة",
+    "ru": "Отчёт за период",
+    "es": "Informe del período"
+  },
+  "Manual Journal Entry": {
+    "fa": "ثبت سند حسابداری دستی",
+    "ar": "قيد يومية يدوي",
+    "ru": "Ручная проводка",
+    "es": "Asiento manual"
+  },
+  "Balanced double-entry lines are required before posting": {
+    "fa": "قبل از ثبت، جمع بدهکار و بستانکار باید برابر باشد",
+    "ar": "يجب توازن المدين والدائن قبل الترحيل",
+    "ru": "Дебет и кредит должны совпадать",
+    "es": "El debe y el haber deben coincidir"
+  },
+  "Account": {
+    "fa": "حساب",
+    "ar": "الحساب",
+    "ru": "Счёт",
+    "es": "Cuenta"
+  },
+  "Memo": {
+    "fa": "شرح ردیف",
+    "ar": "بيان السطر",
+    "ru": "Примечание",
+    "es": "Memo"
+  },
+  "Add line": {
+    "fa": "افزودن ردیف",
+    "ar": "إضافة سطر",
+    "ru": "Добавить строку",
+    "es": "Añadir línea"
+  },
+  "Post journal entry": {
+    "fa": "ثبت سند",
+    "ar": "ترحيل القيد",
+    "ru": "Провести",
+    "es": "Registrar asiento"
+  },
+  "Journal entry posted.": {
+    "fa": "سند حسابداری ثبت شد.",
+    "ar": "تم ترحيل القيد.",
+    "ru": "Проводка проведена.",
+    "es": "Asiento registrado."
+  },
+  "Totals must be equal and greater than zero.": {
+    "fa": "جمع بدهکار و بستانکار باید برابر و بیشتر از صفر باشد.",
+    "ar": "يجب أن يتساوى المجموع ويكون أكبر من صفر.",
+    "ru": "Суммы должны быть равны и больше нуля.",
+    "es": "Los totales deben ser iguales y mayores que cero."
+  },
+  "Recent Journal Entries": {
+    "fa": "اسناد حسابداری اخیر",
+    "ar": "قيود اليومية الأخيرة",
+    "ru": "Последние проводки",
+    "es": "Asientos recientes"
+  },
+  "No journal entries yet.": {
+    "fa": "هنوز سندی ثبت نشده است.",
+    "ar": "لا توجد قيود بعد.",
+    "ru": "Проводок пока нет.",
+    "es": "Sin asientos aún."
+  },
+  "Record Expense": {
+    "fa": "ثبت هزینه",
+    "ar": "تسجيل مصروف",
+    "ru": "Записать расход",
+    "es": "Registrar gasto"
+  },
+  "Expense saved and posted to ledger.": {
+    "fa": "هزینه ثبت و در دفتر کل لحاظ شد.",
+    "ar": "تم تسجيل المصروف وترحيله.",
+    "ru": "Расход записан.",
+    "es": "Gasto registrado."
+  },
+  "No expenses recorded yet.": {
+    "fa": "هنوز هزینه‌ای ثبت نشده است.",
+    "ar": "لا توجد مصاريف بعد.",
+    "ru": "Расходов пока нет.",
+    "es": "Sin gastos aún."
+  },
+  "Rent & Utilities": {
+    "fa": "اجاره و قبوض",
+    "ar": "الإيجار والمرافق",
+    "ru": "Аренда и ЖКУ",
+    "es": "Alquiler y servicios"
+  },
+  "Supplies & Ingredients": {
+    "fa": "مواد اولیه و ملزومات",
+    "ar": "المستلزمات والمكونات",
+    "ru": "Сырьё и материалы",
+    "es": "Insumos"
+  },
+  "Maintenance": {
+    "fa": "تعمیرات و نگهداری",
+    "ar": "الصيانة",
+    "ru": "Обслуживание",
+    "es": "Mantenimiento"
+  },
+  "Marketing": {
+    "fa": "تبلیغات و بازاریابی",
+    "ar": "التسويق",
+    "ru": "Маркетинг",
+    "es": "Marketing"
+  },
+  "Balanced": {
+    "fa": "تراز است",
+    "ar": "متوازن",
+    "ru": "Сбалансировано",
+    "es": "Cuadrado"
+  },
+  "Out of balance": {
+    "fa": "تراز نیست",
+    "ar": "غير متوازن",
+    "ru": "Не сбалансировано",
+    "es": "Descuadrado"
+  },
+  "Code": {
+    "fa": "کد حساب",
+    "ar": "الرمز",
+    "ru": "Код",
+    "es": "Código"
+  },
+  "Categories": {
+    "fa": "دسته‌بندی‌ها",
+    "ar": "الفئات",
+    "ru": "Категории",
+    "es": "Categorías"
+  },
+  "Add category": {
+    "fa": "افزودن دسته",
+    "ar": "إضافة فئة",
+    "ru": "Добавить категорию",
+    "es": "Añadir categoría"
+  },
+  "Category name": {
+    "fa": "نام دسته",
+    "ar": "اسم الفئة",
+    "ru": "Название категории",
+    "es": "Nombre de categoría"
+  },
+  "Edit catalog item": {
+    "fa": "ویرایش آیتم کاتالوگ",
+    "ar": "تعديل العنصر",
+    "ru": "Редактировать позицию",
+    "es": "Editar artículo"
+  },
+  "Delete catalog item": {
+    "fa": "حذف آیتم کاتالوگ",
+    "ar": "حذف العنصر",
+    "ru": "Удалить позицию",
+    "es": "Eliminar artículo"
+  },
+  "Are you sure you want to delete {name}?": {
+    "fa": "آیا از حذف «{name}» مطمئن هستید؟",
+    "ar": "هل أنت متأكد من حذف {name}؟",
+    "ru": "Удалить {name}?",
+    "es": "¿Eliminar {name}?"
+  },
+  "Item image": {
+    "fa": "تصویر آیتم",
+    "ar": "صورة العنصر",
+    "ru": "Изображение",
+    "es": "Imagen"
+  },
+  "In stock": {
+    "fa": "موجود",
+    "ar": "متوفر",
+    "ru": "В наличии",
+    "es": "Disponible"
+  },
+  "Out of stock": {
+    "fa": "ناموجود",
+    "ar": "غير متوفر",
+    "ru": "Нет в наличии",
+    "es": "Agotado"
+  },
+  "Visible on public site": {
+    "fa": "نمایش در سایت عمومی",
+    "ar": "ظاهر للعملاء",
+    "ru": "Показывать на сайте",
+    "es": "Visible públicamente"
+  },
+  "Hidden": {
+    "fa": "مخفی",
+    "ar": "مخفي",
+    "ru": "Скрыто",
+    "es": "Oculto"
+  },
+  "Badge": {
+    "fa": "برچسب ویژه",
+    "ar": "شارة",
+    "ru": "Бейдж",
+    "es": "Etiqueta"
+  },
+  "Cost price": {
+    "fa": "قیمت تمام‌شده",
+    "ar": "سعر التكلفة",
+    "ru": "Себестоимость",
+    "es": "Costo"
+  },
+  "All categories": {
+    "fa": "همه دسته‌ها",
+    "ar": "كل الفئات",
+    "ru": "Все категории",
+    "es": "Todas las categorías"
+  },
+  "No catalog items yet.": {
+    "fa": "هنوز آیتمی در کاتالوگ ثبت نشده است.",
+    "ar": "لا توجد عناصر بعد.",
+    "ru": "Каталог пуст.",
+    "es": "Catálogo vacío."
+  },
+  "Add customer": {
+    "fa": "افزودن مشتری",
+    "ar": "إضافة عميل",
+    "ru": "Добавить клиента",
+    "es": "Añadir cliente"
+  },
+  "Edit customer": {
+    "fa": "ویرایش مشتری",
+    "ar": "تعديل عميل",
+    "ru": "Редактировать клиента",
+    "es": "Editar cliente"
+  },
+  "Delete customer": {
+    "fa": "حذف مشتری",
+    "ar": "حذف عميل",
+    "ru": "Удалить клиента",
+    "es": "Eliminar cliente"
+  },
+  "Search customers...": {
+    "fa": "جست‌وجوی نام یا شماره مشتری...",
+    "ar": "ابحث عن عميل...",
+    "ru": "Поиск клиентов...",
+    "es": "Buscar clientes..."
+  },
+  "Loyalty & Notes": {
+    "fa": "وفاداری و یادداشت",
+    "ar": "الولاء والملاحظات",
+    "ru": "Лояльность и заметки",
+    "es": "Fidelidad y notas"
+  },
+  "Stamps": {
+    "fa": "مهر",
+    "ar": "أختام",
+    "ru": "Штампы",
+    "es": "Sellos"
+  },
+  "Points": {
+    "fa": "امتیاز",
+    "ar": "نقاط",
+    "ru": "Баллы",
+    "es": "Puntos"
+  },
+  "Wallet": {
+    "fa": "کیف پول",
+    "ar": "المحفظة",
+    "ru": "Кошелёк",
+    "es": "Monedero"
+  },
+  "Adjust balance": {
+    "fa": "تغییر موجودی",
+    "ar": "تعديل الرصيد",
+    "ru": "Изменить баланс",
+    "es": "Ajustar saldo"
+  },
+  "Adjustment note": {
+    "fa": "توضیح تغییر",
+    "ar": "ملاحظة التعديل",
+    "ru": "Причина изменения",
+    "es": "Nota de ajuste"
+  },
+  "Loyalty balance updated.": {
+    "fa": "موجودی باشگاه مشتریان به‌روزرسانی شد.",
+    "ar": "تم تحديث رصيد الولاء.",
+    "ru": "Баланс обновлён.",
+    "es": "Saldo actualizado."
+  },
+  "Adjustment kind": {
+    "fa": "نوع تراکنش",
+    "ar": "نوع العملية",
+    "ru": "Тип операции",
+    "es": "Tipo"
+  },
+  "Kind: earn": {
+    "fa": "کسب امتیاز",
+    "ar": "كسب",
+    "ru": "Начисление",
+    "es": "Ganar"
+  },
+  "Kind: redeem": {
+    "fa": "استفاده / کسر",
+    "ar": "استبدال",
+    "ru": "Списание",
+    "es": "Canjear"
+  },
+  "Kind: adjust": {
+    "fa": "اصلاح دستی",
+    "ar": "تعديل",
+    "ru": "Корректировка",
+    "es": "Ajuste"
+  },
+  "Kind: cashback": {
+    "fa": "کش‌بک",
+    "ar": "استرداد نقدي",
+    "ru": "Кэшбэк",
+    "es": "Cashback"
+  },
+  "History": {
+    "fa": "تاریخچه",
+    "ar": "السجل",
+    "ru": "История",
+    "es": "Historial"
+  },
+  "No loyalty transactions yet.": {
+    "fa": "هنوز تراکنشی ثبت نشده است.",
+    "ar": "لا توجد معاملات بعد.",
+    "ru": "Операций пока нет.",
+    "es": "Sin movimientos aún."
+  },
+  "Add staff member": {
+    "fa": "افزودن همکار",
+    "ar": "إضافة موظف",
+    "ru": "Добавить сотрудника",
+    "es": "Añadir personal"
+  },
+  "Edit staff member": {
+    "fa": "ویرایش همکار",
+    "ar": "تعديل موظف",
+    "ru": "Редактировать сотрудника",
+    "es": "Editar personal"
+  },
+  "Delete staff member": {
+    "fa": "حذف همکار",
+    "ar": "حذف موظف",
+    "ru": "Удалить сотрудника",
+    "es": "Eliminar personal"
+  },
+  "Role title": {
+    "fa": "عنوان شغلی",
+    "ar": "المسمى الوظيفي",
+    "ru": "Должность",
+    "es": "Cargo"
+  },
+  "Access scope": {
+    "fa": "سطح دسترسی",
+    "ar": "نطاق الوصول",
+    "ru": "Уровень доступа",
+    "es": "Alcance"
+  },
+  "PIN (4-8 digits)": {
+    "fa": "پین ورود سریع (۴ تا ۸ رقم)",
+    "ar": "رمز PIN (4-8 أرقام)",
+    "ru": "PIN (4-8 цифр)",
+    "es": "PIN (4-8 dígitos)"
+  },
+  "Leave blank to keep current PIN": {
+    "fa": "برای حفظ پین فعلی خالی بگذارید",
+    "ar": "اتركه فارغًا للاحتفاظ بالرمز",
+    "ru": "Оставьте пустым, чтобы сохранить",
+    "es": "Dejar vacío para mantener"
+  },
+  "PIN set": {
+    "fa": "پین تنظیم شده",
+    "ar": "تم تعيين PIN",
+    "ru": "PIN задан",
+    "es": "PIN definido"
+  },
+  "Set PIN": {
+    "fa": "تنظیم پین",
+    "ar": "تعيين PIN",
+    "ru": "Задать PIN",
+    "es": "Definir PIN"
+  },
+  "Hourly rate": {
+    "fa": "دستمزد ساعتی",
+    "ar": "الأجر بالساعة",
+    "ru": "Почасовая ставка",
+    "es": "Tarifa por hora"
+  },
+  "Base salary": {
+    "fa": "حقوق پایه",
+    "ar": "الراتب الأساسي",
+    "ru": "Оклад",
+    "es": "Salario base"
+  },
+  "Commission type": {
+    "fa": "نوع پورسانت",
+    "ar": "نوع العمولة",
+    "ru": "Тип комиссии",
+    "es": "Tipo de comisión"
+  },
+  "Commission rate": {
+    "fa": "نرخ پورسانت",
+    "ar": "نسبة العمولة",
+    "ru": "Ставка комиссии",
+    "es": "Tasa de comisión"
+  },
+  "Payroll History": {
+    "fa": "سوابق پرداخت حقوق",
+    "ar": "سجل الرواتب",
+    "ru": "История выплат",
+    "es": "Historial de nómina"
+  },
+  "No payroll runs yet.": {
+    "fa": "هنوز تسویه حقوقی ثبت نشده است.",
+    "ar": "لا توجد مسيرات رواتب بعد.",
+    "ru": "Выплат пока нет.",
+    "es": "Sin nóminas aún."
+  },
+  "Invite role": {
+    "fa": "نقش دعوت‌نامه",
+    "ar": "دور الدعوة",
+    "ru": "Роль приглашения",
+    "es": "Rol de invitación"
+  },
+  "Create invite link": {
+    "fa": "ساخت لینک دعوت",
+    "ar": "إنشاء رابط دعوة",
+    "ru": "Создать приглашение",
+    "es": "Crear invitación"
+  },
+  "Copy link": {
+    "fa": "کپی لینک",
+    "ar": "نسخ الرابط",
+    "ru": "Копировать ссылку",
+    "es": "Copiar enlace"
+  },
+  "Business logo": {
+    "fa": "لوگوی کسب‌وکار",
+    "ar": "شعار العمل",
+    "ru": "Логотип",
+    "es": "Logotipo"
+  },
+  "Shout-out / announcement": {
+    "fa": "اعلان یا پیام بالای منو",
+    "ar": "إعلان أعلى القائمة",
+    "ru": "Объявление",
+    "es": "Anuncio"
+  },
+  "Brand color": {
+    "fa": "رنگ اصلی برند",
+    "ar": "لون العلامة التجارية",
+    "ru": "Цвет бренда",
+    "es": "Color de marca"
+  },
+  "City": {
+    "fa": "شهر",
+    "ar": "المدينة",
+    "ru": "Город",
+    "es": "Ciudad"
+  },
+  "Address": {
+    "fa": "نشانی",
+    "ar": "العنوان",
+    "ru": "Адрес",
+    "es": "Dirección"
+  },
+  "Currency": {
+    "fa": "واحد پول",
+    "ar": "العملة",
+    "ru": "Валюта",
+    "es": "Moneda"
+  },
+  "Tax rate (%)": {
+    "fa": "نرخ مالیات (٪)",
+    "ar": "نسبة الضريبة (٪)",
+    "ru": "Ставка налога (%)",
+    "es": "Impuesto (%)"
+  },
+  "Time zone": {
+    "fa": "منطقه زمانی",
+    "ar": "المنطقة الزمنية",
+    "ru": "Часовой пояс",
+    "es": "Zona horaria"
+  },
+  "Calendar system": {
+    "fa": "تقویم پیش‌فرض",
+    "ar": "نظام التقويم",
+    "ru": "Календарь",
+    "es": "Calendario"
+  },
+  "Calendar: jalali": {
+    "fa": "شمسی (جلالی)",
+    "ar": "شمسي (جلالي)",
+    "ru": "Джалали",
+    "es": "Jalali"
+  },
+  "Calendar: gregorian": {
+    "fa": "میلادی",
+    "ar": "ميلادي",
+    "ru": "Григорианский",
+    "es": "Gregoriano"
+  },
+  "Notifications (Telegram)": {
+    "fa": "اعلان‌های تلگرام",
+    "ar": "إشعارات تيليجرام",
+    "ru": "Уведомления Telegram",
+    "es": "Notificaciones Telegram"
+  },
+  "Notify on sales": {
+    "fa": "اطلاع‌رسانی فروش جدید",
+    "ar": "إشعار بالمبيعات",
+    "ru": "Новые продажи",
+    "es": "Nuevas ventas"
+  },
+  "Notify on shifts": {
+    "fa": "اطلاع‌رسانی ورود/خروج شیفت",
+    "ar": "إشعار بالمناوبات",
+    "ru": "Смены",
+    "es": "Turnos"
+  },
+  "Notify on low stock": {
+    "fa": "هشدار کمبود موجودی",
+    "ar": "تنبيه انخفاض المخزون",
+    "ru": "Малый остаток",
+    "es": "Stock bajo"
+  },
+  "Notify on bookings": {
+    "fa": "اطلاع‌رسانی رزرو جدید",
+    "ar": "إشعار بالحجوزات",
+    "ru": "Бронирования",
+    "es": "Reservas"
+  },
+  "Notify on daily report": {
+    "fa": "گزارش روزانه",
+    "ar": "التقرير اليومي",
+    "ru": "Ежедневный отчёт",
+    "es": "Informe diario"
+  },
+  "Cafe Public Page Sections": {
+    "fa": "بخش‌های صفحه عمومی کافه",
+    "ar": "أقسام صفحة المقهى العامة",
+    "ru": "Секции публичной страницы кафе",
+    "es": "Secciones públicas de la cafetería"
+  },
+  "Choose which sections appear on the cafe home page and drag or move them to set their order": {
+    "fa": "بخش‌های قابل نمایش در صفحه اول کافه و ترتیب آن‌ها را تعیین کنید",
+    "ar": "اختر الأقسام الظاهرة وترتيبها",
+    "ru": "Выберите видимые секции и их порядок",
+    "es": "Elige qué secciones se muestran y su orden"
+  },
+  "Cafe Daily Tabs": {
+    "fa": "تب‌های پیشخوان کافه",
+    "ar": "تبويبات لوحة اليوم للمقهى",
+    "ru": "Вкладки дневной панели кафе",
+    "es": "Pestañas diarias de la cafetería"
+  },
+  "Choose which Daily tabs appear for your cafe team and set their order": {
+    "fa": "تب‌های فعال در پیشخوان روزانه تیم و ترتیب نمایش آن‌ها را تعیین کنید",
+    "ar": "اختر تبويبات الفريق وترتيبها",
+    "ru": "Выберите вкладки и их порядок",
+    "es": "Elige las pestañas diarias y su orden"
+  },
+  "Save module layout": {
+    "fa": "ذخیره چیدمان",
+    "ar": "حفظ التخطيط",
+    "ru": "Сохранить порядок",
+    "es": "Guardar diseño"
+  },
+  "Module layout saved.": {
+    "fa": "چیدمان ماژول و بخش‌ها ذخیره شد.",
+    "ar": "تم حفظ تخطيط الوحدات.",
+    "ru": "Порядок сохранён.",
+    "es": "Diseño guardado."
+  },
+  "Cafe section: hero": {
+    "fa": "بنر و معرفی کافه",
+    "ar": "المقدمة",
+    "ru": "Шапка",
+    "es": "Portada"
+  },
+  "Cafe section: promos": {
+    "fa": "پیشنهادهای ویژه",
+    "ar": "العروض",
+    "ru": "Акции",
+    "es": "Promociones"
+  },
+  "Cafe section: menu": {
+    "fa": "منوی کافه",
+    "ar": "القائمة",
+    "ru": "Меню",
+    "es": "Menú"
+  },
+  "Cafe section: hours": {
+    "fa": "ساعات کاری",
+    "ar": "ساعات العمل",
+    "ru": "Часы работы",
+    "es": "Horario"
+  },
+  "Cafe section: about": {
+    "fa": "درباره ما",
+    "ar": "من نحن",
+    "ru": "О нас",
+    "es": "Nosotros"
+  },
+  "Cafe section: contact": {
+    "fa": "تماس و نشانی",
+    "ar": "التواصل",
+    "ru": "Контакты",
+    "es": "Contacto"
+  },
+  "Cafe section: reviews": {
+    "fa": "نظرات مشتریان",
+    "ar": "التقييمات",
+    "ru": "Отзывы",
+    "es": "Reseñas"
+  },
+  "Daily tab: pos": {
+    "fa": "صندوق سریع",
+    "ar": "نقطة البيع",
+    "ru": "Касса",
+    "es": "POS"
+  },
+  "Daily tab: orders": {
+    "fa": "سفارش‌ها",
+    "ar": "الطلبات",
+    "ru": "Заказы",
+    "es": "Pedidos"
+  },
+  "Daily tab: kds": {
+    "fa": "آشپزخانه و بار (KDS)",
+    "ar": "المطبخ",
+    "ru": "Кухня (KDS)",
+    "es": "Cocina (KDS)"
+  },
+  "Daily tab: inbox": {
+    "fa": "صندوق پیام‌ها",
+    "ar": "الوارد",
+    "ru": "Входящие",
+    "es": "Bandeja"
+  },
+  "Daily tab: tasks": {
+    "fa": "چک‌لیست روزانه",
+    "ar": "قائمة المهام",
+    "ru": "Чек-лист",
+    "es": "Lista"
+  },
+  "Daily tab: shifts": {
+    "fa": "شیفت‌ها",
+    "ar": "المناوبات",
+    "ru": "Смены",
+    "es": "Turnos"
+  },
+  "Active modules": {
+    "fa": "ماژول‌های فعال",
+    "ar": "الوحدات النشطة",
+    "ru": "Активные модули",
+    "es": "Módulos activos"
+  },
+  "Ref: manual": {
+    "fa": "سند دستی",
+    "ar": "يدوي",
+    "ru": "Вручную",
+    "es": "Manual"
+  },
+  "Ref: expense": {
+    "fa": "هزینه",
+    "ar": "مصروف",
+    "ru": "Расход",
+    "es": "Gasto"
+  },
+  "Ref: order": {
+    "fa": "سفارش",
+    "ar": "طلب",
+    "ru": "Заказ",
+    "es": "Pedido"
+  },
+  "Ref: payroll": {
+    "fa": "حقوق",
+    "ar": "رواتب",
+    "ru": "Зарплата",
+    "es": "Nómina"
+  },
+  "Payroll status: approved": {
+    "fa": "تأیید شده",
+    "ar": "معتمد",
+    "ru": "Утверждено",
+    "es": "Aprobado"
+  },
+  "Payroll status: draft": {
+    "fa": "پیش‌نویس",
+    "ar": "مسودة",
+    "ru": "Черновик",
+    "es": "Borrador"
+  },
+  "Asset": {
+    "fa": "دارایی",
+    "ar": "أصل",
+    "ru": "Актив",
+    "es": "Activo"
+  },
+  "Liability": {
+    "fa": "بدهی",
+    "ar": "التزام",
+    "ru": "Обязательство",
+    "es": "Pasivo"
+  },
+  "Equity": {
+    "fa": "حقوق صاحبان سهام",
+    "ar": "حقوق الملكية",
+    "ru": "Капитал",
+    "es": "Patrimonio"
+  },
+  "Expense": {
+    "fa": "هزینه",
+    "ar": "مصروف",
+    "ru": "Расход",
+    "es": "Gasto"
+  },
+  "Approved": {
+    "fa": "تأیید شده",
+    "ar": "معتمد",
+    "ru": "Утверждено",
+    "es": "Aprobado"
+  },
+  "Draft": {
+    "fa": "پیش‌نویس",
+    "ar": "مسودة",
+    "ru": "Черновик",
+    "es": "Borrador"
   }
 }

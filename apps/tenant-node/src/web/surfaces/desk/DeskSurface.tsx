@@ -3,6 +3,7 @@ import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type Workspa
 import type { BusinessSettings, CatalogItem, Order } from '@chth/types';
 import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, Inbox, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
 import { apiJson, offlineStore } from '../../offline.ts';
+import { parseCafeModuleConfig, parseEnabledModules } from '../../cafeConfig.ts';
 import { BRANDING_COPY, formatJalaliDate, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo, type BrandingInboxItem } from '../../branding/repo.ts';
 
@@ -175,16 +176,25 @@ export default function DeskSurface({
     );
   }
 
+  const enabledModules = parseEnabledModules(settings?.enabled_modules_json);
+  const cafeConfig = parseCafeModuleConfig(settings?.module_configs_json);
+  const cafeNavItems: Record<string, WorkspaceNavItem<DeskTab> | null> = {
+    pos: hasPerm('orders') ? { id: 'pos', label: 'Quick POS', icon: Plus } : null,
+    orders: hasPerm('orders') ? { id: 'orders', label: 'Orders', icon: ShoppingBag, badge: orders.filter((o) => o.status === 'open').length } : null,
+    kds: enabledModules.includes('cafe') && hasPerm('cafe') ? { id: 'kds', label: 'Kitchen KDS', icon: ChefHat } : null,
+    inbox: hasPerm('branding.inbox.read') ? { id: 'inbox', label: bt.deskInboxTab, icon: Inbox, badge: unreadInbox } : null,
+    tasks: { id: 'tasks', label: 'Checklist', icon: CheckSquare },
+    shifts: { id: 'shifts', label: 'Shifts', icon: Clock },
+  };
+  const orderedCafeNav = cafeConfig.dailyTabs
+    .filter((t) => t.enabled)
+    .map((t) => cafeNavItems[t.id])
+    .filter((item): item is WorkspaceNavItem<DeskTab> => Boolean(item));
   const nav: WorkspaceNavItem<DeskTab>[] = [
-    ...(hasPerm('orders') ? [{ id: 'pos' as const, label: 'Quick POS', icon: Plus }] : []),
-    ...(hasPerm('orders') ? [{ id: 'orders' as const, label: 'Orders', icon: ShoppingBag, badge: orders.filter((o) => o.status === 'open').length }] : []),
-    ...(hasPerm('cafe') ? [{ id: 'kds' as const, label: 'Kitchen KDS', icon: ChefHat }] : []),
-    ...(hasPerm('book') || hasPerm('service') ? [{ id: 'book' as const, label: 'Bookings', icon: CalendarDays }] : []),
-    ...(hasPerm('store') ? [{ id: 'store' as const, label: 'Fulfillment', icon: PackageCheck }] : []),
-    ...(hasPerm('gym') ? [{ id: 'gym' as const, label: 'Gym Check-in', icon: Dumbbell }] : []),
-    ...(hasPerm('branding.inbox.read') ? [{ id: 'inbox' as const, label: bt.deskInboxTab, icon: Inbox, badge: unreadInbox }] : []),
-    { id: 'tasks', label: 'Checklist', icon: CheckSquare },
-    { id: 'shifts', label: 'Shifts', icon: Clock },
+    ...orderedCafeNav,
+    ...(enabledModules.includes('service') && (hasPerm('book') || hasPerm('service')) ? [{ id: 'book' as const, label: 'Bookings', icon: CalendarDays }] : []),
+    ...(enabledModules.includes('store') && hasPerm('store') ? [{ id: 'store' as const, label: 'Fulfillment', icon: PackageCheck }] : []),
+    ...(enabledModules.includes('gym') && hasPerm('gym') ? [{ id: 'gym' as const, label: 'Gym Check-in', icon: Dumbbell }] : []),
   ];
 
   return (

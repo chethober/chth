@@ -1,24 +1,27 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
-  Badge, Button, Card, Field, Input, Notice, Select, WorkspaceShell,
-  type WorkspaceNavItem, formatCents, formatMoney, formatNumber, useLocale, useUiTranslator,
+  Badge, Button, Card, Field, FormDialog, Input, Notice, Select, WorkspaceShell,
+  type WorkspaceNavItem, useLocale, useUiTranslator,
 } from '@chth/ui';
-import type { BusinessSettings, CatalogItem, CatalogItemType, Customer, ModuleId, StaffMember } from '@chth/types';
+import type { BusinessSettings, CatalogCategory, CatalogItem, Customer, StaffMember } from '@chth/types';
 import {
-  Building2, CalendarDays, Contact, Dumbbell, Package, Settings,
+  Building2, CalendarDays, Contact, Dumbbell, KeyRound, Package, Settings,
   ShieldCheck, ShoppingBag, TrendingUp, Users, UtensilsCrossed,
 } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 import { AdminBrandingPanel } from '../../branding/AdminBrandingPanel.tsx';
 import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo } from '../../branding/repo.ts';
+import { AccountingAdminSection } from './sections/AccountingAdminSection.tsx';
+import { CatalogAdminSection } from './sections/CatalogAdminSection.tsx';
+import { CrmAdminSection } from './sections/CrmAdminSection.tsx';
+import { HrAdminSection } from './sections/HrAdminSection.tsx';
+import { SettingsAdminSection } from './sections/SettingsAdminSection.tsx';
 
 const CafeAdminPanel = lazy(() => import('@chth/module-cafe/web/admin'));
 const GymModulePanel = lazy(() => import('./modules/GymModulePanel.tsx'));
 const ServiceAdminPanel = lazy(() => import('@chth/module-service/web/admin'));
 const StoreAdminPanel = lazy(() => import('@chth/module-store/web/admin'));
-const InventoryModulePanel = lazy(() => import('./modules/InventoryModulePanel.tsx'));
-const LoyaltyModulePanel = lazy(() => import('./modules/LoyaltyModulePanel.tsx'));
 
 type AdminTab =
   | 'accounting'
@@ -66,24 +69,31 @@ export default function AdminSurface({
   const [unreadInbox, setUnreadInbox] = useState(0);
 
   const [reports, setReports] = useState<Record<string, any> | null>(null);
+  const [categories, setCategories] = useState<CatalogCategory[]>([]);
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [staff, setStaff] = useState<StaffMember[]>([]);
   const [rbacUsers, setRbacUsers] = useState<Record<string, any>[]>([]);
   const [invites, setInvites] = useState<Record<string, any>[]>([]);
+  const [inviteRole, setInviteRole] = useState<'staff' | 'manager' | 'admin'>('staff');
   const [newInviteUrl, setNewInviteUrl] = useState<string | null>(null);
-  const [newItem, setNewItem] = useState<{ name: string; item_type: CatalogItemType; base_price: string }>({
-    name: '',
-    item_type: 'menu_item',
-    base_price: '120000',
-  });
-  const [payrollMsg, setPayrollMsg] = useState<string | null>(null);
-  const [settingsSaved, setSettingsSaved] = useState(false);
+  const [pinUser, setPinUser] = useState<Record<string, any> | null>(null);
+  const [pinValue, setPinValue] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+
+  const loadReports = async (from?: string, to?: string) => {
+    const qs = new URLSearchParams();
+    if (from) qs.set('from', from);
+    if (to) qs.set('to', to);
+    const url = qs.toString() ? `/api/accounting/reports?${qs.toString()}` : '/api/accounting/reports';
+    const rep = await apiJson<Record<string, any>>(url).catch(() => null);
+    if (rep) setReports(rep);
+  };
 
   const loadCoreData = async () => {
     const [rep, cat, cust, stf, usersRes, invRes, unread] = await Promise.all([
       apiJson<Record<string, any>>('/api/accounting/reports').catch(() => null),
-      apiJson<{ items: CatalogItem[] }>('/api/catalog').catch(() => ({ items: [] })),
+      apiJson<{ categories: CatalogCategory[]; items: CatalogItem[] }>('/api/catalog').catch(() => ({ categories: [], items: [] })),
       apiJson<{ data: Customer[] }>('/api/customers').catch(() => ({ data: [] })),
       apiJson<{ data: StaffMember[] }>('/api/staff').catch(() => ({ data: [] })),
       apiJson<{ data: Record<string, any>[] }>('/api/auth/users').catch(() => ({ data: [] })),
@@ -91,6 +101,7 @@ export default function AdminSurface({
       brandingRepo.fetchUnreadCount().catch(() => ({ unread: 0 })),
     ]);
     if (rep) setReports(rep);
+    setCategories(cat.categories ?? []);
     setCatalog(cat.items ?? []);
     setCustomers(cust.data ?? []);
     setStaff(stf.data ?? []);
@@ -238,122 +249,36 @@ export default function AdminSurface({
     >
       {tab === 'branding' && <AdminBrandingPanel />}
       {tab === 'accounting' && (
-        <div style={{ display: 'grid', gap: 16 }}>
-          <Card
-            title={tr('Double-Entry Ledger & Trial Balance')}
-            subtitle={tr('Net income: {amount}', {
-              amount: formatCents((reports?.summary?.netIncomeCents ?? 0) as number, { currency: settings?.currency, locale }),
-            })}
-          >
-            <div style={{ display: 'grid', gap: 6 }}>
-              {(reports?.trialBalance ?? []).map((acc: Record<string, any>) => (
-                <div key={acc.code} style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 0', borderBottom: '1px solid var(--chth-line)', fontSize: 13 }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <strong className="tabular">{formatNumber(Number(acc.code), locale, { useGrouping: false })}</strong>
-                    <span>· {tr(String(acc.name))}</span>
-                    <Badge>{tr(`Account type: ${acc.account_type}`)}</Badge>
-                  </span>
-                  <span className="tabular">
-                    {tr('Debit')} {formatCents(acc.debit_cents, { currency: settings?.currency, locale })} / {tr('Credit')} {formatCents(acc.credit_cents, { currency: settings?.currency, locale })}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </Card>
-        </div>
+        <AccountingAdminSection
+          currency={settings?.currency}
+          reports={reports}
+          onReloadReports={loadReports}
+        />
       )}
 
       {tab === 'catalog' && (
-        <Card title={tr('Universal Catalog')} subtitle={tr('Supports physical goods, menu items, services, and bookable time slots')}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void apiJson('/api/catalog/categories', { method: 'POST', body: JSON.stringify({ id: 'cat_default', name: tr('General') }) })
-                .catch(() => {})
-                .finally(() => {
-                  void apiJson('/api/catalog/items', {
-                    method: 'POST',
-                    body: JSON.stringify({ category_id: 'cat_default', name: newItem.name, item_type: newItem.item_type, base_price: Number(newItem.base_price) }),
-                  }).then(() => { setNewItem((n) => ({ ...n, name: '' })); void loadCoreData(); });
-                });
-            }}
-            style={{ display: 'flex', gap: 8, marginBottom: 14, flexWrap: 'wrap', alignItems: 'end' }}
-          >
-            <Field label={tr('Item name')}><Input value={newItem.name} onChange={(e) => setNewItem((n) => ({ ...n, name: e.target.value }))} required /></Field>
-            <Field label={tr('Type')}>
-              <Select value={newItem.item_type} onChange={(e) => setNewItem((n) => ({ ...n, item_type: e.target.value as CatalogItemType }))}>
-                <option value="physical">{tr('Item type: physical')}</option>
-                <option value="menu_item">{tr('Item type: menu_item')}</option>
-                <option value="service">{tr('Item type: service')}</option>
-                <option value="bookable">{tr('Item type: bookable')}</option>
-              </Select>
-            </Field>
-            <Field label={tr('Price')}><Input type="number" step="1" value={newItem.base_price} onChange={(e) => setNewItem((n) => ({ ...n, base_price: e.target.value }))} /></Field>
-            <Button variant="primary" type="submit">{tr('Add catalog item')}</Button>
-          </form>
-          {catalog.map((c) => (
-            <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--chth-line)' }}>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                {c.name} <Badge tone="accent">{tr(`Item type: ${c.item_type}`)}</Badge>
-              </span>
-              <span className="tabular">{formatMoney(c.base_price, { currency: settings?.currency, locale })}</span>
-            </div>
-          ))}
-        </Card>
-      )}
-
-      {tab === 'catalog' && (
-        <div style={{ marginTop: 16 }}>
-          <Suspense fallback={<Notice>{tr('Loading inventory…')}</Notice>}>
-            <InventoryModulePanel />
-          </Suspense>
-        </div>
+        <CatalogAdminSection
+          currency={settings?.currency}
+          categories={categories}
+          items={catalog}
+          onReload={loadCoreData}
+        />
       )}
 
       {tab === 'crm' && (
-        <div style={{ display: 'grid', gap: 16 }}>
-          <Card title={tr('Customer Directory (CRM)')}>
-            {customers.map((c) => (
-              <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--chth-line)' }}>
-                <span>{c.name} · <span dir="ltr">{c.phone}</span></span>
-                <Badge tone="success">{tr('Wallet {amount}', { amount: formatCents(c.wallet_balance_cents, { currency: settings?.currency, locale }) })}</Badge>
-              </div>
-            ))}
-            {customers.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No customers recorded yet.')}</p>}
-          </Card>
-          <Suspense fallback={<Notice>{tr('Loading loyalty…')}</Notice>}>
-            <LoyaltyModulePanel />
-          </Suspense>
-        </div>
+        <CrmAdminSection
+          currency={settings?.currency}
+          customers={customers}
+          onReload={loadCoreData}
+        />
       )}
 
       {tab === 'hr' && (
-        <Card
-          title={tr('Team & Commission-Based Payroll')}
-          action={
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() =>
-                void apiJson<{ total_gross_cents: number }>('/api/payroll/runs', {
-                  method: 'POST',
-                  body: JSON.stringify({ post_to_ledger: true }),
-                }).then((r) => setPayrollMsg(tr('Payroll run approved: {amount}', { amount: formatCents(r.total_gross_cents, { currency: settings?.currency, locale }) })))
-              }
-            >
-              {tr('Run commission payroll')}
-            </Button>
-          }
-        >
-          {payrollMsg && <div style={{ marginBottom: 10 }}><Notice tone="success">{payrollMsg}</Notice></div>}
-          {staff.map((s) => (
-            <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--chth-line)' }}>
-              <span>{s.name} ({s.role})</span>
-              <Badge>{tr(`Commission: ${s.commission_type}`)} {formatNumber(Number(s.commission_rate || 0), locale)}</Badge>
-            </div>
-          ))}
-          {staff.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No staff members added yet.')}</p>}
-        </Card>
+        <HrAdminSection
+          currency={settings?.currency}
+          staff={staff}
+          onReload={loadCoreData}
+        />
       )}
 
       {tab === 'rbac' && (
@@ -362,25 +287,49 @@ export default function AdminSurface({
             title={tr('Team Access & Permissions (CHTH ID)')}
             subtitle={tr('Grant Daily or Admin access to your CHTH ID users')}
             action={
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() =>
-                  void apiJson<{ inviteUrl: string }>('/api/auth/invites', {
-                    method: 'POST',
-                    body: JSON.stringify({ role: 'staff', surfaces: ['public', 'daily'], permissions: ['cafe', 'gym', 'service', 'store', 'orders'] }),
-                  }).then((r) => { setNewInviteUrl(r.inviteUrl); void loadCoreData(); })
-                }
-              >
-                {tr('Create Daily invite link')}
-              </Button>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                <Select
+                  aria-label={tr('Invite role')}
+                  value={inviteRole}
+                  onChange={(e) => setInviteRole(e.target.value as 'staff' | 'manager' | 'admin')}
+                >
+                  <option value="staff">{tr('Role: staff')}</option>
+                  <option value="manager">{tr('Role: manager')}</option>
+                  <option value="admin">{tr('Role: admin')}</option>
+                </Select>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => {
+                    const surfaces = inviteRole === 'admin' ? ['public', 'daily', 'admin'] : ['public', 'daily'];
+                    const permissions = inviteRole === 'admin' ? ['*'] : ['cafe', 'gym', 'service', 'store', 'orders'];
+                    void apiJson<{ inviteUrl: string }>('/api/auth/invites', {
+                      method: 'POST',
+                      body: JSON.stringify({ role: inviteRole, surfaces, permissions }),
+                    }).then((r) => { setNewInviteUrl(r.inviteUrl); void loadCoreData(); });
+                  }}
+                >
+                  {tr('Create invite link')}
+                </Button>
+              </div>
             }
           >
             {newInviteUrl && (
               <div style={{ marginBottom: 12 }}>
                 <Notice tone="success">
-                  {tr('Share this one-time CHTH ID invite link with your teammate:')}{' '}
-                  <code dir="ltr">{newInviteUrl}</code>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', justifyContent: 'space-between' }}>
+                    <span>
+                      {tr('Share this one-time CHTH ID invite link with your teammate:')}{' '}
+                      <code dir="ltr">{newInviteUrl}</code>
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => void navigator.clipboard?.writeText(newInviteUrl)}
+                    >
+                      {tr('Copy link')}
+                    </Button>
+                  </div>
                 </Notice>
               </div>
             )}
@@ -389,12 +338,24 @@ export default function AdminSurface({
               return (
                 <div key={u.chth_user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
                   <div>
-                    <strong>{u.name || u.chth_user_id}</strong> {u.email ? <span dir="ltr">· {u.email}</span> : null}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <strong>{u.name || u.chth_user_id}</strong>
+                      {u.email ? <span dir="ltr">· {u.email}</span> : null}
+                      {Boolean(u.pin_set) && <Badge tone="success">{tr('PIN set')}</Badge>}
+                    </div>
                     <div style={{ fontSize: 12, opacity: 0.75 }}>
                       {tr('Role: {role} · Surfaces: {surfaces}', { role: tr(`Role: ${u.role}`), surfaces: surfacesLabel })}
                     </div>
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={<KeyRound width={14} height={14} />}
+                      onClick={() => { setPinUser(u); setPinValue(''); setPinError(null); }}
+                    >
+                      {tr('Set PIN')}
+                    </Button>
                     {(['staff', 'manager', 'admin', 'customer'] as const).map((nextRole) => (
                       <Button
                         key={nextRole}
@@ -430,39 +391,42 @@ export default function AdminSurface({
               ))}
             </Card>
           )}
+          <FormDialog
+            open={Boolean(pinUser)}
+            onClose={() => setPinUser(null)}
+            title={`${pinUser?.name || pinUser?.chth_user_id || ''} · ${tr('Set PIN')}`}
+            submitLabel={tr('Save')}
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!pinUser) return;
+              if (!/^\d{4,8}$/.test(pinValue.trim())) {
+                setPinError(tr('PIN (4-8 digits)'));
+                return;
+              }
+              setPinError(null);
+              void apiJson(`/api/auth/users/${encodeURIComponent(pinUser.chth_user_id)}`, {
+                method: 'PUT',
+                body: JSON.stringify({
+                  role: pinUser.role,
+                  surfaces: parseList(pinUser.surfaces_json),
+                  permissions: parseList(pinUser.permissions_json),
+                  staff_pin: pinValue.trim(),
+                }),
+              })
+                .then(() => { setPinUser(null); return loadCoreData(); })
+                .catch((err) => setPinError(err instanceof Error ? err.message : tr('Could not save changes.')));
+            }}
+          >
+            {pinError && <Notice tone="danger">{pinError}</Notice>}
+            <Field label={tr('PIN (4-8 digits)')}>
+              <Input dir="ltr" inputMode="numeric" pattern="\d{4,8}" value={pinValue} onChange={(e) => setPinValue(e.target.value)} required />
+            </Field>
+          </FormDialog>
         </div>
       )}
 
       {tab === 'settings' && settings && (
-        <div style={{ display: 'grid', gap: 16 }}>
-          <Card title={tr('Business settings')} subtitle={tr('Public, Daily team app, and Admin app share these details')}>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSettingsSaved(false);
-                void apiJson('/api/settings', { method: 'PUT', body: JSON.stringify({ business_name: settings.business_name, tagline: settings.tagline }) })
-                  .then(() => setSettingsSaved(true));
-              }}
-              style={{ display: 'grid', gap: 10, maxWidth: 420 }}
-            >
-              {settingsSaved && <Notice tone="success">{tr('Settings saved.')}</Notice>}
-              <Field label={tr('Business name')}>
-                <Input value={settings.business_name} onChange={(e) => onSettingsChange({ ...settings, business_name: e.target.value })} />
-              </Field>
-              <Field label={tr('Tagline')}>
-                <Input value={settings.tagline} onChange={(e) => onSettingsChange({ ...settings, tagline: e.target.value })} />
-              </Field>
-              <Button variant="primary" type="submit">{tr('Save settings')}</Button>
-            </form>
-          </Card>
-          <Card title={tr('Modules')} subtitle={tr('All four modules are free — choose what appears on your public and Daily apps')}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              {(['cafe', 'gym', 'service', 'store'] as ModuleId[]).map((m) => (
-                <Badge key={m} tone="accent">{tr(`Module: ${m}`)} · {tr('Active')}</Badge>
-              ))}
-            </div>
-          </Card>
-        </div>
+        <SettingsAdminSection settings={settings} onSettingsChange={onSettingsChange} />
       )}
 
       <Suspense fallback={<Notice>{tr('Loading product module…')}</Notice>}>

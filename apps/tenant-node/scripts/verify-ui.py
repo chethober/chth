@@ -131,7 +131,7 @@ def main():
         "CHTH", "ID", "KDS", "QR", "PIN", "SKU", "CSV", "JSON", "URL", "OTP", "API", "OK",
         "EN", "English", "Telegram", "Stripe", "Zarinpal", "POS", "BOM", "CRM", "HR", "RTL",
         "LTR", "SMS", "Ctrl", "B", "kg", "g", "ml", "L", "T1", "CF", "Dr", "Cr", "fa", "en",
-        "ar", "ru", "es", "Español", "Русский", "العربية", "فارسی",
+        "ar", "ru", "es", "Español", "Русский", "العربية", "فارسی", "JPEG", "PNG", "WebP",
     }
 
     def find_latin_leaks(page):

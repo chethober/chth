@@ -51,6 +51,13 @@ export interface BusinessSettings {
   calendar_system: string;
   secondary_calendar: string;
   module_configs_json: string;
+  enabled_modules_json?: string;
+  notify_sales?: number;
+  notify_shifts?: number;
+  notify_tasks?: number;
+  notify_daily_report?: number;
+  notify_low_stock?: number;
+  notify_bookings?: number;
   updated_at: string;
 }
 

@@ -40,6 +40,36 @@ export function registerCrmRoutes(app: Hono<TenantEnv>) {
     return c.json({ success: true, id }, 201);
   });
 
+  app.put('/api/customers/:id', requireAuth(['admin', 'desk']), async (c) => {
+    const id = c.req.param('id');
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const updates: [string, unknown][] = [];
+    if ('name' in body) {
+      const name = String(body.name || '').trim();
+      if (!name) return c.json({ success: false, message: 'Customer name required.' }, 400);
+      updates.push(['name', name]);
+    }
+    if ('phone' in body) {
+      const phone = normalizePhone(body.phone);
+      if (!phone) return c.json({ success: false, message: 'Valid phone required.' }, 400);
+      updates.push(['phone', phone]);
+    }
+    if ('email' in body) updates.push(['email', String(body.email || '')]);
+    if ('notes' in body) updates.push(['notes', String(body.notes || '')]);
+    if ('tags' in body && Array.isArray(body.tags)) updates.push(['tags_json', JSON.stringify(body.tags)]);
+    if (!updates.length) return c.json({ success: false, message: 'No updatable fields provided.' }, 400);
+    updates.push(['updated_at', new Date().toISOString()]);
+    await c.env.DB.prepare(`UPDATE customers SET ${updates.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
+      .bind(...updates.map(([, v]) => v), id)
+      .run();
+    return c.json({ success: true });
+  });
+
+  app.delete('/api/customers/:id', requireAuth(['admin']), async (c) => {
+    await c.env.DB.prepare('DELETE FROM customers WHERE id = ?').bind(c.req.param('id')).run();
+    return c.json({ success: true });
+  });
+
   app.get('/api/promotions', async (c) => {
     const authed = c.get('authed');
     const { results } = await c.env.DB.prepare(
@@ -76,6 +106,34 @@ export function registerCrmRoutes(app: Hono<TenantEnv>) {
       )
       .run();
     return c.json({ success: true, id }, 201);
+  });
+
+  app.put('/api/promotions/:id', requireAuth(['admin']), async (c) => {
+    const id = c.req.param('id');
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const updates: [string, unknown][] = [];
+    if ('name' in body) updates.push(['name', String(body.name || '').trim()]);
+    if ('kind' in body) updates.push(['kind', body.kind === 'fixed' ? 'fixed' : 'percent']);
+    if ('value' in body) updates.push(['value', Math.max(0.01, Number(body.value || 0))]);
+    if ('category_ids' in body) updates.push(['category_ids', JSON.stringify(body.category_ids ?? [])]);
+    if ('item_ids' in body) updates.push(['item_ids', JSON.stringify(body.item_ids ?? [])]);
+    if ('days' in body) updates.push(['days', JSON.stringify(body.days ?? [])]);
+    if ('start_time' in body) updates.push(['start_time', String(body.start_time || '')]);
+    if ('end_time' in body) updates.push(['end_time', String(body.end_time || '')]);
+    if ('starts_on' in body) updates.push(['starts_on', String(body.starts_on || '')]);
+    if ('ends_on' in body) updates.push(['ends_on', String(body.ends_on || '')]);
+    if ('active' in body) updates.push(['active', body.active === false || body.active === 0 ? 0 : 1]);
+    if (!updates.length) return c.json({ success: false, message: 'No updatable fields provided.' }, 400);
+    updates.push(['updated_at', new Date().toISOString()]);
+    await c.env.DB.prepare(`UPDATE promotions SET ${updates.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
+      .bind(...updates.map(([, v]) => v), id)
+      .run();
+    return c.json({ success: true });
+  });
+
+  app.delete('/api/promotions/:id', requireAuth(['admin']), async (c) => {
+    await c.env.DB.prepare('DELETE FROM promotions WHERE id = ?').bind(c.req.param('id')).run();
+    return c.json({ success: true });
   });
 
   // Loyalty, Cashback & Wallet (merged into Core CRM)

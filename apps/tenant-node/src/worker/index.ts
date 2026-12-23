@@ -99,7 +99,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
 
   app.use('/api/*', async (c, next) => {
     c.header('Cache-Control', 'no-store');
-    if (c.env?.DB) await ensureTenantSchema(c.env.DB);
+    if (c.env?.DB) await ensureTenantSchema(c.env.DB, c.env);
     await next();
   });
 
@@ -169,12 +169,12 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
       const ctype = htmlRes.headers.get('Content-Type') || '';
       const brandingPaths = ['/about', '/contact', '/feedback', '/partnership'];
       if (ctype.includes('text/html') && c.env?.DB && brandingPaths.includes(pathname)) {
-        await ensureTenantSchema(c.env.DB);
+        await ensureTenantSchema(c.env.DB, c.env);
         const body = await injectBrandingSeoHtml(await htmlRes.text(), c, pathname);
         return new Response(body, { status: htmlRes.status, headers: htmlRes.headers });
       }
       if (ctype.includes('text/html') && pathname === '/book' && c.env?.DB) {
-        await ensureTenantSchema(c.env.DB);
+        await ensureTenantSchema(c.env.DB, c.env);
         const settings = await c.env.DB.prepare('SELECT business_name, tagline FROM business_settings WHERE id = ?').bind('business_config').first<Record<string, any>>().catch(() => null);
         const svcs = (await c.env.DB.prepare("SELECT name, description, base_price FROM catalog_items WHERE is_active = 1 AND item_type IN ('service','bookable') LIMIT 20").all<Record<string, any>>().catch(() => ({ results: [] }))).results ?? [];
         const jsonLd = {
@@ -188,7 +188,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
         return new Response(html, { status: htmlRes.status, headers: htmlRes.headers });
       }
       if (ctype.includes('text/html') && (pathname === '/store' || pathname.startsWith('/store/p/')) && c.env?.DB) {
-        await ensureTenantSchema(c.env.DB);
+        await ensureTenantSchema(c.env.DB, c.env);
         const settings = await c.env.DB.prepare('SELECT business_name, tagline, currency FROM business_settings WHERE id = ?')
           .bind('business_config')
           .first<Record<string, any>>()
@@ -212,7 +212,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
               offers: {
                 '@type': 'Offer',
                 price: Number(p.base_price || 0),
-                priceCurrency: settings?.currency === 'تومان' ? 'IRR' : settings?.currency || 'IRR',
+                priceCurrency: settings?.currency === 'تومان' || settings?.currency === 'IRT' ? 'IRR' : settings?.currency || 'IRR',
                 availability: p.is_in_stock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
               },
             })),
@@ -241,7 +241,7 @@ export default {
   async scheduled(_event: ScheduledController, env: TenantEnv['Bindings'], ctx: ExecutionContext) {
     if (env?.DB) {
       ctx.waitUntil(
-        ensureTenantSchema(env.DB).then(async () => {
+        ensureTenantSchema(env.DB, env).then(async () => {
           await purgeExpiredBrandingInbox(env.DB);
           await expireStaleServiceHolds(env.DB);
           await sendDueServiceReminders(env.DB);

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, Select, WorkspaceShell, type WorkspaceNavItem, useLocale } from '@chth/ui';
+import { Badge, Button, Card, Field, Input, Notice, Select, WorkspaceShell, type WorkspaceNavItem, formatCents, formatMoney, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, CatalogItemType, Customer, ModuleId, StaffMember } from '@chth/types';
 import {
   Building2, CalendarDays, Contact, Dumbbell, Package, Settings,
@@ -220,12 +220,12 @@ export default function AdminSurface({
       {tab === 'branding' && <AdminBrandingPanel />}
       {tab === 'accounting' && (
         <div style={{ display: 'grid', gap: 16 }}>
-          <Card title="Double-Entry Ledger & Trial Balance" subtitle={`Net income: $${(((reports?.summary?.netIncomeCents ?? 0) as number) / 100).toFixed(2)}`}>
+          <Card title="Double-Entry Ledger & Trial Balance" subtitle={`Net income: ${formatCents((reports?.summary?.netIncomeCents ?? 0) as number, { currency: settings?.currency, locale })}`}>
             <div style={{ display: 'grid', gap: 6 }}>
               {(reports?.trialBalance ?? []).map((acc: Record<string, any>) => (
                 <div key={acc.code} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--chth-line)', fontSize: 13 }}>
                   <span><strong>{acc.code}</strong> · {acc.name} <Badge>{acc.account_type}</Badge></span>
-                  <span>Dr {(acc.debit_cents / 100).toFixed(2)} / Cr {(acc.credit_cents / 100).toFixed(2)}</span>
+                  <span>Dr {formatCents(acc.debit_cents, { currency: settings?.currency, locale })} / Cr {formatCents(acc.credit_cents, { currency: settings?.currency, locale })}</span>
                 </div>
               ))}
             </div>
@@ -264,7 +264,7 @@ export default function AdminSurface({
           {catalog.map((c) => (
             <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--chth-line)' }}>
               <span>{c.name} <Badge tone="accent">{c.item_type}</Badge></span>
-              <span>{c.base_price.toFixed(2)}</span>
+              <span>{formatMoney(c.base_price, { currency: settings?.currency, locale })}</span>
             </div>
           ))}
         </Card>
@@ -284,7 +284,7 @@ export default function AdminSurface({
             {customers.map((c) => (
               <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--chth-line)' }}>
                 <span>{c.name} · {c.phone}</span>
-                <Badge tone="success">Wallet ${(c.wallet_balance_cents / 100).toFixed(2)}</Badge>
+                <Badge tone="success">Wallet {formatCents(c.wallet_balance_cents, { currency: settings?.currency, locale })}</Badge>
               </div>
             ))}
             {customers.length === 0 && <p style={{ opacity: 0.7, margin: 0 }}>No customers recorded yet.</p>}
@@ -305,7 +305,7 @@ export default function AdminSurface({
                 void apiJson<{ total_gross_cents: number }>('/api/payroll/runs', {
                   method: 'POST',
                   body: JSON.stringify({ post_to_ledger: true }),
-                }).then((r) => setPayrollMsg(`Payroll run approved: $${(r.total_gross_cents / 100).toFixed(2)}`))
+                }).then((r) => setPayrollMsg(`Payroll run approved: ${formatCents(r.total_gross_cents, { currency: settings?.currency, locale })}`))
               }
             >
               Run Commission Payroll

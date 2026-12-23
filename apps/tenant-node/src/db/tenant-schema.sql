@@ -8,7 +8,7 @@
 CREATE TABLE IF NOT EXISTS business_settings (
   id                      TEXT PRIMARY KEY,      -- 'business_config'
   business_name           TEXT NOT NULL DEFAULT 'CHTH Business',
-  vertical                TEXT NOT NULL DEFAULT 'cafe' CHECK (vertical IN ('cafe', 'gym', 'salon', 'retail', 'clinic', 'general')),
+  vertical                TEXT NOT NULL DEFAULT 'general' CHECK (vertical IN ('cafe', 'gym', 'salon', 'retail', 'clinic', 'general')),
   tagline                 TEXT NOT NULL DEFAULT '',
   shout_out               TEXT NOT NULL DEFAULT '',
   logo_url                TEXT NOT NULL DEFAULT '',
@@ -16,15 +16,15 @@ CREATE TABLE IF NOT EXISTS business_settings (
   brand_primary           TEXT NOT NULL DEFAULT '#059669',
   brand_secondary         TEXT NOT NULL DEFAULT '#064e3b',
   appearance_json         TEXT NOT NULL DEFAULT '{}',
-  time_zone               TEXT NOT NULL DEFAULT 'UTC',
-  currency                TEXT NOT NULL DEFAULT 'USD',
+  time_zone               TEXT NOT NULL DEFAULT 'Asia/Tehran',
+  currency                TEXT NOT NULL DEFAULT 'IRT',
   tax_rate                REAL NOT NULL DEFAULT 0.0,
   open_hours_json         TEXT NOT NULL DEFAULT '{}',
   contact_phone           TEXT NOT NULL DEFAULT '',
   address                 TEXT NOT NULL DEFAULT '',
   city                    TEXT NOT NULL DEFAULT '',
   country                 TEXT NOT NULL DEFAULT '',
-  calendar_system         TEXT NOT NULL DEFAULT 'gregory',
+  calendar_system         TEXT NOT NULL DEFAULT 'jalali',
   secondary_calendar      TEXT NOT NULL DEFAULT '',
   telegram_bot_token      TEXT NOT NULL DEFAULT '',
   telegram_chat_id        TEXT NOT NULL DEFAULT '',
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS business_settings (
   notify_bookings         INTEGER NOT NULL DEFAULT 1,
   stock_categories_json   TEXT,
   module_configs_json     TEXT NOT NULL DEFAULT '{}', -- JSON for cafe, gym, book, store, payroll rules
-  enabled_modules_json    TEXT NOT NULL DEFAULT '["cafe","gym","book","store"]',
+  enabled_modules_json    TEXT NOT NULL DEFAULT '["cafe","gym","service","store"]',
   updated_at              TEXT NOT NULL
 );
 
@@ -278,7 +278,7 @@ CREATE TABLE IF NOT EXISTS orders (
   tip_amount           REAL NOT NULL DEFAULT 0.0,
   deposit_applied      REAL NOT NULL DEFAULT 0.0,
   total_amount         REAL NOT NULL DEFAULT 0.0,
-  currency             TEXT NOT NULL DEFAULT 'USD',
+  currency             TEXT NOT NULL DEFAULT 'IRT',
   payment_method       TEXT NOT NULL DEFAULT 'card',
   payment_status       TEXT NOT NULL DEFAULT 'paid' CHECK (payment_status IN ('unpaid', 'deposit_paid', 'paid', 'partially_refunded', 'refunded')),
   external_payment_ref TEXT,
@@ -584,7 +584,7 @@ CREATE TABLE IF NOT EXISTS payment_transactions (
   provider        TEXT NOT NULL CHECK (provider IN ('stripe', 'zarinpal', 'crypto', 'manual')),
   intent_id       TEXT NOT NULL UNIQUE,
   amount_cents    INTEGER NOT NULL,
-  currency        TEXT NOT NULL DEFAULT 'USD',
+  currency        TEXT NOT NULL DEFAULT 'IRT',
   status          TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'succeeded', 'failed', 'refunded')),
   raw_payload_json TEXT NOT NULL DEFAULT '{}',
   created_at      TEXT NOT NULL,
@@ -734,35 +734,10 @@ CREATE INDEX IF NOT EXISTS idx_ledger_customer ON customer_ledger (customer_id);
 CREATE INDEX IF NOT EXISTS idx_ledger_order ON customer_ledger (order_id);
 
 -- =========================================================================
--- 12. DEFAULT SEED DATA (Chart of Accounts, Sync State, Base Settings)
+-- 12. DEFAULT SEED DATA
+-- Seeded idempotently at runtime by ensureTenantSeeds() in
+-- apps/tenant-node/src/worker/core/db.ts (INSERT OR IGNORE).
 -- =========================================================================
-
-INSERT OR IGNORE INTO sync_state (id, version) VALUES (1, 1);
-
-INSERT OR IGNORE INTO business_settings (id, business_name, vertical, brand_primary, brand_secondary, currency, tax_rate, open_hours_json, updated_at)
-VALUES (
-  'business_config',
-  'CHTH Business',
-  'cafe',
-  '#059669',
-  '#064e3b',
-  'USD',
-  0.0,
-  '{"Monday":{"open":"08:00","close":"20:00","closed":false},"Tuesday":{"open":"08:00","close":"20:00","closed":false},"Wednesday":{"open":"08:00","close":"20:00","closed":false},"Thursday":{"open":"08:00","close":"20:00","closed":false},"Friday":{"open":"08:00","close":"22:00","closed":false},"Saturday":{"open":"09:00","close":"22:00","closed":false},"Sunday":{"open":"09:00","close":"18:00","closed":false}}',
-  '2026-01-01T00:00:00.000Z'
-);
-
-INSERT OR IGNORE INTO ledger_accounts (code, name, account_type, normal_side, is_system) VALUES
-('1000', 'Cash on Hand', 'asset', 'debit', 1),
-('1010', 'Bank & Card Clearing', 'asset', 'debit', 1),
-('1200', 'Inventory Asset', 'asset', 'debit', 1),
-('2100', 'Customer Wallet Liability', 'liability', 'credit', 1),
-('2200', 'Sales Tax Payable', 'liability', 'credit', 1),
-('2300', 'Booking Deposits Held', 'liability', 'credit', 1),
-('4000', 'Sales & Service Revenue', 'revenue', 'credit', 1),
-('5000', 'Cost of Goods Sold (COGS)', 'expense', 'debit', 1),
-('5100', 'Payroll & Commissions Expense', 'expense', 'debit', 1),
-('5200', 'Operating Expenses', 'expense', 'debit', 1);
 
 CREATE TABLE IF NOT EXISTS tenant_users (
   chth_user_id TEXT PRIMARY KEY,

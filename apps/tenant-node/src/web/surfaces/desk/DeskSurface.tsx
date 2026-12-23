@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem, useLocale } from '@chth/ui';
+import { Badge, Button, Card, Field, Input, Notice, WorkspaceShell, type WorkspaceNavItem, formatMoney, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogItem, Order } from '@chth/types';
 import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, Inbox, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
 import { apiJson, offlineStore } from '../../offline.ts';
@@ -217,7 +217,7 @@ export default function DeskSurface({
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>
           <div style={{ flex: '999 1 420px', minWidth: 0, display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 10 }}>
             {items.map((item) => (
-              <Card key={item.id} title={item.name} subtitle={`${item.base_price.toFixed(2)} ${settings?.currency || 'USD'}`}>
+              <Card key={item.id} title={item.name} subtitle={formatMoney(item.base_price, { currency: settings?.currency, locale })}>
                 <Button variant="primary" size="sm" onClick={() => setCart((p) => [...p, { item, quantity: 1 }])}>Add</Button>
               </Card>
             ))}
@@ -228,7 +228,7 @@ export default function DeskSurface({
                 {cart.map((c, idx) => (
                   <div key={`${c.item.id}-${idx}`} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                     <span>{c.quantity}× {c.item.name}</span>
-                    <span>{(c.quantity * c.item.base_price).toFixed(2)}</span>
+                    <span>{formatMoney(c.quantity * c.item.base_price, { currency: settings?.currency, locale })}</span>
                   </div>
                 ))}
                 <Button variant="primary" disabled={!cart.length} onClick={() => void submitPosOrder()}>Charge &amp; Complete</Button>
@@ -247,7 +247,7 @@ export default function DeskSurface({
                   <strong>{o.order_number}</strong> · {o.customer_name} <Badge>{o.order_type}</Badge>
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                  <span>{o.total_amount.toFixed(2)}</span>
+                  <span>{formatMoney(o.total_amount, { currency: settings?.currency, locale })}</span>
                   <Badge tone={o.status === 'fulfilled' ? 'success' : 'warning'}>{o.status}</Badge>
                 </div>
               </div>

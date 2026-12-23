@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, Notice, Select, useLocale } from '@chth/ui';
+import { Badge, Button, Card, Field, Input, Notice, Select, formatMoney, useLocale } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
 import { CheckCircle2, ShoppingBag, Sparkles, Truck, UtensilsCrossed } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
@@ -221,7 +221,7 @@ export default function PublicSurface({
         <Suspense fallback={<Notice>Loading booking…</Notice>}>
           <ServicePublicPanel
             items={bookableItems}
-            currency={settings?.currency || 'IRR'}
+            currency={settings?.currency || 'IRT'}
             manageToken={manageToken}
             onNavigate={navigate}
           />
@@ -229,7 +229,7 @@ export default function PublicSurface({
       ) : isStoreRoute ? (
         <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری فروشگاه...' : 'Loading storefront...'}</Notice>}>
           <StorePublicPanel
-            currency={settings?.currency || 'تومان'}
+            currency={settings?.currency || 'IRT'}
             trackCodeParam={storeTrackCode}
             onNavigate={navigate}
           />
@@ -249,7 +249,7 @@ export default function PublicSurface({
                   <div key={item.id} style={{ padding: 14, borderRadius: 12, border: '1px solid var(--chth-line)', display: 'grid', gap: 8 }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <strong>{item.name}</strong>
-                      <Badge>{item.base_price.toFixed(2)} {settings?.currency || 'USD'}</Badge>
+                      <Badge>{formatMoney(item.base_price, { currency: settings?.currency, locale })}</Badge>
                     </div>
                     {item.description && <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>{item.description}</p>}
                     <Button variant="primary" size="sm" onClick={() => addToCart(item)}>Add to Order</Button>
@@ -268,7 +268,7 @@ export default function PublicSurface({
                     {item.image_url && <img src={item.image_url} alt={item.name} style={{ width: '100%', height: 130, objectFit: 'cover', borderRadius: 8 }} />}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <strong>{item.name}</strong>
-                      <Badge tone="accent">{item.base_price.toFixed(2)} {settings?.currency || 'USD'}</Badge>
+                      <Badge tone="accent">{formatMoney(item.base_price, { currency: settings?.currency, locale })}</Badge>
                     </div>
                     {item.description && <p style={{ margin: 0, fontSize: 12, opacity: 0.75 }}>{item.description}</p>}
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -286,7 +286,7 @@ export default function PublicSurface({
             <Suspense fallback={<Notice>Loading booking…</Notice>}>
               <ServicePublicPanel
                 items={bookableItems}
-                currency={settings?.currency || 'IRR'}
+                currency={settings?.currency || 'IRT'}
                 onNavigate={navigate}
               />
             </Suspense>
@@ -306,7 +306,7 @@ export default function PublicSurface({
             {cart.map((c) => (
               <div key={c.item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14 }}>
                 <span>{c.quantity}× {c.item.name}</span>
-                <span>{(c.item.base_price * c.quantity).toFixed(2)}</span>
+                <span>{formatMoney(c.item.base_price * c.quantity, { currency: settings?.currency, locale })}</span>
               </div>
             ))}
 
@@ -316,7 +316,7 @@ export default function PublicSurface({
                 <span>
                   {subtotal >= freeThreshold
                     ? 'Free shipping unlocked!'
-                    : `Add ${(freeThreshold - subtotal).toFixed(2)} more for free shipping`}
+                    : `Add ${formatMoney(freeThreshold - subtotal, { currency: settings?.currency, locale })} more for free shipping`}
                 </span>
               </div>
             )}
@@ -332,7 +332,7 @@ export default function PublicSurface({
               <Field label="Shipping Zone">
                 <Select value={selectedZoneId} onChange={(e) => setSelectedZoneId(e.target.value)}>
                   {shippingZones.map((z) => (
-                    <option key={z.id} value={z.id}>{z.name} ({Number(z.flat_rate || 0).toFixed(2)})</option>
+                    <option key={z.id} value={z.id}>{z.name} ({formatMoney(Number(z.flat_rate || 0), { currency: settings?.currency, locale })})</option>
                   ))}
                 </Select>
               </Field>
@@ -351,12 +351,12 @@ export default function PublicSurface({
               {shippingFee > 0 && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, opacity: 0.8 }}>
                   <span>Shipping</span>
-                  <span>{shippingFee.toFixed(2)}</span>
+                  <span>{formatMoney(shippingFee, { currency: settings?.currency, locale })}</span>
                 </div>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
                 <span>Total</span>
-                <span>{grandTotal.toFixed(2)} {settings?.currency || 'USD'}</span>
+                <span>{formatMoney(grandTotal, { currency: settings?.currency, locale })}</span>
               </div>
             </div>
             <Button variant="primary" type="submit" disabled={cart.length === 0}>Place Order</Button>

@@ -241,3 +241,85 @@ test('SSO start, invites and staff PIN work with no licence input', async () => 
   assert.equal(ok.staff.id, 'usr_staff');
   assert.equal(ok.staff.role, 'staff');
 });
+
+test('fresh empty D1 runs triggers cleanly, seeds IRT/vertical/11 ledger accounts, and saves onboarding settings', async () => {
+  const db = createMemoryD1();
+  const kv = createMemoryKv();
+  const env = {
+    ...makeEnv(db, kv),
+    ADMIN_PASSWORD: '',
+    DESK_PASSWORD: '',
+    TENANT_VERTICAL: 'cafe',
+    TENANT_CITY: 'Tehran',
+    TENANT_COUNTRY: 'IR',
+    ENABLED_MODULES: 'cafe,service',
+  };
+  const app = createTenantApp();
+
+  // First request initializes schema (including triggers with CASE..END), module migrations, and seeds
+  const healthRes = await app.fetch(new Request('https://tenant.test/api/health'), env);
+  assert.equal(healthRes.status, 200);
+
+  const triggers = (await db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' ORDER BY name").all<{ name: string }>()).results ?? [];
+  assert.deepEqual(triggers.map((t) => t.name), ['movement_apply', 'movement_validate']);
+
+  const ledger = (await db.prepare('SELECT code FROM ledger_accounts ORDER BY code').all<{ code: string }>()).results ?? [];
+  assert.equal(ledger.length, 11);
+  assert.ok(ledger.some((r) => r.code === '1100'));
+  assert.ok(ledger.some((r) => r.code === '4000'));
+
+  const tables = (await db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name IN ('purchase_orders','customer_ledger','sync_state') ORDER BY name").all<{ name: string }>()).results ?? [];
+  assert.equal(tables.length, 3);
+
+  const setupRes = await app.fetch(
+    new Request('https://tenant.test/api/auth/setup', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-CHTH-Surface': 'admin' },
+      body: JSON.stringify({
+        businessName: 'کافه نمونه',
+        adminPassword: 'admin-password-1234',
+        deskPassword: 'desk-password-1234',
+      }),
+    }),
+    env,
+  );
+  assert.equal(setupRes.status, 200);
+  const setupCookie = setupRes.headers.get('Set-Cookie')!.split(';')[0];
+
+  const settingsRes = await app.fetch(
+    new Request('https://tenant.test/api/settings', { headers: { Cookie: setupCookie, 'X-CHTH-Surface': 'admin' } }),
+    env,
+  );
+  assert.equal(settingsRes.status, 200);
+  const { data } = await asJson(settingsRes);
+  assert.equal(data.business_name, 'کافه نمونه');
+  assert.equal(data.currency, 'IRT');
+  assert.equal(data.vertical, 'cafe');
+  assert.equal(data.time_zone, 'Asia/Tehran');
+  assert.equal(data.calendar_system, 'jalali');
+  assert.equal(data.enabled_modules_json, '["cafe","service"]');
+
+  // Pre-created schema with deleted business_config row: PUT /api/settings must upsert instead of silently updating 0 rows
+  await db.prepare("DELETE FROM business_settings WHERE id = 'business_config'").run();
+  const putRes = await app.fetch(
+    new Request('https://tenant.test/api/settings', {
+      method: 'PUT',
+      headers: { Cookie: setupCookie, 'X-CHTH-Surface': 'admin', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ business_name: 'کافه جدید', tagline: 'قهوه تازه' }),
+    }),
+    env,
+  );
+  assert.equal(putRes.status, 200);
+
+  const reloaded = await asJson(
+    await app.fetch(
+      new Request('https://tenant.test/api/settings', { headers: { Cookie: setupCookie, 'X-CHTH-Surface': 'admin' } }),
+      env,
+    ),
+  );
+  assert.equal(reloaded.data.business_name, 'کافه جدید');
+  assert.equal(reloaded.data.tagline, 'قهوه تازه');
+  assert.equal(reloaded.data.currency, 'IRT');
+  assert.equal(reloaded.data.vertical, 'cafe');
+});
+

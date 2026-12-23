@@ -164,30 +164,55 @@ def main():
     with sync_playwright() as p:
         browser = p.chromium.launch()
         if args.check_fa_latin:
-            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, locale="fa-IR")
-            page = ctx.new_page()
-            page.goto(f"{args.base_url}/admin", wait_until="networkidle")
-            pw_input = page.locator('input[type="password"]').first
-            if pw_input.count() > 0 and pw_input.is_visible():
-                pw_input.fill(args.admin_password)
-                pw_input.locator("xpath=ancestor::form").locator('button[type="submit"]').click()
-                page.wait_for_timeout(1200)
-            lang_val = page.evaluate("document.documentElement.lang")
-            dir_val = page.evaluate("document.documentElement.dir")
-            if lang_val != "fa" or dir_val != "rtl":
-                all_failures.append(f"Expected default lang=fa dir=rtl, got lang={lang_val} dir={dir_val}")
-            # Walk core Admin tabs (excluding Gym/Book/Store vertical tabs which are out of scope)
-            for idx in (0, 1, 2, 3, 9, 10):
-                nav_btns = page.locator(".ws-sidebar nav .ws-nav-item")
-                if nav_btns.count() > idx:
-                    nav_btns.nth(idx).click()
-                    page.wait_for_timeout(500)
-                    leaks = find_latin_leaks(page)
-                    if leaks:
-                        all_failures.append(f"Admin tab {idx} Latin leaks: {leaks[:8]}")
-                    else:
-                        print(f"OK fa Latin scan admin tab {idx}")
-            ctx.close()
+            if args.surface in ("admin", "both"):
+                ctx = browser.new_context(viewport={"width": 1440, "height": 900}, locale="fa-IR")
+                page = ctx.new_page()
+                page.goto(f"{args.base_url}/admin", wait_until="networkidle")
+                pw_input = page.locator('input[type="password"]').first
+                if pw_input.count() > 0 and pw_input.is_visible():
+                    pw_input.fill(args.admin_password)
+                    pw_input.locator("xpath=ancestor::form").locator('button[type="submit"]').click()
+                    page.wait_for_timeout(1200)
+                lang_val = page.evaluate("document.documentElement.lang")
+                dir_val = page.evaluate("document.documentElement.dir")
+                if lang_val != "fa" or dir_val != "rtl":
+                    all_failures.append(f"Admin expected default lang=fa dir=rtl, got lang={lang_val} dir={dir_val}")
+                for idx in (0, 1, 2, 3, 9, 10):
+                    nav_btns = page.locator(".ws-sidebar nav .ws-nav-item")
+                    if nav_btns.count() > idx:
+                        nav_btns.nth(idx).click()
+                        page.wait_for_timeout(500)
+                        leaks = find_latin_leaks(page)
+                        if leaks:
+                            all_failures.append(f"Admin tab {idx} Latin leaks: {leaks[:8]}")
+                        else:
+                            print(f"OK fa Latin scan admin tab {idx}")
+                ctx.close()
+            if args.surface in ("daily", "both"):
+                ctx = browser.new_context(viewport={"width": 1440, "height": 900}, locale="fa-IR")
+                page = ctx.new_page()
+                page.goto(f"{args.base_url}/daily", wait_until="networkidle")
+                pw_input = page.locator('input[type="password"]').first
+                if pw_input.count() > 0 and pw_input.is_visible():
+                    pw_input.fill(args.desk_password)
+                    pw_input.locator("xpath=ancestor::form").locator('button[type="submit"]').click()
+                    page.wait_for_timeout(1200)
+                lang_val = page.evaluate("document.documentElement.lang")
+                dir_val = page.evaluate("document.documentElement.dir")
+                if lang_val != "fa" or dir_val != "rtl":
+                    all_failures.append(f"Daily expected default lang=fa dir=rtl, got lang={lang_val} dir={dir_val}")
+                # Scan Daily core tabs: pos (0), orders (1), inbox (3), tasks (4), shifts (5)
+                for idx in (0, 1, 3, 4, 5):
+                    nav_btns = page.locator(".ws-sidebar nav .ws-nav-item")
+                    if nav_btns.count() > idx:
+                        nav_btns.nth(idx).click()
+                        page.wait_for_timeout(500)
+                        leaks = find_latin_leaks(page)
+                        if leaks:
+                            all_failures.append(f"Daily tab {idx} Latin leaks: {leaks[:8]}")
+                        else:
+                            print(f"OK fa Latin scan daily tab {idx}")
+                ctx.close()
 
         surfaces = []
         if args.surface in ("admin", "both"):

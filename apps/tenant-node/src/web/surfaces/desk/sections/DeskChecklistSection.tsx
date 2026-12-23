@@ -1,0 +1,200 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Badge,
+  Button,
+  Card,
+  Field,
+  Input,
+  Notice,
+  Select,
+  useUiTranslator,
+} from '@chth/ui';
+import type { StaffMember } from '@chth/types';
+import { CheckCircle2, Circle, Trash2 } from 'lucide-react';
+import { apiJson } from '../../../offline.ts';
+
+interface TaskRow {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  priority: string;
+  status: string;
+  assigned_staff_id: string | null;
+  completed_at: string | null;
+  created_at: string;
+}
+
+export function DeskChecklistSection({ staff }: { staff: StaffMember[] }) {
+  const tr = useUiTranslator();
+  const [tasks, setTasks] = useState<TaskRow[]>([]);
+  const [filterCat, setFilterCat] = useState('');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'completed'>('all');
+  const [form, setForm] = useState({ title: '', category: 'Opening', priority: 'medium', assigned_staff_id: '' });
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const loadTasks = async () => {
+    try {
+      const res = await apiJson<{ data: TaskRow[] }>('/api/tasks');
+      setTasks(res.data ?? []);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : tr('Could not save changes.'));
+    }
+  };
+
+  useEffect(() => {
+    void loadTasks();
+  }, []);
+
+  const addTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.title.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await apiJson('/api/tasks', {
+        method: 'POST',
+        body: JSON.stringify({
+          title: form.title.trim(),
+          category: form.category,
+          priority: form.priority,
+          assigned_staff_id: form.assigned_staff_id || null,
+        }),
+      });
+      setForm((f) => ({ ...f, title: '' }));
+      await loadTasks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : tr('Could not save changes.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const toggleTask = async (task: TaskRow) => {
+    const next = task.status === 'completed' ? 'pending' : 'completed';
+    setError(null);
+    try {
+      await apiJson(`/api/tasks/${encodeURIComponent(task.id)}/status`, {
+        method: 'PUT',
+        body: JSON.stringify({ status: next }),
+      });
+      await loadTasks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : tr('Could not save changes.'));
+    }
+  };
+
+  const deleteTask = async (id: string) => {
+    setError(null);
+    try {
+      await apiJson(`/api/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      await loadTasks();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : tr('Could not save changes.'));
+    }
+  };
+
+  const staffNameById = new Map(staff.map((s) => [s.id, s.name]));
+  const visible = tasks.filter((t) => {
+    if (filterCat && t.category !== filterCat) return false;
+    if (filterStatus !== 'all' && t.status !== filterStatus) return false;
+    return true;
+  });
+
+  return (
+    <Card title={tr('Daily Checklist')}>
+      {error && <div style={{ marginBottom: 10 }}><Notice tone="danger">{error}</Notice></div>}
+
+      <form onSubmit={(e) => void addTask(e)} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end', marginBottom: 14 }}>
+        <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+          <Field label={tr('Task title')}>
+            <Input value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} required />
+          </Field>
+        </div>
+        <Field label={tr('Category')}>
+          <Select value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
+            <option value="Opening">{tr('Opening')}</option>
+            <option value="Service">{tr('Service')}</option>
+            <option value="Cleaning">{tr('Cleaning')}</option>
+            <option value="Closing">{tr('Closing')}</option>
+          </Select>
+        </Field>
+        <Field label={tr('Priority')}>
+          <Select value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}>
+            <option value="low">{tr('Low priority')}</option>
+            <option value="medium">{tr('Medium priority')}</option>
+            <option value="high">{tr('High priority')}</option>
+          </Select>
+        </Field>
+        <Field label={tr('Assigned to')}>
+          <Select value={form.assigned_staff_id} onChange={(e) => setForm((f) => ({ ...f, assigned_staff_id: e.target.value }))}>
+            <option value="">{tr('Unassigned')}</option>
+            {staff.map((s) => (
+              <option key={s.id} value={s.id}>{s.name}</option>
+            ))}
+          </Select>
+        </Field>
+        <Button type="submit" variant="primary" disabled={saving} loading={saving}>{tr('Add task')}</Button>
+      </form>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, alignItems: 'center' }}>
+        {(['all', 'pending', 'completed'] as const).map((st) => (
+          <Button key={st} size="sm" variant={filterStatus === st ? 'primary' : 'ghost'} onClick={() => setFilterStatus(st)}>
+            {st === 'all' ? tr('All') : st === 'pending' ? tr('Pending') : tr('Completed')}
+          </Button>
+        ))}
+        <Select aria-label={tr('Category')} value={filterCat} onChange={(e) => setFilterCat(e.target.value)}>
+          <option value="">{tr('All categories')}</option>
+          <option value="Opening">{tr('Opening')}</option>
+          <option value="Service">{tr('Service')}</option>
+          <option value="Cleaning">{tr('Cleaning')}</option>
+          <option value="Closing">{tr('Closing')}</option>
+        </Select>
+      </div>
+
+      <div style={{ display: 'grid', gap: 8 }}>
+        {visible.map((t) => {
+          const done = t.status === 'completed';
+          const catLabel = tr(t.category);
+          const priorityLabel = t.priority === 'high' ? tr('High priority') : t.priority === 'low' ? tr('Low priority') : tr('Medium priority');
+          return (
+            <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => void toggleTask(t)}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 10,
+                  background: 'transparent',
+                  border: 0,
+                  padding: 0,
+                  cursor: 'pointer',
+                  color: 'inherit',
+                  textAlign: 'start',
+                }}
+              >
+                {done ? <CheckCircle2 width={18} height={18} style={{ color: 'var(--ws-positive, #16a34a)', flexShrink: 0 }} /> : <Circle width={18} height={18} style={{ opacity: 0.6, flexShrink: 0 }} />}
+                <div>
+                  <div style={{ fontWeight: 600, textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.65 : 1 }}>
+                    {t.title}
+                  </div>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+                    <Badge>{catLabel}</Badge>
+                    <Badge tone={t.priority === 'high' ? 'danger' : t.priority === 'low' ? 'neutral' : 'warning'}>{priorityLabel}</Badge>
+                    {t.assigned_staff_id && <Badge tone="accent">{staffNameById.get(t.assigned_staff_id) || t.assigned_staff_id}</Badge>}
+                  </div>
+                </div>
+              </button>
+              <Button size="sm" variant="danger-ghost" icon={<Trash2 width={14} height={14} />} onClick={() => void deleteTask(t.id)}>
+                {tr('Delete')}
+              </Button>
+            </div>
+          );
+        })}
+        {visible.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No tasks yet.')}</p>}
+      </div>
+    </Card>
+  );
+}

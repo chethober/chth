@@ -1,13 +1,42 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, KitEmptyState, Notice, Select, useLocale } from '@chth/ui';
-import { Bell, CheckCircle2, Coffee, Search, ShoppingBag, Star } from 'lucide-react';
+import {
+  Badge,
+  Button,
+  CategoryRail,
+  CheckoutSheet,
+  Field,
+  Input,
+  ItemDetailSheet,
+  KitEmptyState,
+  Notice,
+  OrderTrackingView,
+  PromotionsStrip,
+  Select,
+  StorefrontHero,
+  StorefrontItemCard,
+  StickyCartBar,
+  useLocale,
+} from '@chth/ui';
+import { Bell, Search, Star } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
-import { formatJalaliDate, formatToman, normalizeSearchText, toPersianDigits } from '../src/logic.ts';
+import {
+  formatJalaliDate,
+  formatToman,
+  isCafeOpenNow,
+  toPersianDigits,
+} from '../src/logic.ts';
 import { cafeRepo } from './repo.ts';
 
-// Keep logic self-contained without missing helper name errors
-void normalizeSearchText;
+interface CartLine {
+  key: string;
+  item: Record<string, any>;
+  quantity: number;
+  variantIds: string[];
+  variantLabels: string[];
+  unitPrice: number;
+  forPerson: string;
+}
 
 export default function CafePublicPanel({
   trackCodeParam,
@@ -21,16 +50,28 @@ export default function CafePublicPanel({
   const { locale } = useLocale();
   const lang: 'fa' | 'en' = locale === 'en' ? 'en' : 'fa';
   const t = lang === 'fa' ? faCopy : enCopy;
+  const digits = (v: string | number) => (lang === 'fa' ? toPersianDigits(v) : String(v));
 
   const [branches, setBranches] = useState<Record<string, any>[]>([]);
   const [branchId, setBranchId] = useState('main');
   const [categories, setCategories] = useState<Record<string, any>[]>([]);
   const [items, setItems] = useState<Record<string, any>[]>([]);
+  const [promotions, setPromotions] = useState<Record<string, any>[]>([]);
+  const [hours, setHours] = useState<Record<string, any>[]>([]);
+  const [siteSettings, setSiteSettings] = useState<Record<string, any> | null>(null);
   const [slots, setSlots] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [cart, setCart] = useState<{ item: Record<string, any>; quantity: number }[]>([]);
 
+  // Item detail sheet state
+  const [activeItem, setActiveItem] = useState<Record<string, any> | null>(null);
+  const [selectedVariantIds, setSelectedVariantIds] = useState<string[]>([]);
+  const [detailQty, setDetailQty] = useState(1);
+  const [detailForPerson, setDetailForPerson] = useState('');
+
+  // Cart & checkout sheet state
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [fulfillment, setFulfillment] = useState<'dine_in' | 'pickup' | 'delivery'>(tableIdParam ? 'dine_in' : 'pickup');
   const [tableId, setTableId] = useState(tableIdParam || '');
   const [deliveryZone, setDeliveryZone] = useState('Central');
@@ -44,7 +85,9 @@ export default function CafePublicPanel({
   const [memberInfo, setMemberInfo] = useState<Record<string, any> | null>(null);
   const [orderNotice, setOrderNotice] = useState<string | null>(null);
   const [orderError, setOrderError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
+  // Tracking & review state
   const [trackInput, setTrackInput] = useState(trackCodeParam || '');
   const [tracked, setTracked] = useState<{ order: Record<string, any>; items: Record<string, any>[]; tickets: Record<string, any>[] } | null>(null);
   const [callNotice, setCallNotice] = useState<string | null>(null);
@@ -52,16 +95,17 @@ export default function CafePublicPanel({
   const [reviewComment, setReviewComment] = useState('');
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
-  const digits = (v: string | number) => (lang === 'fa' ? toPersianDigits(v) : String(v));
-
   const loadMenu = async (b = branchId, q = query) => {
     const [menuRes, slotsRes] = await Promise.all([
-      cafeRepo.getMenu(b, q).catch(() => ({ branches: [], categories: [], items: [] })),
+      cafeRepo.getMenu(b, q).catch(() => ({ branches: [], categories: [], items: [], promotions: [], hours: [], settings: null })),
       cafeRepo.getSlots(b).catch(() => ({ slots: [] })),
     ]);
     setBranches(menuRes.branches ?? []);
     setCategories(menuRes.categories ?? []);
     setItems(menuRes.items ?? []);
+    setPromotions(menuRes.promotions ?? []);
+    setHours(menuRes.hours ?? []);
+    setSiteSettings(menuRes.settings ?? null);
     setSlots(slotsRes.slots ?? []);
   };
 
@@ -84,8 +128,69 @@ export default function CafePublicPanel({
     zones = [];
   }
 
+  const openStatus = isCafeOpenNow(hours as any);
   const filteredItems = items.filter((item) => selectedCategory === 'all' || item.category_id === selectedCategory);
-  const subtotal = cart.reduce((s, c) => s + Number(c.item.effective_price ?? c.item.base_price ?? 0) * c.quantity, 0);
+
+  const openDetail = (item: Record<string, any>) => {
+    setActiveItem(item);
+    setSelectedVariantIds([]);
+    setDetailQty(1);
+    setDetailForPerson('');
+  };
+
+  const quickAdd = (item: Record<string, any>) => {
+    const vars = Array.isArray(item.variants) ? item.variants : [];
+    if (vars.length > 0) {
+      openDetail(item);
+      return;
+    }
+    const price = Number(item.effective_price ?? item.base_price ?? 0);
+    setCart((prev) => {
+      const key = `${item.id}::`;
+      const idx = prev.findIndex((c) => c.key === key);
+      if (idx >= 0) return prev.map((c, i) => (i === idx ? { ...c, quantity: c.quantity + 1 } : c));
+      return [...prev, { key, item, quantity: 1, variantIds: [], variantLabels: [], unitPrice: price, forPerson: '' }];
+    });
+  };
+
+  const addFromDetail = () => {
+    if (!activeItem) return;
+    const vars = (Array.isArray(activeItem.variants) ? activeItem.variants : []) as Record<string, any>[];
+    const picked = vars.filter((v) => selectedVariantIds.includes(String(v.id)));
+    const delta = picked.reduce((sum, v) => sum + Number(v.price_modifier || 0), 0);
+    const unitPrice = Number(activeItem.effective_price ?? activeItem.base_price ?? 0) + delta;
+    const variantLabels = picked.map((v) => String(v.name));
+    const key = `${activeItem.id}:${[...selectedVariantIds].sort().join(',')}:${detailForPerson.trim()}`;
+    setCart((prev) => {
+      const idx = prev.findIndex((c) => c.key === key);
+      if (idx >= 0) return prev.map((c, i) => (i === idx ? { ...c, quantity: c.quantity + detailQty } : c));
+      return [
+        ...prev,
+        {
+          key,
+          item: activeItem,
+          quantity: detailQty,
+          variantIds: [...selectedVariantIds],
+          variantLabels,
+          unitPrice,
+          forPerson: detailForPerson.trim(),
+        },
+      ];
+    });
+    setActiveItem(null);
+  };
+
+  const activeItemUnitTotal = (() => {
+    if (!activeItem) return 0;
+    const vars = (Array.isArray(activeItem.variants) ? activeItem.variants : []) as Record<string, any>[];
+    const delta = vars
+      .filter((v) => selectedVariantIds.includes(String(v.id)))
+      .reduce((sum, v) => sum + Number(v.price_modifier || 0), 0);
+    return (Number(activeItem.effective_price ?? activeItem.base_price ?? 0) + delta) * detailQty;
+  })();
+
+  const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
+  const subtotal = cart.reduce((s, c) => s + c.unitPrice * c.quantity, 0);
   const zoneObj = zones.find((z) => z.name === deliveryZone);
   const shippingFee =
     fulfillment === 'delivery' && zoneObj
@@ -95,18 +200,12 @@ export default function CafePublicPanel({
       : 0;
   const total = subtotal + shippingFee;
 
-  const addToCart = (item: Record<string, any>) => {
-    setCart((prev) => {
-      const idx = prev.findIndex((c) => c.item.id === item.id);
-      if (idx >= 0) return prev.map((c, i) => (i === idx ? { ...c, quantity: c.quantity + 1 } : c));
-      return [...prev, { item, quantity: 1 }];
-    });
-  };
-
   const handlePlaceOrder = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!cart.length || submitting) return;
     setOrderError(null);
     setOrderNotice(null);
+    setSubmitting(true);
     try {
       const res = await cafeRepo.placeOrder({
         branch_id: branchId,
@@ -117,10 +216,17 @@ export default function CafePublicPanel({
         scheduled_for: scheduledFor,
         payment_method: paymentMethod,
         customer_phone: customerPhone,
-        customer_name: customerName || 'Guest',
-        items: cart.map((c) => ({ catalog_item_id: c.item.id, quantity: c.quantity })),
+        customer_name: customerName || (lang === 'fa' ? 'مهمان' : 'Guest'),
+        items: cart.map((c) => ({
+          catalog_item_id: c.item.id,
+          quantity: c.quantity,
+          variant_ids: c.variantIds,
+          variants: c.variantLabels,
+          for_person: c.forPerson,
+        })),
       });
       setCart([]);
+      setCheckoutOpen(false);
       setTrackInput(res.tracking_code);
       setOrderNotice(
         lang === 'fa'
@@ -131,7 +237,9 @@ export default function CafePublicPanel({
       const trRes = await cafeRepo.trackOrder(res.tracking_code).catch(() => null);
       if (trRes) setTracked(trRes);
     } catch (err) {
-      setOrderError(err instanceof Error ? err.message : 'Order failed');
+      setOrderError(err instanceof Error ? err.message : (lang === 'fa' ? 'ثبت سفارش ناموفق بود.' : 'Order failed'));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -145,304 +253,386 @@ export default function CafePublicPanel({
     );
   };
 
+  const trackSteps = (() => {
+    const status = String(tracked?.order?.status || 'open');
+    const ticketStatus = String(tracked?.tickets?.[0]?.status || '');
+    const preparing = status === 'in_progress' || ticketStatus === 'preparing' || ticketStatus === 'ready' || ticketStatus === 'bumped' || status === 'fulfilled';
+    const ready = ticketStatus === 'ready' || ticketStatus === 'bumped' || status === 'fulfilled';
+    return [
+      { label: lang === 'fa' ? 'ثبت شده' : 'Received', active: true },
+      { label: lang === 'fa' ? 'در حال آماده‌سازی' : 'Preparing', active: preparing },
+      { label: lang === 'fa' ? 'آماده تحویل' : 'Ready', active: ready },
+    ];
+  })();
+
+  const promoCards = promotions.map((p) => ({
+    id: String(p.id),
+    title: String(p.name),
+    badge: p.kind === 'fixed' ? formatToman(Number(p.value || 0), lang) : `${digits(p.value)}%`,
+  }));
+
+  const businessTitle = String(siteSettings?.business_name || (lang === 'fa' ? 'کافه نمونه' : 'Sample Cafe'));
+  const branchLabel = activeBranch
+    ? activeBranch.id === 'main' && activeBranch.name === 'Main Branch' && lang === 'fa'
+      ? 'شعبه اصلی'
+      : String(activeBranch.name)
+    : t.public_menu;
+
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-      <div style={{ flex: '999 1 480px', minWidth: 0, display: 'grid', gap: 18 }}>
-        <Card
-          title={t.public_menu}
-          subtitle={activeBranch ? `${activeBranch.name} · ${activeBranch.address || 'چندشعبه فعال'}` : undefined}
-          action={<Coffee width={18} height={18} />}
-        >
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end' }}>
-              {branches.length > 0 && (
-                <Field label={t.branch}>
-                  <Select value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              )}
-              <div style={{ flex: '1 1 220px', minWidth: 0 }}>
-                <Field label={lang === 'fa' ? 'جستجو' : 'Search'}>
-                  <Input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder={t.search_menu}
-                  />
-                </Field>
-              </div>
-              <Button size="sm" variant="secondary" onClick={() => void handleCall('waiter')}>
-                <Bell width={14} height={14} /> {t.call_waiter}
-              </Button>
-              <Button size="sm" variant="secondary" onClick={() => void handleCall('bill')}>
-                {t.request_bill}
-              </Button>
-            </div>
-            {callNotice && <Notice tone="success">{callNotice}</Notice>}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      {!trackCodeParam && (
+        <>
+          <StorefrontHero
+            businessName={businessTitle}
+            eyebrow={branchLabel}
+            tagline={siteSettings?.tagline || undefined}
+            shoutOut={siteSettings?.shout_out || undefined}
+            logoUrl={siteSettings?.logo_url || undefined}
+            isOpen={openStatus.open}
+            openLabel={lang === 'fa' ? 'همین حالا باز است' : 'Open now'}
+            closedLabel={lang === 'fa' ? 'در حال حاضر بسته است' : 'Closed now'}
+            extraMeta={tableId ? <Badge tone="positive">{lang === 'fa' ? `میز ${digits(tableId)}` : `Table ${tableId}`}</Badge> : undefined}
+            actions={
+              <>
+                <button type="button" className="sf-pill-btn" onClick={() => void handleCall('waiter')}>
+                  <Bell width={14} height={14} /> {t.call_waiter}
+                </button>
+                <button type="button" className="sf-pill-btn" onClick={() => void handleCall('bill')}>
+                  {t.request_bill}
+                </button>
+              </>
+            }
+          />
 
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button size="sm" variant={selectedCategory === 'all' ? 'primary' : 'ghost'} onClick={() => setSelectedCategory('all')}>
-                {lang === 'fa' ? 'همه دسته‌ها' : 'All Categories'}
-              </Button>
-              {categories.map((c) => (
-                <Button
-                  key={c.id}
-                  size="sm"
-                  variant={selectedCategory === c.id ? 'primary' : 'ghost'}
-                  onClick={() => setSelectedCategory(c.id)}
-                >
-                  {c.name}
-                </Button>
-              ))}
-            </div>
+          {callNotice && <Notice tone="success">{callNotice}</Notice>}
+          {orderNotice && <Notice tone="success">{orderNotice}</Notice>}
 
-            {filteredItems.length === 0 ? (
+          <PromotionsStrip promos={promoCards} />
+
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+            {branches.length > 1 && (
+              <Select aria-label={t.branch} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+                {branches.map((b) => (
+                  <option key={b.id} value={b.id}>{b.name}</option>
+                ))}
+              </Select>
+            )}
+            <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t.search_menu}
+              />
+            </div>
+          </div>
+
+          <CategoryRail
+            categories={categories.map((c) => ({ id: String(c.id), name: String(c.name) }))}
+            selectedId={selectedCategory}
+            allLabel={lang === 'fa' ? 'همه دسته‌ها' : 'All'}
+            onSelect={setSelectedCategory}
+          />
+
+          {filteredItems.length === 0 ? (
+            <section className="sf-section">
               <KitEmptyState
                 title={lang === 'fa' ? 'آیتمی یافت نشد' : 'No menu items found'}
                 description={lang === 'fa' ? 'فیلتر یا عبارت جستجو را تغییر دهید.' : 'Try changing filters or search query.'}
               />
-            ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 12 }}>
-                {filteredItems.map((item) => (
-                  <div
-                    key={item.id}
-                    style={{
-                      padding: 14,
-                      borderRadius: 12,
-                      border: '1px solid var(--chth-line)',
-                      display: 'grid',
-                      gap: 8,
-                      opacity: item.is_available ? 1 : 0.6,
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <strong>{item.name}</strong>
-                      <Badge tone={item.is_available ? 'accent' : 'danger'}>
-                        {item.is_available ? formatToman(item.effective_price, lang) : t.sold_out}
-                      </Badge>
-                    </div>
-                    {item.description && <p style={{ margin: 0, fontSize: 12, opacity: 0.78 }}>{item.description}</p>}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: 11, opacity: 0.7 }}>{item.station || 'bar'}</span>
-                      <Button variant="primary" size="sm" disabled={!item.is_available} onClick={() => addToCart(item)}>
-                        {t.add_to_order}
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </Card>
-
-        {/* Order Tracking & Review */}
-        <Card title={t.track_order} action={<Search width={18} height={18} />}>
-          <div style={{ display: 'grid', gap: 12 }}>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Input
-                value={trackInput}
-                onChange={(e) => setTrackInput(e.target.value)}
-                placeholder={lang === 'fa' ? 'کد پیگیری مثلاً CF-123ABC' : 'Tracking code e.g. CF-123ABC'}
-              />
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => void cafeRepo.trackOrder(trackInput.trim()).then(setTracked).catch(() => setTracked(null))}
-              >
-                {t.track_order}
-              </Button>
-            </div>
-            {tracked && (
-              <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 8 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                  <strong>{tracked.order.tracking_code} · {tracked.order.fulfillment_type}</strong>
-                  <Badge tone="success">{tracked.order.status}</Badge>
-                </div>
-                <div style={{ fontSize: 12, opacity: 0.8 }}>{formatJalaliDate(tracked.order.created_at, lang)}</div>
-                {tracked.items.map((it) => (
-                  <div key={it.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                    <span>{it.item_name} × {digits(it.quantity)}</span>
-                    <span>{formatToman(it.item_total, lang)}</span>
-                  </div>
-                ))}
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void cafeRepo
-                      .submitReview({
-                        order_id: tracked.order.order_id,
-                        tracking_code: tracked.order.tracking_code,
-                        customer_name: tracked.order.customer_name,
-                        customer_phone: tracked.order.customer_phone,
-                        rating,
-                        comment: reviewComment,
-                      })
-                      .then(() => {
-                        setReviewNotice(lang === 'fa' ? 'سپاس از ثبت بازخورد شما!' : 'Thank you for your review!');
-                        setReviewComment('');
-                      });
-                  }}
-                  style={{ display: 'grid', gap: 8, paddingTop: 8, borderTop: '1px solid var(--chth-line)' }}
-                >
-                  <strong style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                    <Star width={14} height={14} /> {t.reviews}
-                  </strong>
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    {[1, 2, 3, 4, 5].map((r) => (
-                      <Button key={r} type="button" size="sm" variant={rating === r ? 'primary' : 'ghost'} onClick={() => setRating(r)}>
-                        {digits(r)}★
-                      </Button>
-                    ))}
-                  </div>
-                  <Input
-                    value={reviewComment}
-                    onChange={(e) => setReviewComment(e.target.value)}
-                    placeholder={lang === 'fa' ? 'نظر شما درباره نوشیدنی و سرویس...' : 'Share feedback on drinks & service...'}
-                  />
-                  <Button variant="primary" size="sm" type="submit">{t.submit_review}</Button>
-                  {reviewNotice && <Notice tone="success">{reviewNotice}</Notice>}
-                </form>
-              </div>
-            )}
-          </div>
-        </Card>
-      </div>
-
-      {/* Cart & Checkout */}
-      <div style={{ flex: '1 1 300px', minWidth: 0 }}>
-        <Card title={t.your_order} subtitle={digits(cart.reduce((s, c) => s + c.quantity, 0))} action={<ShoppingBag width={18} height={18} />}>
-          <form onSubmit={handlePlaceOrder} style={{ display: 'grid', gap: 12 }}>
-            {orderNotice && <Notice tone="success">{orderNotice}</Notice>}
-            {orderError && <Notice tone="danger">{orderError}</Notice>}
-
-            {cart.length === 0 ? (
-              <KitEmptyState
-                title={lang === 'fa' ? 'سفارش خالی است' : 'Cart is empty'}
-                description={lang === 'fa' ? 'از منو نوشیدنی یا خوراکی اضافه کنید.' : 'Add drinks or food from the menu.'}
-              />
-            ) : (
-              <div style={{ display: 'grid', gap: 6 }}>
-                {cart.map((c) => (
-                  <div key={c.item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                    <span>{digits(c.quantity)}× {c.item.name}</span>
-                    <span>{formatToman(Number(c.item.effective_price ?? c.item.base_price) * c.quantity, lang)}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-              {(['dine_in', 'pickup', 'delivery'] as const).map((mode) => (
-                <Button key={mode} type="button" size="sm" variant={fulfillment === mode ? 'primary' : 'secondary'} onClick={() => setFulfillment(mode)}>
-                  {t[mode]}
-                </Button>
+            </section>
+          ) : (
+            <div className="sf-grid">
+              {filteredItems.map((item) => (
+                <StorefrontItemCard
+                  key={String(item.id)}
+                  name={String(item.name)}
+                  description={item.description || undefined}
+                  imageUrl={item.image_url || undefined}
+                  priceLabel={formatToman(Number(item.effective_price ?? item.base_price ?? 0), lang)}
+                  badge={item.badge || undefined}
+                  soldOut={!item.is_available}
+                  soldOutLabel={t.sold_out}
+                  addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                  onOpen={() => openDetail(item)}
+                  onAdd={() => quickAdd(item)}
+                />
               ))}
             </div>
+          )}
+        </>
+      )}
 
-            {fulfillment === 'dine_in' && (
-              <Field label={lang === 'fa' ? 'شماره میز' : 'Table Label'}>
-                <Input value={tableId} onChange={(e) => setTableId(e.target.value)} placeholder="T1" />
-              </Field>
-            )}
+      {/* Tracking Section */}
+      <section className="sf-section">
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <Search width={18} height={18} /> {t.track_order}
+          </h2>
+          {trackCodeParam && onNavigate && (
+            <Button size="sm" variant="secondary" onClick={() => onNavigate('/menu')}>
+              {lang === 'fa' ? 'بازگشت به منو' : 'Back to Menu'}
+            </Button>
+          )}
+        </div>
 
-            {fulfillment === 'delivery' && (
-              <>
-                {zones.length > 0 && (
-                  <Field label={t.delivery_zone}>
-                    <Select value={deliveryZone} onChange={(e) => setDeliveryZone(e.target.value)}>
-                      {zones.map((z) => (
-                        <option key={z.name} value={z.name}>
-                          {z.name} ({formatToman(z.fee, lang)})
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                )}
-                <Field label={t.delivery_address}>
-                  <Input value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} required />
-                </Field>
-              </>
-            )}
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <Input
+              dir="ltr"
+              value={trackInput}
+              onChange={(e) => setTrackInput(e.target.value)}
+              placeholder={lang === 'fa' ? 'کد پیگیری مثلاً CF-123ABC' : 'Tracking code e.g. CF-123ABC'}
+            />
+          </div>
+          <Button
+            variant="primary"
+            onClick={() => {
+              if (!trackInput.trim()) return;
+              void cafeRepo.trackOrder(trackInput.trim()).then(setTracked).catch(() => setTracked(null));
+            }}
+          >
+            {t.track_order}
+          </Button>
+        </div>
 
-            {slots.length > 0 && (
-              <Field label={t.pickup_slot}>
-                <Select value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)}>
-                  <option value="">{lang === 'fa' ? 'فوری (در سریع‌ترین زمان)' : 'ASAP'}</option>
-                  {slots.slice(0, 12).map((s) => (
-                    <option key={s} value={s}>
-                      {digits(s)}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            )}
+        {tracked && (
+          <OrderTrackingView
+            title={lang === 'fa' ? 'وضعیت سفارش شما' : 'Your Order Status'}
+            code={String(tracked.order.tracking_code)}
+            steps={trackSteps}
+            items={tracked.items.map((it) => ({
+              key: String(it.id),
+              name: String(it.item_name),
+              qtyLabel: digits(it.quantity),
+              totalLabel: formatToman(Number(it.item_total || 0), lang),
+            }))}
+          >
+            <div style={{ fontSize: 12, opacity: 0.78 }}>
+              {formatJalaliDate(tracked.order.created_at, lang)}
+            </div>
 
-            <Field label={lang === 'fa' ? 'شماره موبایل (ورود سریع OTP / باشگاه)' : 'Phone (OTP Login / Club)'}>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void cafeRepo
+                  .submitReview({
+                    order_id: tracked.order.order_id,
+                    tracking_code: tracked.order.tracking_code,
+                    customer_name: tracked.order.customer_name,
+                    customer_phone: tracked.order.customer_phone,
+                    rating,
+                    comment: reviewComment,
+                  })
+                  .then(() => {
+                    setReviewComment('');
+                    setReviewNotice(lang === 'fa' ? 'نظر شما ثبت شد.' : 'Thank you for your review!');
+                  });
+              }}
+              style={{ display: 'grid', gap: 10, paddingBlockStart: 10, borderBlockStart: '1px solid var(--sf-rule)' }}
+            >
+              <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <Star width={15} height={15} /> {t.submit_review}
+              </strong>
               <div style={{ display: 'flex', gap: 6 }}>
-                <Input value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="09120000000" />
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => void cafeRepo.requestOtp(customerPhone).then((r) => setOtpDevHint(r.dev_code || null))}
-                >
-                  OTP
-                </Button>
+                {[1, 2, 3, 4, 5].map((r) => (
+                  <Button key={r} type="button" size="sm" variant={rating === r ? 'primary' : 'secondary'} onClick={() => setRating(r)}>
+                    {digits(r)}★
+                  </Button>
+                ))}
               </div>
-            </Field>
+              <Input
+                value={reviewComment}
+                onChange={(e) => setReviewComment(e.target.value)}
+                placeholder={lang === 'fa' ? 'تجربه خود را بنویسید...' : 'Share your experience...'}
+              />
+              <Button type="submit" variant="primary" size="sm">{t.submit_review}</Button>
+              {reviewNotice && <Notice tone="success">{reviewNotice}</Notice>}
+            </form>
+          </OrderTrackingView>
+        )}
+      </section>
 
-            {otpDevHint && (
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                <Input value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={`Code: ${otpDevHint}`} />
-                <Button variant="primary"
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    void cafeRepo.verifyOtp(customerPhone, otpCode, customerName).then((r) => {
-                      setMemberInfo(r.member);
-                      setOtpDevHint(null);
-                    })
-                  }
-                >
-                  {lang === 'fa' ? 'تأیید' : 'Verify'}
-                </Button>
+      {/* Item Detail Sheet */}
+      {activeItem && (
+        <ItemDetailSheet
+          open={Boolean(activeItem)}
+          onClose={() => setActiveItem(null)}
+          name={String(activeItem.name)}
+          description={activeItem.description || undefined}
+          imageUrl={activeItem.image_url || undefined}
+          priceLabel={formatToman(activeItemUnitTotal, lang)}
+          variants={((activeItem.variants as Record<string, any>[]) ?? []).map((v) => ({
+            id: String(v.id),
+            group_name: String(v.group_name || (lang === 'fa' ? 'گزینه‌ها' : 'Options')),
+            name: String(v.name),
+            priceLabel: Number(v.price_modifier) ? `+${formatToman(Number(v.price_modifier), lang)}` : undefined,
+          }))}
+          selectedVariantIds={selectedVariantIds}
+          onToggleVariant={(id) =>
+            setSelectedVariantIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+          }
+          forPerson={detailForPerson}
+          forPersonLabel={lang === 'fa' ? 'نام روی لیوان / یادداشت (اختیاری)' : 'Name on cup / note (optional)'}
+          onForPersonChange={setDetailForPerson}
+          quantity={detailQty}
+          quantityLabel={digits(detailQty)}
+          onQuantityChange={setDetailQty}
+          addLabel={t.add_to_order}
+          onAddToCart={addFromDetail}
+          disabled={!activeItem.is_available}
+        />
+      )}
+
+      {/* Sticky Cart Bar */}
+      {cartCount > 0 && !checkoutOpen && (
+        <StickyCartBar
+          countLabel={digits(cartCount)}
+          label={t.your_order}
+          totalLabel={formatToman(total, lang)}
+          onClick={() => setCheckoutOpen(true)}
+        />
+      )}
+
+      {/* Checkout Sheet */}
+      <CheckoutSheet
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        title={t.your_order}
+      >
+        <form onSubmit={(e) => void handlePlaceOrder(e)} style={{ display: 'grid', gap: 12 }}>
+          {orderError && <Notice tone="danger">{orderError}</Notice>}
+
+          <div style={{ display: 'grid', gap: 8 }}>
+            {cart.map((c) => (
+              <div key={c.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingBlock: 6, borderBlockEnd: '1px solid var(--sf-rule)', fontSize: 14 }}>
+                <div>
+                  <strong>{digits(c.quantity)}× {c.item.name}</strong>
+                  {(c.variantLabels.length > 0 || c.forPerson) && (
+                    <div style={{ fontSize: 12, color: 'var(--sf-muted)' }}>
+                      {[...c.variantLabels, c.forPerson].filter(Boolean).join(' · ')}
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatToman(c.unitPrice * c.quantity, lang)}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="danger-ghost"
+                    onClick={() => setCart((prev) => prev.filter((x) => x.key !== c.key))}
+                  >
+                    ×
+                  </Button>
+                </div>
               </div>
-            )}
+            ))}
+          </div>
 
-            {memberInfo && (
-              <Notice tone="success">
-                <CheckCircle2 width={14} height={14} />{' '}
-                {lang === 'fa' ? `عضو باشگاه (${memberInfo.tier}) · ${digits(memberInfo.stamps)} استمپ` : `Club member (${memberInfo.tier}) · ${memberInfo.stamps} stamps`}
-              </Notice>
-            )}
-
-            <Field label={lang === 'fa' ? 'نام مشتری' : 'Customer Name'}>
-              <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+            <Field label={lang === 'fa' ? 'نحوه تحویل' : 'Fulfillment'}>
+              <Select value={fulfillment} onChange={(e) => setFulfillment(e.target.value as 'dine_in' | 'pickup' | 'delivery')}>
+                <option value="dine_in">{t.dine_in}</option>
+                <option value="pickup">{t.pickup}</option>
+                <option value="delivery">{t.delivery}</option>
+              </Select>
             </Field>
-
-            <Field label={lang === 'fa' ? 'روش پرداخت' : 'Payment Method'}>
+            <Field label={lang === 'fa' ? 'روش پرداخت' : 'Payment'}>
               <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'branch' | 'cod' | 'card_to_card')}>
                 <option value="branch">{t.payment_branch}</option>
                 <option value="cod">{t.payment_cod}</option>
                 <option value="card_to_card">{t.payment_card_to_card}</option>
               </Select>
             </Field>
+          </div>
 
-            <div style={{ borderTop: '1px solid var(--chth-line)', paddingTop: 10, display: 'flex', justifyContent: 'space-between', fontWeight: 700 }}>
-              <span>{lang === 'fa' ? 'مبلغ قابل پرداخت' : 'Total'}</span>
+          {fulfillment === 'dine_in' && (
+            <Field label={lang === 'fa' ? 'شماره میز' : 'Table'}>
+              <Input value={tableId} onChange={(e) => setTableId(e.target.value)} placeholder="T1" />
+            </Field>
+          )}
+          {fulfillment === 'delivery' && (
+            <>
+              <Field label={t.delivery_zone}>
+                <Select value={deliveryZone} onChange={(e) => setDeliveryZone(e.target.value)}>
+                  {zones.map((z) => (
+                    <option key={z.name} value={z.name}>{z.name} ({formatToman(z.fee, lang)})</option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={t.delivery_address}>
+                <Input value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} required />
+              </Field>
+            </>
+          )}
+          {slots.length > 0 && (
+            <Field label={t.pickup_slot}>
+              <Select value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)}>
+                <option value="">{lang === 'fa' ? 'هرچه سریع‌تر' : 'ASAP'}</option>
+                {slots.slice(0, 16).map((sl) => (
+                  <option key={sl} value={sl}>{digits(sl)}</option>
+                ))}
+              </Select>
+            </Field>
+          )}
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+            <Field label={lang === 'fa' ? 'نام' : 'Name'}>
+              <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+            </Field>
+            <Field label={lang === 'fa' ? 'شماره موبایل (باشگاه مشتریان)' : 'Phone (optional Club OTP)'}>
+              <Input dir="ltr" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="0912..." />
+            </Field>
+          </div>
+
+          {customerPhone.length >= 10 && !memberInfo && (
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Button
+                type="button"
+                size="sm"
+                variant="secondary"
+                onClick={() => void cafeRepo.requestOtp(customerPhone).then((r) => setOtpDevHint(r.dev_code || null))}
+              >
+                {lang === 'fa' ? 'ارسال کد تأیید' : 'Send OTP'}
+              </Button>
+              {otpDevHint && (
+                <>
+                  <Input dir="ltr" style={{ inlineSize: 100 }} value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={otpDevHint} />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void cafeRepo.verifyOtp(customerPhone, otpCode, customerName).then((r) => setMemberInfo(r.member))}
+                  >
+                    {lang === 'fa' ? 'تأیید' : 'Verify'}
+                  </Button>
+                </>
+              )}
+            </div>
+          )}
+          {memberInfo && (
+            <Notice tone="success">
+              {lang === 'fa' ? `عضو باشگاه مشتریان (${memberInfo.tier})` : `Club member (${memberInfo.tier})`}
+            </Notice>
+          )}
+
+          <div style={{ display: 'grid', gap: 4, paddingBlockStart: 8, borderBlockStart: '1px solid var(--sf-rule)' }}>
+            {shippingFee > 0 && (
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--sf-muted)' }}>
+                <span>{lang === 'fa' ? 'هزینه ارسال' : 'Delivery'}</span>
+                <span>{formatToman(shippingFee, lang)}</span>
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 17 }}>
+              <span>{lang === 'fa' ? 'جمع کل' : 'Total'}</span>
               <span>{formatToman(total, lang)}</span>
             </div>
+          </div>
 
-            <Button variant="primary" type="submit" disabled={cart.length === 0}>
-              {t.place_order}
-            </Button>
-          </form>
-        </Card>
-      </div>
+          <Button type="submit" variant="primary" disabled={!cart.length || submitting} loading={submitting}>
+            {t.place_order}
+          </Button>
+        </form>
+      </CheckoutSheet>
     </div>
   );
 }

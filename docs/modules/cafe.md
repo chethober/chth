@@ -5,6 +5,7 @@ Delivered under issues #12 and #30 on `@chth/module-sdk` and ADR-003 (standalone
 ## Scope Delivered (B1–B7 + B8 Offline Seam + Parity Pass)
 
 - **B1 Online Ordering**: `GET /menu` (filtered strictly to public categories with active `menu_item` items, plus `variants`, active `promotions`, `hours`, and public `settings`), OTP auth (`SmsProvider` interface + `ConsoleSmsProvider`), pickup/delivery slots (`GET /slots`), dine-in/pickup/delivery checkout (`POST /orders` using `IRT`, variants, `for_person`, active promo discount, balanced journal lines isolated from order persistence, optional Telegram alert), tracking (`GET /orders/track/:code`), branch/COD/card-to-card payment records.
+- **Public Storefront UI**: Restyled on the shared `@chth/ui` storefront layer (see [docs/guides/storefront.md](../guides/storefront.md)).
 - **B2 Multi-branch**: `cafe_branches` and `cafe_branch_overrides` (`GET/POST /branches`).
 - **B3 Availability & 86**: One-tap 86 (`POST /items/:id/toggle-86`), auto-86 when `stock_qty` reaches `0`, scheduled time-of-day and weekday availability windows (`PUT /items/:id/availability`).
 - **B4 Table Service & KDS**: Legacy `/tables`, `/kds`, `/kds/:id/status` parity on `/api/modules/cafe` & `/api/modules/cafe-menu`; table QR waiter/bill calls (`POST /tables/:id/call`), table move/merge (`POST /tables/transfer`), order split (`POST /orders/:id/split`), KDS station filtering (`bar`/`kitchen`/`pastry`), localized statuses (`queued -> preparing -> ready -> bumped`), variant & `for_person` display, and course firing (`POST /kds/:id/fire`).

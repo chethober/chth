@@ -33,6 +33,21 @@ export default function CafeDeskPanel() {
     void load(station);
   }, [station]);
 
+  const stationLabel = (s: string) => {
+    if (s === 'bar') return t.station_bar;
+    if (s === 'kitchen') return t.station_kitchen;
+    if (s === 'pastry') return t.station_pastry;
+    return t.station_all;
+  };
+
+  const statusLabel = (s: string) => {
+    if (s === 'queued') return t.status_queued;
+    if (s === 'preparing') return t.status_preparing;
+    if (s === 'ready') return t.status_ready;
+    if (s === 'bumped') return t.status_bumped;
+    return s;
+  };
+
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       {notice && <Notice tone="success">{notice}</Notice>}
@@ -74,7 +89,7 @@ export default function CafeDeskPanel() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {(['all', 'bar', 'kitchen', 'pastry'] as const).map((s) => (
               <Button key={s} size="sm" variant={station === s ? 'primary' : 'secondary'} onClick={() => setStation(s)}>
-                {s.toUpperCase()}
+                {stationLabel(s)}
               </Button>
             ))}
           </div>
@@ -99,16 +114,24 @@ export default function CafeDeskPanel() {
                 >
                   <div style={{ display: 'grid', gap: 4 }}>
                     <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <Badge tone="accent">{tk.station}</Badge>
+                      <Badge tone="accent">{stationLabel(String(tk.station))}</Badge>
                       {tk.table_label && <Badge>{lang === 'fa' ? `میز ${digits(tk.table_label)}` : `Table ${tk.table_label}`}</Badge>}
-                      <Badge tone={tk.status === 'ready' ? 'success' : 'warning'}>{tk.status}</Badge>
+                      <Badge tone={tk.status === 'ready' ? 'positive' : tk.status === 'preparing' ? 'accent' : 'warning'}>
+                        {statusLabel(String(tk.status))}
+                      </Badge>
                     </div>
                     <div style={{ fontSize: 13 }}>
                       {(() => {
                         try {
-                          const list = JSON.parse(String(tk.items_json || '[]')) as { name: string; quantity: number }[];
+                          const list = JSON.parse(String(tk.items_json || '[]')) as { name: string; quantity: number; variants?: string[]; for_person?: string }[];
                           return Array.isArray(list) && list.length
-                            ? list.map((it) => `${digits(it.quantity)}× ${it.name}`).join(' · ')
+                            ? list.map((it) => {
+                                const extras = [
+                                  ...(Array.isArray(it.variants) && it.variants.length ? [it.variants.join('، ')] : []),
+                                  ...(it.for_person ? [it.for_person] : []),
+                                ];
+                                return `${digits(it.quantity)}× ${it.name}${extras.length ? ` (${extras.join(' · ')})` : ''}`;
+                              }).join(' · ')
                             : String(tk.items_json || '');
                         } catch {
                           return String(tk.items_json || '');
@@ -119,8 +142,13 @@ export default function CafeDeskPanel() {
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                     {tk.status === 'queued' && (
-                      <Button size="sm" variant="secondary" onClick={() => void cafeRepo.fireCourse(tk.id).then(() => void load())}>
-                        {t.fire_course}
+                      <Button size="sm" variant="secondary" onClick={() => void cafeRepo.updateKdsStatus(tk.id, 'preparing').then(() => void load())}>
+                        {t.start_preparing}
+                      </Button>
+                    )}
+                    {(tk.status === 'queued' || tk.status === 'preparing') && (
+                      <Button size="sm" variant="secondary" onClick={() => void cafeRepo.updateKdsStatus(tk.id, 'ready').then(() => void load())}>
+                        {t.mark_ready}
                       </Button>
                     )}
                     <Button

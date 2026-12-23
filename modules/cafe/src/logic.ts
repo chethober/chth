@@ -1,4 +1,14 @@
 import { toAsciiDigits, toPersianDigits as sharedPersianDigits } from '@chth/ui/jalali';
+import { formatMoney } from '@chth/ui/money';
+
+function escHtml(raw: unknown): string {
+  return String(raw ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
 
 export interface SmsProvider {
   sendOtp(phone: string, code: string): Promise<{ ok: boolean; provider: string }>;
@@ -71,9 +81,7 @@ export function formatJalaliDate(iso: string | Date, locale: 'fa' | 'en' = 'fa')
 }
 
 export function formatToman(amount: number, locale: 'fa' | 'en' = 'fa'): string {
-  const rounded = Math.round(Number(amount || 0));
-  const formatted = rounded.toLocaleString(locale === 'fa' ? 'fa-IR' : 'en-US');
-  return locale === 'fa' ? `${formatted} تومان` : `${formatted} Toman`;
+  return formatMoney(Number(amount || 0), { currency: 'IRT', locale });
 }
 
 export function parseTimeToMinutes(hhmm: string): number | null {
@@ -178,6 +186,98 @@ export function computePrepForecast(
   });
 }
 
+export interface CafeHourEntry {
+  weekday: number;
+  open_time: string;
+  close_time: string;
+  is_closed?: number | boolean;
+}
+
+export function isCafeOpenNow(hours: readonly CafeHourEntry[], now = new Date()): { open: boolean; nextChange?: string } {
+  if (!Array.isArray(hours) || hours.length === 0) return { open: true };
+  const weekday = now.getDay();
+  const today = hours.find((h) => Number(h.weekday) === weekday);
+  if (!today) return { open: true };
+  if (today.is_closed === true || Number(today.is_closed) === 1) return { open: false };
+  const start = parseTimeToMinutes(today.open_time);
+  const end = parseTimeToMinutes(today.close_time);
+  if (start === null || end === null) return { open: true };
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  if (start <= end) {
+    const open = nowMinutes >= start && nowMinutes < end;
+    return { open, nextChange: open ? today.close_time : today.open_time };
+  }
+  const open = nowMinutes >= start || nowMinutes < end;
+  return { open, nextChange: open ? today.close_time : today.open_time };
+}
+
+function parseIdArray(raw: unknown): string[] {
+  if (Array.isArray(raw)) return raw.map(String);
+  if (typeof raw === 'string' && raw.trim()) {
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed.map(String) : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+export function computePromotionDiscount(
+  promotions: readonly Record<string, any>[],
+  lines: readonly { catalog_item_id: string; category_id?: string; line_total: number }[],
+  now = new Date(),
+): { discount: number; appliedNames: string[] } {
+  if (!promotions.length || !lines.length) return { discount: 0, appliedNames: [] };
+  const dateStr = now.toISOString().slice(0, 10);
+  const weekday = now.getDay();
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  let totalDiscount = 0;
+  const appliedNames: string[] = [];
+
+  for (const promo of promotions) {
+    if (promo.active === false || Number(promo.active ?? 1) === 0) continue;
+    if (promo.starts_on && String(promo.starts_on) > dateStr) continue;
+    if (promo.ends_on && String(promo.ends_on) < dateStr) continue;
+    const days = parseIdArray(promo.days).map(Number);
+    if (days.length > 0 && !days.includes(weekday)) continue;
+    const startMin = promo.start_time ? parseTimeToMinutes(String(promo.start_time)) : null;
+    const endMin = promo.end_time ? parseTimeToMinutes(String(promo.end_time)) : null;
+    if (startMin !== null && endMin !== null) {
+      const inWindow = startMin <= endMin
+        ? nowMinutes >= startMin && nowMinutes <= endMin
+        : nowMinutes >= startMin || nowMinutes <= endMin;
+      if (!inWindow) continue;
+    }
+
+    const catIds = new Set(parseIdArray(promo.category_ids));
+    const itemIds = new Set(parseIdArray(promo.item_ids));
+    let eligibleTotal = 0;
+    for (const line of lines) {
+      const matchesAll = catIds.size === 0 && itemIds.size === 0;
+      const matchesItem = itemIds.has(line.catalog_item_id);
+      const matchesCat = line.category_id ? catIds.has(line.category_id) : false;
+      if (matchesAll || matchesItem || matchesCat) {
+        eligibleTotal += Math.max(0, Number(line.line_total || 0));
+      }
+    }
+    if (eligibleTotal <= 0) continue;
+
+    const val = Math.max(0, Number(promo.value || 0));
+    const discount = promo.kind === 'fixed'
+      ? Math.min(eligibleTotal, val)
+      : Math.min(eligibleTotal, Math.round((eligibleTotal * Math.min(100, val)) / 100));
+    if (discount > 0) {
+      totalDiscount += discount;
+      appliedNames.push(String(promo.name || 'Promo'));
+    }
+  }
+
+  const orderSubtotal = lines.reduce((s, l) => s + Math.max(0, Number(l.line_total || 0)), 0);
+  return { discount: Math.min(orderSubtotal, Math.round(totalDiscount)), appliedNames };
+}
+
 export function buildThermalReceiptHtml(
   receipt: {
     businessName: string;
@@ -197,8 +297,8 @@ export function buildThermalReceiptHtml(
   const rows = receipt.items
     .map(
       (i) =>
-        `<tr><td>${i.name} × ${locale === 'fa' ? toPersianDigits(i.quantity) : i.quantity}</td><td style="text-align:end">${formatToman(i.total, locale)}</td></tr>`,
+        `<tr><td>${escHtml(i.name)} × ${locale === 'fa' ? toPersianDigits(i.quantity) : escHtml(i.quantity)}</td><td style="text-align:end">${escHtml(formatToman(i.total, locale))}</td></tr>`,
     )
     .join('');
-  return `<!doctype html><html dir="${dir}" lang="${locale}"><head><meta charset="utf-8"><style>@media print{@page{margin:2mm;size:80mm auto;}}body{font-family:Vazirmatn,monospace;width:72mm;margin:0 auto;padding:8px;font-size:12px;}h2{margin:0 0 4px;font-size:15px;}table{width:100%;border-collapse:collapse;}td{padding:3px 0;border-bottom:1px dashed #999;}</style></head><body><h2>${receipt.businessName}</h2><div>${receipt.orderNumber} · ${receipt.trackingCode}</div><div>${formatJalaliDate(receipt.createdAt, locale)} · ${receipt.fulfillmentType}${receipt.tableLabel ? ` (${receipt.tableLabel})` : ''}</div><hr><table>${rows}</table>${receipt.deliveryFee ? `<div>${locale === 'fa' ? 'پیک' : 'Delivery'}: ${formatToman(receipt.deliveryFee, locale)}</div>` : ''}<h3>${locale === 'fa' ? 'جمع کل' : 'Total'}: ${formatToman(receipt.totalAmount, locale)}</h3><div>${receipt.paymentMethod}</div></body></html>`;
+  return `<!doctype html><html dir="${dir}" lang="${locale}"><head><meta charset="utf-8"><style>@media print{@page{margin:2mm;size:80mm auto;}}body{font-family:Vazirmatn,monospace;width:72mm;margin:0 auto;padding:8px;font-size:12px;}h2{margin:0 0 4px;font-size:15px;}table{width:100%;border-collapse:collapse;}td{padding:3px 0;border-bottom:1px dashed #999;}</style></head><body><h2>${escHtml(receipt.businessName)}</h2><div>${escHtml(receipt.orderNumber)} · ${escHtml(receipt.trackingCode)}</div><div>${escHtml(formatJalaliDate(receipt.createdAt, locale))} · ${escHtml(receipt.fulfillmentType)}${receipt.tableLabel ? ` (${escHtml(receipt.tableLabel)})` : ''}</div><hr><table>${rows}</table>${receipt.deliveryFee ? `<div>${locale === 'fa' ? 'پیک' : 'Delivery'}: ${escHtml(formatToman(receipt.deliveryFee, locale))}</div>` : ''}<h3>${locale === 'fa' ? 'جمع کل' : 'Total'}: ${escHtml(formatToman(receipt.totalAmount, locale))}</h3><div>${escHtml(receipt.paymentMethod)}</div></body></html>`;
 }

@@ -212,3 +212,137 @@ test('modules/cafe end-to-end B1-B7 + legacy /api/modules/cafe-menu parity', asy
   );
   assert.equal(((await revRes.json()) as any).low_rating_alerted, true);
 });
+
+test('cafe parity: /menu excludes store/service categories, POST /orders uses IRT + variants + promo + balanced journal, PO receive increments stock', async () => {
+  const env = setupEnv();
+  const app = createTenantApp();
+  const adminCookie = await loginAs(app, env, 'admin');
+
+  // Seed cafe, store, and service categories + items
+  for (const cat of [
+    { id: 'cat_espresso', name: 'Espresso' },
+    { id: 'cat_store', name: 'Merchandise' },
+    { id: 'cat_service', name: 'Coaching' },
+  ]) {
+    await app.fetch(
+      new Request('https://admin.tenant.test/api/catalog/categories', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+        body: JSON.stringify(cat),
+      }),
+      env,
+    );
+  }
+  await app.fetch(
+    new Request('https://admin.tenant.test/api/catalog/items', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({
+        id: 'itm_capp',
+        category_id: 'cat_espresso',
+        item_type: 'menu_item',
+        name: 'Cappuccino',
+        base_price: 100000,
+        variants: [{ id: 'var_oat', group_name: 'Milk', name: 'Oat', price_modifier: 20000 }],
+      }),
+    }),
+    env,
+  );
+  await app.fetch(
+    new Request('https://admin.tenant.test/api/catalog/items', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ id: 'itm_mug', category_id: 'cat_store', item_type: 'physical', name: 'Mug', base_price: 300000 }),
+    }),
+    env,
+  );
+  await app.fetch(
+    new Request('https://admin.tenant.test/api/catalog/items', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ id: 'itm_svc', category_id: 'cat_service', item_type: 'service', name: 'Lesson', base_price: 500000 }),
+    }),
+    env,
+  );
+
+  // Create active 10% promo on Espresso
+  await app.fetch(
+    new Request('https://admin.tenant.test/api/promotions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ name: 'Morning 10%', kind: 'percent', value: 10, category_ids: ['cat_espresso'], active: true }),
+    }),
+    env,
+  );
+
+  // /menu must ONLY list cat_espresso (NOT cat_store or cat_service)
+  const menuRes = await app.fetch(new Request('https://tenant.test/api/modules/cafe/menu?branch_id=main'), env);
+  const menu = (await menuRes.json()) as any;
+  assert.deepEqual(menu.categories.map((c: any) => c.id), ['cat_espresso']);
+  assert.equal(menu.items.length, 1);
+  assert.equal(menu.variants.length, 1);
+  assert.equal(menu.promotions.length, 1);
+
+  // Place cafe order with variant + for_person -> subtotal 120000, promo 12000 -> total 108000, currency IRT
+  const varId = menu.variants[0].id;
+  const ordRes = await app.fetch(
+    new Request('https://tenant.test/api/modules/cafe/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        customer_name: 'Nima',
+        fulfillment_type: 'pickup',
+        items: [{ catalog_item_id: 'itm_capp', quantity: 1, variant_ids: [varId], for_person: 'Nima' }],
+      }),
+    }),
+    env,
+  );
+  assert.equal(ordRes.status, 201);
+  const ord = (await ordRes.json()) as any;
+  assert.equal(ord.currency, 'IRT');
+  assert.equal(ord.discount_amount, 12000);
+  assert.equal(ord.total_amount, 108000);
+
+  // Verify balanced journal lines exist for the order
+  const je = await env.DB.prepare("SELECT * FROM journal_entries WHERE reference_id = ?").bind(ord.id).first<any>();
+  assert.ok(je);
+  const jl = (await env.DB.prepare('SELECT * FROM journal_lines WHERE entry_id = ?').bind(je.id).all<any>()).results ?? [];
+  const dr = jl.reduce((s: number, l: any) => s + Number(l.debit_cents), 0);
+  const cr = jl.reduce((s: number, l: any) => s + Number(l.credit_cents), 0);
+  assert.equal(dr, cr);
+  assert.equal(dr, 10800000);
+
+  // Verify Purchase Order creation and receiving auto-increments stock_items
+  const stk = (await (await app.fetch(
+    new Request('https://admin.tenant.test/api/modules/inventory/stock', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ name: 'Arabica Beans', quantity: 5, unit: 'kg', unit_cost: 600000 }),
+    }),
+    env,
+  )).json()) as any;
+
+  const po = (await (await app.fetch(
+    new Request('https://admin.tenant.test/api/modules/inventory/purchase-orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+      body: JSON.stringify({ lines: [{ stock_item_id: stk.id, quantity: 8, unit_cost: 590000 }] }),
+    }),
+    env,
+  )).json()) as any;
+  assert.ok(po.id);
+
+  assert.equal(
+    (await app.fetch(
+      new Request(`https://admin.tenant.test/api/modules/inventory/purchase-orders/${po.id}/status`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Cookie: adminCookie },
+        body: JSON.stringify({ status: 'received' }),
+      }),
+      env,
+    )).status,
+    200,
+  );
+  const updatedStk = await env.DB.prepare('SELECT quantity FROM stock_items WHERE id = ?').bind(stk.id).first<{ quantity: number }>();
+  assert.equal(Number(updatedStk?.quantity), 13);
+});

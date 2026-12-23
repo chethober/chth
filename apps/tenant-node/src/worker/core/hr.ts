@@ -45,6 +45,47 @@ export function registerHrRoutes(app: Hono<TenantEnv>) {
     return c.json({ success: true, id }, 201);
   });
 
+  app.put('/api/staff/:id', requireAuth(['admin']), async (c) => {
+    const id = c.req.param('id');
+    const body = (await c.req.json()) as Record<string, unknown>;
+    const updates: [string, unknown][] = [];
+    if ('name' in body) {
+      const name = String(body.name || '').trim();
+      if (!name) return c.json({ success: false, message: 'Staff name required.' }, 400);
+      updates.push(['name', name]);
+    }
+    if ('email' in body) updates.push(['email', body.email ? String(body.email).trim() : null]);
+    if ('role' in body) updates.push(['role', String(body.role || 'Staff').trim()]);
+    if ('role_scope' in body) updates.push(['role_scope', body.role_scope === 'admin' ? 'admin' : 'desk']);
+    if ('pin' in body && String(body.pin || '').trim() !== '') {
+      const pin = String(body.pin).trim();
+      if (!/^\d{4,8}$/.test(pin)) {
+        return c.json({ success: false, message: 'PIN must be 4 to 8 digits.' }, 400);
+      }
+      updates.push(['pin', pin]);
+    }
+    if ('hourly_rate' in body) updates.push(['hourly_rate', Math.max(0, Number(body.hourly_rate || 0))]);
+    if ('base_salary' in body) updates.push(['base_salary', Math.max(0, Number(body.base_salary || 0))]);
+    if ('commission_type' in body) {
+      const ct = ['none', 'percent_revenue', 'percent_margin', 'fixed_per_item'].includes(String(body.commission_type))
+        ? String(body.commission_type)
+        : 'none';
+      updates.push(['commission_type', ct]);
+    }
+    if ('commission_rate' in body) updates.push(['commission_rate', Math.max(0, Number(body.commission_rate || 0))]);
+    if ('status' in body) updates.push(['status', body.status === 'inactive' ? 'inactive' : 'active']);
+    if (!updates.length) return c.json({ success: false, message: 'No updatable fields provided.' }, 400);
+    await c.env.DB.prepare(`UPDATE staff SET ${updates.map(([k]) => `${k} = ?`).join(', ')} WHERE id = ?`)
+      .bind(...updates.map(([, v]) => v), id)
+      .run();
+    return c.json({ success: true });
+  });
+
+  app.delete('/api/staff/:id', requireAuth(['admin']), async (c) => {
+    await c.env.DB.prepare('DELETE FROM staff WHERE id = ?').bind(c.req.param('id')).run();
+    return c.json({ success: true });
+  });
+
   app.post('/api/staff/clock-in', requireAuth(['admin', 'desk']), async (c) => {
     const body = (await c.req.json()) as { staff_id?: string; notes?: string };
     const staffId = String(body.staff_id || '');

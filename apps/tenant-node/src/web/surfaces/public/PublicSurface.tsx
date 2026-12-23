@@ -3,6 +3,7 @@ import { Badge, Button, Card, Field, Input, Notice, Select, formatMoney, useLoca
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
 import { CheckCircle2, ShoppingBag, Sparkles, Truck, UtensilsCrossed } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
+import { parseCafeModuleConfig, parseEnabledModules } from '../../cafeConfig.ts';
 import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
 import { PublicBrandingPages, type PublicBrandingPageKind } from '../../branding/PublicBrandingPages.tsx';
 
@@ -242,7 +243,13 @@ export default function PublicSurface({
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'start' }}>
         <div style={{ flex: '999 1 480px', minWidth: 0, display: 'grid', gap: 20 }}>
           {/* Cafe Menu Section */}
-          {menuItems.length > 0 && (
+          {(() => {
+            const enabledModules = parseEnabledModules(settings?.enabled_modules_json);
+            const cafeConfig = parseCafeModuleConfig(settings?.module_configs_json);
+            const menuSection = cafeConfig.publicSections.find((s) => s.id === 'menu');
+            const showCafeMenu = menuItems.length > 0 && enabledModules.includes('cafe') && (menuSection ? menuSection.enabled : true);
+            if (!showCafeMenu) return null;
+            return (
             <Card title="Menu" subtitle={`${categories.length} categories`} action={<UtensilsCrossed width={18} height={18} />}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
                 {menuItems.map((item) => (
@@ -257,7 +264,8 @@ export default function PublicSurface({
                 ))}
               </div>
             </Card>
-          )}
+            );
+          })()}
 
           {/* Store Product Gallery */}
           {storeItems.length > 0 && (

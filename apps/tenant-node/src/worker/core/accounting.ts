@@ -103,16 +103,47 @@ export function registerAccountingRoutes(app: Hono<TenantEnv>) {
   });
 
   app.get('/api/accounting/reports', requireAuth(['admin']), async (c) => {
-    const trialRows = (
-      await c.env.DB.prepare(
-        `SELECT a.code, a.name, a.account_type, a.normal_side,
+    const from = (c.req.query('from') || '').trim();
+    const to = (c.req.query('to') || '').trim();
+    const hasFrom = /^\d{4}-\d{2}-\d{2}$/.test(from);
+    const hasTo = /^\d{4}-\d{2}-\d{2}$/.test(to);
+
+    const jeConditions: string[] = [];
+    const jeParams: unknown[] = [];
+    if (hasFrom) {
+      jeConditions.push('e.entry_date >= ?');
+      jeParams.push(from);
+    }
+    if (hasTo) {
+      jeConditions.push('e.entry_date <= ?');
+      jeParams.push(to);
+    }
+
+    const trialSql = jeConditions.length
+      ? `SELECT a.code, a.name, a.account_type, a.normal_side,
+                COALESCE(SUM(fl.debit_cents), 0) AS debit_cents,
+                COALESCE(SUM(fl.credit_cents), 0) AS credit_cents
+         FROM ledger_accounts a
+         LEFT JOIN (
+           SELECT l.account_code, l.debit_cents, l.credit_cents
+           FROM journal_lines l
+           JOIN journal_entries e ON e.id = l.entry_id
+           WHERE ${jeConditions.join(' AND ')}
+         ) fl ON fl.account_code = a.code
+         GROUP BY a.code
+         ORDER BY a.code ASC`
+      : `SELECT a.code, a.name, a.account_type, a.normal_side,
                 COALESCE(SUM(l.debit_cents), 0) AS debit_cents,
                 COALESCE(SUM(l.credit_cents), 0) AS credit_cents
          FROM ledger_accounts a
          LEFT JOIN journal_lines l ON l.account_code = a.code
          GROUP BY a.code
-         ORDER BY a.code ASC`,
-      ).all<{ code: string; name: string; account_type: string; normal_side: string; debit_cents: number; credit_cents: number }>()
+         ORDER BY a.code ASC`;
+
+    const trialRows = (
+      await c.env.DB.prepare(trialSql)
+        .bind(...jeParams)
+        .all<{ code: string; name: string; account_type: string; normal_side: string; debit_cents: number; credit_cents: number }>()
     ).results ?? [];
 
     let revenueCents = 0;
@@ -122,11 +153,25 @@ export function registerAccountingRoutes(app: Hono<TenantEnv>) {
       if (r.account_type === 'expense') expenseCents += r.debit_cents - r.credit_cents;
     }
 
+    const orderConditions = ["status != 'cancelled'"];
+    const orderParams: unknown[] = [];
+    if (hasFrom) {
+      orderConditions.push('created_at >= ?');
+      orderParams.push(`${from}T00:00:00.000Z`);
+    }
+    if (hasTo) {
+      orderConditions.push('created_at <= ?');
+      orderParams.push(`${to}T23:59:59.999Z`);
+    }
+
     const salesStats = await c.env.DB.prepare(
-      "SELECT COALESCE(SUM(total_amount), 0) AS revenue, COUNT(*) AS orders_count FROM orders WHERE status != 'cancelled'",
-    ).first<{ revenue: number; orders_count: number }>();
+      `SELECT COALESCE(SUM(total_amount), 0) AS revenue, COUNT(*) AS orders_count FROM orders WHERE ${orderConditions.join(' AND ')}`,
+    )
+      .bind(...orderParams)
+      .first<{ revenue: number; orders_count: number }>();
 
     return c.json({
+      period: { from: hasFrom ? from : null, to: hasTo ? to : null },
       trialBalance: trialRows,
       summary: {
         revenueCents,
@@ -159,10 +204,16 @@ export function registerAccountingRoutes(app: Hono<TenantEnv>) {
     const now = new Date().toISOString();
     const cents = Math.round(amount * 100);
     const assetAccount = paymentMethod === 'cash' ? '1000' : '1010';
+    const candidateStaffId = typeof body.logged_by_staff_id === 'string' && body.logged_by_staff_id
+      ? body.logged_by_staff_id
+      : c.get('actorId') || null;
+    const validStaff = candidateStaffId
+      ? await c.env.DB.prepare('SELECT id FROM staff WHERE id = ?').bind(candidateStaffId).first<{ id: string }>()
+      : null;
     const stmts = [
       c.env.DB.prepare(
         'INSERT INTO expenses (id, category, description, amount, date, payment_method, logged_by_staff_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
-      ).bind(id, category, description, amount, date, paymentMethod, c.get('actorId') || null, now),
+      ).bind(id, category, description, amount, date, paymentMethod, validStaff?.id ?? null, now),
       ...buildJournalStatements(c.env.DB, {
         referenceType: 'expense',
         referenceId: id,

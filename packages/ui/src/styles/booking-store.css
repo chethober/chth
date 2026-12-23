@@ -1,0 +1,686 @@
+/* Shared Booking & Store components layer for @chth/ui (#31 / #30).
+   Inherits storefront (--sf-*) and core (--chth-*) tokens with WCAG AA contrast in light & dark.
+   Logical CSS properties only — zero physical left/right offsets. */
+
+.bk,
+.st {
+  --bs-bg: var(--sf-surface, var(--chth-surface, #ffffff));
+  --bs-surface-soft: var(--sf-surface-soft, var(--chth-surface-2, #f2ebe1));
+  --bs-ink: var(--sf-ink, var(--chth-ink, #1e1812));
+  --bs-muted: var(--sf-muted, var(--chth-muted, #5b4f43));
+  --bs-rule: var(--sf-rule, var(--chth-line, rgba(30, 24, 18, 0.14)));
+  --bs-accent: var(--sf-accent, #9a3412);
+  --bs-accent-fill: var(--sf-accent-fill, #b45309);
+  --bs-accent-ink: var(--sf-accent-ink, #ffffff);
+  --bs-accent-soft: color-mix(in srgb, var(--bs-accent-fill) 13%, var(--bs-bg));
+  --bs-positive: #166534;
+  --bs-positive-soft: rgba(21, 128, 61, 0.14);
+  --bs-warning: #92400e;
+  --bs-warning-soft: rgba(217, 119, 6, 0.16);
+  --bs-danger: #991b1b;
+  --bs-danger-soft: rgba(185, 28, 28, 0.12);
+  --bs-radius-sm: 12px;
+  --bs-radius: 18px;
+  --bs-shadow: 0 1px 0 var(--bs-rule), 0 14px 32px -22px rgba(30, 24, 18, 0.24);
+  color: var(--bs-ink);
+  font-family: Vazirmatn, system-ui, -apple-system, sans-serif;
+}
+
+:root[data-theme="dark"] .bk,
+:root.dark .bk,
+:root[data-theme="dark"] .st,
+:root.dark .st {
+  --bs-bg: var(--sf-surface, var(--chth-surface, #221c18));
+  --bs-surface-soft: var(--sf-surface-soft, var(--chth-surface-2, #2c241e));
+  --bs-ink: var(--sf-ink, var(--chth-ink, #f7f1e8));
+  --bs-muted: var(--sf-muted, var(--chth-muted, #c8bcae));
+  --bs-rule: var(--sf-rule, var(--chth-line, rgba(247, 241, 232, 0.14)));
+  --bs-accent: #fbbf24;
+  --bs-accent-fill: #f59e0b;
+  --bs-accent-ink: #1a1206;
+  --bs-accent-soft: color-mix(in srgb, var(--bs-accent-fill) 18%, var(--bs-bg));
+  --bs-positive: #86efac;
+  --bs-positive-soft: rgba(74, 222, 128, 0.18);
+  --bs-warning: #fcd34d;
+  --bs-warning-soft: rgba(251, 191, 36, 0.18);
+  --bs-danger: #fca5a5;
+  --bs-danger-soft: rgba(248, 113, 113, 0.18);
+  --bs-shadow: 0 1px 0 var(--bs-rule), 0 16px 36px -22px rgba(0, 0, 0, 0.65);
+}
+
+/* ---------- Status Pills ---------- */
+.bs-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-block: 3px;
+  padding-inline: 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.bs-pill--neutral {
+  background: var(--bs-surface-soft);
+  color: var(--bs-ink);
+}
+
+.bs-pill--accent {
+  background: var(--bs-accent-soft);
+  color: var(--bs-accent);
+}
+
+.bs-pill--positive {
+  background: var(--bs-positive-soft);
+  color: var(--bs-positive);
+}
+
+.bs-pill--warning {
+  background: var(--bs-warning-soft);
+  color: var(--bs-warning);
+}
+
+.bs-pill--danger {
+  background: var(--bs-danger-soft);
+  color: var(--bs-danger);
+}
+
+/* ---------- Booking: Service List & Cards ---------- */
+.bk-service-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+
+.bk-service-card {
+  display: grid;
+  gap: 8px;
+  text-align: start;
+  padding-block: 14px;
+  padding-inline: 16px;
+  border-radius: var(--bs-radius);
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+  color: var(--bs-ink);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+  box-shadow: var(--bs-shadow);
+}
+
+.bk-service-card:hover {
+  border-color: var(--bs-accent-fill);
+}
+
+.bk-service-card[aria-pressed="true"] {
+  border-color: var(--bs-accent-fill);
+  box-shadow: 0 0 0 2px var(--bs-accent-fill);
+  background: var(--bs-accent-soft);
+}
+
+.bk-service-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.bk-service-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--bs-ink);
+}
+
+.bk-service-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--bs-muted);
+}
+
+.bk-service-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: auto;
+}
+
+.bk-service-price {
+  font-weight: 800;
+  font-size: 14px;
+  color: var(--bs-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Booking: Staff Picker ---------- */
+.bk-staff-rail {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding-block: 4px 6px;
+  scrollbar-width: thin;
+}
+
+.bk-staff-card {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-inline-size: 152px;
+  padding-block: 10px;
+  padding-inline: 12px;
+  border-radius: var(--bs-radius-sm);
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+  color: var(--bs-ink);
+  cursor: pointer;
+  text-align: start;
+  transition: border-color 140ms ease, background 140ms ease;
+}
+
+.bk-staff-card[aria-pressed="true"] {
+  border-color: var(--bs-accent-fill);
+  background: var(--bs-accent-soft);
+  box-shadow: 0 0 0 1px var(--bs-accent-fill);
+}
+
+.bk-staff-avatar {
+  inline-size: 40px;
+  block-size: 40px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bs-accent-fill);
+  color: var(--bs-accent-ink);
+  font-weight: 800;
+  font-size: 14px;
+}
+
+.bk-staff-meta {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.bk-staff-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--bs-ink);
+  white-space: nowrap;
+}
+
+.bk-staff-role {
+  font-size: 11px;
+  color: var(--bs-muted);
+  white-space: nowrap;
+}
+
+/* ---------- Booking: Date Strip & Calendar ---------- */
+.bk-date-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-block: 4px 6px;
+  scrollbar-width: thin;
+}
+
+.bk-date-chip {
+  flex: 0 0 auto;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-inline-size: 62px;
+  padding-block: 10px;
+  padding-inline: 10px;
+  border-radius: var(--bs-radius-sm);
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+  color: var(--bs-ink);
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.bk-date-chip[aria-pressed="true"] {
+  background: var(--bs-accent-fill);
+  border-color: var(--bs-accent-fill);
+  color: var(--bs-accent-ink);
+}
+
+.bk-date-chip-wd {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.bk-date-chip-day {
+  font-size: 17px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-date-chip-mo {
+  font-size: 10px;
+  opacity: 0.82;
+}
+
+.bk-cal {
+  display: grid;
+  gap: 10px;
+  padding-block: 14px;
+  padding-inline: 14px;
+  border-radius: var(--bs-radius);
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+}
+
+.bk-cal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.bk-cal-weekdays,
+.bk-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.bk-cal-wd {
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--bs-muted);
+  padding-block: 4px;
+}
+
+.bk-cal-day {
+  min-block-size: 36px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--bs-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-cal-day:hover {
+  background: var(--bs-surface-soft);
+}
+
+.bk-cal-day[aria-pressed="true"] {
+  background: var(--bs-accent-fill);
+  color: var(--bs-accent-ink);
+  font-weight: 800;
+}
+
+/* ---------- Booking: Time Slot Grid ---------- */
+.bk-slots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  gap: 8px;
+}
+
+.bk-slot {
+  min-block-size: 40px;
+  padding-block: 8px;
+  padding-inline: 10px;
+  border-radius: 10px;
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+  color: var(--bs-ink);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+}
+
+.bk-slot:hover:not(:disabled) {
+  border-color: var(--bs-accent-fill);
+  background: var(--bs-accent-soft);
+}
+
+.bk-slot[aria-pressed="true"] {
+  background: var(--bs-accent-fill);
+  border-color: var(--bs-accent-fill);
+  color: var(--bs-accent-ink);
+}
+
+.bk-slot.is-held {
+  border-color: var(--bs-warning);
+  background: var(--bs-warning-soft);
+  color: var(--bs-warning);
+}
+
+.bk-slot:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
+/* ---------- Booking: Summary, Confirmation, Manage & Agenda ---------- */
+.bk-summary-rows {
+  display: grid;
+  gap: 6px;
+  padding-block: 10px;
+  border-block: 1px solid var(--bs-rule);
+}
+
+.bk-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+}
+
+.bk-agenda-list {
+  display: grid;
+  gap: 10px;
+}
+
+.bk-agenda-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-block: 12px;
+  padding-inline: 14px;
+  border-radius: var(--bs-radius-sm);
+  border: 1px solid var(--bs-rule);
+  border-inline-start: 4px solid var(--bs-accent-fill);
+  background: var(--bs-bg);
+}
+
+.bk-agenda-time {
+  font-size: 12px;
+  color: var(--bs-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.bk-confirm-card {
+  display: grid;
+  gap: 12px;
+  padding-block: 16px;
+  padding-inline: 16px;
+  border-radius: var(--bs-radius);
+  border: 1px solid var(--bs-positive);
+  background: var(--bs-positive-soft);
+}
+
+.bk-confirm-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  color: var(--bs-ink);
+}
+
+.bk-confirm-meta {
+  font-size: 13px;
+  color: var(--bs-ink);
+}
+
+.bk .chth-btn,
+.st .chth-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+/* ---------- Store: Filters & Product Cards ---------- */
+.st-filter-bar {
+  display: grid;
+  gap: 10px;
+}
+
+.st-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.st-stock-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding-block: 6px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+  color: var(--bs-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.st-stock-toggle[aria-pressed="true"] {
+  border-color: var(--bs-accent-fill);
+  background: var(--bs-accent-soft);
+  color: var(--bs-accent);
+}
+
+.st-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+}
+
+.st-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--bs-radius);
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+  overflow: hidden;
+  box-shadow: var(--bs-shadow);
+}
+
+.st-card.is-sold-out .st-card-media img {
+  opacity: 0.5;
+  filter: grayscale(0.4);
+}
+
+.st-card-media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  background: var(--bs-surface-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.st-card-media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+.st-card-overlay-pill {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+}
+
+.st-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block: 12px 14px;
+  padding-inline: 14px;
+  flex: 1 1 auto;
+}
+
+.st-card-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--bs-ink);
+  cursor: pointer;
+}
+
+.st-card-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--bs-muted);
+}
+
+.st-price-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.st-price {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--bs-accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.st-price-compare {
+  font-size: 12px;
+  color: var(--bs-muted);
+  text-decoration: line-through;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-card-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-block-start: auto;
+  padding-block-start: 8px;
+}
+
+/* ---------- Store: Detail Sheet Variant Chips ---------- */
+.st-variant-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.st-variant-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding-block: 7px;
+  padding-inline: 12px;
+  border-radius: 999px;
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+  color: var(--bs-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.st-variant-chip[aria-pressed="true"] {
+  background: var(--bs-accent-fill);
+  border-color: var(--bs-accent-fill);
+  color: var(--bs-accent-ink);
+}
+
+.st-variant-chip:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* ---------- Store: Checkout & Fulfillment ---------- */
+.st-checkout-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-block: 8px;
+  border-block-end: 1px solid var(--bs-rule);
+  font-size: 13px;
+}
+
+.st-free-ship {
+  display: grid;
+  gap: 6px;
+  padding-block: 10px;
+  padding-inline: 12px;
+  border-radius: var(--bs-radius-sm);
+  background: var(--bs-positive-soft);
+  color: var(--bs-positive);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.st-totals {
+  display: grid;
+  gap: 6px;
+  padding-block-start: 10px;
+  border-block-start: 1px solid var(--bs-rule);
+  font-size: 13px;
+}
+
+.st-totals-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.st-totals-grand {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.st-fulfill-card {
+  display: grid;
+  gap: 10px;
+  padding-block: 14px;
+  padding-inline: 14px;
+  border-radius: var(--bs-radius-sm);
+  border: 1px solid var(--bs-rule);
+  background: var(--bs-bg);
+}
+
+.st-fulfill-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.st-fulfill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bk-service-card,
+  .bk-staff-card,
+  .bk-date-chip,
+  .bk-slot {
+    transition: none;
+  }
+}

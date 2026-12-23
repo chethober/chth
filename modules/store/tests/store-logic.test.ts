@@ -16,6 +16,8 @@ test('normalizePersianSearch unifies Arabic yeh/kaf, ZWNJ, diacritics, and digit
   assert.equal(toPersianDigits('450000'), '۴۵۰۰۰۰');
   assert.equal(formatToman(1250000, 'fa'), '۱,۲۵۰,۰۰۰ تومان');
   assert.equal(formatToman(1250000, 'en'), '1,250,000 Toman');
+  assert.equal(formatToman(1250000, 'fa', 'IRT'), '۱,۲۵۰,۰۰۰ تومان');
+  assert.equal(formatToman(1250000, 'en', 'IRR'), '1,250,000 Toman');
 });
 
 test('parseForgivingPrice parses shorthand, Persian numerals/words, and price-on-request', () => {

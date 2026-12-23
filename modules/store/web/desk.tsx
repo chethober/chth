@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Input, KitEmptyState, Notice, useLocale } from '@chth/ui';
-import { PackageCheck, Printer, Truck } from 'lucide-react';
+import { Button, Card, KitEmptyState, Notice, useLocale } from '@chth/ui';
+import { StoreFulfillmentCard } from '@chth/ui/store';
+import { PackageCheck } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
-import { formatJalaliDateTime, formatToman } from '../src/persian.ts';
 import { storeRepo } from './repo.ts';
 
-export default function StoreDeskPanel({ currency = 'تومان' }: { currency?: string }) {
+export default function StoreDeskPanel({ currency = 'IRT' }: { currency?: string }) {
   const { locale } = useLocale();
   const lang: 'fa' | 'en' = locale === 'en' ? 'en' : 'fa';
   const t = lang === 'fa' ? faCopy : enCopy;
@@ -39,97 +39,53 @@ export default function StoreDeskPanel({ currency = 'تومان' }: { currency?:
             })() as Record<string, string>;
             const nextCarrier = carrierDraft[ord.id] ?? ord.carrier ?? 'Post / Tipax';
             const nextTracking = trackDraft[ord.id] ?? ord.tracking_number ?? '';
+            const addressText = [addr.city, addr.street, addr.postal_code].filter(Boolean).join('، ');
 
             return (
-              <div
+              <StoreFulfillmentCard
                 key={ord.id}
-                style={{
-                  padding: 12,
-                  borderRadius: 12,
-                  border: '1px solid var(--chth-line)',
-                  display: 'grid',
-                  gap: 10,
+                order={{
+                  id: String(ord.id),
+                  orderNumber: String(ord.order_number || ''),
+                  trackingCode: String(ord.tracking_code || ''),
+                  customerName: String(ord.customer_name || ''),
+                  totalAmount: Number(ord.total_amount || 0),
+                  currency: ord.currency || currency || 'IRT',
+                  createdAt: String(ord.created_at || ''),
+                  fulfillmentStatus: String(ord.fulfillment_status || ord.status || 'open'),
+                  addressText: addressText || undefined,
                 }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                  <div>
-                    <strong>{ord.order_number}</strong> · {ord.customer_name}
-                    <div style={{ fontSize: 12, opacity: 0.75 }}>
-                      {ord.tracking_code} · {formatToman(ord.total_amount, lang, ord.currency || currency)} · {formatJalaliDateTime(ord.created_at, lang)}
-                    </div>
-                    {(addr.city || addr.street) && (
-                      <div style={{ fontSize: 12, opacity: 0.85, marginTop: 2 }}>
-                        {[addr.city, addr.street, addr.postal_code].filter(Boolean).join('، ')}
-                      </div>
-                    )}
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
-                    <Badge tone={ord.fulfillment_status === 'delivered' ? 'success' : 'accent'}>
-                      {ord.fulfillment_status || ord.status}
-                    </Badge>
-                    <Button size="sm" variant="ghost" onClick={() => setLabelOrder(ord)}>
-                      <Printer width={14} height={14} />
-                    </Button>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                  <Input
-                    value={nextCarrier}
-                    onChange={(e) => setCarrierDraft((p) => ({ ...p, [ord.id]: e.target.value }))}
-                    placeholder={lang === 'fa' ? 'پست / تیپاکس' : 'Carrier'}
-                    style={{ maxWidth: 150 }}
-                  />
-                  <Input
-                    dir="ltr"
-                    value={nextTracking}
-                    onChange={(e) => setTrackDraft((p) => ({ ...p, [ord.id]: e.target.value }))}
-                    placeholder={lang === 'fa' ? 'کد رهگیری مرسوله' : 'Carrier tracking #'}
-                    style={{ maxWidth: 200 }}
-                  />
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      void storeRepo
-                        .updateOrderStatus(ord.id, { fulfillment_status: 'packing', carrier: nextCarrier, tracking_number: nextTracking })
-                        .then(() => {
-                          setMsg(lang === 'fa' ? `سفارش ${ord.order_number} در حال بسته‌بندی.` : `Order ${ord.order_number} packing.`);
-                          load();
-                        })
-                    }
-                  >
-                    {lang === 'fa' ? 'بسته‌بندی' : 'Pack'}
-                  </Button>
-                  <Button variant="primary"
-                    size="sm"
-                    onClick={() =>
-                      void storeRepo
-                        .updateOrderStatus(ord.id, { fulfillment_status: 'shipped', carrier: nextCarrier, tracking_number: nextTracking })
-                        .then(() => {
-                          setMsg(lang === 'fa' ? `سفارش ${ord.order_number} ارسال شد.` : `Order ${ord.order_number} shipped.`);
-                          load();
-                        })
-                    }
-                  >
-                    <Truck width={14} height={14} /> {lang === 'fa' ? 'ثبت ارسال' : 'Ship'}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() =>
-                      void storeRepo
-                        .updateOrderStatus(ord.id, { fulfillment_status: 'delivered', carrier: nextCarrier, tracking_number: nextTracking })
-                        .then(() => {
-                          setMsg(lang === 'fa' ? `سفارش ${ord.order_number} تحویل شد.` : `Order ${ord.order_number} delivered.`);
-                          load();
-                        })
-                    }
-                  >
-                    {lang === 'fa' ? 'تحویل شد' : 'Delivered'}
-                  </Button>
-                </div>
-              </div>
+                carrier={nextCarrier}
+                trackingNumber={nextTracking}
+                onCarrierChange={(v) => setCarrierDraft((p) => ({ ...p, [ord.id]: v }))}
+                onTrackingChange={(v) => setTrackDraft((p) => ({ ...p, [ord.id]: v }))}
+                onPack={() =>
+                  void storeRepo
+                    .updateOrderStatus(ord.id, { fulfillment_status: 'packing', carrier: nextCarrier, tracking_number: nextTracking })
+                    .then(() => {
+                      setMsg(lang === 'fa' ? `سفارش ${ord.order_number} در حال بسته‌بندی.` : `Order ${ord.order_number} packing.`);
+                      load();
+                    })
+                }
+                onShip={() =>
+                  void storeRepo
+                    .updateOrderStatus(ord.id, { fulfillment_status: 'shipped', carrier: nextCarrier, tracking_number: nextTracking })
+                    .then(() => {
+                      setMsg(lang === 'fa' ? `سفارش ${ord.order_number} ارسال شد.` : `Order ${ord.order_number} shipped.`);
+                      load();
+                    })
+                }
+                onDeliver={() =>
+                  void storeRepo
+                    .updateOrderStatus(ord.id, { fulfillment_status: 'delivered', carrier: nextCarrier, tracking_number: nextTracking })
+                    .then(() => {
+                      setMsg(lang === 'fa' ? `سفارش ${ord.order_number} تحویل شد.` : `Order ${ord.order_number} delivered.`);
+                      load();
+                    })
+                }
+                onPrintLabel={() => setLabelOrder(ord)}
+                locale={lang}
+              />
             );
           })}
 
@@ -143,8 +99,8 @@ export default function StoreDeskPanel({ currency = 'تومان' }: { currency?:
         <Card title={`${lang === 'fa' ? 'برچسب ارسال' : 'Shipping Label'} · ${labelOrder.order_number}`}>
           <div style={{ display: 'grid', gap: 6, fontSize: 13 }}>
             <div><strong>{labelOrder.customer_name}</strong></div>
-            <div>{labelOrder.tracking_code} · {labelOrder.carrier || 'Post'} {labelOrder.tracking_number}</div>
-            <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+            <div><span dir="ltr">{labelOrder.tracking_code}</span> · {labelOrder.carrier || 'Post'} <span dir="ltr">{labelOrder.tracking_number}</span></div>
+            <div style={{ display: 'flex', gap: 8, marginBlockStart: 8 }}>
               <Button variant="primary" size="sm" onClick={() => window.print()}>{lang === 'fa' ? 'چاپ برچسب' : 'Print Label'}</Button>
               <Button size="sm" variant="ghost" onClick={() => setLabelOrder(null)}>{lang === 'fa' ? 'بستن' : 'Close'}</Button>
             </div>

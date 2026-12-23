@@ -4,11 +4,11 @@
 
 .bk,
 .st {
-  --bs-bg: var(--sf-surface, var(--chth-surface, #ffffff));
-  --bs-surface-soft: var(--sf-surface-soft, var(--chth-surface-2, #f2ebe1));
-  --bs-ink: var(--sf-ink, var(--chth-ink, #1e1812));
-  --bs-muted: var(--sf-muted, var(--chth-muted, #5b4f43));
-  --bs-rule: var(--sf-rule, var(--chth-line, rgba(30, 24, 18, 0.14)));
+  --bs-bg: var(--ws-surface, var(--sf-surface, var(--chth-surface, #ffffff)));
+  --bs-surface-soft: var(--ws-surface-2, var(--sf-surface-soft, var(--chth-surface-2, #f2ebe1)));
+  --bs-ink: var(--ws-ink, var(--sf-ink, #1e1812));
+  --bs-muted: var(--ws-muted, var(--sf-muted, #5b4f43));
+  --bs-rule: var(--ws-rule, var(--sf-rule, rgba(30, 24, 18, 0.14)));
   --bs-accent: var(--sf-accent, #9a3412);
   --bs-accent-fill: var(--sf-accent-fill, #b45309);
   --bs-accent-ink: var(--sf-accent-ink, #ffffff);
@@ -26,15 +26,15 @@
   font-family: Vazirmatn, system-ui, -apple-system, sans-serif;
 }
 
-:root[data-theme="dark"] .bk,
-:root.dark .bk,
-:root[data-theme="dark"] .st,
-:root.dark .st {
-  --bs-bg: var(--sf-surface, var(--chth-surface, #221c18));
-  --bs-surface-soft: var(--sf-surface-soft, var(--chth-surface-2, #2c241e));
-  --bs-ink: var(--sf-ink, var(--chth-ink, #f7f1e8));
-  --bs-muted: var(--sf-muted, var(--chth-muted, #c8bcae));
-  --bs-rule: var(--sf-rule, var(--chth-line, rgba(247, 241, 232, 0.14)));
+[data-theme="dark"] .bk,
+.dark .bk,
+[data-theme="dark"] .st,
+.dark .st {
+  --bs-bg: var(--ws-surface, var(--sf-surface, #221c18));
+  --bs-surface-soft: var(--ws-surface-2, var(--sf-surface-soft, #2c241e));
+  --bs-ink: var(--ws-ink, var(--sf-ink, #f7f1e8));
+  --bs-muted: var(--ws-muted, var(--sf-muted, #c8bcae));
+  --bs-rule: var(--ws-rule, var(--sf-rule, rgba(247, 241, 232, 0.14)));
   --bs-accent: #fbbf24;
   --bs-accent-fill: #f59e0b;
   --bs-accent-ink: #1a1206;
@@ -46,6 +46,16 @@
   --bs-danger: #fca5a5;
   --bs-danger-soft: rgba(248, 113, 113, 0.18);
   --bs-shadow: 0 1px 0 var(--bs-rule), 0 16px 36px -22px rgba(0, 0, 0, 0.65);
+}
+
+.bk .chth-empty__title,
+.st .chth-empty__title {
+  color: var(--bs-ink);
+}
+
+.bk .chth-empty__text,
+.st .chth-empty__text {
+  color: var(--bs-muted);
 }
 
 /* ---------- Status Pills ---------- */

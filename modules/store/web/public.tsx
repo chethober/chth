@@ -1,10 +1,29 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, KitEmptyState, KitProgress, Notice, Select, useLocale } from '@chth/ui';
-import { CheckCircle2, MessageCircle, Search, ShoppingBag, Sparkles, Truck } from 'lucide-react';
+import {
+  Button,
+  Card,
+  CheckoutSheet,
+  Input,
+  KitEmptyState,
+  Notice,
+  StickyCartBar,
+  StorefrontHero,
+  formatMoney,
+  useLocale,
+} from '@chth/ui';
+import {
+  StoreCheckoutForm,
+  StoreFilterBar,
+  StoreOrderTrackingTimeline,
+  StoreProductCard,
+  StoreProductDetailSheet,
+  type StoreProductItem,
+} from '@chth/ui/store';
+import { MessageCircle, Search } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
 import { calculateStoreCheckout } from '../src/checkout.ts';
-import { formatDigits, formatJalaliDateTime, formatToman } from '../src/persian.ts';
+import { formatDigits } from '../src/persian.ts';
 import { storeRepo } from './repo.ts';
 
 interface CartEntry {
@@ -16,13 +35,19 @@ interface CartEntry {
 const CART_STORAGE_KEY = 'chth_store_cart_v1';
 
 export default function StorePublicPanel({
-  currency = 'تومان',
+  currency = 'IRT',
+  businessName,
+  tagline,
+  logoUrl,
   whatsappNumber = '',
   telegramUsername = '',
   trackCodeParam,
   onNavigate,
 }: {
   currency?: string;
+  businessName?: string;
+  tagline?: string;
+  logoUrl?: string;
   whatsappNumber?: string;
   telegramUsername?: string;
   trackCodeParam?: string;
@@ -31,6 +56,7 @@ export default function StorePublicPanel({
   const { locale } = useLocale();
   const lang: 'fa' | 'en' = locale === 'en' ? 'en' : 'fa';
   const t = lang === 'fa' ? faCopy : enCopy;
+  const safeCurrency = currency || 'IRT';
 
   const [products, setProducts] = useState<Record<string, any>[]>([]);
   const [categories, setCategories] = useState<Record<string, any>[]>([]);
@@ -41,6 +67,8 @@ export default function StorePublicPanel({
   const [catFilter, setCatFilter] = useState('');
   const [inStockOnly, setInStockOnly] = useState(false);
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
+  const [detailProduct, setDetailProduct] = useState<Record<string, any> | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const [cart, setCart] = useState<CartEntry[]>(() => {
     try {
@@ -80,11 +108,14 @@ export default function StorePublicPanel({
 
   useEffect(() => {
     void storeRepo.listCategories().then((r) => setCategories(r.categories ?? [])).catch(() => {});
-    void storeRepo.listZones().then((r) => {
-      const z = r.data ?? [];
-      setZones(z);
-      if (z[0]?.id) setZoneId(z[0].id);
-    }).catch(() => {});
+    void storeRepo
+      .listZones()
+      .then((r) => {
+        const z = r.data ?? [];
+        setZones(z);
+        if (z[0]?.id) setZoneId(z[0].id);
+      })
+      .catch(() => {});
     void storeRepo.getSettings().then((r) => setSettings(r.data ?? null)).catch(() => {});
   }, []);
 
@@ -128,11 +159,13 @@ export default function StorePublicPanel({
       unit_price: Number(c.variant?.price ?? c.product.base_price ?? 0),
       quantity: c.quantity,
     })),
-    shippingZone: activeZone ? { id: activeZone.id, name: activeZone.name, flat_rate: Number(activeZone.flat_rate || 0), free_over_subtotal: activeZone.free_over_subtotal } : null,
+    shippingZone: activeZone
+      ? { id: activeZone.id, name: activeZone.name, flat_rate: Number(activeZone.flat_rate || 0), free_over_subtotal: activeZone.free_over_subtotal }
+      : null,
   });
   const totals = quote ?? fallbackTotals;
 
-  const addToCart = (product: Record<string, any>) => {
+  const addToCart = (product: Record<string, any>, quantity = 1) => {
     const vars = Array.isArray(product.variants) ? product.variants : [];
     const chosenVarId = selectedVariantByItem[product.id] || vars[0]?.id;
     const variant = vars.find((v: Record<string, any>) => v.id === chosenVarId) ?? null;
@@ -140,11 +173,35 @@ export default function StorePublicPanel({
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.product.id === product.id && (c.variant?.id ?? null) === (variant?.id ?? null));
       if (idx >= 0) {
-        return prev.map((c, i) => (i === idx ? { ...c, quantity: c.quantity + 1 } : c));
+        return prev.map((c, i) => (i === idx ? { ...c, quantity: c.quantity + quantity } : c));
       }
-      return [...prev, { product, variant, quantity: 1 }];
+      return [...prev, { product, variant, quantity }];
     });
   };
+
+  const mapProduct = (prod: Record<string, any>): StoreProductItem => ({
+    id: String(prod.id),
+    name: String(prod.name),
+    description: prod.description || undefined,
+    imageUrl: prod.image_url || undefined,
+    basePrice: Number(prod.base_price || 0),
+    compareAtPrice: prod.compare_at_price !== undefined && prod.compare_at_price !== null ? Number(prod.compare_at_price) : null,
+    effectiveStock: prod.effective_stock !== undefined && prod.effective_stock !== null ? Number(prod.effective_stock) : null,
+    soldOut: Boolean(prod.sold_out),
+    allowBackorder: Boolean(prod.allow_backorder),
+    priceOnRequest: Boolean(prod.price_on_request),
+    attributes: prod.attributes ?? {},
+    variants: Array.isArray(prod.variants)
+      ? prod.variants.map((v: Record<string, any>) => ({
+          id: String(v.id),
+          titleFa: String(v.title_fa || ''),
+          titleEn: v.title_en ? String(v.title_en) : undefined,
+          price: Number(v.price || 0),
+          compareAtPrice: v.compare_at_price !== undefined && v.compare_at_price !== null ? Number(v.compare_at_price) : null,
+          stockQty: Number(v.stock_qty ?? 0),
+        }))
+      : [],
+  });
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -170,6 +227,7 @@ export default function StorePublicPanel({
       setOrderPlaced({ id: res.id, order_number: res.order_number, tracking_code: res.tracking_code });
       setCart([]);
       setAppliedCoupon('');
+      setCheckoutOpen(false);
     } catch (e2) {
       setErr(e2 instanceof Error ? e2.message : 'Checkout failed');
     } finally {
@@ -179,38 +237,53 @@ export default function StorePublicPanel({
 
   if (trackCodeParam && tracked?.order) {
     return (
-      <Card
-        title={`${t['store.track_order']} · ${tracked.order.tracking_code}`}
-        action={<Button size="sm" variant="ghost" onClick={() => onNavigate?.('/store')}>{lang === 'fa' ? 'بازگشت به فروشگاه' : 'Back to Store'}</Button>}
-      >
-        <div style={{ display: 'grid', gap: 12 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <div>
-              <strong>{tracked.order.order_number}</strong> · {tracked.order.customer_name}
-              <div style={{ fontSize: 12, opacity: 0.75 }}>{formatJalaliDateTime(tracked.order.created_at, lang)}</div>
-            </div>
-            <Badge tone="accent">{tracked.order.fulfillment_status || tracked.order.status}</Badge>
-          </div>
-          {tracked.items.map((it) => (
-            <div key={it.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, borderBottom: '1px solid var(--chth-line)', paddingBlock: 6 }}>
-              <span>{formatDigits(it.quantity, lang)}× {it.item_name}</span>
-              <span>{formatToman(it.item_total, lang, tracked.order.currency || currency)}</span>
-            </div>
-          ))}
-          <div style={{ fontWeight: 700, display: 'flex', justifyContent: 'space-between' }}>
-            <span>{lang === 'fa' ? 'جمع کل' : 'Total'}</span>
-            <span>{formatToman(tracked.order.total_amount, lang, tracked.order.currency || currency)}</span>
-          </div>
-        </div>
-      </Card>
+      <div style={{ display: 'grid', gap: 18 }}>
+        {businessName && (
+          <StorefrontHero
+            businessName={businessName}
+            eyebrow={t['store.track_order']}
+            tagline={tagline}
+            logoUrl={logoUrl}
+          />
+        )}
+        <StoreOrderTrackingTimeline
+          trackingCode={String(tracked.order.tracking_code || trackCodeParam)}
+          orderNumber={String(tracked.order.order_number || '')}
+          customerName={String(tracked.order.customer_name || '')}
+          createdAt={String(tracked.order.created_at || '')}
+          status={String(tracked.order.fulfillment_status || tracked.order.status || 'open')}
+          carrier={tracked.order.carrier ? String(tracked.order.carrier) : undefined}
+          trackingNumber={tracked.order.tracking_number ? String(tracked.order.tracking_number) : undefined}
+          items={(tracked.items ?? []).map((it) => ({
+            key: String(it.id),
+            name: String(it.item_name || ''),
+            quantity: Number(it.quantity || 1),
+            itemTotal: Number(it.item_total || 0),
+          }))}
+          totalAmount={Number(tracked.order.total_amount || 0)}
+          currency={tracked.order.currency || safeCurrency}
+          locale={lang}
+          onBack={() => onNavigate?.('/store')}
+        />
+      </div>
     );
   }
 
   const waNum = (settings?.whatsapp_number || whatsappNumber || '').replace(/[^\d]/g, '');
   const tgUser = (settings?.telegram_username || telegramUsername || '').replace(/^@/, '');
+  const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
 
   return (
     <div style={{ display: 'grid', gap: 20 }}>
+      {businessName && (
+        <StorefrontHero
+          businessName={businessName}
+          eyebrow={t.title}
+          tagline={tagline || (lang === 'fa' ? 'محصولات منتخب، ارسال سریع و پیگیری آنلاین' : 'Curated products, fast shipping, and live tracking')}
+          logoUrl={logoUrl}
+        />
+      )}
+
       {err && <Notice tone="danger">{err}</Notice>}
       {rfqMsg && <Notice tone="success">{rfqMsg}</Notice>}
 
@@ -219,7 +292,7 @@ export default function StorePublicPanel({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
             <span>
               <strong>{lang === 'fa' ? 'سفارش ثبت شد:' : 'Order placed:'}</strong> {orderPlaced.order_number} ·{' '}
-              <code>{orderPlaced.tracking_code}</code>
+              <code dir="ltr">{orderPlaced.tracking_code}</code>
             </span>
             <Button size="sm" variant="secondary" onClick={() => onNavigate?.(`/store/track/${orderPlaced.tracking_code}`)}>
               {t['store.track_order']}
@@ -228,277 +301,199 @@ export default function StorePublicPanel({
         </Notice>
       )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
-        <div style={{ flex: '999 1 480px', minWidth: 0, display: 'grid', gap: 16 }}>
-          {/* Search & filters */}
-          <Card title={t.title} action={<ShoppingBag width={18} height={18} />}>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
-              <div style={{ flex: '1 1 200px', position: 'relative' }}>
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={t['store.search_placeholder']}
-                />
-              </div>
-              <Select value={catFilter} onChange={(e) => setCatFilter(e.target.value)} style={{ maxWidth: 180 }}>
-                <option value="">{t['store.all_categories']}</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </Select>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, cursor: 'pointer' }}>
-                <input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} />
-                {t['store.in_stock_only']}
-              </label>
+      <section className="sf-section" style={{ display: 'grid', gap: 16 }}>
+        <StoreFilterBar
+          search={search}
+          onSearchChange={setSearch}
+          searchPlaceholder={t['store.search_placeholder']}
+          categories={categories.map((c) => ({ id: String(c.id), name: String(c.name) }))}
+          selectedCategoryId={catFilter}
+          allLabel={t['store.all_categories']}
+          onSelectCategory={setCatFilter}
+          inStockOnly={inStockOnly}
+          onToggleInStock={setInStockOnly}
+          inStockLabel={t['store.in_stock_only']}
+          locale={lang}
+        />
+
+        {products.length === 0 ? (
+          <KitEmptyState locale={locale} compact title={t.title} text={lang === 'fa' ? 'کالایی یافت نشد.' : 'No matching products found.'} />
+        ) : (
+          <div className="st-product-grid">
+            {products.map((prod) => (
+              <StoreProductCard
+                key={prod.id}
+                product={mapProduct(prod)}
+                currency={safeCurrency}
+                locale={lang}
+                selectedVariantId={selectedVariantByItem[prod.id]}
+                onOpen={() => setDetailProduct(prod)}
+                onAdd={() => addToCart(prod, 1)}
+                onRequestQuote={() => setRfqItem(prod)}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {rfqItem && (
+        <Card
+          title={`${t['store.request_quote']} · ${rfqItem.name}`}
+          action={<Button size="sm" variant="ghost" onClick={() => setRfqItem(null)}>×</Button>}
+        >
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void storeRepo
+                .submitRfq({ customer_name: customerName, customer_phone: customerPhone, items: [{ catalog_item_id: rfqItem.id, name: rfqItem.name, quantity: 1 }] })
+                .then((r) => {
+                  setRfqMsg(`${lang === 'fa' ? 'درخواست قیمت ثبت شد:' : 'Quote requested:'} ${r.tracking_code}`);
+                  setRfqItem(null);
+                });
+            }}
+            style={{ display: 'grid', gap: 10 }}
+          >
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+              <Input placeholder={lang === 'fa' ? 'نام' : 'Name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
+              <Input dir="ltr" placeholder="0912..." value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required />
             </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
-              {products.map((prod) => {
-                const vars: Record<string, any>[] = Array.isArray(prod.variants) ? prod.variants : [];
-                const activeVarId = selectedVariantByItem[prod.id] || vars[0]?.id;
-                const activeVar = vars.find((v) => v.id === activeVarId) ?? null;
-                const displayPrice = Number(activeVar?.price ?? prod.base_price ?? 0);
-                const attrEntries = Object.entries(prod.attributes ?? {});
-
-                return (
-                  <div key={prod.id} style={{ padding: 14, borderRadius: 12, border: '1px solid var(--chth-line)', display: 'grid', gap: 10 }}>
-                    {prod.image_url && (
-                      <img src={prod.image_url} alt={prod.name} style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 8 }} />
-                    )}
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', gap: 8 }}>
-                      <strong>{prod.name}</strong>
-                      {prod.price_on_request ? (
-                        <Badge tone="accent">{t['store.price_on_request']}</Badge>
-                      ) : (
-                        <Badge tone="accent">{formatToman(displayPrice, lang, currency)}</Badge>
-                      )}
-                    </div>
-
-                    {prod.description && <p style={{ margin: 0, fontSize: 12, opacity: 0.78 }}>{prod.description}</p>}
-
-                    {attrEntries.length > 0 && (
-                      <div style={{ fontSize: 11, opacity: 0.75, display: 'grid', gap: 2 }}>
-                        {attrEntries.slice(0, 3).map(([k, v]) => (
-                          <div key={k}><strong>{k}:</strong> {String(v)}</div>
-                        ))}
-                      </div>
-                    )}
-
-                    {vars.length > 0 && (
-                      <Select
-                        value={activeVarId || ''}
-                        onChange={(e) => setSelectedVariantByItem((p) => ({ ...p, [prod.id]: e.target.value }))}
-                      >
-                        {vars.map((v) => (
-                          <option key={v.id} value={v.id}>
-                            {lang === 'fa' ? v.title_fa : v.title_en || v.title_fa} ({formatDigits(v.stock_qty, lang)})
-                          </option>
-                        ))}
-                      </Select>
-                    )}
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 12, opacity: 0.75 }}>
-                        {prod.sold_out ? t['store.sold_out'] : prod.allow_backorder && prod.effective_stock <= 0 ? t['store.backorder'] : `${formatDigits(prod.effective_stock, lang)}`}
-                      </span>
-                      {prod.price_on_request ? (
-                        <Button size="sm" variant="secondary" onClick={() => setRfqItem(prod)}>
-                          <Sparkles width={14} height={14} /> {t['store.request_quote']}
-                        </Button>
-                      ) : (
-                        <Button variant="primary" size="sm" disabled={prod.sold_out} onClick={() => addToCart(prod)}>
-                          {t['store.add_to_cart']}
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button variant="primary" type="submit" size="sm">{t['store.request_quote']}</Button>
+              {waNum && (
+                <a
+                  href={`https://wa.me/${waNum}?text=${encodeURIComponent(`سلام، استعلام قیمت ${rfqItem.name}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="chth-btn chth-btn--outline chth-btn--sm"
+                  style={{ textDecoration: 'none' }}
+                >
+                  <MessageCircle width={14} height={14} /> WhatsApp
+                </a>
+              )}
+              {tgUser && (
+                <a
+                  href={`https://t.me/${tgUser}?text=${encodeURIComponent(`استعلام قیمت ${rfqItem.name}`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="chth-btn chth-btn--outline chth-btn--sm"
+                  style={{ textDecoration: 'none' }}
+                >
+                  Telegram
+                </a>
+              )}
             </div>
+          </form>
+        </Card>
+      )}
 
-            {products.length === 0 && (
-              <KitEmptyState locale={locale} compact title={t.title} text={lang === 'fa' ? 'کالایی یافت نشد.' : 'No matching products found.'} />
-            )}
-          </Card>
-
-          {rfqItem && (
-            <Card title={`${t['store.request_quote']} · ${rfqItem.name}`} action={<Button size="sm" variant="ghost" onClick={() => setRfqItem(null)}>×</Button>}>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void storeRepo
-                    .submitRfq({ customer_name: customerName, customer_phone: customerPhone, items: [{ catalog_item_id: rfqItem.id, name: rfqItem.name, quantity: 1 }] })
-                    .then((r) => {
-                      setRfqMsg(`${lang === 'fa' ? 'درخواست قیمت ثبت شد:' : 'Quote requested:'} ${r.tracking_code}`);
-                      setRfqItem(null);
-                    });
-                }}
-                style={{ display: 'grid', gap: 10 }}
-              >
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
-                  <Input placeholder={lang === 'fa' ? 'نام' : 'Name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
-                  <Input dir="ltr" placeholder="0912..." value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required />
-                </div>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <Button variant="primary" type="submit" size="sm">{t['store.request_quote']}</Button>
-                  {waNum && (
-                    <a
-                      href={`https://wa.me/${waNum}?text=${encodeURIComponent(`سلام، استعلام قیمت ${rfqItem.name}`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="chth-btn chth-btn--outline chth-btn--sm"
-                      style={{ textDecoration: 'none' }}
-                    >
-                      <MessageCircle width={14} height={14} /> WhatsApp
-                    </a>
-                  )}
-                  {tgUser && (
-                    <a
-                      href={`https://t.me/${tgUser}?text=${encodeURIComponent(`استعلام قیمت ${rfqItem.name}`)}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="chth-btn chth-btn--outline chth-btn--sm"
-                      style={{ textDecoration: 'none' }}
-                    >
-                      Telegram
-                    </a>
-                  )}
-                </div>
-              </form>
-            </Card>
-          )}
+      <section className="sf-section">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBlockEnd: 10 }}>
+          <h2 style={{ margin: 0 }}>{t['store.track_order']}</h2>
+          <Search width={16} height={16} aria-hidden="true" />
         </div>
-
-        {/* Sidebar Cart & Checkout */}
-        <div style={{ flex: '1 1 300px', minWidth: 0, display: 'grid', gap: 14 }}>
-          <Card title={t['store.cart_title']} action={<Badge>{formatDigits(cart.reduce((s, c) => s + c.quantity, 0), lang)}</Badge>}>
-            <form onSubmit={(e) => void handleCheckout(e)} style={{ display: 'grid', gap: 12 }}>
-              {cart.map((c, idx) => (
-                <div key={`${c.product.id}-${c.variant?.id ?? 'base'}`} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 13 }}>
-                  <div>
-                    <strong>{c.product.name}</strong>
-                    {c.variant && <div style={{ fontSize: 11, opacity: 0.7 }}>{c.variant.title_fa}</div>}
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <span>{formatToman((c.variant?.price ?? c.product.base_price) * c.quantity, lang, currency)}</span>
-                    <button
-                      type="button"
-                      onClick={() => setCart((p) => p.filter((_, i) => i !== idx))}
-                      style={{ border: 'none', background: 'transparent', color: 'inherit', cursor: 'pointer', opacity: 0.6 }}
-                    >
-                      ×
-                    </button>
-                  </div>
-                </div>
-              ))}
-
-              {cart.length === 0 && <div style={{ fontSize: 13, opacity: 0.7 }}>{t['store.empty_cart']}</div>}
-
-              {cart.length > 0 && totals.freeOverSubtotal !== null && (
-                <div style={{ display: 'grid', gap: 6, padding: 10, borderRadius: 10, background: 'rgba(16,185,129,0.08)', fontSize: 12 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    {totals.freeShippingRemaining === 0 ? <CheckCircle2 width={15} height={15} /> : <Truck width={15} height={15} />}
-                    <span>
-                      {totals.freeShippingRemaining === 0
-                        ? t['store.free_shipping_unlocked']
-                        : `${t['store.free_shipping_more']} ${formatToman(totals.freeShippingRemaining || 0, lang, currency)}`}
-                    </span>
-                  </div>
-                  <KitProgress value={totals.freeShippingProgressPct} max={100} locale={locale} />
-                </div>
-              )}
-
-              <div style={{ display: 'flex', gap: 6 }}>
-                <Input placeholder={t['store.coupon_code']} value={couponInput} onChange={(e) => setCouponInput(e.target.value)} />
-                <Button type="button" size="sm" variant="secondary" onClick={() => setAppliedCoupon(couponInput.trim())}>
-                  {t['store.apply']}
-                </Button>
-              </div>
-
-              <Field label={lang === 'fa' ? 'نام و نام خانوادگی' : 'Full name'}>
-                <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
-              </Field>
-              <Field label={lang === 'fa' ? 'تلفن تماس' : 'Phone'}>
-                <Input dir="ltr" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required />
-              </Field>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <Input placeholder={lang === 'fa' ? 'شهر' : 'City'} value={city} onChange={(e) => setCity(e.target.value)} required />
-                <Input dir="ltr" placeholder={lang === 'fa' ? 'کد پستی' : 'Postal code'} value={postalCode} onChange={(e) => setPostalCode(e.target.value)} />
-              </div>
-              <Input placeholder={lang === 'fa' ? 'آدرس کامل پستی' : 'Street address'} value={street} onChange={(e) => setStreet(e.target.value)} required />
-
-              {zones.length > 0 && (
-                <Field label={t['store.shipping_zone']}>
-                  <Select value={zoneId} onChange={(e) => setZoneId(e.target.value)}>
-                    {zones.map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {z.name} ({formatToman(Number(z.flat_rate || 0), lang, currency)})
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
-              )}
-
-              <Field label={t['store.payment_method']}>
-                <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'cod' | 'card_to_card' | 'zarinpal')}>
-                  <option value="cod">{t['store.method_cod']}</option>
-                  <option value="card_to_card">{t['store.method_card_to_card']}</option>
-                  <option value="zarinpal">{t['store.method_zarinpal']}</option>
-                </Select>
-              </Field>
-
-              {paymentMethod === 'card_to_card' && (
-                <div style={{ display: 'grid', gap: 6, fontSize: 12, padding: 10, borderRadius: 8, border: '1px solid var(--chth-line)' }}>
-                  {settings?.card_to_card_number && (
-                    <div dir="ltr" style={{ fontWeight: 700 }}>{settings.card_to_card_number} ({settings.card_to_card_holder})</div>
-                  )}
-                  <Input dir="ltr" placeholder={lang === 'fa' ? 'لینک یا کد پیگیری فیش واریزی' : 'Receipt link or ref'} value={receiptUrl} onChange={(e) => setReceiptUrl(e.target.value)} />
-                </div>
-              )}
-
-              {cart.length > 0 && (
-                <div style={{ borderTop: '1px solid var(--chth-line)', paddingTop: 10, display: 'grid', gap: 4, fontSize: 13 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>{lang === 'fa' ? 'جمع کل کالاها' : 'Subtotal'}</span>
-                    <span>{formatToman(totals.subtotal, lang, currency)}</span>
-                  </div>
-                  {totals.discountAmount > 0 && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--chth-success, #10b981)' }}>
-                      <span>{lang === 'fa' ? 'تخفیف' : 'Discount'}</span>
-                      <span>-{formatToman(totals.discountAmount, lang, currency)}</span>
-                    </div>
-                  )}
-                  <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                    <span>{lang === 'fa' ? 'هزینه ارسال' : 'Shipping'}</span>
-                    <span>{formatToman(totals.shippingFee, lang, currency)}</span>
-                  </div>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, fontSize: 15 }}>
-                    <span>{lang === 'fa' ? 'مبلغ قابل پرداخت' : 'Total'}</span>
-                    <span>{formatToman(totals.totalAmount, lang, currency)}</span>
-                  </div>
-                </div>
-              )}
-
-              <Button variant="primary" type="submit" disabled={cart.length === 0} loading={submitting}>
-                {t['store.submit_order']}
-              </Button>
-            </form>
-          </Card>
-
-          <Card title={t['store.track_order']} action={<Search width={16} height={16} />}>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <Input dir="ltr" placeholder="TRK-..." value={trackLookup} onChange={(e) => setTrackLookup(e.target.value)} />
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  if (trackLookup.trim()) onNavigate?.(`/store/track/${trackLookup.trim()}`);
-                }}
-              >
-                {t['store.track_order']}
-              </Button>
-            </div>
-          </Card>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Input
+            dir="ltr"
+            placeholder="TRK-..."
+            value={trackLookup}
+            onChange={(e) => setTrackLookup(e.target.value)}
+            style={{ flex: '1 1 200px' }}
+          />
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              if (trackLookup.trim()) onNavigate?.(`/store/track/${trackLookup.trim()}`);
+            }}
+          >
+            {t['store.track_order']}
+          </Button>
         </div>
-      </div>
+      </section>
+
+      {cartCount > 0 && (
+        <StickyCartBar
+          countLabel={formatDigits(cartCount, lang)}
+          label={lang === 'fa' ? 'مشاهده سبد و تسویه حساب' : 'View cart & checkout'}
+          totalLabel={formatMoney(Number(totals.totalAmount || 0), { currency: safeCurrency, locale })}
+          onClick={() => setCheckoutOpen(true)}
+        />
+      )}
+
+      <StoreProductDetailSheet
+        open={Boolean(detailProduct)}
+        onClose={() => setDetailProduct(null)}
+        product={detailProduct ? mapProduct(detailProduct) : null}
+        currency={safeCurrency}
+        locale={lang}
+        selectedVariantId={detailProduct ? selectedVariantByItem[detailProduct.id] : undefined}
+        onSelectVariant={(vid) => {
+          if (detailProduct) setSelectedVariantByItem((p) => ({ ...p, [detailProduct.id]: vid }));
+        }}
+        onAddToCart={(qty) => {
+          if (detailProduct) addToCart(detailProduct, qty);
+          setDetailProduct(null);
+        }}
+        onRequestQuote={() => {
+          if (detailProduct) setRfqItem(detailProduct);
+          setDetailProduct(null);
+        }}
+      />
+
+      <CheckoutSheet open={checkoutOpen} onClose={() => setCheckoutOpen(false)} title={t['store.cart_title']}>
+        <StoreCheckoutForm
+          lines={cart.map((c) => ({
+            key: `${c.product.id}-${c.variant?.id ?? 'base'}`,
+            name: String(c.product.name),
+            variantLabel: c.variant ? String(lang === 'fa' ? c.variant.title_fa : c.variant.title_en || c.variant.title_fa) : undefined,
+            unitPrice: Number(c.variant?.price ?? c.product.base_price ?? 0),
+            quantity: c.quantity,
+          }))}
+          onRemoveLine={(key) => setCart((p) => p.filter((c) => `${c.product.id}-${c.variant?.id ?? 'base'}` !== key))}
+          onUpdateQty={(key, nextQty) =>
+            setCart((p) =>
+              p.map((c) => (`${c.product.id}-${c.variant?.id ?? 'base'}` === key ? { ...c, quantity: nextQty } : c)),
+            )
+          }
+          subtotal={Number(totals.subtotal || 0)}
+          discountAmount={Number(totals.discountAmount || 0)}
+          shippingFee={Number(totals.shippingFee || 0)}
+          totalAmount={Number(totals.totalAmount || 0)}
+          freeOverSubtotal={totals.freeOverSubtotal ?? null}
+          freeShippingRemaining={totals.freeShippingRemaining ?? null}
+          freeShippingProgressPct={Number(totals.freeShippingProgressPct || 0)}
+          couponInput={couponInput}
+          onCouponInputChange={setCouponInput}
+          onApplyCoupon={() => setAppliedCoupon(couponInput.trim())}
+          customerName={customerName}
+          onCustomerNameChange={setCustomerName}
+          customerPhone={customerPhone}
+          onCustomerPhoneChange={setCustomerPhone}
+          city={city}
+          onCityChange={setCity}
+          street={street}
+          onStreetChange={setStreet}
+          postalCode={postalCode}
+          onPostalCodeChange={setPostalCode}
+          zones={zones.map((z) => ({
+            id: String(z.id),
+            name: String(z.name),
+            flatRate: Number(z.flat_rate || 0),
+            freeOverSubtotal: z.free_over_subtotal ?? null,
+          }))}
+          zoneId={zoneId}
+          onZoneChange={setZoneId}
+          paymentMethod={paymentMethod}
+          onPaymentMethodChange={setPaymentMethod}
+          cardInfo={settings?.card_to_card_number ? { number: settings.card_to_card_number, holder: settings.card_to_card_holder } : null}
+          receiptUrl={receiptUrl}
+          onReceiptUrlChange={setReceiptUrl}
+          currency={safeCurrency}
+          locale={lang}
+          submitting={submitting}
+          onSubmit={(e) => void handleCheckout(e)}
+        />
+      </CheckoutSheet>
     </div>
   );
 }

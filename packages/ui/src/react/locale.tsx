@@ -42,6 +42,19 @@ export function tr(key: string, vars?: Vars): string {
   return defaultTranslate(currentLocale(), key, vars);
 }
 
+/** Reactive translator hook bound to the current UI locale (`fa` / `en` / `ar` / `ru` / `es`). */
+export function useUiTranslator(): Translate {
+  const bridge = useContext(BridgeContext);
+  const locale = useUiLocale();
+  return React.useCallback(
+    (key: string, vars?: Vars) => {
+      if (bridge.translate) return bridge.translate(key, vars);
+      return defaultTranslate(locale, key, vars);
+    },
+    [bridge.translate, locale],
+  );
+}
+
 export function useUiLocale(): Locale {
   const bridge = useContext(BridgeContext);
   const pack = usePackLocale();

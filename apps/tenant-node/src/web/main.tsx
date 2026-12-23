@@ -12,7 +12,7 @@ if ('serviceWorker' in navigator) {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <LocaleProvider>
+    <LocaleProvider defaultLocale="fa">
       <App />
     </LocaleProvider>
   </StrictMode>,

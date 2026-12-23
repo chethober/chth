@@ -14,8 +14,8 @@ export default defineConfig({
       { find: /^react-dom$/, replacement: nm('react-dom') },
       { find: /^react-dom\/(.+)$/, replacement: `${nm('react-dom')}/$1` },
       { find: /^lucide-react$/, replacement: nm('lucide-react') },
-      { find: /^@chth\/ui$/, replacement: nm('@chth/ui') },
-      { find: /^@chth\/types$/, replacement: nm('@chth/types') },
+      { find: /^@chth\/ui$/, replacement: fileURLToPath(new URL('../../packages/ui/src/index.ts', import.meta.url)) },
+      { find: /^@chth\/types$/, replacement: fileURLToPath(new URL('../../packages/types/src/index.ts', import.meta.url)) },
     ],
   },
   build: {

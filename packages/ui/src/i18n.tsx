@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   DEFAULT_LOCALE,
   dirOf,
@@ -30,14 +30,16 @@ const LocaleContext = createContext<LocaleContextValue>({
   setLocale: () => {},
 });
 
-function resolveInitialLocale(): Locale {
-  if (typeof window === 'undefined') return DEFAULT_LOCALE;
+function resolveInitialLocale(defaultLocale?: Locale): Locale {
+  const fallback = defaultLocale ?? DEFAULT_LOCALE;
+  if (typeof window === 'undefined') return fallback;
   const param = new URLSearchParams(window.location.search).get('lang');
   if (isLocale(param)) return param;
   const cookie = localeFromCookie(document.cookie);
   if (cookie) return cookie;
+  if (defaultLocale) return defaultLocale;
   const browser = Array.isArray(navigator.languages) ? navigator.languages : [navigator.language];
-  return pickLocale([...browser], DEFAULT_LOCALE);
+  return pickLocale([...browser], fallback);
 }
 
 function applyLocaleToDocument(locale: Locale) {
@@ -47,10 +49,10 @@ function applyLocaleToDocument(locale: Locale) {
   document.cookie = localeCookie(locale);
 }
 
-export function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setState] = useState<Locale>(() => resolveInitialLocale());
+export function LocaleProvider({ children, defaultLocale }: { children: ReactNode; defaultLocale?: Locale }) {
+  const [locale, setState] = useState<Locale>(() => resolveInitialLocale(defaultLocale));
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     applyLocaleToDocument(locale);
   }, [locale]);
 
@@ -59,7 +61,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
     applyLocaleToDocument(next);
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
-      if (next === DEFAULT_LOCALE && !url.searchParams.has('lang')) {
+      if (next === (defaultLocale ?? DEFAULT_LOCALE) && !url.searchParams.has('lang')) {
         // leave URL clean
       } else {
         url.searchParams.set('lang', next);
@@ -67,7 +69,7 @@ export function LocaleProvider({ children }: { children: ReactNode }) {
       }
     }
     setState(next);
-  }, []);
+  }, [defaultLocale]);
 
   const value = useMemo<LocaleContextValue>(
     () => ({ locale, dir: dirOf(locale), setLocale }),

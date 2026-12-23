@@ -124,11 +124,71 @@ def main():
     ap.add_argument("--admin-password", default="admin-password-1234")
     ap.add_argument("--desk-password", default="desk-password-1234")
     ap.add_argument("--surface", choices=["admin", "daily", "both"], default="both")
+    ap.add_argument("--check-fa-latin", action="store_true")
     args = ap.parse_args()
+
+    allowlist = {
+        "CHTH", "ID", "KDS", "QR", "PIN", "SKU", "CSV", "JSON", "URL", "OTP", "API", "OK",
+        "EN", "English", "Telegram", "Stripe", "Zarinpal", "POS", "BOM", "CRM", "HR", "RTL",
+        "LTR", "SMS", "Ctrl", "B", "kg", "g", "ml", "L", "T1", "CF", "Dr", "Cr", "fa", "en",
+        "ar", "ru", "es", "Español", "Русский", "العربية", "فارسی",
+    }
+
+    def find_latin_leaks(page):
+        texts = page.evaluate(
+            """() => {
+                const out = [];
+                const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                let node;
+                while ((node = walker.nextNode())) {
+                    const p = node.parentElement;
+                    if (!p) continue;
+                    const tag = p.tagName.toLowerCase();
+                    if (tag === 'script' || tag === 'style' || tag === 'code' || tag === 'option') continue;
+                    const st = getComputedStyle(p);
+                    if (st.display === 'none' || st.visibility === 'hidden') continue;
+                    const t = (node.textContent || '').trim();
+                    if (t) out.push(t);
+                }
+                return out;
+            }"""
+        )
+        leaks = []
+        for t in texts:
+            for word in re.findall(r"[A-Za-z][A-Za-z0-9'-]{1,}", t):
+                if word not in allowlist and not re.match(r"^[0-9a-f-]+$", word, re.I):
+                    leaks.append((word, t[:60]))
+        return leaks
 
     all_failures = []
     with sync_playwright() as p:
         browser = p.chromium.launch()
+        if args.check_fa_latin:
+            ctx = browser.new_context(viewport={"width": 1440, "height": 900}, locale="fa-IR")
+            page = ctx.new_page()
+            page.goto(f"{args.base_url}/admin", wait_until="networkidle")
+            pw_input = page.locator('input[type="password"]').first
+            if pw_input.count() > 0 and pw_input.is_visible():
+                pw_input.fill(args.admin_password)
+                pw_input.locator("xpath=ancestor::form").locator('button[type="submit"]').click()
+                page.wait_for_timeout(1200)
+            lang_val = page.evaluate("document.documentElement.lang")
+            dir_val = page.evaluate("document.documentElement.dir")
+            if lang_val != "fa" or dir_val != "rtl":
+                all_failures.append(f"Expected default lang=fa dir=rtl, got lang={lang_val} dir={dir_val}")
+            # Walk core Admin tabs (excluding Gym/Book/Store vertical tabs which are out of scope)
+            for idx in (0, 1, 2, 3, 9, 10):
+                nav_btns = page.locator(".ws-sidebar nav .ws-nav-item")
+                if nav_btns.count() > idx:
+                    nav_btns.nth(idx).click()
+                    page.wait_for_timeout(500)
+                    leaks = find_latin_leaks(page)
+                    if leaks:
+                        all_failures.append(f"Admin tab {idx} Latin leaks: {leaks[:8]}")
+                    else:
+                        print(f"OK fa Latin scan admin tab {idx}")
+            ctx.close()
+
         surfaces = []
         if args.surface in ("admin", "both"):
             surfaces.append(("admin", "/admin", args.admin_password))

@@ -2,6 +2,7 @@ import type { Context, Hono, MiddlewareHandler } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { createTenantSso, hashPassword, safeEqual, verifyPassword } from '@chth/auth-sdk';
 import type { TenantBindings, TenantEnv, WorkspaceSurface } from '../env.ts';
+import { ensureTenantSeeds, normalizeTenantVertical } from './db.ts';
 
 const MIN_PASSWORD = 10;
 const SESSION_HOURS = 12;
@@ -231,9 +232,15 @@ export function registerAuthRoutes(app: Hono<TenantEnv>) {
         .bind('desk', await hashPassword(deskPw), now),
     ]);
 
+    await ensureTenantSeeds(c.env.DB, c.env);
+
     if (body.businessName?.trim()) {
-      await c.env.DB.prepare('UPDATE business_settings SET business_name = ?, updated_at = ? WHERE id = ?')
-        .bind(body.businessName.trim().slice(0, 120), now, 'business_config')
+      await c.env.DB.prepare(
+        `INSERT INTO business_settings (id, business_name, vertical, currency, updated_at)
+         VALUES ('business_config', ?, ?, 'IRT', ?)
+         ON CONFLICT(id) DO UPDATE SET business_name = excluded.business_name, updated_at = excluded.updated_at`,
+      )
+        .bind(body.businessName.trim().slice(0, 120), normalizeTenantVertical(c.env.TENANT_VERTICAL), now)
         .run();
     }
 

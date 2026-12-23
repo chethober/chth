@@ -1,13 +1,19 @@
 import type { Hono } from 'hono';
 import type { TenantEnv } from '../env.ts';
 import { requireAuth } from './auth.ts';
-import { bumpSyncVersion } from './db.ts';
+import { bumpSyncVersion, ensureTenantSeeds } from './db.ts';
 
 export function registerSettingsRoutes(app: Hono<TenantEnv>) {
   app.get('/api/settings', async (c) => {
-    const row = await c.env.DB.prepare('SELECT * FROM business_settings WHERE id = ?')
+    let row = await c.env.DB.prepare('SELECT * FROM business_settings WHERE id = ?')
       .bind('business_config')
       .first<Record<string, unknown>>();
+    if (!row) {
+      await ensureTenantSeeds(c.env.DB, c.env);
+      row = await c.env.DB.prepare('SELECT * FROM business_settings WHERE id = ?')
+        .bind('business_config')
+        .first<Record<string, unknown>>();
+    }
     if (!row) return c.json({ data: null });
 
     const authed = c.get('authed') && c.get('surface') === 'admin';
@@ -34,6 +40,7 @@ export function registerSettingsRoutes(app: Hono<TenantEnv>) {
           country: row.country,
           calendar_system: row.calendar_system,
           module_configs_json: row.module_configs_json,
+          enabled_modules_json: row.enabled_modules_json,
           r2_bound: Boolean(c.env.MEDIA_R2),
         };
     return c.json({ data });
@@ -50,7 +57,7 @@ export function registerSettingsRoutes(app: Hono<TenantEnv>) {
       'calendar_system', 'secondary_calendar', 'telegram_bot_token', 'telegram_chat_id',
       'telegram_events_chat_id', 'notify_sales', 'notify_shifts', 'notify_tasks',
       'notify_daily_report', 'notify_low_stock', 'notify_bookings', 'stock_categories_json',
-      'module_configs_json',
+      'module_configs_json', 'enabled_modules_json',
     ];
     for (const col of allowed) {
       if (col in body) {
@@ -60,9 +67,16 @@ export function registerSettingsRoutes(app: Hono<TenantEnv>) {
     }
     if (!fields.length) return c.json({ success: false, message: 'No updatable fields provided.' }, 400);
 
-    const setClause = fields.map(([col]) => `${col} = ?`).join(', ');
-    await c.env.DB.prepare(`UPDATE business_settings SET ${setClause}, updated_at = ? WHERE id = ?`)
-      .bind(...fields.map(([, v]) => v), now, 'business_config')
+    await ensureTenantSeeds(c.env.DB, c.env);
+
+    const cols = ['id', ...fields.map(([col]) => col), 'updated_at'];
+    const placeholders = cols.map(() => '?').join(', ');
+    const updateClause = [...fields.map(([col]) => `${col} = excluded.${col}`), 'updated_at = excluded.updated_at'].join(', ');
+    await c.env.DB.prepare(
+      `INSERT INTO business_settings (${cols.join(', ')}) VALUES (${placeholders})
+       ON CONFLICT(id) DO UPDATE SET ${updateClause}`,
+    )
+      .bind('business_config', ...fields.map(([, v]) => v), now)
       .run();
     await bumpSyncVersion(c.env.DB);
     return c.json({ success: true });

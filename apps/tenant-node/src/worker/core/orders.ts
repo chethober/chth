@@ -54,7 +54,7 @@ export function registerOrderRoutes(app: Hono<TenantEnv>) {
       .bind('business_config')
       .first<{ tax_rate: number; currency: string; module_configs_json: string }>();
     const taxRate = Number(settings?.tax_rate ?? 0);
-    const currency = settings?.currency || 'USD';
+    const currency = settings?.currency || 'IRT';
 
     const authed = c.get('authed') === true;
     const now = new Date().toISOString();

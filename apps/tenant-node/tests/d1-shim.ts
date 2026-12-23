@@ -5,13 +5,32 @@ export function splitSqlStatements(sql: string): string[] {
   const statements: string[] = [];
   let buf = '';
   let inTrigger = false;
+  let caseDepth = 0;
   for (const rawLine of sql.split('\n')) {
     const line = rawLine.replace(/--.*$/, '').trim();
     if (!line) continue;
     buf += (buf ? '\n' : '') + line;
-    if (/CREATE\s+TRIGGER\b/i.test(line)) inTrigger = true;
+    if (/CREATE\s+TRIGGER\b/i.test(line)) {
+      inTrigger = true;
+      caseDepth = 0;
+    }
     if (inTrigger) {
-      if (/\bEND;\s*$/i.test(line)) {
+      const caseOpens = (line.match(/\bCASE\b/gi) || []).length;
+      const caseCloses = (line.match(/\bEND\b/gi) || []).length;
+      if (caseOpens > 0) caseDepth += caseOpens;
+      if (caseDepth > 0 && caseCloses > 0) {
+        const usedForCase = Math.min(caseDepth, caseCloses);
+        caseDepth -= usedForCase;
+        const remainingEnds = caseCloses - usedForCase;
+        if (remainingEnds > 0 && /\bEND;\s*$/i.test(line)) {
+          statements.push(buf);
+          buf = '';
+          inTrigger = false;
+          caseDepth = 0;
+        }
+        continue;
+      }
+      if (/^\s*END;\s*$/i.test(line) && caseDepth === 0) {
         statements.push(buf);
         buf = '';
         inTrigger = false;

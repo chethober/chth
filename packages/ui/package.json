@@ -11,6 +11,7 @@
     "./primitives": "./src/react/primitives.tsx",
     "./legacy": "./src/legacy.ts",
     "./jalali": "./src/jalali.ts",
+    "./money": "./src/money.ts",
     "./catalog": "./src/catalog/Catalog.tsx",
     "./styles.css": "./src/styles/styles.css",
     "./brand.css": "./src/styles/brand.css",

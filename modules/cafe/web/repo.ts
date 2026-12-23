@@ -21,9 +21,15 @@ export const cafeRepo = {
     const params = new URLSearchParams();
     params.set('branch_id', branchId);
     if (q) params.set('q', q);
-    return reqJson<{ branches: Record<string, any>[]; categories: Record<string, any>[]; items: Record<string, any>[] }>(
-      `/api/modules/cafe/menu?${params.toString()}`,
-    );
+    return reqJson<{
+      branches: Record<string, any>[];
+      categories: Record<string, any>[];
+      items: Record<string, any>[];
+      variants?: Record<string, any>[];
+      promotions?: Record<string, any>[];
+      hours?: Record<string, any>[];
+      settings?: Record<string, any> | null;
+    }>(`/api/modules/cafe/menu?${params.toString()}`);
   },
   getSlots: (branchId = 'main') => reqJson<{ slots: string[] }>(`/api/modules/cafe/slots?branch_id=${encodeURIComponent(branchId)}`),
   requestOtp: (phone: string) =>
@@ -37,10 +43,16 @@ export const cafeRepo = {
       body: JSON.stringify({ phone, code, name }),
     }),
   placeOrder: (body: Record<string, unknown>) =>
-    reqJson<{ success: boolean; id: string; order_number: string; tracking_code: string; total_amount: number }>(
-      '/api/modules/cafe/orders',
-      { method: 'POST', body: JSON.stringify(body) },
-    ),
+    reqJson<{
+      success: boolean;
+      id: string;
+      order_number: string;
+      tracking_code: string;
+      total_amount: number;
+      discount_amount?: number;
+      delivery_fee?: number;
+      currency?: string;
+    }>('/api/modules/cafe/orders', { method: 'POST', body: JSON.stringify(body) }),
   trackOrder: (code: string) =>
     reqJson<{ order: Record<string, any>; items: Record<string, any>[]; tickets: Record<string, any>[] }>(
       `/api/modules/cafe/orders/track/${encodeURIComponent(code)}`,
@@ -83,6 +95,35 @@ export const cafeRepo = {
     reqJson<{ success: boolean; is_sold_out: boolean }>(`/api/modules/cafe/items/${encodeURIComponent(itemId)}/toggle-86`, {
       method: 'POST',
       body: JSON.stringify({ branch_id: branchId, ...(isSoldOut !== undefined ? { is_sold_out: isSoldOut } : {}) }),
+    }),
+  updateCatalogItem: (itemId: string, body: Record<string, unknown>) =>
+    reqJson<{ success: boolean }>(`/api/catalog/items/${encodeURIComponent(itemId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    }),
+  listPromotions: () => reqJson<{ data: Record<string, any>[] }>('/api/promotions'),
+  createPromotion: (body: Record<string, unknown>) =>
+    reqJson<{ success: boolean; id: string }>('/api/promotions', { method: 'POST', body: JSON.stringify(body) }),
+  updatePromotion: (id: string, body: Record<string, unknown>) =>
+    reqJson<{ success: boolean }>(`/api/promotions/${encodeURIComponent(id)}`, { method: 'PUT', body: JSON.stringify(body) }),
+  deletePromotion: (id: string) =>
+    reqJson<{ success: boolean }>(`/api/promotions/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  getSettings: () => reqJson<{ data: Record<string, any> | null }>('/api/settings'),
+  saveSettings: (body: Record<string, unknown>) =>
+    reqJson<{ success: boolean }>('/api/settings', { method: 'PUT', body: JSON.stringify(body) }),
+  getBranding: (lang: 'fa' | 'en' = 'fa') =>
+    reqJson<{ profile: Record<string, any> | null; hours: Record<string, any>[] }>(`/api/branding?lang=${lang}`),
+  saveBranding: (body: Record<string, unknown>) =>
+    reqJson<{ success: boolean }>('/api/branding', { method: 'PUT', body: JSON.stringify(body) }),
+  listStock: () => reqJson<{ data: Record<string, any>[] }>('/api/modules/inventory/stock'),
+  listSuppliers: () => reqJson<{ data: Record<string, any>[] }>('/api/modules/inventory/suppliers'),
+  listPurchaseOrders: () => reqJson<{ data: Record<string, any>[]; lines: Record<string, any>[] }>('/api/modules/inventory/purchase-orders'),
+  createPurchaseOrder: (body: Record<string, unknown>) =>
+    reqJson<{ success: boolean; id: string }>('/api/modules/inventory/purchase-orders', { method: 'POST', body: JSON.stringify(body) }),
+  updatePurchaseOrderStatus: (id: string, status: string) =>
+    reqJson<{ success: boolean }>(`/api/modules/inventory/purchase-orders/${encodeURIComponent(id)}/status`, {
+      method: 'PUT',
+      body: JSON.stringify({ status }),
     }),
   listBranches: () => reqJson<{ data: Record<string, any>[] }>('/api/modules/cafe/branches'),
   saveBranch: (body: Record<string, unknown>) =>

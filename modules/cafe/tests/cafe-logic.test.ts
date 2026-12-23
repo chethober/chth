@@ -9,7 +9,10 @@ import {
   computePrepForecast,
   computeStampProgress,
   ConsoleSmsProvider,
+  computePromotionDiscount,
+  formatToman,
   generateScheduledSlots,
+  isCafeOpenNow,
   isItemAvailableNow,
   normalizePersianPhone,
   normalizeSearchText,
@@ -32,6 +35,34 @@ test('isItemAvailableNow enforces 86, zero stock, weekday, and time window', () 
   assert.equal(isItemAvailableNow({ availStart: '20:00', availEnd: '02:00' }, 60, 1), true);
 });
 
+test('isCafeOpenNow handles open, closed, and overnight hours', () => {
+  const sampleDate = new Date(2026, 11, 21, 10, 30); // Monday 10:30 local
+  const wd = sampleDate.getDay();
+  assert.equal(isCafeOpenNow([{ weekday: wd, open_time: '08:00', close_time: '22:00', is_closed: 0 }], sampleDate).open, true);
+  assert.equal(isCafeOpenNow([{ weekday: wd, open_time: '12:00', close_time: '22:00', is_closed: 0 }], sampleDate).open, false);
+  assert.equal(isCafeOpenNow([{ weekday: wd, open_time: '08:00', close_time: '22:00', is_closed: 1 }], sampleDate).open, false);
+  assert.equal(isCafeOpenNow([{ weekday: wd, open_time: '18:00', close_time: '11:00', is_closed: 0 }], sampleDate).open, true);
+});
+
+test('computePromotionDiscount supports percent, fixed, category, and item scoping', () => {
+  const lines = [
+    { catalog_item_id: 'itm_1', category_id: 'cat_coffee', line_total: 200000 },
+    { catalog_item_id: 'itm_2', category_id: 'cat_cake', line_total: 100000 },
+  ];
+  const now = new Date('2026-12-23T10:00:00Z');
+  const res = computePromotionDiscount(
+    [
+      { name: 'Coffee 10%', kind: 'percent', value: 10, category_ids: '["cat_coffee"]', active: 1 },
+      { name: 'Cake 15k', kind: 'fixed', value: 15000, item_ids: '["itm_2"]', active: 1 },
+      { name: 'Inactive', kind: 'percent', value: 50, active: 0 },
+    ],
+    lines,
+    now,
+  );
+  assert.equal(res.discount, 35000);
+  assert.deepEqual(res.appliedNames, ['Coffee 10%', 'Cake 15k']);
+});
+
 test('generateScheduledSlots respects prep time and 24h format', () => {
   const slots = generateScheduledSlots(20, 8 * 60, 12 * 60, 9 * 60 + 10, 30);
   assert.equal(slots[0], '09:30');
@@ -45,7 +76,7 @@ test('computeDeliveryQuote enforces minimums and free-over thresholds', () => {
   assert.deepEqual(computeDeliveryQuote(zones, 'Central', 600000), { ok: true, fee: 0, minOrder: 150000 });
 });
 
-test('club tiers, stamp cards, prep forecast, SMS stub, and thermal receipt work correctly', async () => {
+test('club tiers, stamp cards, prep forecast, SMS stub, formatToman, and escaped thermal receipt work correctly', async () => {
   assert.equal(computeClubTier(2), 'bronze');
   assert.equal(computeClubTier(6), 'silver');
   assert.equal(computeClubTier(18), 'gold');
@@ -56,8 +87,10 @@ test('club tiers, stamp cards, prep forecast, SMS stub, and thermal receipt work
   ]);
   const sms = await new ConsoleSmsProvider().sendOtp('09123456789', '4242');
   assert.equal(sms.ok, true);
+  assert.match(formatToman(120000, 'fa'), /تومان/);
+  assert.match(formatToman(120000, 'en'), /Toman/);
   const receipt = buildThermalReceiptHtml({
-    businessName: 'کافه نمونه',
+    businessName: 'کافه <b>نمونه</b>',
     orderNumber: '#CF-101',
     trackingCode: 'CF-101',
     fulfillmentType: 'dine_in',
@@ -69,6 +102,8 @@ test('club tiers, stamp cards, prep forecast, SMS stub, and thermal receipt work
   }, 'fa');
   assert.match(receipt, /dir="rtl"/);
   assert.match(receipt, /#CF-101/);
+  assert.ok(receipt.includes('&lt;b&gt;نمونه&lt;/b&gt;'));
+  assert.ok(!receipt.includes('<b>نمونه</b>'));
 });
 
 test('i18n dictionaries only use lowercase snake_case keys and match identically', () => {

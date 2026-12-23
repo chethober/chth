@@ -4,6 +4,7 @@ import {
   computeClubTier,
   computeDeliveryQuote,
   computePrepForecast,
+  computePromotionDiscount,
   computeStampProgress,
   ConsoleSmsProvider,
   generateScheduledSlots,
@@ -12,6 +13,25 @@ import {
   normalizeSearchText,
   type DeliveryZoneSpec,
 } from './logic.ts';
+
+async function sendTelegramAlert(
+  token: string | undefined,
+  chatId: string | undefined,
+  text: string,
+): Promise<void> {
+  const t = String(token || '').trim();
+  const ch = String(chatId || '').trim();
+  if (!t || !ch) return;
+  try {
+    await fetch(`https://api.telegram.org/bot${t}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: ch, text }),
+    });
+  } catch {
+    // Non-blocking best-effort alert
+  }
+}
 
 export interface DbPreparedStatement {
   bind(...values: unknown[]): DbPreparedStatement;
@@ -321,7 +341,23 @@ export function registerCafeRoutes(router: ModuleRouter): void {
 
     const branches = (await c.env.DB.prepare('SELECT * FROM cafe_branches WHERE active = 1').all()).results ?? [];
     const items = (await c.env.DB.prepare("SELECT * FROM catalog_items WHERE is_active = 1 AND item_type = 'menu_item' ORDER BY display_order, name").all<Record<string, any>>()).results ?? [];
-    const categories = (await c.env.DB.prepare('SELECT * FROM catalog_categories ORDER BY display_order, name').all()).results ?? [];
+    const menuCatIds = new Set(items.map((i) => String(i.category_id)));
+    const allPublicCategories = (await c.env.DB.prepare('SELECT * FROM catalog_categories WHERE is_private = 0 ORDER BY display_order, name').all<Record<string, any>>()).results ?? [];
+    const categories = allPublicCategories.filter((cat) => menuCatIds.has(String(cat.id)));
+    const itemIdSet = new Set(items.map((i) => String(i.id)));
+    const allVariants = (await c.env.DB.prepare('SELECT * FROM catalog_variants ORDER BY group_name, name').all<Record<string, any>>()).results ?? [];
+    const variants = allVariants.filter((v) => itemIdSet.has(String(v.catalog_item_id)));
+    const promotions = (await c.env.DB.prepare('SELECT * FROM promotions WHERE active = 1 ORDER BY created_at DESC').all<Record<string, any>>()).results ?? [];
+    const hasHoursTable = await c.env.DB.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'branding_hours'").first().catch(() => null);
+    const hours = hasHoursTable
+      ? ((await c.env.DB.prepare('SELECT weekday, open_time, close_time, is_closed, note_fa, note_en FROM branding_hours ORDER BY weekday ASC').all<Record<string, any>>()).results ?? [])
+      : [];
+    const settings = await c.env.DB.prepare(
+      'SELECT business_name, tagline, shout_out, logo_url, brand_primary, brand_secondary, appearance_json, open_hours_json, contact_phone, address, city, currency, module_configs_json FROM business_settings WHERE id = ?',
+    )
+      .bind('business_config')
+      .first<Record<string, any>>()
+      .catch(() => null);
     const overrides = (await c.env.DB.prepare('SELECT * FROM cafe_branch_overrides WHERE branch_id = ?').bind(branchId).all<Record<string, any>>()).results ?? [];
     const ovMap = new Map(overrides.map((o) => [String(o.catalog_item_id), o]));
 
@@ -350,11 +386,12 @@ export function registerCafeRoutes(router: ModuleRouter): void {
           station: ov?.station || 'bar',
           avail_start: ov?.avail_start || '',
           avail_end: ov?.avail_end || '',
+          variants: variants.filter((v) => String(v.catalog_item_id) === String(item.id)),
         };
       })
       .filter((i: Record<string, any>) => !q || normalizeSearchText(`${i.name || ''} ${i.description || ''}`).includes(q));
 
-    return c.json({ branches, categories, items: enriched });
+    return c.json({ branches, categories, items: enriched, variants, promotions, hours, settings });
   });
 
   r.get('/slots', async (c) => {
@@ -420,7 +457,7 @@ export function registerCafeRoutes(router: ModuleRouter): void {
       customer_phone?: string;
       customer_name?: string;
       guest_note?: string;
-      items?: { catalog_item_id: string; quantity: number }[];
+      items?: { catalog_item_id: string; quantity: number; variant_ids?: string[]; variants?: string[]; for_person?: string }[];
     };
     if (!Array.isArray(body.items) || body.items.length === 0) {
       return c.json({ success: false, message: 'Order requires at least one item.' }, 400);
@@ -428,6 +465,14 @@ export function registerCafeRoutes(router: ModuleRouter): void {
 
     const branchId = String(body.branch_id || 'main');
     const branch = await c.env.DB.prepare('SELECT * FROM cafe_branches WHERE id = ?').bind(branchId).first<Record<string, any>>();
+    const settings = await c.env.DB.prepare(
+      'SELECT business_name, currency, tax_rate, telegram_bot_token, telegram_chat_id, notify_sales FROM business_settings WHERE id = ?',
+    )
+      .bind('business_config')
+      .first<Record<string, any>>()
+      .catch(() => null);
+    const currency = String(settings?.currency || 'IRT');
+
     const fulfillment = ['dine_in', 'pickup', 'delivery'].includes(String(body.fulfillment_type))
       ? (body.fulfillment_type as 'dine_in' | 'pickup' | 'delivery')
       : 'pickup';
@@ -441,7 +486,8 @@ export function registerCafeRoutes(router: ModuleRouter): void {
     const orderNumber = `#CF-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
     const trackingCode = `CF-${crypto.randomUUID().slice(0, 6).toUpperCase()}`;
     const stmts: DbPreparedStatement[] = [];
-    const byStation = new Map<string, { name: string; quantity: number }[]>();
+    const byStation = new Map<string, { name: string; quantity: number; variants: string[]; for_person?: string }[]>();
+    const promoLines: { catalog_item_id: string; category_id?: string; line_total: number }[] = [];
 
     for (const line of body.items) {
       const qty = Math.max(1, Math.round(Number(line.quantity || 1)));
@@ -457,18 +503,34 @@ export function registerCafeRoutes(router: ModuleRouter): void {
         return c.json({ success: false, message: `Insufficient stock for ${item.name}.` }, 409);
       }
 
-      const unitPrice = ov?.price_override !== null && ov?.price_override !== undefined ? Number(ov.price_override) : Number(item.base_price);
+      let unitPrice = ov?.price_override !== null && ov?.price_override !== undefined ? Number(ov.price_override) : Number(item.base_price);
+      const variantLabels: string[] = Array.isArray(line.variants) ? line.variants.map(String) : [];
+      if (Array.isArray(line.variant_ids) && line.variant_ids.length > 0) {
+        for (const vid of line.variant_ids) {
+          const v = await c.env.DB.prepare('SELECT name, group_name, price_modifier FROM catalog_variants WHERE id = ? AND catalog_item_id = ?')
+            .bind(vid, item.id)
+            .first<{ name: string; group_name: string; price_modifier: number }>();
+          if (v) {
+            unitPrice += Number(v.price_modifier || 0);
+            if (!variantLabels.includes(v.name)) variantLabels.push(v.name);
+          }
+        }
+      }
+
+      const forPerson = String(line.for_person || '').trim().slice(0, 60);
       const lineTotal = unitPrice * qty;
       subtotal += lineTotal;
+      promoLines.push({ catalog_item_id: String(item.id), category_id: String(item.category_id || ''), line_total: lineTotal });
+
       const station = String(ov?.station || 'bar');
       const list = byStation.get(station) ?? [];
-      list.push({ name: String(item.name), quantity: qty });
+      list.push({ name: String(item.name), quantity: qty, variants: variantLabels, ...(forPerson ? { for_person: forPerson } : {}) });
       byStation.set(station, list);
 
       stmts.push(
         c.env.DB.prepare(
-          'INSERT INTO order_items (id, order_id, catalog_item_id, item_type, item_name, quantity, unit_price, variants_json, item_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-        ).bind(`oi_${crypto.randomUUID()}`, orderId, item.id, 'menu_item', item.name, qty, unitPrice, '[]', lineTotal),
+          'INSERT INTO order_items (id, order_id, catalog_item_id, item_type, item_name, quantity, unit_price, variants_json, for_person, item_total) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+        ).bind(`oi_${crypto.randomUUID()}`, orderId, item.id, 'menu_item', item.name, qty, unitPrice, JSON.stringify(variantLabels), forPerson, lineTotal),
       );
 
       if (ov && ov.stock_qty !== null && ov.stock_qty !== undefined) {
@@ -480,23 +542,28 @@ export function registerCafeRoutes(router: ModuleRouter): void {
       }
     }
 
+    const activePromos = (await c.env.DB.prepare('SELECT * FROM promotions WHERE active = 1').all<Record<string, any>>()).results ?? [];
+    const promoResult = computePromotionDiscount(activePromos, promoLines, new Date(now));
+    const discountAmount = promoResult.discount;
+    const discountedSubtotal = Math.max(0, subtotal - discountAmount);
+
     let deliveryFee = 0;
     if (fulfillment === 'delivery') {
       const zones = parseJsonSafe<DeliveryZoneSpec[]>(branch?.delivery_zones_json, []);
       if (zones.length > 0 && body.delivery_zone) {
-        const quote = computeDeliveryQuote(zones, body.delivery_zone, subtotal);
+        const quote = computeDeliveryQuote(zones, body.delivery_zone, discountedSubtotal);
         if (!quote.ok) return c.json({ success: false, message: quote.reason || 'Minimum order not met.' }, 400);
         deliveryFee = quote.fee;
       }
     }
 
-    const total = subtotal + deliveryFee;
+    const total = discountedSubtotal + deliveryFee;
     const phone = normalizePersianPhone(String(body.customer_phone || ''));
     const customerName = String(body.customer_name || 'Guest').trim() || 'Guest';
 
     const orderInsert = c.env.DB.prepare(
-      `INSERT INTO orders (id, order_number, customer_name, order_type, table_id, subtotal, shipping_fee, total_amount, currency, payment_method, status, pickup_at, guest_note, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'IRR', ?, 'open', ?, ?, ?, ?)`,
+      `INSERT INTO orders (id, order_number, customer_name, order_type, table_id, subtotal, discount_amount, shipping_fee, total_amount, currency, payment_method, status, pickup_at, guest_note, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?)`,
     ).bind(
       orderId,
       orderNumber,
@@ -504,8 +571,10 @@ export function registerCafeRoutes(router: ModuleRouter): void {
       fulfillment,
       body.table_id || null,
       subtotal,
+      discountAmount,
       deliveryFee,
       total,
+      currency,
       payment,
       body.scheduled_for || null,
       String(body.guest_note || ''),
@@ -549,6 +618,27 @@ export function registerCafeRoutes(router: ModuleRouter): void {
 
     await c.env.DB.batch([orderInsert, onlineInsert, ...stmts, ...kdsStmts]);
 
+    // Post balanced journal lines (1100 AR debit / 4000 Revenue credit) in isolation so order is never lost
+    if (total > 0) {
+      const totalCents = Math.round(total * 100);
+      const entryId = `je_${crypto.randomUUID()}`;
+      try {
+        await c.env.DB.batch([
+          c.env.DB.prepare(
+            'INSERT INTO journal_entries (id, reference_type, reference_id, description, entry_date, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          ).bind(entryId, 'order', orderId, `Cafe order ${orderNumber}`, now.slice(0, 10), 'cafe_public', now),
+          c.env.DB.prepare(
+            'INSERT INTO journal_lines (id, entry_id, account_code, debit_cents, credit_cents, memo) VALUES (?, ?, ?, ?, ?, ?)',
+          ).bind(`jl_${crypto.randomUUID()}`, entryId, '1100', totalCents, 0, `Order ${orderNumber}`),
+          c.env.DB.prepare(
+            'INSERT INTO journal_lines (id, entry_id, account_code, debit_cents, credit_cents, memo) VALUES (?, ?, ?, ?, ?, ?)',
+          ).bind(`jl_${crypto.randomUUID()}`, entryId, '4000', 0, totalCents, 'Cafe sales revenue'),
+        ]);
+      } catch (err) {
+        console.error('Cafe order saved but ledger posting failed:', err);
+      }
+    }
+
     if (phone) {
       const existingMbr = await c.env.DB.prepare('SELECT id, visits, stamps FROM cafe_club_members WHERE phone = ?').bind(phone).first<{ id: string; visits: number; stamps: number }>();
       if (existingMbr) {
@@ -560,7 +650,28 @@ export function registerCafeRoutes(router: ModuleRouter): void {
       }
     }
 
-    return c.json({ success: true, id: orderId, order_number: orderNumber, tracking_code: trackingCode, total_amount: total, delivery_fee: deliveryFee }, 201);
+    if (Number(settings?.notify_sales || 0) === 1 && settings?.telegram_bot_token && settings?.telegram_chat_id) {
+      await sendTelegramAlert(
+        String(settings.telegram_bot_token),
+        String(settings.telegram_chat_id),
+        `☕ ${orderNumber} · ${customerName}\n${fulfillment}${body.table_id ? ` (${body.table_id})` : ''} · ${total} ${currency}`,
+      );
+    }
+
+    return c.json(
+      {
+        success: true,
+        id: orderId,
+        order_number: orderNumber,
+        tracking_code: trackingCode,
+        discount_amount: discountAmount,
+        applied_promos: promoResult.appliedNames,
+        total_amount: total,
+        delivery_fee: deliveryFee,
+        currency,
+      },
+      201,
+    );
   });
 
   r.get('/orders/track/:code', async (c) => {
@@ -787,6 +898,20 @@ export function registerCafeRoutes(router: ModuleRouter): void {
         now,
       )
       .run();
+
+    if (lowAlert) {
+      const biz = await c.env.DB.prepare('SELECT telegram_bot_token, telegram_chat_id FROM business_settings WHERE id = ?')
+        .bind('business_config')
+        .first<{ telegram_bot_token?: string; telegram_chat_id?: string }>()
+        .catch(() => null);
+      if (biz?.telegram_bot_token && biz?.telegram_chat_id) {
+        await sendTelegramAlert(
+          biz.telegram_bot_token,
+          biz.telegram_chat_id,
+          `⚠️ بازخورد با امتیاز پایین (${rating}/5)\n${String(body.customer_name || 'Guest')}: ${String(body.comment || '')}`,
+        );
+      }
+    }
 
     return c.json({ success: true, id, rating, routed_to_inbox: Boolean(routed), low_rating_alerted: Boolean(lowAlert) }, 201);
   });

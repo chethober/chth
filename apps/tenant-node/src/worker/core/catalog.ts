@@ -330,6 +330,80 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
     return c.json({ success: true, id }, 201);
   };
 
+  const getPurchaseOrders = async (c: Context<TenantEnv>) => {
+    const orders = (await c.env.DB.prepare('SELECT * FROM purchase_orders ORDER BY created_at DESC LIMIT 100').all()).results ?? [];
+    const lines = (await c.env.DB.prepare('SELECT * FROM purchase_order_lines ORDER BY id DESC LIMIT 500').all()).results ?? [];
+    return c.json({ data: orders, lines });
+  };
+  const createPurchaseOrder = async (c: Context<TenantEnv>) => {
+    const body = (await c.req.json()) as {
+      supplier_id?: string | null;
+      notes?: string;
+      expected_on?: string;
+      lines?: { stock_item_id: string; quantity: number; unit_cost?: number }[];
+    };
+    if (!Array.isArray(body.lines) || body.lines.length === 0) {
+      return c.json({ success: false, message: 'At least one purchase order line is required.' }, 400);
+    }
+    const id = `po_${crypto.randomUUID()}`;
+    const now = new Date().toISOString();
+    const stmts: D1PreparedStatement[] = [
+      c.env.DB.prepare(
+        "INSERT INTO purchase_orders (id, supplier_id, status, notes, expected_on, created_at, updated_at) VALUES (?, ?, 'draft', ?, ?, ?, ?)",
+      ).bind(id, body.supplier_id ?? null, String(body.notes || ''), String(body.expected_on || ''), now, now),
+    ];
+    for (const line of body.lines) {
+      const qty = Number(line.quantity || 0);
+      if (!line.stock_item_id || qty <= 0) continue;
+      stmts.push(
+        c.env.DB.prepare(
+          'INSERT INTO purchase_order_lines (id, purchase_order_id, stock_item_id, quantity, unit_cost, received_quantity) VALUES (?, ?, ?, ?, ?, 0)',
+        ).bind(`pol_${crypto.randomUUID()}`, id, line.stock_item_id, qty, Math.max(0, Number(line.unit_cost || 0))),
+      );
+    }
+    if (stmts.length < 2) {
+      return c.json({ success: false, message: 'Valid purchase order lines required.' }, 400);
+    }
+    await c.env.DB.batch(stmts);
+    return c.json({ success: true, id }, 201);
+  };
+  const updatePurchaseOrderStatus = async (c: Context<TenantEnv>) => {
+    const id = c.req.param('id');
+    const body = (await c.req.json()) as { status?: string };
+    const next = String(body.status || '');
+    if (!['draft', 'sent', 'received', 'cancelled'].includes(next)) {
+      return c.json({ success: false, message: 'Invalid purchase order status.' }, 400);
+    }
+    const existing = await c.env.DB.prepare('SELECT * FROM purchase_orders WHERE id = ?').bind(id).first<{ id: string; status: string }>();
+    if (!existing) return c.json({ success: false, message: 'Purchase order not found.' }, 404);
+    const now = new Date().toISOString();
+    const stmts: D1PreparedStatement[] = [
+      c.env.DB.prepare(
+        `UPDATE purchase_orders SET status = ?, updated_at = ?, sent_at = CASE WHEN ? = 'sent' THEN ? ELSE sent_at END, received_at = CASE WHEN ? = 'received' THEN ? ELSE received_at END WHERE id = ?`,
+      ).bind(next, now, next, now, next, now, id),
+    ];
+    if (next === 'received' && existing.status !== 'received') {
+      const lines = (
+        await c.env.DB.prepare('SELECT * FROM purchase_order_lines WHERE purchase_order_id = ?')
+          .bind(id)
+          .all<{ id: string; stock_item_id: string; quantity: number; received_quantity: number }>()
+      ).results ?? [];
+      for (const line of lines) {
+        const delta = Math.max(0, Number(line.quantity || 0) - Number(line.received_quantity || 0));
+        if (delta > 0) {
+          stmts.push(
+            c.env.DB.prepare('UPDATE purchase_order_lines SET received_quantity = quantity WHERE id = ?').bind(line.id),
+            c.env.DB.prepare(
+              "INSERT INTO inventory_movements (id, stock_item_id, kind, quantity, notes, reason, created_at) VALUES (?, ?, 'purchase', ?, ?, 'purchase_order', ?)",
+            ).bind(`mov_${crypto.randomUUID()}`, line.stock_item_id, delta, `PO ${id}`, now),
+          );
+        }
+      }
+    }
+    await c.env.DB.batch(stmts);
+    return c.json({ success: true, status: next });
+  };
+
   app.get('/api/catalog/stock', requireAuth(['admin', 'desk']), getStock);
   app.post('/api/catalog/stock', requireAuth(['admin']), createStock);
   app.put('/api/catalog/stock/:id', requireAuth(['admin']), updateStock);
@@ -340,6 +414,9 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
   app.post('/api/catalog/movements', requireAuth(['admin', 'desk']), createMovement);
   app.get('/api/catalog/suppliers', requireAuth(['admin']), getSuppliers);
   app.post('/api/catalog/suppliers', requireAuth(['admin']), createSupplier);
+  app.get('/api/catalog/purchase-orders', requireAuth(['admin', 'desk']), getPurchaseOrders);
+  app.post('/api/catalog/purchase-orders', requireAuth(['admin']), createPurchaseOrder);
+  app.put('/api/catalog/purchase-orders/:id/status', requireAuth(['admin']), updatePurchaseOrderStatus);
 
   app.get('/api/modules/inventory/stock', requireAuth(['admin', 'desk']), getStock);
   app.post('/api/modules/inventory/stock', requireAuth(['admin']), createStock);
@@ -351,4 +428,7 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
   app.post('/api/modules/inventory/movements', requireAuth(['admin', 'desk']), createMovement);
   app.get('/api/modules/inventory/suppliers', requireAuth(['admin']), getSuppliers);
   app.post('/api/modules/inventory/suppliers', requireAuth(['admin']), createSupplier);
+  app.get('/api/modules/inventory/purchase-orders', requireAuth(['admin', 'desk']), getPurchaseOrders);
+  app.post('/api/modules/inventory/purchase-orders', requireAuth(['admin']), createPurchaseOrder);
+  app.put('/api/modules/inventory/purchase-orders/:id/status', requireAuth(['admin']), updatePurchaseOrderStatus);
 }

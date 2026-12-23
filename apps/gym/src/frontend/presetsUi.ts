@@ -473,11 +473,16 @@ export function renderPresetsClientScript(): string {
       }
 
       if (filtered.length === 0) {
-        grid.innerHTML = '<div class="col-span-full card-glass p-6 text-center space-y-2">' +
-          '<i data-lucide="filter" class="w-6 h-6 mx-auto text-zinc-500"></i>' +
-          '<p class="text-xs text-zinc-400 font-medium">برنامه‌ای منطبق با جستجو یا فیلترهای انتخابی یافت نشد.</p>' +
-          '<button type="button" onclick="setPresetBmiFilter(\\'all\\'); setPresetGoalFilter(\\'all\\'); setPresetEquipmentFilter(\\'all\\'); document.getElementById(\\'preset-search-input\\').value=\\'\\'; onPresetSearchChange(\\'\\');" class="chth-btn chth-btn--secondary chth-btn--sm">پاکسازی همه فیلترها</button>' +
-          '</div>';
+        grid.innerHTML = kitEmpty({
+          icon: 'filter',
+          title: 'برنامه‌ای منطبق با جستجو یا فیلترهای انتخابی یافت نشد.',
+          compact: true,
+          className: 'col-span-full',
+          action: {
+            label: 'پاکسازی همه فیلترها',
+            onclick: "setPresetBmiFilter('all'); setPresetGoalFilter('all'); setPresetEquipmentFilter('all'); document.getElementById('preset-search-input').value=''; onPresetSearchChange('');"
+          }
+        });
         lucide.createIcons();
         return;
       }

@@ -205,7 +205,7 @@ export function headExtras(locale: Locale): string {
  * then profile, theme and language. In the app the profile is the account chip the app fills in
  * (#mobile-top-auth); the /programs pages are always dark, so they have no theme toggle.
  */
-export function chthNav(locale: Locale, where: 'landing' | 'programs' | 'app'): string {
+export function chthNav(locale: Locale, where: 'programs' | 'app'): string {
   return navbarHtml(locale, 'gym', {
     leadHref: '/programs',
     account: where === 'app' ? null : { href: '/api/auth/login' },
@@ -232,7 +232,6 @@ export function finishPage(html: string, locale: Locale): string {
     .replace('</head>', `${headExtras(locale)}\n</head>`)
     .replaceAll('<!--chth-lang-->', languageSwitcher(locale))
     .replaceAll('<!--chth-theme-->', themeToggleHtml(locale))
-    .replaceAll('<!--chth-nav:landing-->', chthNav(locale, 'landing'))
     .replaceAll('<!--chth-nav:programs-->', chthNav(locale, 'programs'))
     .replaceAll('<!--chth-nav:app-->', chthNav(locale, 'app'))
     .replaceAll('<!--chth-footer-->', chthFooter(locale))

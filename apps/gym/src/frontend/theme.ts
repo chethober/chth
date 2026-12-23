@@ -1195,9 +1195,11 @@ export function renderThemeStyles(): string {
       .vcol-col:focus-visible { outline-offset: 0; }
       .vcol-val {
         position: absolute;
-        bottom: calc(100% + 4px);
-        left: 50%;
-        transform: translateX(-50%);
+        inset-block-end: calc(100% + 4px);
+        inset-inline: 0;
+        margin-inline: auto;
+        inline-size: max-content;
+        text-align: center;
         font-size: var(--chth-text-11);
         font-weight: 600;
         color: var(--text-2);

@@ -8,7 +8,6 @@ import { TO_PERSIAN_DIGITS_SOURCE } from '@chth/ui/jalali';
 import { renderThemeStyles, ACCENTS, DEFAULT_PREFS } from './theme';
 import { renderAppearanceHead } from './appearanceUi';
 import { TEXT_LIMITS } from '../lib/limits';
-import { renderLandingPage, renderLandingStyles } from './landingUi';
 import { 
   renderTopNavbar, 
   renderMobileBottomNav, 
@@ -77,10 +76,6 @@ export function renderAppHtml(): string {
   <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
   <link rel="manifest" href="/icons/site.webmanifest">
 
-  <!-- Vazirmatn is the kit's self-hosted face. Lalezar, Anton and Oswald are the landing display type; JetBrains Mono labels the index. -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Anton&family=Oswald:wght@500&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
   <meta name="theme-color" content="#09090b" media="(prefers-color-scheme: dark)">
   <meta name="theme-color" content="#fafafa" media="(prefers-color-scheme: light)">
   ${renderInstallHead()}
@@ -91,7 +86,6 @@ export function renderAppHtml(): string {
   <!-- Unified Theme Configuration & Styled Components CSS -->
   ${renderThemeStyles()}
   ${renderAppearanceHead()}
-  ${renderLandingStyles()}
   ${renderWeeklyPlanStyles()}
   ${renderCheckinStyles()}
 
@@ -104,12 +98,11 @@ export function renderAppHtml(): string {
 </head>
 <body class="min-h-screen flex flex-col antialiased">
 
-  ${renderLandingPage()}
   ${renderToastAndDialogs()}
   ${renderSyncIndicator()}
   ${renderInstallBanner()}
   ${renderCheckinModal()}
-  <div id="dashboard-shell" hidden>
+  <div id="dashboard-shell">
   <!-- Top Desktop Navigation Bar -->
   ${renderTopNavbar()}
 
@@ -127,8 +120,8 @@ export function renderAppHtml(): string {
       
       ${renderActivationSection(renderShareCardSection())}
       <!-- Hero: this week's bar, loaded one plate pair per finished session -->
-      <div class="hero-panel p-5 md:p-8 grid md:grid-cols-[1.1fr_1fr] gap-6 md:gap-10 items-center">
-        <div class="space-y-4">
+      <div class="hero-panel p-5 md:p-8 grid md:grid-cols-[1.1fr_1fr] gap-6 md:gap-10 items-center overflow-hidden">
+        <div class="space-y-4 min-w-0">
           <h2 id="hero-greeting" class="hero-title text-white">آماده‌ی تمرین امروز؟</h2>
           <div class="flex items-center gap-2 flex-wrap">
             <span class="chth-badge chth-badge--warning">
@@ -140,7 +133,7 @@ export function renderAppHtml(): string {
               <span id="hero-goal-badge">هدف: تنظیم نشده</span>
             </button>
           </div>
-          <div class="flex items-center gap-2.5 pt-1">
+          <div class="flex flex-wrap items-center gap-2.5 pt-1">
             <button onclick="startQuickWorkout()" class="chth-btn chth-btn--primary chth-btn--lg flex-1 sm:flex-none">
               <i data-lucide="play" class="w-4 h-4 fill-current"></i>
               <span>تمرین آزاد</span>
@@ -151,7 +144,7 @@ export function renderAppHtml(): string {
           </div>
         </div>
 
-        <figure class="barbell space-y-3" aria-labelledby="barbell-caption">
+        <figure class="barbell space-y-3 min-w-0" aria-labelledby="barbell-caption">
           <div id="hero-barbell"></div>
           <figcaption id="barbell-caption" class="barbell-caption text-center">
             <strong id="barbell-done">۰</strong> از <span id="barbell-target">۴</span> جلسه هدف این هفته
@@ -317,8 +310,8 @@ export function renderAppHtml(): string {
                 <span id="chart-timeframe-title">نمودار حجم تمرینی ۷ روز اخیر</span>
               </h4>
             </div>
-            <div class="h-44 w-full relative">
-              <canvas id="volumeChart"></canvas>
+            <div class="h-44 w-full relative overflow-hidden min-w-0">
+              <canvas id="volumeChart" class="max-w-full"></canvas>
             </div>
           </div>
 
@@ -1217,15 +1210,12 @@ ${TO_PERSIAN_DIGITS_SOURCE}
       initTheme();
       lucide.createIcons();
       await checkAuth();
-      document.getElementById('landing-page').hidden = !!currentUser;
-      document.getElementById('dashboard-shell').hidden = !currentUser;
       if (!currentUser) {
         const authError = new URLSearchParams(window.location.search).get('auth_error');
         if (authError) {
           showConfirmDialog({ title: 'خطای ورود', message: authError, isAlertOnly: true, color: 'rose', icon: 'alert-circle', confirmText: 'متوجه شدم' });
           window.history.replaceState({}, document.title, window.location.pathname);
         }
-        return;
       }
       await loadExercises();
       
@@ -3123,12 +3113,13 @@ ${TO_PERSIAN_DIGITS_SOURCE}
       });
 
       if (filtered.length === 0) {
-        grid.innerHTML = \`
-          <div class="col-span-full py-12 text-center text-zinc-400">
-            <svg class="w-8 h-8 mx-auto text-zinc-600 mb-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="m13.5 8.5-5 5"/><path d="m8.5 8.5 5 5"/></svg>
-            <p class="text-xs">حرکتی با این مشخصات یافت نشد.</p>
-          </div>
-        \`;
+        grid.innerHTML = kitEmpty({
+          icon: 'search-x',
+          title: 'حرکتی با این مشخصات یافت نشد.',
+          compact: true,
+          className: 'col-span-full'
+        });
+        if (window.lucide) lucide.createIcons();
         return;
       }
 

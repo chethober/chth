@@ -12,8 +12,8 @@ export function renderInstallHead(): string {
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="application-name" content="جسم و اندیشه">
   <style>
-    .sync-pill { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 0.6rem); left: 50%; transform: translateX(-50%);
-      z-index: 70; display: inline-flex; align-items: center; gap: var(--chth-space-8); max-width: calc(100vw - 2rem);
+    .sync-pill { position: fixed; inset-block-start: calc(env(safe-area-inset-top, 0px) + 0.6rem); inset-inline: 0; margin-inline: auto; inline-size: fit-content;
+      z-index: 70; display: inline-flex; align-items: center; gap: var(--chth-space-8); max-inline-size: calc(100vw - 2rem);
       padding: var(--chth-space-6) var(--chth-space-14); border-radius: var(--chth-radius-full); font-size: var(--chth-text-12); font-weight: 600; white-space: nowrap;
       background: var(--surface-2); color: var(--text-2); border: 1px solid var(--line); box-shadow: 0 6px 20px rgba(0,0,0,0.18); }
     .sync-pill[data-state="offline"] { color: var(--gold); background: var(--gold-soft); border-color: transparent; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
@@ -26,7 +26,7 @@ export function renderInstallHead(): string {
       align-items: center;
       animation: chth-toast-in var(--chth-dur-400) var(--chth-dur-600) var(--chth-ease-out) both;
       border-radius: var(--chth-radius-24);
-      bottom: var(--chth-bottom-safe);
+      inset-block-end: calc(var(--chth-bottom-safe) + 5.25rem);
       display: flex;
       font-family: var(--chth-font-sans);
       font-size: var(--chth-text-13);
@@ -34,15 +34,16 @@ export function renderInstallHead(): string {
       inset-inline-end: 1rem;
       inset-inline-start: auto;
       line-height: 1.45;
-      max-width: min(24rem, calc(100vw - 2rem));
-      padding: var(--chth-space-12) var(--chth-space-12) var(--chth-space-12) var(--chth-space-14);
+      max-inline-size: min(24rem, calc(100vw - 2rem));
+      padding-block: var(--chth-space-12);
+      padding-inline: var(--chth-space-14) var(--chth-space-12);
       position: fixed;
       transition: opacity var(--chth-dur-200) ease, transform var(--chth-dur-200) ease;
       z-index: var(--chth-z-cookies);
     }
     .install-banner[hidden] { display: none !important; }
-    .install-banner p { flex: 1; margin: 0; min-width: 0; }
-    .install-banner p strong { display: block; font-size: var(--chth-text-14); font-weight: 700; margin-bottom: 0.15em; }
+    .install-banner p { flex: 1; margin: 0; min-inline-size: 0; }
+    .install-banner p strong { display: block; font-size: var(--chth-text-14); font-weight: 700; margin-block-end: 0.15em; }
     .install-banner__ico { border-radius: var(--chth-radius-12); flex: none; height: 2rem; width: 2rem; }
     .install-banner__close {
       background: none; border: 0; border-radius: var(--chth-radius-full); color: inherit; cursor: pointer;
@@ -58,12 +59,17 @@ export function renderInstallHead(): string {
       transition: opacity var(--chth-dur-250) ease, transform var(--chth-dur-250) var(--chth-ease-out);
     }
     .chth-cookies.chth-dismissing { opacity: 0; transform: translateY(10px) scale(0.97); pointer-events: none; }
-    /* Stack above the cookie notice when both are up (same corner on small screens). */
+    /* Stack cleanly above the mobile bottom nav and cookie notice on small phones (including 320x568). */
     @media (max-width: 640px) {
-      .install-banner { inset-inline: 0.75rem; max-width: none; }
+      .install-banner { inset-inline: 0.75rem; inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 5.25rem); max-inline-size: none; }
       :root:has(.chth-cookies:not([hidden]):not(.chth-dismissing)) .install-banner:not([hidden]):not(.chth-dismissing) {
-        bottom: calc(var(--chth-bottom-safe) + 5.75rem);
+        inset-block-end: calc(env(safe-area-inset-bottom, 0px) + 10.5rem);
       }
+    }
+    @media (max-width: 380px) {
+      .install-banner { inset-inline: 0.5rem; gap: 0.5rem; padding-block: 0.5rem; padding-inline: 0.625rem; font-size: var(--chth-text-12); }
+      .install-banner p strong { font-size: var(--chth-text-13); }
+      .install-banner__ico { height: 1.75rem; width: 1.75rem; }
     }
     @media (prefers-reduced-motion: reduce) {
       .sync-pill[data-state="syncing"] .sync-dot { animation: none; }

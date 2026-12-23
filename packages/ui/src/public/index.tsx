@@ -1,0 +1,439 @@
+import React from 'react';
+import { Coffee, Minus, Plus, ShoppingBag, Sparkles } from 'lucide-react';
+import { Dialog } from '../react/Dialog.tsx';
+import { Button, Field, Input } from '../react/primitives.tsx';
+
+export interface StorefrontNavLink {
+  path: string;
+  label: string;
+  active?: boolean;
+}
+
+export function StorefrontShell({
+  businessName,
+  logoUrl,
+  nav = [],
+  onNavigate,
+  controls,
+  children,
+}: {
+  businessName: string;
+  logoUrl?: string;
+  nav?: StorefrontNavLink[];
+  onNavigate?: (path: string) => void;
+  controls?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="sf">
+      <div className="sf-inner">
+        <header className="sf-header">
+          <button
+            type="button"
+            className="sf-brand"
+            onClick={() => onNavigate?.('/')}
+          >
+            {logoUrl ? (
+              <img src={logoUrl} alt={businessName} />
+            ) : (
+              <span className="sf-brand-mark" aria-hidden="true">
+                {businessName.trim().slice(0, 1) || 'C'}
+              </span>
+            )}
+            <span>{businessName}</span>
+          </button>
+
+          {nav.length > 0 && (
+            <nav className="sf-nav" aria-label="Site">
+              {nav.map((item) => (
+                <button
+                  key={item.path}
+                  type="button"
+                  className="sf-nav-link"
+                  aria-current={item.active ? 'page' : undefined}
+                  onClick={() => onNavigate?.(item.path)}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+          )}
+
+          {controls && <div className="sf-controls">{controls}</div>}
+        </header>
+
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function StorefrontHero({
+  businessName,
+  eyebrow,
+  tagline,
+  shoutOut,
+  logoUrl,
+  isOpen,
+  openLabel,
+  closedLabel,
+  extraMeta,
+  actions,
+}: {
+  businessName: string;
+  eyebrow?: string;
+  tagline?: string;
+  shoutOut?: string;
+  logoUrl?: string;
+  isOpen?: boolean;
+  openLabel?: string;
+  closedLabel?: string;
+  extraMeta?: React.ReactNode;
+  actions?: React.ReactNode;
+}) {
+  return (
+    <section className="sf-hero">
+      <div>
+        {eyebrow && <div className="sf-hero-eyebrow">{eyebrow}</div>}
+        <h1>{businessName}</h1>
+        {tagline && <p className="sf-tagline">{tagline}</p>}
+        {shoutOut && (
+          <div className="sf-shout">
+            <Sparkles width={15} height={15} aria-hidden="true" />
+            <span>{shoutOut}</span>
+          </div>
+        )}
+        <div className="sf-hero-status">
+          {isOpen !== undefined && (
+            <span className={`sf-open-pill ${isOpen ? 'is-open' : ''}`}>
+              <i className="sf-open-dot" aria-hidden="true" />
+              <span>{isOpen ? openLabel : closedLabel}</span>
+            </span>
+          )}
+          {extraMeta}
+        </div>
+        {actions && <div className="sf-controls" style={{ marginBlockStart: 16 }}>{actions}</div>}
+      </div>
+
+      <div>
+        {logoUrl ? (
+          <img className="sf-hero-logo" src={logoUrl} alt={businessName} />
+        ) : (
+          <div className="sf-hero-monogram" aria-hidden="true">
+            {businessName.trim().slice(0, 1) || 'C'}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+export function PromotionsStrip({
+  promos,
+}: {
+  promos: { id: string; title: string; badge: string }[];
+}) {
+  if (!promos.length) return null;
+  return (
+    <div className="sf-promos" role="region" aria-label="Promotions">
+      {promos.map((p) => (
+        <div key={p.id} className="sf-promo-card">
+          <span className="sf-promo-badge">{p.badge}</span>
+          <span>{p.title}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function CategoryRail({
+  categories,
+  selectedId,
+  allLabel,
+  onSelect,
+}: {
+  categories: { id: string; name: string }[];
+  selectedId: string;
+  allLabel: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className="sf-rail" role="tablist">
+      <button
+        type="button"
+        className="sf-rail-chip"
+        aria-pressed={selectedId === 'all'}
+        onClick={() => onSelect('all')}
+      >
+        {allLabel}
+      </button>
+      {categories.map((cat) => (
+        <button
+          key={cat.id}
+          type="button"
+          className="sf-rail-chip"
+          aria-pressed={selectedId === cat.id}
+          onClick={() => onSelect(cat.id)}
+        >
+          {cat.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function StorefrontItemCard({
+  name,
+  description,
+  imageUrl,
+  priceLabel,
+  badge,
+  soldOut,
+  soldOutLabel,
+  addLabel,
+  onOpen,
+  onAdd,
+}: {
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  priceLabel: string;
+  badge?: string;
+  soldOut?: boolean;
+  soldOutLabel?: string;
+  addLabel: string;
+  onOpen?: () => void;
+  onAdd: () => void;
+}) {
+  return (
+    <article className={`sf-card ${soldOut ? 'is-sold-out' : ''}`}>
+      <div className="sf-card-media" onClick={onOpen} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined}>
+        {imageUrl ? (
+          <img src={imageUrl} alt={name} loading="lazy" />
+        ) : (
+          <Coffee width={36} height={36} style={{ opacity: 0.35 }} aria-hidden="true" />
+        )}
+        {badge && !soldOut && <span className="sf-card-badge">{badge}</span>}
+        {soldOut && <span className="sf-card-soldout">{soldOutLabel || 'Sold out'}</span>}
+      </div>
+      <div className="sf-card-body">
+        <h3 className="sf-card-title" onClick={onOpen}>{name}</h3>
+        {description && <p className="sf-card-desc">{description}</p>}
+        <div className="sf-card-foot">
+          <span className="sf-price">{priceLabel}</span>
+          <button
+            type="button"
+            className="sf-add-btn"
+            disabled={soldOut}
+            onClick={onAdd}
+            aria-label={`${addLabel}: ${name}`}
+          >
+            <Plus width={15} height={15} aria-hidden="true" />
+            <span>{addLabel}</span>
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function ItemDetailSheet({
+  open,
+  onClose,
+  name,
+  description,
+  imageUrl,
+  priceLabel,
+  variants = [],
+  selectedVariantIds = [],
+  onToggleVariant,
+  forPerson = '',
+  forPersonLabel,
+  onForPersonChange,
+  quantity,
+  quantityLabel,
+  onQuantityChange,
+  addLabel,
+  onAddToCart,
+  disabled,
+}: {
+  open: boolean;
+  onClose: () => void;
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  priceLabel: string;
+  variants?: { id: string; group_name: string; name: string; priceLabel?: string }[];
+  selectedVariantIds?: string[];
+  onToggleVariant?: (id: string) => void;
+  forPerson?: string;
+  forPersonLabel?: string;
+  onForPersonChange?: (val: string) => void;
+  quantity: number;
+  quantityLabel: string;
+  onQuantityChange: (next: number) => void;
+  addLabel: string;
+  onAddToCart: () => void;
+  disabled?: boolean;
+}) {
+  const groups = new Map<string, typeof variants>();
+  for (const v of variants) {
+    const arr = groups.get(v.group_name) ?? [];
+    arr.push(v);
+    groups.set(v.group_name, arr);
+  }
+
+  return (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={name}
+      size="md"
+      footer={
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, inlineSize: '100%', flexWrap: 'wrap' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+            <Button size="sm" variant="secondary" aria-label="-" onClick={() => onQuantityChange(Math.max(1, quantity - 1))}>
+              <Minus width={14} height={14} />
+            </Button>
+            <strong style={{ minInlineSize: 24, textAlign: 'center' }}>{quantityLabel}</strong>
+            <Button size="sm" variant="secondary" aria-label="+" onClick={() => onQuantityChange(quantity + 1)}>
+              <Plus width={14} height={14} />
+            </Button>
+          </div>
+          <Button variant="primary" disabled={disabled} onClick={onAddToCart}>
+            {addLabel} · {priceLabel}
+          </Button>
+        </div>
+      }
+    >
+      <div className="sf-sheet" style={{ display: 'grid', gap: 14 }}>
+        {imageUrl && (
+          <img
+            src={imageUrl}
+            alt={name}
+            style={{ inlineSize: '100%', aspectRatio: '16 / 10', objectFit: 'cover', borderRadius: 16 }}
+          />
+        )}
+        {description && <p style={{ margin: 0, color: 'var(--sf-muted)', lineHeight: 1.65 }}>{description}</p>}
+
+        {[...groups.entries()].map(([groupName, opts]) => (
+          <div key={groupName} className="sf-option-group">
+            <strong style={{ fontSize: 13 }}>{groupName}</strong>
+            <div className="sf-option-row">
+              {opts.map((opt) => {
+                const active = selectedVariantIds.includes(opt.id);
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    className="sf-option-pill"
+                    aria-pressed={active}
+                    onClick={() => onToggleVariant?.(opt.id)}
+                  >
+                    <span>{opt.name}</span>
+                    {opt.priceLabel && <span style={{ opacity: 0.85 }}>{opt.priceLabel}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+        {forPersonLabel && onForPersonChange && (
+          <Field label={forPersonLabel}>
+            <Input value={forPerson} onChange={(e) => onForPersonChange(e.target.value)} />
+          </Field>
+        )}
+      </div>
+    </Dialog>
+  );
+}
+
+export function StickyCartBar({
+  countLabel,
+  label,
+  totalLabel,
+  onClick,
+}: {
+  countLabel: string;
+  label: string;
+  totalLabel: string;
+  onClick: () => void;
+}) {
+  return (
+    <div className="sf-cart-bar">
+      <button type="button" className="sf-cart-bar-btn" onClick={onClick}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+          <span className="sf-cart-count">{countLabel}</span>
+          <ShoppingBag width={17} height={17} aria-hidden="true" />
+          <span>{label}</span>
+        </span>
+        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{totalLabel}</span>
+      </button>
+    </div>
+  );
+}
+
+export function CheckoutSheet({
+  open,
+  onClose,
+  title,
+  children,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Dialog open={open} onClose={onClose} title={title} size="lg">
+      <div className="sf-sheet">{children}</div>
+    </Dialog>
+  );
+}
+
+export function OrderTrackingView({
+  title,
+  code,
+  steps,
+  items,
+  totalLabel,
+  children,
+}: {
+  title: string;
+  code: string;
+  steps: { label: string; active?: boolean }[];
+  items: { key: string; name: string; qtyLabel: string; totalLabel: string }[];
+  totalLabel?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <section className="sf-section">
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <h2>{title}</h2>
+        <strong dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>{code}</strong>
+      </div>
+      <div className="sf-steps">
+        {steps.map((s) => (
+          <span key={s.label} className={`sf-step ${s.active ? 'is-active' : ''}`}>
+            {s.label}
+          </span>
+        ))}
+      </div>
+      <div style={{ display: 'grid', gap: 6 }}>
+        {items.map((item) => (
+          <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', paddingBlock: 6, borderBlockEnd: '1px solid var(--sf-rule)', fontSize: 14 }}>
+            <span>{item.qtyLabel}× {item.name}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{item.totalLabel}</span>
+          </div>
+        ))}
+        {totalLabel && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', paddingBlockStart: 8, fontWeight: 800, fontSize: 16 }}>
+            <span>{totalLabel}</span>
+          </div>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}

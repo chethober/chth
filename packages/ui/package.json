@@ -13,6 +13,8 @@
     "./jalali": "./src/jalali.ts",
     "./money": "./src/money.ts",
     "./catalog": "./src/catalog/Catalog.tsx",
+    "./public": "./src/public/index.tsx",
+    "./public.css": "./src/styles/public.css",
     "./styles.css": "./src/styles/styles.css",
     "./brand.css": "./src/styles/brand.css",
     "./tokens.css": "./src/styles/tokens.css",

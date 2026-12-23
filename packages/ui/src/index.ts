@@ -12,6 +12,7 @@ export * from './react/locale.tsx';
 export * from './react/image.ts';
 export * from './i18n.tsx';
 export * from './money.ts';
+export * from './public/index.tsx';
 export * from './ChthChrome.tsx';
 export {
   toJalali,

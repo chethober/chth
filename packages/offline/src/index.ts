@@ -1,11 +1,60 @@
-/**
- * Offline hook types live on the module contract so #9 has one shape to implement.
- * The working desk cache today is `apps/tenant-node/src/web/offline.ts`.
- * Do not add a second IndexedDB database here until #9.
- */
 export type { OfflineHooks } from '@chth/module-sdk';
 
-export const OFFLINE_DB_NAME = 'chth_tenant_offline';
+export type {
+  CacheRecord,
+  ConflictPayload,
+  FlushReport,
+  OfflineBackend,
+  OfflineCryptoAdapter,
+  OfflineScope,
+  OfflineSurface,
+  OutboxEnqueueInput,
+  OutboxExecutionResult,
+  OutboxExecutor,
+  OutboxItem,
+  OutboxItemStatus,
+  OutboxResourceKind,
+  SyncStatusSnapshot,
+} from './types.ts';
 
-/** How long an admin snapshot may stay on the device. #9 enforces this. */
-export const OFFLINE_RETENTION_DAYS = 7;
+export {
+  OFFLINE_DB_NAME,
+  OFFLINE_DB_VERSION,
+  createIndexedDbBackend,
+  createMemoryOfflineBackend,
+} from './storage.ts';
+
+export {
+  DEFAULT_CACHE_MAX_BYTES,
+  DEFAULT_RETENTION_MS,
+  OFFLINE_RETENTION_DAYS,
+  OfflineCache,
+  buildCacheKey,
+  isCacheableResource,
+  requestPersistentStorage,
+} from './cache.ts';
+
+export {
+  OfflineOutbox,
+  SYNC_TAG,
+  computeBackoffMs,
+  startAutoSync,
+} from './outbox.ts';
+
+export {
+  CORE_OFFLINE_HOOKS,
+  collectOfflineHooks,
+} from './hooks.ts';
+
+export {
+  SW_SKIP_WAITING_MESSAGE,
+  SW_WIPE_MESSAGE,
+  enforceUserScope,
+  wipeOfflineData,
+} from './wipe.ts';
+
+export {
+  buildTenantServiceWorker,
+  classifySwRequest,
+} from './sw.ts';
+export type { SwStrategy } from './sw.ts';

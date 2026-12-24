@@ -1,16 +1,23 @@
 # packages/offline
 
-`@chth/offline`. Shared offline constants for admin and Daily PWAs. ADR-005. The implementation is issue #9.
+`@chth/offline`. Shared offline-first cache, ordered idempotent outbox, conflict policy helpers, service worker strategy, logout wipe, and React hooks for Admin and Daily PWAs. See ADR-005, ADR-016, and `docs/guides/offline.md`.
 
 ## Commands
 
 ```bash
 pnpm --filter @chth/offline typecheck
 pnpm --filter @chth/offline build
+pnpm --filter @chth/offline test
 ```
 
-## What is here
+## Exports
 
-`OFFLINE_DB_NAME` (`chth_tenant_offline`), `OFFLINE_RETENTION_DAYS` (7), and the `OfflineHooks` type re-exported from `@chth/module-sdk`.
+- `@chth/offline`: `OfflineCache`, `OfflineOutbox`, `createIndexedDbBackend`, `createMemoryOfflineBackend`, `wipeOfflineData`, `enforceUserScope`, `classifySwRequest`, `buildTenantServiceWorker`, `CORE_OFFLINE_HOOKS`, `collectOfflineHooks`, `computeBackoffMs`, `startAutoSync`, `OFFLINE_DB_NAME`, `OFFLINE_RETENTION_DAYS`, `DEFAULT_CACHE_MAX_BYTES`.
+- `@chth/offline/react`: `useOfflineStatus`, `useOutboxState`, `useCachedResource`.
 
-The database that actually opens today is `apps/tenant-node/src/web/offline.ts`. Do not open a second IndexedDB in this package before #9. Modules declare `offline.cacheKeys` and `offline.outboxHandlers` on their manifest.
+## Hard rules
+
+- Admin and Daily (`desk`) surfaces only; never cache public storefront pages or `/api/auth/*`.
+- Never store tokens, passwords, or secrets in IndexedDB.
+- Money, stock, and order-status mutations are never auto-overwritten on `409 Conflict`.
+- Wipe IndexedDB + Cache Storage + SW caches on logout, `401` session expiry, or user switch.

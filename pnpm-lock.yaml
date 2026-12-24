@@ -655,6 +655,15 @@ importers:
       '@chth/tsconfig':
         specifier: workspace:*
         version: link:../tsconfig
+      '@types/node':
+        specifier: ^22.10.7
+        version: 22.20.7
+      '@types/react':
+        specifier: ^18.3.18
+        version: 18.3.32
+      react:
+        specifier: ^18.3.1
+        version: 18.3.1
       typescript:
         specifier: ^5.7.3
         version: 5.9.3

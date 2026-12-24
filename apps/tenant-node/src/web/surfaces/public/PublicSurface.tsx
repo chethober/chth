@@ -28,6 +28,7 @@ import { PublicBrandingPages, type PublicBrandingPageKind } from '../../branding
 const ServicePublicPanel = lazy(() => import('@chth/module-service/web/public'));
 const StorePublicPanel = lazy(() => import('@chth/module-store/web/public'));
 const CafePublicPanel = lazy(() => import('@chth/module-cafe/web/public'));
+const GymPublicPanel = lazy(() => import('@chth/module-gym/web/public'));
 
 function surfaceUrl(target: 'daily' | 'admin'): string {
   if (typeof window === 'undefined') return `/${target}`;
@@ -188,6 +189,9 @@ export default function PublicSurface({
   const isStoreRoute = pathname === '/store' || pathname.startsWith('/store/');
   const storeTrackMatch = pathname.match(/^\/store\/track\/([^/]+)/);
   const storeTrackCode = storeTrackMatch ? decodeURIComponent(storeTrackMatch[1]!) : undefined;
+  const isGymRoute = pathname === '/gym' || pathname.startsWith('/gym/');
+  const gymSharedMatch = pathname.match(/^\/gym\/shared\/([^/]+)/);
+  const gymSharedToken = gymSharedMatch ? decodeURIComponent(gymSharedMatch[1]!) : undefined;
   const manageMatch = pathname.match(/^\/book\/manage\/([^/]+)$/);
   const manageToken = manageMatch ? decodeURIComponent(manageMatch[1]!) : undefined;
   const bookingOnlyRoute = pathname === '/book' || Boolean(manageToken);
@@ -200,6 +204,7 @@ export default function PublicSurface({
     { path: '/contact', label: bt.navContact, active: pathname === '/contact' },
     { path: '/feedback', label: bt.navFeedback, active: pathname === '/feedback' },
     { path: '/partnership', label: bt.navPartnership, active: pathname === '/partnership' },
+    ...(enabledModules.includes('gym') ? [{ path: '/gym', label: lang === 'fa' ? 'باشگاه' : 'Gym', active: isGymRoute }] : []),
     ...(enabledModules.includes('service') ? [{ path: '/book', label: lang === 'fa' ? 'رزرو نوبت' : 'Book', active: bookingOnlyRoute }] : []),
     ...(enabledModules.includes('store') ? [{ path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isStoreRoute }] : []),
   ];
@@ -388,12 +393,33 @@ export default function PublicSurface({
             onNavigate={navigate}
           />
         </Suspense>
+      ) : isGymRoute ? (
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری باشگاه...' : 'Loading gym...'}</Notice>}>
+          <GymPublicPanel
+            businessName={businessName}
+            tagline={settings?.tagline || undefined}
+            logoUrl={settings?.logo_url || undefined}
+            sharedToken={gymSharedToken}
+            onNavigate={navigate}
+          />
+        </Suspense>
       ) : isMenuRoute ? (
         <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری منو...' : 'Loading menu...'}</Notice>}>
           <CafePublicPanel trackCodeParam={menuTrackCode} tableIdParam={tableParam || undefined} onNavigate={navigate} />
         </Suspense>
       ) : (
         <>
+          {enabledModules.includes('gym') && !enabledModules.includes('cafe') && (
+            <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری باشگاه...' : 'Loading gym...'}</Notice>}>
+              <GymPublicPanel
+                businessName={businessName}
+                tagline={settings?.tagline || undefined}
+                logoUrl={settings?.logo_url || undefined}
+                onNavigate={navigate}
+              />
+            </Suspense>
+          )}
+
           {cafeConfig.publicSections
             .filter((sec) => sec.enabled)
             .map((sec) => renderCafeSection(sec.id))}

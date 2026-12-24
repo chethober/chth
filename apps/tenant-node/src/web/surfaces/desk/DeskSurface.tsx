@@ -29,6 +29,7 @@ import { DeskShiftsSection } from './sections/DeskShiftsSection.tsx';
 const CafeDeskPanel = lazy(() => import('@chth/module-cafe/web/desk'));
 const ServiceDeskPanel = lazy(() => import('@chth/module-service/web/desk'));
 const StoreDeskPanel = lazy(() => import('@chth/module-store/web/desk'));
+const GymDeskPanel = lazy(() => import('@chth/module-gym/web/desk'));
 
 type DeskTab = 'pos' | 'orders' | 'kds' | 'book' | 'store' | 'gym' | 'inbox' | 'tasks' | 'shifts';
 
@@ -72,8 +73,6 @@ export default function DeskSurface({
   const [inboxItems, setInboxItems] = useState<BrandingInboxItem[]>([]);
   const [inboxFilter, setInboxFilter] = useState<'all' | 'new' | 'in_progress' | 'resolved'>('new');
   const [unreadInbox, setUnreadInbox] = useState(0);
-  const [checkinId, setCheckinId] = useState('');
-  const [checkinMsg, setCheckinMsg] = useState<string | null>(null);
 
   // Quick POS state
   const [posSearch, setPosSearch] = useState('');
@@ -681,21 +680,9 @@ export default function DeskSurface({
       )}
 
       {tab === 'gym' && (
-        <Card title={tr('Member Check-in')} subtitle={tr('Fast desk check-in via customer ID or QR')}>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void apiJson('/api/modules/gym/checkins', { method: 'POST', body: JSON.stringify({ customer_id: checkinId }) })
-                .then(() => { setCheckinMsg(checkinId); setCheckinId(''); })
-                .catch(() => setCheckinMsg(null));
-            }}
-            style={{ display: 'flex', gap: 8, maxWidth: 420 }}
-          >
-            <Input placeholder={tr('Customer ID')} value={checkinId} onChange={(e) => setCheckinId(e.target.value)} required />
-            <Button variant="primary" type="submit">{tr('Check In')}</Button>
-          </form>
-          {checkinMsg && <div style={{ marginTop: 10 }}><Notice tone="success">{checkinMsg}</Notice></div>}
-        </Card>
+        <Suspense fallback={<Notice>{tr('Loading gym check-in…')}</Notice>}>
+          <GymDeskPanel />
+        </Suspense>
       )}
 
       {tab === 'inbox' && (

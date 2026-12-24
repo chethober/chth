@@ -3,6 +3,29 @@ import type { TenantEnv } from '../env.ts';
 import { requireAuth } from './auth.ts';
 import { bumpSyncVersion, ensureTenantSeeds } from './db.ts';
 
+import {
+  DAILY_TAB_REGISTRY,
+  PUBLIC_BLOCK_REGISTRY,
+  VERTICAL_PAGE_SECTIONS,
+  clearDraftModuleLayout,
+  parseDraftModuleLayout,
+  parseEnabledModules,
+  parseTenantModuleLayout,
+  serializeTenantModuleLayout,
+  validateEnabledModulesInput,
+  validateModuleLayoutUpdate,
+} from '../../shared/moduleLayout.ts';
+
+function isPlainJsonObjectString(raw: unknown): boolean {
+  if (typeof raw !== 'string') return false;
+  try {
+    const parsed = JSON.parse(raw);
+    return Boolean(parsed && typeof parsed === 'object' && !Array.isArray(parsed));
+  } catch {
+    return false;
+  }
+}
+
 export function registerSettingsRoutes(app: Hono<TenantEnv>) {
   app.get('/api/settings', async (c) => {
     let row = await c.env.DB.prepare('SELECT * FROM business_settings WHERE id = ?')
@@ -62,7 +85,24 @@ export function registerSettingsRoutes(app: Hono<TenantEnv>) {
     for (const col of allowed) {
       if (col in body) {
         const val = body[col];
-        fields.push([col, typeof val === 'object' && val !== null ? JSON.stringify(val) : val]);
+        const serialized = typeof val === 'object' && val !== null ? JSON.stringify(val) : val;
+        if (col === 'enabled_modules_json') {
+          const check = validateEnabledModulesInput(serialized);
+          if (!check.ok) {
+            return c.json({ success: false, error: 'invalid_enabled_modules', message: check.error }, 400);
+          }
+          fields.push([col, JSON.stringify(check.value)]);
+          continue;
+        }
+        if (col === 'module_configs_json') {
+          if (!isPlainJsonObjectString(serialized)) {
+            return c.json(
+              { success: false, error: 'invalid_module_configs', message: 'module_configs_json must be a JSON object.' },
+              400,
+            );
+          }
+        }
+        fields.push([col, serialized]);
       }
     }
     if (!fields.length) return c.json({ success: false, message: 'No updatable fields provided.' }, 400);
@@ -80,6 +120,157 @@ export function registerSettingsRoutes(app: Hono<TenantEnv>) {
       .run();
     await bumpSyncVersion(c.env.DB);
     return c.json({ success: true });
+  });
+
+  app.get('/api/modules/layout', async (c) => {
+    await ensureTenantSeeds(c.env.DB, c.env);
+    const row = await c.env.DB.prepare(
+      'SELECT enabled_modules_json, module_configs_json FROM business_settings WHERE id = ?',
+    )
+      .bind('business_config')
+      .first<{ enabled_modules_json?: string | null; module_configs_json?: string | null }>();
+    const enabledModules = parseEnabledModules(row?.enabled_modules_json);
+    const layout = parseTenantModuleLayout(row?.module_configs_json);
+    const draft = parseDraftModuleLayout(row?.module_configs_json);
+    const isAdmin = Boolean(c.get('authed') && c.get('surface') === 'admin');
+    return c.json({
+      data: {
+        enabledModules,
+        layout,
+        hasDraft: Boolean(draft),
+        draft: isAdmin ? draft : null,
+        registry: {
+          publicBlocks: PUBLIC_BLOCK_REGISTRY,
+          dailyTabs: DAILY_TAB_REGISTRY,
+          verticals: VERTICAL_PAGE_SECTIONS,
+        },
+      },
+    });
+  });
+
+  app.put('/api/modules/layout', requireAuth(['admin']), async (c) => {
+    const body = await c.req.json().catch(() => null);
+    const checked = validateModuleLayoutUpdate(body);
+    if (!checked.ok) {
+      return c.json(
+        { success: false, error: 'invalid_layout', message: checked.errors.join('; '), errors: checked.errors },
+        400,
+      );
+    }
+    await ensureTenantSeeds(c.env.DB, c.env);
+    const row = await c.env.DB.prepare(
+      'SELECT enabled_modules_json, module_configs_json FROM business_settings WHERE id = ?',
+    )
+      .bind('business_config')
+      .first<{ enabled_modules_json?: string | null; module_configs_json?: string | null }>();
+
+    const now = new Date().toISOString();
+    const { enabledModules, layout, mode } = checked.value;
+    if (mode === 'draft') {
+      const nextConfigsJson = serializeTenantModuleLayout(row?.module_configs_json, layout, {
+        mode: 'draft',
+        draftEnabledModules: enabledModules,
+      });
+      await c.env.DB.prepare(
+        `INSERT INTO business_settings (id, module_configs_json, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET module_configs_json = excluded.module_configs_json, updated_at = excluded.updated_at`,
+      )
+        .bind('business_config', nextConfigsJson, now)
+        .run();
+      return c.json({
+        success: true,
+        data: {
+          enabledModules: parseEnabledModules(row?.enabled_modules_json),
+          layout: parseTenantModuleLayout(row?.module_configs_json),
+          hasDraft: true,
+          draft: parseDraftModuleLayout(nextConfigsJson),
+        },
+      });
+    }
+
+    const nextConfigsJson = serializeTenantModuleLayout(row?.module_configs_json, layout, {
+      mode: 'publish',
+      clearDraft: true,
+    });
+    const nextEnabledJson = JSON.stringify(enabledModules);
+    await c.env.DB.prepare(
+      `INSERT INTO business_settings (id, module_configs_json, enabled_modules_json, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET module_configs_json = excluded.module_configs_json, enabled_modules_json = excluded.enabled_modules_json, updated_at = excluded.updated_at`,
+    )
+      .bind('business_config', nextConfigsJson, nextEnabledJson, now)
+      .run();
+    await bumpSyncVersion(c.env.DB);
+    return c.json({
+      success: true,
+      data: {
+        enabledModules,
+        layout,
+        hasDraft: false,
+        draft: null,
+      },
+    });
+  });
+
+  app.post('/api/modules/layout/publish', requireAuth(['admin']), async (c) => {
+    await ensureTenantSeeds(c.env.DB, c.env);
+    const row = await c.env.DB.prepare(
+      'SELECT enabled_modules_json, module_configs_json FROM business_settings WHERE id = ?',
+    )
+      .bind('business_config')
+      .first<{ enabled_modules_json?: string | null; module_configs_json?: string | null }>();
+    const draft = parseDraftModuleLayout(row?.module_configs_json);
+    if (!draft) {
+      return c.json({ success: false, error: 'no_draft', message: 'No unpublished draft layout exists.' }, 400);
+    }
+    const enabledModules = draft.enabledModules ?? parseEnabledModules(row?.enabled_modules_json);
+    const nextConfigsJson = serializeTenantModuleLayout(row?.module_configs_json, draft.layout, {
+      mode: 'publish',
+      clearDraft: true,
+    });
+    const nextEnabledJson = JSON.stringify(enabledModules);
+    const now = new Date().toISOString();
+    await c.env.DB.prepare(
+      `INSERT INTO business_settings (id, module_configs_json, enabled_modules_json, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET module_configs_json = excluded.module_configs_json, enabled_modules_json = excluded.enabled_modules_json, updated_at = excluded.updated_at`,
+    )
+      .bind('business_config', nextConfigsJson, nextEnabledJson, now)
+      .run();
+    await bumpSyncVersion(c.env.DB);
+    return c.json({
+      success: true,
+      data: {
+        enabledModules,
+        layout: draft.layout,
+        hasDraft: false,
+        draft: null,
+      },
+    });
+  });
+
+  app.post('/api/modules/layout/discard-draft', requireAuth(['admin']), async (c) => {
+    await ensureTenantSeeds(c.env.DB, c.env);
+    const row = await c.env.DB.prepare(
+      'SELECT enabled_modules_json, module_configs_json FROM business_settings WHERE id = ?',
+    )
+      .bind('business_config')
+      .first<{ enabled_modules_json?: string | null; module_configs_json?: string | null }>();
+    const nextConfigsJson = clearDraftModuleLayout(row?.module_configs_json);
+    const now = new Date().toISOString();
+    await c.env.DB.prepare(
+      `INSERT INTO business_settings (id, module_configs_json, updated_at) VALUES (?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET module_configs_json = excluded.module_configs_json, updated_at = excluded.updated_at`,
+    )
+      .bind('business_config', nextConfigsJson, now)
+      .run();
+    return c.json({
+      success: true,
+      data: {
+        enabledModules: parseEnabledModules(row?.enabled_modules_json),
+        layout: parseTenantModuleLayout(nextConfigsJson),
+        hasDraft: false,
+        draft: null,
+      },
+    });
   });
 
   // Upload media to R2 when provisioned, or cleanly instruct client to use external URL fallback

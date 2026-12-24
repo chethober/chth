@@ -159,6 +159,33 @@ export const cafeModule = defineModule({
     desk: { id: 'cafe.desk.kds', title: { fa: 'آشپزخانه', en: 'Kitchen' }, component: './web/desk.tsx' },
     admin: { id: 'cafe.admin.tables', title: { fa: 'مدیریت کافه', en: 'Cafe Admin' }, component: './web/admin.tsx' },
   },
+  blocks: [
+    {
+      id: 'cafe.menu',
+      owner: 'cafe',
+      surface: 'public',
+      title: { fa: 'منوی کافه', en: 'Cafe menu' },
+      description: { fa: 'دسته‌بندی‌ها و آیتم‌های منوی کافه.', en: 'Cafe menu categories and photo-first items.' },
+      defaultOrder: 40,
+      defaultEnabled: true,
+      settingsSchema: [
+        { type: 'string', name: 'heading', label: { fa: 'عنوان بخش', en: 'Section heading' } },
+        { type: 'number', name: 'maxItems', label: { fa: 'حداکثر آیتم در صفحه اصلی', en: 'Max items on home' }, min: 1, max: 60, default: 12 },
+        { type: 'boolean', name: 'showCategories', label: { fa: 'نمایش نوار دسته‌بندی', en: 'Show category rail' }, default: true },
+      ],
+    },
+    {
+      id: 'kds',
+      owner: 'cafe',
+      surface: 'desk',
+      title: { fa: 'صف آشپزخانه (KDS)', en: 'Kitchen KDS' },
+      description: { fa: 'مدیریت تیکت‌های بار و آشپزخانه و وضعیت ۸۶.', en: 'Bar/kitchen ticket queue and 86 controls.' },
+      defaultOrder: 30,
+      defaultEnabled: true,
+      permissions: ['cafe'],
+      settingsSchema: [],
+    },
+  ],
   settings: [],
   i18n: { fa, en },
   offline: {

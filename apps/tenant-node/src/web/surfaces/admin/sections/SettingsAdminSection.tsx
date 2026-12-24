@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Badge,
   Button,
   Card,
   Field,
@@ -8,21 +7,12 @@ import {
   Input,
   Notice,
   Select,
-  SortableList,
-  Switch,
   ToggleRow,
   useUiTranslator,
 } from '@chth/ui';
-import type { BusinessSettings, ModuleId } from '@chth/types';
+import type { BusinessSettings } from '@chth/types';
 import { apiJson } from '../../../offline.ts';
-import {
-  parseCafeModuleConfig,
-  parseEnabledModules,
-  serializeCafeModuleConfig,
-  type CafeDailyTabId,
-  type CafeModuleConfig,
-  type CafePublicSectionId,
-} from '../../../cafeConfig.ts';
+import { ModuleLayoutEditor } from './ModuleLayoutEditor.tsx';
 
 export function SettingsAdminSection({
   settings,
@@ -37,19 +27,8 @@ export function SettingsAdminSection({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const [cafeConfig, setCafeConfig] = useState<CafeModuleConfig>(() =>
-    parseCafeModuleConfig(settings.module_configs_json),
-  );
-  const [enabledModules, setEnabledModules] = useState<string[]>(() =>
-    parseEnabledModules(settings.enabled_modules_json),
-  );
-  const [layoutSaved, setLayoutSaved] = useState(false);
-  const [layoutErr, setLayoutErr] = useState<string | null>(null);
-
   useEffect(() => {
     setForm(settings);
-    setCafeConfig(parseCafeModuleConfig(settings.module_configs_json));
-    setEnabledModules(parseEnabledModules(settings.enabled_modules_json));
   }, [settings]);
 
   const saveSettings = async (e: React.FormEvent) => {
@@ -88,51 +67,6 @@ export function SettingsAdminSection({
     } finally {
       setSaving(false);
     }
-  };
-
-  const saveModuleLayout = async () => {
-    setLayoutSaved(false);
-    setLayoutErr(null);
-    try {
-      const module_configs_json = serializeCafeModuleConfig(form.module_configs_json, cafeConfig);
-      const enabled_modules_json = JSON.stringify(enabledModules);
-      await apiJson('/api/settings', {
-        method: 'PUT',
-        body: JSON.stringify({ module_configs_json, enabled_modules_json }),
-      });
-      const reloaded = await apiJson<{ data: BusinessSettings }>('/api/settings');
-      if (reloaded.data) {
-        onSettingsChange(reloaded.data);
-      }
-      setLayoutSaved(true);
-    } catch (err) {
-      setLayoutErr(err instanceof Error ? err.message : tr('Could not save changes.'));
-    }
-  };
-
-  const toggleModule = (m: ModuleId, on: boolean) => {
-    setEnabledModules((prev) => {
-      const set = new Set(prev);
-      if (on) set.add(m);
-      else if (set.size > 1) set.delete(m);
-      return [...set];
-    });
-  };
-
-  const reorderPublic = (ids: string[]) => {
-    const map = new Map(cafeConfig.publicSections.map((s) => [s.id, s]));
-    setCafeConfig((cfg) => ({
-      ...cfg,
-      publicSections: ids.map((id) => map.get(id as CafePublicSectionId)!).filter(Boolean),
-    }));
-  };
-
-  const reorderDaily = (ids: string[]) => {
-    const map = new Map(cafeConfig.dailyTabs.map((t) => [t.id, t]));
-    setCafeConfig((cfg) => ({
-      ...cfg,
-      dailyTabs: ids.map((id) => map.get(id as CafeDailyTabId)!).filter(Boolean),
-    }));
   };
 
   return (
@@ -212,100 +146,7 @@ export function SettingsAdminSection({
         </form>
       </Card>
 
-      <Card
-        title={tr('Modules')}
-        subtitle={tr('All four modules are free — choose what appears on your public and Daily apps')}
-        action={
-          <Button variant="primary" size="sm" onClick={() => void saveModuleLayout()}>
-            {tr('Save module layout')}
-          </Button>
-        }
-      >
-        {layoutSaved && <div style={{ marginBottom: 12 }}><Notice tone="success">{tr('Module layout saved.')}</Notice></div>}
-        {layoutErr && <div style={{ marginBottom: 12 }}><Notice tone="danger">{layoutErr}</Notice></div>}
-
-        <div style={{ display: 'grid', gap: 18 }}>
-          <div>
-            <div style={{ fontWeight: 600, marginBottom: 8 }}>{tr('Active modules')}</div>
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-              {(['cafe', 'gym', 'service', 'store'] as ModuleId[]).map((m) => (
-                <div key={m} style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                  <Switch
-                    label={tr(`Module: ${m}`)}
-                    checked={enabledModules.includes(m)}
-                    onChange={(on) => toggleModule(m, on)}
-                  />
-                  <Badge tone={enabledModules.includes(m) ? 'accent' : 'neutral'}>{tr(`Module: ${m}`)}</Badge>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>{tr('Cafe Public Page Sections')}</div>
-            <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--ws-muted)' }}>
-              {tr('Choose which sections appear on the cafe home page and drag or move them to set their order')}
-            </p>
-            <SortableList
-              ids={cafeConfig.publicSections.map((s) => s.id)}
-              label={tr('Cafe Public Page Sections')}
-              onChange={reorderPublic}
-              render={(id) => {
-                const sec = cafeConfig.publicSections.find((s) => s.id === id)!;
-                const label = tr(`Cafe section: ${sec.id}`);
-                return {
-                  name: label,
-                  title: label,
-                  aside: (
-                    <Switch
-                      label={label}
-                      checked={sec.enabled}
-                      onChange={(enabled) =>
-                        setCafeConfig((cfg) => ({
-                          ...cfg,
-                          publicSections: cfg.publicSections.map((s) => (s.id === sec.id ? { ...s, enabled } : s)),
-                        }))
-                      }
-                    />
-                  ),
-                };
-              }}
-            />
-          </div>
-
-          <div>
-            <div style={{ fontWeight: 600, marginBottom: 4 }}>{tr('Cafe Daily Tabs')}</div>
-            <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--ws-muted)' }}>
-              {tr('Choose which Daily tabs appear for your cafe team and set their order')}
-            </p>
-            <SortableList
-              ids={cafeConfig.dailyTabs.map((t) => t.id)}
-              label={tr('Cafe Daily Tabs')}
-              onChange={reorderDaily}
-              render={(id) => {
-                const tab = cafeConfig.dailyTabs.find((t) => t.id === id)!;
-                const label = tr(`Daily tab: ${tab.id}`);
-                return {
-                  name: label,
-                  title: label,
-                  aside: (
-                    <Switch
-                      label={label}
-                      checked={tab.enabled}
-                      onChange={(enabled) =>
-                        setCafeConfig((cfg) => ({
-                          ...cfg,
-                          dailyTabs: cfg.dailyTabs.map((t) => (t.id === tab.id ? { ...t, enabled } : t)),
-                        }))
-                      }
-                    />
-                  ),
-                };
-              }}
-            />
-          </div>
-        </div>
-      </Card>
+      <ModuleLayoutEditor settings={settings} onSettingsChange={onSettingsChange} />
     </div>
   );
 }

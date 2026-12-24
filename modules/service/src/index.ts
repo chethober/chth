@@ -195,6 +195,41 @@ export const serviceModule = defineModule({
     desk: { id: 'service.desk.timeline', title: { fa: 'خط زمان', en: 'Timeline' }, component: './web/desk.tsx' },
     admin: { id: 'service.admin.schedule', title: { fa: 'برنامه', en: 'Schedule' }, component: './web/admin.tsx' },
   },
+  blocks: [
+    {
+      id: 'service.booking',
+      owner: 'service',
+      surface: 'public',
+      title: { fa: 'رزرو نوبت', en: 'Online booking' },
+      description: { fa: 'انتخاب خدمت، متخصص و زمان ۲۴ ساعته در تقویم جلالی.', en: 'Book services, specialists, and 24-hour Jalali slots.' },
+      defaultOrder: 70,
+      defaultEnabled: true,
+      settingsSchema: [
+        { type: 'string', name: 'heading', label: { fa: 'عنوان بخش', en: 'Section heading' } },
+        {
+          type: 'select',
+          name: 'defaultMode',
+          label: { fa: 'نمای پیش‌فرض', en: 'Default mode' },
+          options: [
+            { value: 'appointments', label: { fa: 'نوبت‌ها', en: 'Appointments' } },
+            { value: 'classes', label: { fa: 'کلاس‌ها', en: 'Classes' } },
+          ],
+          default: 'appointments',
+        },
+      ],
+    },
+    {
+      id: 'book',
+      owner: 'service',
+      surface: 'desk',
+      title: { fa: 'نوبت‌ها', en: 'Bookings' },
+      description: { fa: 'خط زمان روزانه و هفتگی نوبت‌ها.', en: 'Daily and weekly appointment timeline.' },
+      defaultOrder: 50,
+      defaultEnabled: true,
+      permissions: ['service', 'book'],
+      settingsSchema: [],
+    },
+  ],
   settings: [
     { key: 'time_zone', type: 'string', label: { fa: 'منطقه زمانی', en: 'Time zone' } },
     { key: 'default_granularity_minutes', type: 'number', label: { fa: 'بازه زمانی پیش‌فرض (دقیقه)', en: 'Default slot step (minutes)' } },

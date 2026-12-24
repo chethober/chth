@@ -900,10 +900,10 @@ html[data-motion='reduced'] .ws *, html[data-motion='reduced'] .ws *::before, ht
 .ws-sortable-row[data-dragging] { opacity: 0.55; box-shadow: var(--ws-shadow-lg); }
 .ws-sortable-row[data-over] { border-color: var(--ws-accent); }
 .ws-sortable[data-nested] .ws-sortable-row { background: var(--ws-sunken); padding-block: var(--chth-space-4); }
-.ws-sortable-head { display: flex; align-items: center; gap: var(--chth-space-8); min-height: 36px; }
+.ws-sortable-head { display: flex; align-items: center; gap: var(--chth-space-8); min-height: 36px; flex-wrap: wrap; }
 .ws-sortable-grip { flex: none; width: 16px; height: 16px; color: var(--ws-faint); cursor: grab; }
 .ws-sortable-row[data-dragging] .ws-sortable-grip { cursor: grabbing; }
-.ws-sortable-title { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--chth-space-8); font-size: var(--chth-text-14); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ws-sortable-title { flex: 1 1 140px; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: var(--chth-space-6); font-size: var(--chth-text-14); overflow-wrap: anywhere; }
 .ws-sortable-moves { display: flex; gap: var(--chth-space-2); }
 @media (pointer: coarse) { .ws-sortable-grip { display: none; } }
 

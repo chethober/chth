@@ -1,13 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  CORE_PUBLIC_BLOCKS,
   assertModuleRegistry,
   canonicalModuleId,
   canonicalModuleIds,
+  collectBlockRegistry,
   defineModule,
   hasModulePermission,
   mountModuleRoutes,
   planModuleMigrations,
+  validateBlockSettings,
   type ChthModule,
 } from '../src/index.ts';
 
@@ -119,4 +122,86 @@ test('assertModuleRegistry rejects two owners of one prefix', () => {
     ]),
     /shared/,
   );
+});
+
+test('defineModule validates optional blocks and rejects bad owner or duplicate id', () => {
+  const mod = sample({
+    blocks: [
+      {
+        id: 'cafe.menu',
+        owner: 'cafe',
+        surface: 'public',
+        title: { fa: 'منو', en: 'Menu' },
+        description: { fa: 'توضیح', en: 'Description' },
+        defaultOrder: 40,
+        defaultEnabled: true,
+        settingsSchema: [
+          { type: 'number', name: 'maxItems', label: { fa: 'تعداد', en: 'Max' }, min: 1, max: 20 },
+        ],
+      },
+    ],
+  });
+  const registry = collectBlockRegistry([mod]);
+  assert.ok(registry.publicBlocks.some((b) => b.id === 'cafe.menu'));
+  assert.ok(registry.publicBlocks.some((b) => b.id === 'hero'));
+  assert.ok(registry.publicBlocks.length === CORE_PUBLIC_BLOCKS.length + 1);
+
+  assert.throws(
+    () =>
+      sample({
+        blocks: [
+          {
+            id: 'gym.overview',
+            owner: 'gym',
+            surface: 'public',
+            title: { fa: 'باشگاه', en: 'Gym' },
+            description: { fa: 'توضیح', en: 'Description' },
+            defaultOrder: 50,
+            defaultEnabled: true,
+            settingsSchema: [],
+          },
+        ],
+      }),
+    /does not match/,
+  );
+});
+
+test('validateBlockSettings checks types, bounds, options, and unknown keys', () => {
+  const schema = [
+    { type: 'string' as const, name: 'heading', label: { fa: 'عنوان', en: 'Heading' } },
+    { type: 'number' as const, name: 'maxItems', label: { fa: 'تعداد', en: 'Max' }, min: 1, max: 12 },
+    { type: 'boolean' as const, name: 'showCategories', label: { fa: 'دسته‌ها', en: 'Categories' } },
+    {
+      type: 'select' as const,
+      name: 'defaultMode',
+      label: { fa: 'حالت', en: 'Mode' },
+      options: [
+        { value: 'appointments', label: { fa: 'نوبت', en: 'Appointments' } },
+        { value: 'classes', label: { fa: 'کلاس', en: 'Classes' } },
+      ],
+    },
+  ];
+  const ok = validateBlockSettings(schema, {
+    heading: '  منوی ویژه  ',
+    maxItems: 6,
+    showCategories: true,
+    defaultMode: 'classes',
+  });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(ok.value, {
+    heading: 'منوی ویژه',
+    maxItems: 6,
+    showCategories: true,
+    defaultMode: 'classes',
+  });
+
+  const badRange = validateBlockSettings(schema, { maxItems: 50 });
+  assert.equal(badRange.ok, false);
+  assert.match(badRange.errors[0]!, /<= 12/);
+
+  const badSelect = validateBlockSettings(schema, { defaultMode: 'unknown' });
+  assert.equal(badSelect.ok, false);
+
+  const badKey = validateBlockSettings(schema, { extra: 1 });
+  assert.equal(badKey.ok, false);
 });

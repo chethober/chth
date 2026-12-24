@@ -8,6 +8,8 @@
  * The team surface is called Daily. Its code id is `desk`.
  */
 
+import { assertModuleBlocks, type ModuleBlockDefinition } from './blocks.ts';
+
 export const VERTICAL_IDS = ['cafe', 'gym', 'store', 'service'] as const;
 export type VerticalId = (typeof VERTICAL_IDS)[number];
 
@@ -136,6 +138,8 @@ export interface ChthModule {
     desk?: ModulePanelSlot;
     admin?: ModulePanelSlot;
   };
+  /** Optional block definitions for the Admin page composer (ADR-015). */
+  blocks?: readonly ModuleBlockDefinition[];
   settings: readonly ModuleSettingField[];
   /** Same keys in `fa` and `en`. Keys are stable ids; values are the copy. */
   i18n: { fa: Record<string, string>; en: Record<string, string> };
@@ -272,6 +276,9 @@ export function defineModule(module: ChthModule): ChthModule {
       throw new Error(`Panel "${panel.id}" component must be a ./web/*.tsx path.`);
     }
     assertText(panel.id, panel.title);
+  }
+  if (module.blocks) {
+    assertModuleBlocks(module.id, module.blocks);
   }
   const settingKeys = new Set<string>();
   for (const field of module.settings) {

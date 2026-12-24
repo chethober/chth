@@ -195,13 +195,30 @@ export function Drawer({
   const titleId = useId();
   if (!open) return null;
   return (
-    <div className="ws-scrim" style={{ position: 'fixed', inset: 0, zIndex: 70 }} onClick={onClose}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 70 }}>
+      <div
+        aria-hidden="true"
+        onClick={onClose}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          background: 'var(--ws-scrim, color-mix(in srgb, #0d0a07 48%, transparent))',
+        }}
+      />
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         className="chth-dialog chth-drawer chth-glass"
-        style={{ position: 'fixed', display: 'flex', flexDirection: 'column' }}
+        style={{
+          position: 'fixed',
+          insetBlock: 0,
+          zIndex: 71,
+          display: 'flex',
+          flexDirection: 'column',
+          background: 'var(--ws-surface, var(--chth-surface))',
+          color: 'var(--ws-ink, var(--chth-ink))',
+        }}
         onClick={e => e.stopPropagation()}
       >
         <header className="chth-dialog__head">

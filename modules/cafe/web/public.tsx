@@ -41,10 +41,12 @@ interface CartLine {
 export default function CafePublicPanel({
   trackCodeParam,
   tableIdParam,
+  sections,
   onNavigate,
 }: {
   trackCodeParam?: string;
   tableIdParam?: string;
+  sections?: { id: string; enabled: boolean }[];
   onNavigate?: (path: string) => void;
 }) {
   const { locale } = useLocale();
@@ -278,87 +280,103 @@ export default function CafePublicPanel({
       : String(activeBranch.name)
     : t.public_menu;
 
+  const orderedCafeSections = sections && sections.length > 0
+    ? sections
+    : [
+        { id: 'hero', enabled: true },
+        { id: 'promos', enabled: true },
+        { id: 'menu', enabled: true },
+      ];
+
+  const cafeSectionMap: Record<string, React.ReactNode> = {
+    hero: (
+      <StorefrontHero
+        key="hero"
+        businessName={businessTitle}
+        eyebrow={branchLabel}
+        tagline={siteSettings?.tagline || undefined}
+        shoutOut={siteSettings?.shout_out || undefined}
+        logoUrl={siteSettings?.logo_url || undefined}
+        isOpen={openStatus.open}
+        openLabel={lang === 'fa' ? 'همین حالا باز است' : 'Open now'}
+        closedLabel={lang === 'fa' ? 'در حال حاضر بسته است' : 'Closed now'}
+        extraMeta={tableId ? <Badge tone="positive">{lang === 'fa' ? `میز ${digits(tableId)}` : `Table ${tableId}`}</Badge> : undefined}
+        actions={
+          <>
+            <button type="button" className="sf-pill-btn" onClick={() => void handleCall('waiter')}>
+              <Bell width={14} height={14} /> {t.call_waiter}
+            </button>
+            <button type="button" className="sf-pill-btn" onClick={() => void handleCall('bill')}>
+              {t.request_bill}
+            </button>
+          </>
+        }
+      />
+    ),
+    promos: <PromotionsStrip key="promos" promos={promoCards} />,
+    menu: (
+      <React.Fragment key="menu">
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+          {branches.length > 1 && (
+            <Select aria-label={t.branch} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>{b.name}</option>
+              ))}
+            </Select>
+          )}
+          <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.search_menu}
+            />
+          </div>
+        </div>
+
+        <CategoryRail
+          categories={categories.map((c) => ({ id: String(c.id), name: String(c.name) }))}
+          selectedId={selectedCategory}
+          allLabel={lang === 'fa' ? 'همه دسته‌ها' : 'All'}
+          onSelect={setSelectedCategory}
+        />
+
+        {filteredItems.length === 0 ? (
+          <section className="sf-section">
+            <KitEmptyState
+              title={lang === 'fa' ? 'آیتمی یافت نشد' : 'No menu items found'}
+              description={lang === 'fa' ? 'فیلتر یا عبارت جستجو را تغییر دهید.' : 'Try changing filters or search query.'}
+            />
+          </section>
+        ) : (
+          <div className="sf-grid">
+            {filteredItems.map((item) => (
+              <StorefrontItemCard
+                key={String(item.id)}
+                name={String(item.name)}
+                description={item.description || undefined}
+                imageUrl={item.image_url || undefined}
+                priceLabel={formatToman(Number(item.effective_price ?? item.base_price ?? 0), lang)}
+                badge={item.badge || undefined}
+                soldOut={!item.is_available}
+                soldOutLabel={t.sold_out}
+                addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                onOpen={() => openDetail(item)}
+                onAdd={() => quickAdd(item)}
+              />
+            ))}
+          </div>
+        )}
+      </React.Fragment>
+    ),
+  };
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {!trackCodeParam && (
         <>
-          <StorefrontHero
-            businessName={businessTitle}
-            eyebrow={branchLabel}
-            tagline={siteSettings?.tagline || undefined}
-            shoutOut={siteSettings?.shout_out || undefined}
-            logoUrl={siteSettings?.logo_url || undefined}
-            isOpen={openStatus.open}
-            openLabel={lang === 'fa' ? 'همین حالا باز است' : 'Open now'}
-            closedLabel={lang === 'fa' ? 'در حال حاضر بسته است' : 'Closed now'}
-            extraMeta={tableId ? <Badge tone="positive">{lang === 'fa' ? `میز ${digits(tableId)}` : `Table ${tableId}`}</Badge> : undefined}
-            actions={
-              <>
-                <button type="button" className="sf-pill-btn" onClick={() => void handleCall('waiter')}>
-                  <Bell width={14} height={14} /> {t.call_waiter}
-                </button>
-                <button type="button" className="sf-pill-btn" onClick={() => void handleCall('bill')}>
-                  {t.request_bill}
-                </button>
-              </>
-            }
-          />
-
           {callNotice && <Notice tone="success">{callNotice}</Notice>}
           {orderNotice && <Notice tone="success">{orderNotice}</Notice>}
-
-          <PromotionsStrip promos={promoCards} />
-
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-            {branches.length > 1 && (
-              <Select aria-label={t.branch} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-                {branches.map((b) => (
-                  <option key={b.id} value={b.id}>{b.name}</option>
-                ))}
-              </Select>
-            )}
-            <div style={{ flex: '1 1 240px', minWidth: 0 }}>
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t.search_menu}
-              />
-            </div>
-          </div>
-
-          <CategoryRail
-            categories={categories.map((c) => ({ id: String(c.id), name: String(c.name) }))}
-            selectedId={selectedCategory}
-            allLabel={lang === 'fa' ? 'همه دسته‌ها' : 'All'}
-            onSelect={setSelectedCategory}
-          />
-
-          {filteredItems.length === 0 ? (
-            <section className="sf-section">
-              <KitEmptyState
-                title={lang === 'fa' ? 'آیتمی یافت نشد' : 'No menu items found'}
-                description={lang === 'fa' ? 'فیلتر یا عبارت جستجو را تغییر دهید.' : 'Try changing filters or search query.'}
-              />
-            </section>
-          ) : (
-            <div className="sf-grid">
-              {filteredItems.map((item) => (
-                <StorefrontItemCard
-                  key={String(item.id)}
-                  name={String(item.name)}
-                  description={item.description || undefined}
-                  imageUrl={item.image_url || undefined}
-                  priceLabel={formatToman(Number(item.effective_price ?? item.base_price ?? 0), lang)}
-                  badge={item.badge || undefined}
-                  soldOut={!item.is_available}
-                  soldOutLabel={t.sold_out}
-                  addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
-                  onOpen={() => openDetail(item)}
-                  onAdd={() => quickAdd(item)}
-                />
-              ))}
-            </div>
-          )}
+          {orderedCafeSections.filter((s) => s.enabled).map((s) => cafeSectionMap[s.id] ?? null)}
         </>
       )}
 

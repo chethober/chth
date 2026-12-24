@@ -127,6 +127,32 @@ export const storeModule = defineModule({
     desk: { id: 'store.desk.pack', title: { fa: 'آماده‌سازی', en: 'Pick and pack' }, component: './web/desk.tsx' },
     admin: { id: 'store.admin.shipping', title: { fa: 'ارسال', en: 'Shipping' }, component: './web/admin.tsx' },
   },
+  blocks: [
+    {
+      id: 'store.catalog',
+      owner: 'store',
+      surface: 'public',
+      title: { fa: 'محصولات فروشگاه', en: 'Store catalog' },
+      description: { fa: 'کالاهای فیزیکی فروشگاه با دکمه افزودن به سبد.', en: 'Physical storefront products with quick add to cart.' },
+      defaultOrder: 60,
+      defaultEnabled: true,
+      settingsSchema: [
+        { type: 'string', name: 'heading', label: { fa: 'عنوان بخش', en: 'Section heading' } },
+        { type: 'number', name: 'maxItems', label: { fa: 'حداکثر کالا در صفحه اصلی', en: 'Max products on home' }, min: 1, max: 60, default: 12 },
+      ],
+    },
+    {
+      id: 'store',
+      owner: 'store',
+      surface: 'desk',
+      title: { fa: 'آماده‌سازی و ارسال', en: 'Fulfillment' },
+      description: { fa: 'بسته‌بندی، ثبت کد رهگیری و ارسال مرسوله‌ها.', en: 'Pick, pack, and ship storefront orders.' },
+      defaultOrder: 60,
+      defaultEnabled: true,
+      permissions: ['store'],
+      settingsSchema: [],
+    },
+  ],
   settings: [
     { key: 'card_to_card_number', type: 'string', label: { fa: 'شماره کارت بانکی', en: 'Card-to-card number' } },
     { key: 'card_to_card_holder', type: 'string', label: { fa: 'نام صاحب کارت', en: 'Card holder name' } },

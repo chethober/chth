@@ -1,4 +1,10 @@
-import { canonicalModuleId } from '@chth/module-sdk';
+import {
+  parseEnabledModules,
+  parseTenantModuleLayout,
+  serializeTenantModuleLayout,
+} from '../shared/moduleLayout.ts';
+
+export { parseEnabledModules };
 
 export type CafePublicSectionId = 'hero' | 'promos' | 'menu' | 'hours' | 'about' | 'contact' | 'reviews';
 export type CafeDailyTabId = 'pos' | 'orders' | 'kds' | 'inbox' | 'tasks' | 'shifts';
@@ -32,88 +38,61 @@ export const DEFAULT_CAFE_MODULE_CONFIG: CafeModuleConfig = {
   dailyTabs: DEFAULT_CAFE_DAILY_TABS.map((id) => ({ id, enabled: true })),
 };
 
-function normalizeSectionList<T extends string>(
-  raw: unknown,
-  defaults: readonly T[],
-): { id: T; enabled: boolean }[] {
-  const validSet = new Set<string>(defaults);
-  const seen = new Set<string>();
-  const out: { id: T; enabled: boolean }[] = [];
-  if (Array.isArray(raw)) {
-    for (const entry of raw) {
-      if (typeof entry === 'string' && validSet.has(entry) && !seen.has(entry)) {
-        seen.add(entry);
-        out.push({ id: entry as T, enabled: true });
-      } else if (entry && typeof entry === 'object') {
-        const rec = entry as { id?: unknown; enabled?: unknown };
-        const id = typeof rec.id === 'string' ? rec.id : '';
-        if (validSet.has(id) && !seen.has(id)) {
-          seen.add(id);
-          out.push({ id: id as T, enabled: rec.enabled !== false });
-        }
-      }
-    }
-  }
-  for (const id of defaults) {
-    if (!seen.has(id)) out.push({ id, enabled: true });
-  }
-  return out;
-}
+const CAFE_PUBLIC_SET = new Set<string>(DEFAULT_CAFE_PUBLIC_SECTIONS);
+const CAFE_DAILY_SET = new Set<string>(DEFAULT_CAFE_DAILY_TABS);
 
 export function parseCafeModuleConfig(moduleConfigsJson?: string | null): CafeModuleConfig {
-  try {
-    const parsed = moduleConfigsJson ? JSON.parse(moduleConfigsJson) : {};
-    const cafe = parsed && typeof parsed === 'object' ? (parsed as Record<string, any>).cafe : null;
-    if (!cafe || typeof cafe !== 'object') {
-      return {
-        publicSections: DEFAULT_CAFE_PUBLIC_SECTIONS.map((id) => ({ id, enabled: true })),
-        dailyTabs: DEFAULT_CAFE_DAILY_TABS.map((id) => ({ id, enabled: true })),
-      };
-    }
-    return {
-      publicSections: normalizeSectionList(cafe.publicSections, DEFAULT_CAFE_PUBLIC_SECTIONS),
-      dailyTabs: normalizeSectionList(cafe.dailyTabs, DEFAULT_CAFE_DAILY_TABS),
-    };
-  } catch {
-    return {
-      publicSections: DEFAULT_CAFE_PUBLIC_SECTIONS.map((id) => ({ id, enabled: true })),
-      dailyTabs: DEFAULT_CAFE_DAILY_TABS.map((id) => ({ id, enabled: true })),
-    };
-  }
+  const layout = parseTenantModuleLayout(moduleConfigsJson);
+  const publicSections = layout.publicBlocks
+    .map((b) => ({ id: b.id === 'cafe.menu' ? 'menu' : b.id, enabled: b.enabled }))
+    .filter((b): b is { id: CafePublicSectionId; enabled: boolean } => CAFE_PUBLIC_SET.has(b.id));
+  const dailyTabs = layout.dailyTabs
+    .filter((t): t is { id: CafeDailyTabId; enabled: boolean } => CAFE_DAILY_SET.has(t.id))
+    .map((t) => ({ id: t.id, enabled: t.enabled }));
+  return {
+    publicSections: publicSections.length > 0 ? publicSections : DEFAULT_CAFE_MODULE_CONFIG.publicSections,
+    dailyTabs: dailyTabs.length > 0 ? dailyTabs : DEFAULT_CAFE_MODULE_CONFIG.dailyTabs,
+  };
 }
 
 export function serializeCafeModuleConfig(
   existingJson: string | null | undefined,
   nextCafe: CafeModuleConfig,
 ): string {
-  let base: Record<string, unknown> = {};
-  try {
-    const parsed = existingJson ? JSON.parse(existingJson) : {};
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      base = { ...(parsed as Record<string, unknown>) };
-    }
-  } catch {
-    base = {};
-  }
-  base.cafe = {
-    publicSections: nextCafe.publicSections,
-    dailyTabs: nextCafe.dailyTabs,
-  };
-  return JSON.stringify(base);
-}
+  const current = parseTenantModuleLayout(existingJson);
+  const cafePublicOrder = nextCafe.publicSections.map((s) => ({
+    id: s.id === 'menu' ? 'cafe.menu' : s.id,
+    enabled: s.enabled,
+  }));
+  const cafePublicMap = new Map(cafePublicOrder.map((s) => [s.id, s]));
+  const cafeDailyMap = new Map(nextCafe.dailyTabs.map((t) => [t.id, t]));
 
-export function parseEnabledModules(enabledModulesJson?: string | null): string[] {
-  const defaults = ['cafe', 'gym', 'service', 'store'];
-  try {
-    const parsed = enabledModulesJson ? JSON.parse(enabledModulesJson) : null;
-    if (!Array.isArray(parsed)) return defaults;
-    const normalized = parsed
-      .map((item) => canonicalModuleId(String(item)))
-      .filter((id): id is 'cafe' | 'gym' | 'service' | 'store' =>
-        id !== null && ['cafe', 'gym', 'service', 'store'].includes(id),
-      );
-    return normalized.length > 0 ? [...new Set(normalized)] : defaults;
-  } catch {
-    return defaults;
-  }
+  const nextPublicBlocks = [
+    ...cafePublicOrder.map((s) => {
+      const existing = current.publicBlocks.find((b) => b.id === s.id);
+      return existing ? { ...existing, enabled: s.enabled } : { id: s.id, enabled: s.enabled };
+    }),
+    ...current.publicBlocks.filter((b) => !cafePublicMap.has(b.id)),
+  ];
+
+  const nextDailyTabs = [
+    ...nextCafe.dailyTabs.map((t) => {
+      const existing = current.dailyTabs.find((d) => d.id === t.id);
+      return existing ? { ...existing, enabled: t.enabled } : { id: t.id, enabled: t.enabled };
+    }),
+    ...current.dailyTabs.filter((d) => !cafeDailyMap.has(d.id as CafeDailyTabId)),
+  ];
+
+  return serializeTenantModuleLayout(
+    existingJson,
+    {
+      publicBlocks: nextPublicBlocks,
+      dailyTabs: nextDailyTabs,
+      verticals: {
+        ...current.verticals,
+        cafe: nextCafe.publicSections.map((s) => ({ id: s.id, enabled: s.enabled })),
+      },
+    },
+    { mode: 'publish', clearDraft: false },
+  );
 }

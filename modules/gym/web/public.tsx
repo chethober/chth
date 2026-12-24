@@ -30,6 +30,8 @@ export interface GymPublicPanelProps {
   tagline?: string;
   logoUrl?: string;
   sharedToken?: string;
+  sections?: { id: string; enabled: boolean }[];
+  showBmi?: boolean;
   onNavigate?: (path: string) => void;
 }
 
@@ -38,6 +40,8 @@ export default function GymPublicPanel({
   tagline,
   logoUrl,
   sharedToken,
+  sections,
+  showBmi = true,
   onNavigate,
 }: GymPublicPanelProps) {
   const { locale } = useLocale();
@@ -189,9 +193,10 @@ export default function GymPublicPanel({
 
   const notices = equipment.filter((e) => e.status !== 'ok');
 
-  return (
-    <div style={{ display: 'grid', gap: 20 }}>
+  const sectionMap: Record<string, React.ReactNode> = {
+    hero: (
       <StorefrontHero
+        key="hero"
         businessName={businessName || t('title')}
         eyebrow={t('public.hero_eyebrow')}
         tagline={tagline}
@@ -206,8 +211,9 @@ export default function GymPublicPanel({
           </button>
         }
       />
-
-      <section className="sf-section">
+    ),
+    plans: (
+      <section key="plans" className="sf-section">
         <h2>{t('public.plans_title')}</h2>
         {plans.length === 0 ? (
           <EmptyState title={t('plans.empty')} />
@@ -230,8 +236,9 @@ export default function GymPublicPanel({
           </div>
         )}
       </section>
-
-      <section className="sf-section">
+    ),
+    programs: (
+      <section key="programs" className="sf-section">
         <h2>{t('public.programs_title')}</h2>
         {programCards.length === 0 ? (
           <EmptyState title={t('programs.empty')} />
@@ -239,8 +246,9 @@ export default function GymPublicPanel({
           <GymPublicProgramsGrid programs={programCards} locale={lang} />
         )}
       </section>
-
-      <section className="sf-section">
+    ),
+    timetable: (
+      <section key="timetable" className="sf-section">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 10 }}>
           <h2 style={{ margin: 0 }}>{t('public.timetable_title')}</h2>
           <Button size="sm" variant="primary" onClick={() => onNavigate?.('/book')}>
@@ -253,8 +261,9 @@ export default function GymPublicPanel({
           <GymWeeklyPlanGrid slots={weeklySlots} locale={lang} />
         )}
       </section>
-
-      <section className="sf-section">
+    ),
+    bmi: showBmi ? (
+      <section key="bmi" className="sf-section">
         <Card title={t('public.bmi_title')}>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 10, alignItems: 'end' }}>
             <Field label={t('public.height_cm')}>
@@ -272,19 +281,35 @@ export default function GymPublicPanel({
           </div>
         </Card>
       </section>
+    ) : null,
+    notices: notices.length > 0 ? (
+      <section key="notices" className="sf-section">
+        <h2>{t('public.notices_title')}</h2>
+        <div style={{ display: 'grid', gap: 8 }}>
+          {notices.map((eq) => (
+            <Notice key={eq.id} tone={eq.status === 'out_of_service' ? 'danger' : 'warning'}>
+              <strong>{eq.name}</strong> ({zoneLabel(eq.zone)}) — {t(`equipment.status.${eq.status}` as keyof typeof fa)}
+            </Notice>
+          ))}
+        </div>
+      </section>
+    ) : null,
+  };
 
-      {notices.length > 0 && (
-        <section className="sf-section">
-          <h2>{t('public.notices_title')}</h2>
-          <div style={{ display: 'grid', gap: 8 }}>
-            {notices.map((eq) => (
-              <Notice key={eq.id} tone={eq.status === 'out_of_service' ? 'danger' : 'warning'}>
-                <strong>{eq.name}</strong> ({zoneLabel(eq.zone)}) — {t(`equipment.status.${eq.status}` as keyof typeof fa)}
-              </Notice>
-            ))}
-          </div>
-        </section>
-      )}
+  const orderedSections = sections && sections.length > 0
+    ? sections
+    : [
+        { id: 'hero', enabled: true },
+        { id: 'plans', enabled: true },
+        { id: 'programs', enabled: true },
+        { id: 'timetable', enabled: true },
+        { id: 'bmi', enabled: true },
+        { id: 'notices', enabled: true },
+      ];
+
+  return (
+    <div style={{ display: 'grid', gap: 20 }}>
+      {orderedSections.filter((s) => s.enabled).map((s) => sectionMap[s.id] ?? null)}
     </div>
   );
 }

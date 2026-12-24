@@ -111,7 +111,11 @@ export function registerSettingsRoutes(app: Hono<TenantEnv>) {
 
     const cols = ['id', ...fields.map(([col]) => col), 'updated_at'];
     const placeholders = cols.map(() => '?').join(', ');
-    const updateClause = [...fields.map(([col]) => `${col} = excluded.${col}`), 'updated_at = excluded.updated_at'].join(', ');
+    const updateClause = [
+      ...fields.map(([col]) => `${col} = excluded.${col}`),
+      'version = COALESCE(business_settings.version, 1) + 1',
+      'updated_at = excluded.updated_at',
+    ].join(', ');
     await c.env.DB.prepare(
       `INSERT INTO business_settings (${cols.join(', ')}) VALUES (${placeholders})
        ON CONFLICT(id) DO UPDATE SET ${updateClause}`,
@@ -119,7 +123,7 @@ export function registerSettingsRoutes(app: Hono<TenantEnv>) {
       .bind('business_config', ...fields.map(([, v]) => v), now)
       .run();
     await bumpSyncVersion(c.env.DB);
-    return c.json({ success: true });
+    return c.json({ success: true, updated_at: now });
   });
 
   app.get('/api/modules/layout', async (c) => {

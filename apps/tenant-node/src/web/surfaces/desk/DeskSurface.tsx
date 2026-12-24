@@ -19,7 +19,19 @@ import {
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, Customer, Order, OrderStatus, OrderType, StaffMember } from '@chth/types';
 import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, Inbox, PackageCheck, Plus, Printer, ShoppingBag, Trash2 } from 'lucide-react';
-import { apiJson, currentSurface, offlineStore } from '../../offline.ts';
+import { startAutoSync, type OfflineScope } from '@chth/offline';
+import {
+  apiJson,
+  bindOfflineUser,
+  currentSurface,
+  getOfflineScope,
+  offlineCache,
+  offlineOutbox,
+  outboxExecutor,
+  registerTenantServiceWorker,
+  wipeOfflineSession,
+} from '../../offline.ts';
+import { OfflinePanel } from '../../components/OfflinePanel.tsx';
 import { parseEnabledModules, parseTenantModuleLayout } from '../../../shared/moduleLayout.ts';
 import { BRANDING_COPY, formatJalaliDate, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo, type BrandingInboxItem } from '../../branding/repo.ts';
@@ -92,6 +104,8 @@ export default function DeskSurface({
 
   const [queuedCount, setQueuedCount] = useState(0);
   const [offline, setOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+  const [offlineScope, setOfflineScope] = useState<OfflineScope>(() => getOfflineScope());
+  const [swUpdateAvailable, setSwUpdateAvailable] = useState(false);
 
   const hasPerm = (p: string) =>
     permissions.includes('*') || permissions.includes('daily:*') || permissions.includes(p) || permissions.length === 0;
@@ -105,7 +119,8 @@ export default function DeskSurface({
     setUnreadInbox(Number(unread?.unread || 0));
   };
 
-  const refreshData = async () => {
+  const refreshData = async (scopeOverride?: OfflineScope) => {
+    const scope = scopeOverride ?? offlineScope;
     try {
       const [cat, ord, cust, stf, unread] = await Promise.all([
         apiJson<{ categories: CatalogCategory[]; items: CatalogItem[] }>('/api/catalog'),
@@ -121,33 +136,48 @@ export default function DeskSurface({
       setCustomers(cust.data ?? []);
       setStaff(stf.data ?? []);
       setUnreadInbox(Number(unread?.unread || 0));
-      await offlineStore.writeSnapshot({ categories: cat.categories, items: cat.items, orders: ord.orders, orderItems: ord.items });
+      await Promise.all([
+        offlineCache.set(scope, 'core.catalog', { categories: cat.categories ?? [], items: cat.items ?? [] }).catch(() => {}),
+        offlineCache.set(scope, 'core.orders', { orders: ord.orders ?? [], items: ord.items ?? [] }).catch(() => {}),
+        offlineCache.set(scope, 'core.customers', cust.data ?? []).catch(() => {}),
+        offlineCache.set(scope, 'core.staff', stf.data ?? []).catch(() => {}),
+      ]);
     } catch {
-      const snap = await offlineStore.readSnapshot<{ categories?: CatalogCategory[]; items?: CatalogItem[]; orders?: Order[]; orderItems?: OrderLine[] }>();
-      if (snap) {
-        setCategories(snap.categories ?? []);
-        setItems(snap.items ?? []);
-        setOrders(snap.orders ?? []);
-        setOrderItems(snap.orderItems ?? []);
+      const [catHit, ordHit, custHit, stfHit] = await Promise.all([
+        offlineCache.get<{ categories: CatalogCategory[]; items: CatalogItem[] }>(scope, 'core.catalog').catch(() => null),
+        offlineCache.get<{ orders: Order[]; items: OrderLine[] }>(scope, 'core.orders').catch(() => null),
+        offlineCache.get<Customer[]>(scope, 'core.customers').catch(() => null),
+        offlineCache.get<StaffMember[]>(scope, 'core.staff').catch(() => null),
+      ]);
+      if (catHit) {
+        setCategories(catHit.record.value.categories ?? []);
+        setItems(catHit.record.value.items ?? []);
       }
+      if (ordHit) {
+        setOrders(ordHit.record.value.orders ?? []);
+        setOrderItems(ordHit.record.value.items ?? []);
+      }
+      if (custHit) setCustomers(custHit.record.value ?? []);
+      if (stfHit) setStaff(stfHit.record.value ?? []);
     }
-    const q = await offlineStore.queued();
+    const q = await offlineOutbox.list(scope).catch(() => []);
     setQueuedCount(q.length);
   };
 
   useEffect(() => {
-    void apiJson<{ authenticated: boolean; permissions?: string[] }>('/api/auth/session')
-      .then((s) => {
+    void apiJson<{ authenticated: boolean; actorId?: string | null; permissions?: string[] }>('/api/auth/session')
+      .then(async (s) => {
         setAuthed(s.authenticated);
         if (Array.isArray(s.permissions)) setPermissions(s.permissions);
-        if (s.authenticated) void refreshData();
+        if (s.authenticated) {
+          const bound = await bindOfflineUser(s.actorId || 'desk', 'default', { rememberDevice: true });
+          setOfflineScope(bound.scope);
+          await refreshData(bound.scope);
+        }
       })
       .catch(() => {});
 
-    const onOnline = () => {
-      setOffline(false);
-      void flushOutbox();
-    };
+    const onOnline = () => setOffline(false);
     const onOffline = () => setOffline(true);
     window.addEventListener('online', onOnline);
     window.addEventListener('offline', onOffline);
@@ -157,26 +187,39 @@ export default function DeskSurface({
     };
   }, []);
 
-  const flushOutbox = async () => {
-    const entries = await offlineStore.queued();
-    for (const entry of entries) {
-      try {
-        await apiJson(entry.url, { method: entry.method, body: entry.body });
-        if (entry.seq !== undefined) await offlineStore.remove(entry.seq);
-      } catch {
-        break;
-      }
-    }
-    setQueuedCount((await offlineStore.queued()).length);
-  };
+  useEffect(() => {
+    if (!authed) return;
+    const stopSync = startAutoSync(offlineOutbox, outboxExecutor, offlineScope);
+    const unsub = offlineOutbox.subscribe(() => {
+      void offlineOutbox.list(offlineScope).then((q) => setQueuedCount(q.length)).catch(() => {});
+    });
+    const stopSw = registerTenantServiceWorker(
+      () => setSwUpdateAvailable(true),
+      () => {
+        void offlineOutbox.flush(outboxExecutor, offlineScope).then((r) => {
+          if (r.synced.length > 0) void refreshData(offlineScope);
+        });
+      },
+    );
+    return () => {
+      stopSync();
+      unsub();
+      stopSw();
+    };
+  }, [authed, offlineScope.origin, offlineScope.tenantId, offlineScope.userId]);
 
   const loginPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setAuthError(null);
     try {
-      await apiJson('/api/auth/login', { method: 'POST', body: JSON.stringify({ password, workspace: 'desk' }) });
+      const res = await apiJson<{ actorId?: string }>('/api/auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ password, workspace: 'desk' }),
+      });
+      const bound = await bindOfflineUser(res.actorId || 'desk', 'default', { rememberDevice: true });
+      setOfflineScope(bound.scope);
       setAuthed(true);
-      await refreshData();
+      await refreshData(bound.scope);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : tr('Sign-in failed'));
     }
@@ -186,9 +229,17 @@ export default function DeskSurface({
     e.preventDefault();
     setAuthError(null);
     try {
-      await apiJson('/api/auth/pin', { method: 'POST', body: JSON.stringify({ pin }) });
+      const res = await apiJson<{ actorId?: string; userId?: string }>('/api/auth/pin', {
+        method: 'POST',
+        body: JSON.stringify({ pin }),
+      });
+      // Shared tablets: PIN logins default to non-persistent storage (ADR-016).
+      const bound = await bindOfflineUser(res.actorId || res.userId || 'staff_pin', 'default', {
+        rememberDevice: false,
+      });
+      setOfflineScope(bound.scope);
       setAuthed(true);
-      await refreshData();
+      await refreshData(bound.scope);
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : tr('PIN login failed'));
     }
@@ -219,10 +270,12 @@ export default function DeskSurface({
     setPosBusy(true);
     setPosNotice(null);
     const chosenCustomer = customers.find((c) => c.id === customerId);
+    const orderClientId = `ord_${crypto.randomUUID()}`;
+    const orderLabel = chosenCustomer?.name || customerName.trim() || tr('Walk-in customer');
     const payload = JSON.stringify({
-      id: `ord_${crypto.randomUUID()}`,
+      id: orderClientId,
       customer_id: customerId || null,
-      customer_name: chosenCustomer?.name || customerName.trim() || tr('Walk-in customer'),
+      customer_name: orderLabel,
       order_type: orderType,
       payment_method: paymentMethod,
       guest_note: guestNote.trim(),
@@ -230,10 +283,17 @@ export default function DeskSurface({
     });
 
     if (typeof navigator !== 'undefined' && !navigator.onLine) {
-      await offlineStore.queue({ url: '/api/orders', method: 'POST', body: payload, surface: 'desk', queuedAt: new Date().toISOString() });
+      await offlineOutbox.enqueue(offlineScope, {
+        handler: 'core.orders.create',
+        resourceKind: 'additive',
+        url: '/api/orders',
+        method: 'POST',
+        body: payload,
+        idempotencyKey: orderClientId,
+        label: `${tr('Quick POS')}: ${orderLabel}`,
+      });
       setCart([]);
       setGuestNote('');
-      setQueuedCount((await offlineStore.queued()).length);
       setPosNotice({ tone: 'warning', text: tr('Order queued offline. It will sync when back online.') });
       setPosBusy(false);
       return;
@@ -242,7 +302,11 @@ export default function DeskSurface({
     try {
       const res = await fetch('/api/orders', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'X-CHTH-Surface': currentSurface() },
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CHTH-Surface': currentSurface(),
+          'Idempotency-Key': orderClientId,
+        },
         credentials: 'same-origin',
         body: payload,
       });
@@ -285,10 +349,17 @@ export default function DeskSurface({
     } catch (err) {
       // Only queue offline on a true network failure (TypeError from fetch)
       if (err instanceof TypeError) {
-        await offlineStore.queue({ url: '/api/orders', method: 'POST', body: payload, surface: 'desk', queuedAt: new Date().toISOString() });
+        await offlineOutbox.enqueue(offlineScope, {
+          handler: 'core.orders.create',
+          resourceKind: 'additive',
+          url: '/api/orders',
+          method: 'POST',
+          body: payload,
+          idempotencyKey: orderClientId,
+          label: `${tr('Quick POS')}: ${orderLabel}`,
+        });
         setCart([]);
         setGuestNote('');
-        setQueuedCount((await offlineStore.queued()).length);
         setPosNotice({ tone: 'warning', text: tr('Order queued offline. It will sync when back online.') });
       } else {
         setPosNotice({ tone: 'danger', text: err instanceof Error ? err.message : tr('Could not save changes.') });
@@ -300,13 +371,73 @@ export default function DeskSurface({
 
   const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
     setOrderError(null);
-    try {
-      await apiJson(`/api/orders/${encodeURIComponent(orderId)}/status`, {
+    const existingOrder = orders.find((o) => o.id === orderId) as (Order & { version?: number }) | undefined;
+    const baseVersion = Number(existingOrder?.version ?? 1);
+    const url = `/api/orders/${encodeURIComponent(orderId)}/status`;
+    const body = JSON.stringify({ status });
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      await offlineOutbox.enqueue(offlineScope, {
+        handler: 'core.orders.status',
+        resourceKind: 'order_status',
+        url,
         method: 'PUT',
-        body: JSON.stringify({ status }),
+        body,
+        baseVersion,
+        label: `${existingOrder?.order_number || orderId} → ${status}`,
       });
+      return;
+    }
+
+    try {
+      const res = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CHTH-Surface': currentSurface(),
+          'X-CHTH-Base-Version': String(baseVersion),
+          'Idempotency-Key': `sts_${crypto.randomUUID()}`,
+        },
+        credentials: 'same-origin',
+        body,
+      });
+      const json = (await res.json().catch(() => ({}))) as Record<string, any>;
+      if (res.status === 409) {
+        const queued = await offlineOutbox.enqueue(offlineScope, {
+          handler: 'core.orders.status',
+          resourceKind: 'order_status',
+          url,
+          method: 'PUT',
+          body,
+          baseVersion,
+          label: `${existingOrder?.order_number || orderId} → ${status}`,
+        });
+        await offlineOutbox.flush(async () => ({ ok: false, status: 409, body: json }), offlineScope);
+        setOrderError(
+          displayLang === 'fa'
+            ? 'تعارض نسخه: وضعیت این سفارش روی دستگاه دیگری تغییر کرده است. از دکمه «رفع تعارض» در بالا استفاده کنید.'
+            : (json.message || 'Conflict: order changed on another device. Use Resolve conflict above.'),
+        );
+        void queued;
+        return;
+      }
+      if (!res.ok) {
+        throw new Error(json.message || json.error || tr('Could not save changes.'));
+      }
       await refreshData();
     } catch (err) {
+      if (err instanceof TypeError) {
+        await offlineOutbox.enqueue(offlineScope, {
+          handler: 'core.orders.status',
+          resourceKind: 'order_status',
+          url,
+          method: 'PUT',
+          body,
+          baseVersion,
+          label: `${existingOrder?.order_number || orderId} → ${status}`,
+        });
+        return;
+      }
       setOrderError(err instanceof Error ? err.message : tr('Could not save changes.'));
     }
   };
@@ -426,7 +557,23 @@ export default function DeskSurface({
       onToggleTheme={onToggleTheme}
       offline={offline}
       queuedChanges={queuedCount}
-      onSignOut={() => void apiJson('/api/auth/logout', { method: 'POST' }).then(() => setAuthed(false))}
+      topBanner={
+        <OfflinePanel
+          scope={offlineScope}
+          swUpdateAvailable={swUpdateAvailable}
+          onSynced={() => {
+            setOrderError(null);
+            void refreshData(offlineScope);
+          }}
+        />
+      }
+      onSignOut={() =>
+        void (async () => {
+          await wipeOfflineSession();
+          await apiJson('/api/auth/logout', { method: 'POST' }).catch(() => {});
+          setAuthed(false);
+        })()
+      }
     >
       {tab === 'pos' && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, alignItems: 'flex-start' }}>

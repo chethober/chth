@@ -18,6 +18,7 @@
     "@chth/module-sdk": "workspace:*",
     "@chth/module-service": "workspace:*",
     "@chth/module-store": "workspace:*",
+    "@chth/offline": "workspace:*",
     "@chth/types": "workspace:*",
     "@chth/ui": "workspace:*",
     "hono": "^4.13.16",

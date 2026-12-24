@@ -1,7 +1,9 @@
 import { Hono } from 'hono';
 import { expireStaleServiceHolds, sendDueServiceReminders } from '@chth/module-service';
+import { buildTenantServiceWorker } from '@chth/offline';
 import type { TenantEnv } from './env.ts';
 import { authContextMiddleware, detectSurface, registerAuthRoutes, requireAuth } from './core/auth.ts';
+import { idempotencyMiddleware } from './core/offline.ts';
 import { ensureTenantSchema } from './core/db.ts';
 import { registerSettingsRoutes } from './core/settings.ts';
 import { registerCatalogRoutes } from './core/catalog.ts';
@@ -60,9 +62,14 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
     );
   });
 
-  // Lightweight per-origin Service Worker for installable PWAs
+  // Per-origin Service Worker built by @chth/offline (ADR-016)
   app.get('/sw.js', (c) => {
-    const sw = `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',(e)=>e.waitUntil(self.clients.claim()));self.addEventListener('fetch',()=>{});`;
+    const surface = detectSurface(c);
+    const sw = buildTenantServiceWorker({
+      cacheVersion: 'v2',
+      surface,
+      shellUrls: ['/manifest.webmanifest'],
+    });
     return c.text(sw, 200, { 'Content-Type': 'application/javascript; charset=utf-8', 'Cache-Control': 'no-store' });
   });
 
@@ -105,6 +112,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
   });
 
   app.use('/api/*', authContextMiddleware);
+  app.use('/api/*', idempotencyMiddleware);
 
   app.get('/api/health', (c) =>
     c.json({

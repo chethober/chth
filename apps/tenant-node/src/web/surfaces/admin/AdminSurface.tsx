@@ -8,7 +8,18 @@ import {
   Building2, CalendarDays, Contact, Dumbbell, KeyRound, Package, Settings,
   ShieldCheck, ShoppingBag, TrendingUp, Users, UtensilsCrossed,
 } from 'lucide-react';
-import { apiJson } from '../../offline.ts';
+import { startAutoSync, type OfflineScope } from '@chth/offline';
+import {
+  apiJson,
+  bindOfflineUser,
+  getOfflineScope,
+  offlineCache,
+  offlineOutbox,
+  outboxExecutor,
+  registerTenantServiceWorker,
+  wipeOfflineSession,
+} from '../../offline.ts';
+import { OfflinePanel } from '../../components/OfflinePanel.tsx';
 import { AdminBrandingPanel } from '../../branding/AdminBrandingPanel.tsx';
 import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo } from '../../branding/repo.ts';
@@ -80,6 +91,10 @@ export default function AdminSurface({
   const [pinUser, setPinUser] = useState<Record<string, any> | null>(null);
   const [pinValue, setPinValue] = useState('');
   const [pinError, setPinError] = useState<string | null>(null);
+  const [offlineScope, setOfflineScope] = useState<OfflineScope>(() => getOfflineScope());
+  const [offline, setOffline] = useState(typeof navigator !== 'undefined' ? !navigator.onLine : false);
+  const [queuedCount, setQueuedCount] = useState(0);
+  const [swUpdateAvailable, setSwUpdateAvailable] = useState(false);
 
   const loadReports = async (from?: string, to?: string) => {
     const qs = new URLSearchParams();
@@ -90,24 +105,49 @@ export default function AdminSurface({
     if (rep) setReports(rep);
   };
 
-  const loadCoreData = async () => {
-    const [rep, cat, cust, stf, usersRes, invRes, unread] = await Promise.all([
-      apiJson<Record<string, any>>('/api/accounting/reports').catch(() => null),
-      apiJson<{ categories: CatalogCategory[]; items: CatalogItem[] }>('/api/catalog').catch(() => ({ categories: [], items: [] })),
-      apiJson<{ data: Customer[] }>('/api/customers').catch(() => ({ data: [] })),
-      apiJson<{ data: StaffMember[] }>('/api/staff').catch(() => ({ data: [] })),
-      apiJson<{ data: Record<string, any>[] }>('/api/auth/users').catch(() => ({ data: [] })),
-      apiJson<{ data: Record<string, any>[] }>('/api/auth/invites').catch(() => ({ data: [] })),
-      brandingRepo.fetchUnreadCount().catch(() => ({ unread: 0 })),
-    ]);
-    if (rep) setReports(rep);
-    setCategories(cat.categories ?? []);
-    setCatalog(cat.items ?? []);
-    setCustomers(cust.data ?? []);
-    setStaff(stf.data ?? []);
-    setRbacUsers(usersRes.data ?? []);
-    setInvites(invRes.data ?? []);
-    setUnreadInbox(Number(unread?.unread || 0));
+  const loadCoreData = async (scopeOverride?: OfflineScope) => {
+    const scope = scopeOverride ?? offlineScope;
+    try {
+      const [rep, cat, cust, stf, usersRes, invRes, unread] = await Promise.all([
+        apiJson<Record<string, any>>('/api/accounting/reports'),
+        apiJson<{ categories: CatalogCategory[]; items: CatalogItem[] }>('/api/catalog'),
+        apiJson<{ data: Customer[] }>('/api/customers').catch(() => ({ data: [] })),
+        apiJson<{ data: StaffMember[] }>('/api/staff').catch(() => ({ data: [] })),
+        apiJson<{ data: Record<string, any>[] }>('/api/auth/users').catch(() => ({ data: [] })),
+        apiJson<{ data: Record<string, any>[] }>('/api/auth/invites').catch(() => ({ data: [] })),
+        brandingRepo.fetchUnreadCount().catch(() => ({ unread: 0 })),
+      ]);
+      if (rep) setReports(rep);
+      setCategories(cat.categories ?? []);
+      setCatalog(cat.items ?? []);
+      setCustomers(cust.data ?? []);
+      setStaff(stf.data ?? []);
+      setRbacUsers(usersRes.data ?? []);
+      setInvites(invRes.data ?? []);
+      setUnreadInbox(Number(unread?.unread || 0));
+      await Promise.all([
+        offlineCache.set(scope, 'core.accounting.reports', rep).catch(() => {}),
+        offlineCache.set(scope, 'core.catalog', { categories: cat.categories ?? [], items: cat.items ?? [] }).catch(() => {}),
+        offlineCache.set(scope, 'core.customers', cust.data ?? []).catch(() => {}),
+        offlineCache.set(scope, 'core.staff', stf.data ?? []).catch(() => {}),
+      ]);
+    } catch {
+      const [repHit, catHit, custHit, stfHit] = await Promise.all([
+        offlineCache.get<Record<string, any>>(scope, 'core.accounting.reports').catch(() => null),
+        offlineCache.get<{ categories: CatalogCategory[]; items: CatalogItem[] }>(scope, 'core.catalog').catch(() => null),
+        offlineCache.get<Customer[]>(scope, 'core.customers').catch(() => null),
+        offlineCache.get<StaffMember[]>(scope, 'core.staff').catch(() => null),
+      ]);
+      if (repHit) setReports(repHit.record.value);
+      if (catHit) {
+        setCategories(catHit.record.value.categories ?? []);
+        setCatalog(catHit.record.value.items ?? []);
+      }
+      if (custHit) setCustomers(custHit.record.value ?? []);
+      if (stfHit) setStaff(stfHit.record.value ?? []);
+    }
+    const q = await offlineOutbox.list(scope).catch(() => []);
+    setQueuedCount(q.length);
   };
 
   useEffect(() => {
@@ -116,14 +156,48 @@ export default function AdminSurface({
       setSetup((s) => ({ ...s, token: hashToken }));
       window.history.replaceState({}, '', window.location.pathname + window.location.search);
     }
-    void apiJson<{ authenticated: boolean; setupRequired: boolean }>('/api/auth/session')
-      .then((s) => {
+    void apiJson<{ authenticated: boolean; actorId?: string | null; setupRequired: boolean }>('/api/auth/session')
+      .then(async (s) => {
         setAuthed(s.authenticated);
         setSetupRequired(s.setupRequired);
-        if (s.authenticated) void loadCoreData();
+        if (s.authenticated) {
+          const bound = await bindOfflineUser(s.actorId || 'admin', 'default', { rememberDevice: true });
+          setOfflineScope(bound.scope);
+          await loadCoreData(bound.scope);
+        }
       })
       .catch(() => {});
+
+    const onOnline = () => setOffline(false);
+    const onOffline = () => setOffline(true);
+    window.addEventListener('online', onOnline);
+    window.addEventListener('offline', onOffline);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      window.removeEventListener('offline', onOffline);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!authed) return;
+    const stopSync = startAutoSync(offlineOutbox, outboxExecutor, offlineScope);
+    const unsub = offlineOutbox.subscribe(() => {
+      void offlineOutbox.list(offlineScope).then((q) => setQueuedCount(q.length)).catch(() => {});
+    });
+    const stopSw = registerTenantServiceWorker(
+      () => setSwUpdateAvailable(true),
+      () => {
+        void offlineOutbox.flush(outboxExecutor, offlineScope).then((r) => {
+          if (r.synced.length > 0) void loadCoreData(offlineScope);
+        });
+      },
+    );
+    return () => {
+      stopSync();
+      unsub();
+      stopSw();
+    };
+  }, [authed, offlineScope.origin, offlineScope.tenantId, offlineScope.userId]);
 
   if (!authed && setupRequired) {
     return (
@@ -146,11 +220,13 @@ export default function AdminSurface({
               onSubmit={(e) => {
                 e.preventDefault();
                 setAuthError(null);
-                void apiJson('/api/auth/setup', { method: 'POST', body: JSON.stringify(setup) })
-                  .then(() => {
+                void apiJson<{ actorId?: string }>('/api/auth/setup', { method: 'POST', body: JSON.stringify(setup) })
+                  .then(async (res) => {
+                    const bound = await bindOfflineUser(res.actorId || 'admin', 'default', { rememberDevice: true });
+                    setOfflineScope(bound.scope);
                     setSetupRequired(false);
                     setAuthed(true);
-                    void loadCoreData();
+                    await loadCoreData(bound.scope);
                   })
                   .catch((err) => setAuthError(err instanceof Error ? err.message : tr('Setup failed')));
               }}
@@ -198,8 +274,13 @@ export default function AdminSurface({
               onSubmit={(e) => {
                 e.preventDefault();
                 setAuthError(null);
-                void apiJson('/api/auth/login', { method: 'POST', body: JSON.stringify({ password, workspace: 'admin' }) })
-                  .then(() => { setAuthed(true); void loadCoreData(); })
+                void apiJson<{ actorId?: string }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ password, workspace: 'admin' }) })
+                  .then(async (res) => {
+                    const bound = await bindOfflineUser(res.actorId || 'admin', 'default', { rememberDevice: true });
+                    setOfflineScope(bound.scope);
+                    setAuthed(true);
+                    await loadCoreData(bound.scope);
+                  })
                   .catch((err) => setAuthError(err instanceof Error ? err.message : tr('Sign-in failed')));
               }}
               style={{ display: 'grid', gap: 10 }}
@@ -244,8 +325,23 @@ export default function AdminSurface({
       onNavigate={setTab}
       theme={theme}
       onToggleTheme={onToggleTheme}
+      offline={offline}
+      queuedChanges={queuedCount}
+      topBanner={
+        <OfflinePanel
+          scope={offlineScope}
+          swUpdateAvailable={swUpdateAvailable}
+          onSynced={() => void loadCoreData(offlineScope)}
+        />
+      }
       showB2BAdSlot
-      onSignOut={() => void apiJson('/api/auth/logout', { method: 'POST' }).then(() => setAuthed(false))}
+      onSignOut={() =>
+        void (async () => {
+          await wipeOfflineSession();
+          await apiJson('/api/auth/logout', { method: 'POST' }).catch(() => {});
+          setAuthed(false);
+        })()
+      }
     >
       {tab === 'branding' && <AdminBrandingPanel />}
       {tab === 'accounting' && (

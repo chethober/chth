@@ -3,6 +3,7 @@ import { CATALOG_ITEM_TYPES, type CatalogItemType } from '@chth/types';
 import type { TenantEnv } from '../env.ts';
 import { requireAuth } from './auth.ts';
 import { bumpSyncVersion } from './db.ts';
+import { buildConflictResponse, readBaseVersion } from './offline.ts';
 
 export function registerCatalogRoutes(app: Hono<TenantEnv>) {
   app.get('/api/catalog', async (c) => {
@@ -182,11 +183,38 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
     if (!updates.length && !replaceVariants) {
       return c.json({ success: false, message: 'No permitted fields to update.' }, 400);
     }
+    const existing = await c.env.DB.prepare('SELECT * FROM catalog_items WHERE id = ?')
+      .bind(id)
+      .first<Record<string, unknown>>();
+    if (!existing) {
+      return c.json({ success: false, message: 'Catalog item not found.' }, 404);
+    }
+    const protectedFields = new Set(['base_price', 'cost_price', 'deposit_amount', 'stock_qty', 'is_in_stock']);
+    const touchesProtected = updates.some(([k]) => protectedFields.has(k));
+    const currentVersion = Number(existing.version ?? 1);
+    const baseVersion = readBaseVersion(c, body);
+    if (touchesProtected && baseVersion !== null && baseVersion !== currentVersion) {
+      return buildConflictResponse(c, {
+        resource: updates.some(([k]) => k === 'base_price' || k === 'cost_price' || k === 'deposit_amount')
+          ? 'money'
+          : 'stock',
+        fieldPolicy: 'never_auto_overwrite',
+        message: 'Item price or stock changed on another device. Please review both versions.',
+        serverVersion: currentVersion,
+        serverState: existing,
+        updatedAt: typeof existing.updated_at === 'string' ? existing.updated_at : null,
+      });
+    }
+    const nextVersion = currentVersion + 1;
     if (updates.length) {
       await c.env.DB.prepare(
-        `UPDATE catalog_items SET ${updates.map(([k]) => `${k} = ?`).join(', ')}, updated_at = ? WHERE id = ?`,
+        `UPDATE catalog_items SET ${updates.map(([k]) => `${k} = ?`).join(', ')}, version = ?, updated_at = ? WHERE id = ?`,
       )
-        .bind(...updates.map(([, v]) => v), new Date().toISOString(), id)
+        .bind(...updates.map(([, v]) => v), nextVersion, new Date().toISOString(), id)
+        .run();
+    } else if (replaceVariants) {
+      await c.env.DB.prepare('UPDATE catalog_items SET version = ?, updated_at = ? WHERE id = ?')
+        .bind(nextVersion, new Date().toISOString(), id)
         .run();
     }
     if (replaceVariants) {
@@ -213,7 +241,7 @@ export function registerCatalogRoutes(app: Hono<TenantEnv>) {
       await c.env.DB.batch(stmts);
     }
     await bumpSyncVersion(c.env.DB);
-    return c.json({ success: true });
+    return c.json({ success: true, version: nextVersion });
   });
 
   app.delete('/api/catalog/items/:id', requireAuth(['admin']), async (c) => {

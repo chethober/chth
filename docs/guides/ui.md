@@ -21,7 +21,9 @@ Vazirmatn is self-hosted (`packages/ui/src/styles/fonts`, OFL). Persian digits, 
 
 ## Dev catalog
 
-`/dev/ui` on the tenant-node Vite server renders the component catalog. The production bundle does not mount that route.
+`/dev/ui` on the tenant-node Vite server renders the component catalog (`/dev/ui?tab=gym` for the ported gym UI components). The production bundle does not mount that route.
+
+See also: [storefront.md](./storefront.md) (`@chth/ui/public`) and [gym-ui.md](./gym-ui.md) (`@chth/ui/gym`).
 
 ## Other repos
 

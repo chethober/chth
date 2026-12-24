@@ -1,22 +1,89 @@
 import React, { useEffect, useState } from 'react';
+import { CalendarDays, Dumbbell, History, LayoutDashboard, Sparkles } from 'lucide-react';
 import {
-  Badge, BlockCard, Button, Card, Drawer, Field, Input, Notice, PageHeader, PreviewFrame,
-  Rating, SchemaForm, SearchInput, Segmented, Skeleton, Stat, StatGrid, Switch, Tabs,
+  Badge,
+  BlockCard,
+  Button,
+  Card,
+  Drawer,
+  Field,
+  GymActivationCard,
+  GymCardSkeletons,
+  GymCheckinModal,
+  GymInstallBanner,
+  GymInstallCard,
+  GymMobileBottomNav,
+  GymMuscleMap,
+  GymNotifyCard,
+  GymOfflineBanner,
+  GymPresetsExplorer,
+  GymProfileSuggestionsBanner,
+  GymProgressionHint,
+  GymPublicFooter,
+  GymPublicNav,
+  GymRestTimer,
+  GymShareCard,
+  GymSmartSuggestions,
+  GymSyncIndicator,
+  GymToastStack,
+  GymTopNavbar,
+  GymWeeklyPlanGrid,
+  Input,
+  Notice,
+  PageHeader,
+  PreviewFrame,
+  Rating,
+  SchemaForm,
+  SearchInput,
+  Segmented,
+  Skeleton,
+  Stat,
+  StatGrid,
+  Switch,
+  Tabs,
+  suggestNextSet,
+  type GymProgramSummary,
+  type GymToastItem,
+  type GymWeeklySlot,
 } from '../index.ts';
 
 const SCHEMA = [
   { type: 'string' as const, name: 'title', label: 'Title', required: true },
   { type: 'boolean' as const, name: 'visible', label: 'Visible on the public page' },
-  { type: 'select' as const, name: 'tone', label: 'Tone', options: [
-    { value: 'accent', label: 'Accent' },
-    { value: 'neutral', label: 'Neutral' },
-  ] },
+  {
+    type: 'select' as const,
+    name: 'tone',
+    label: 'Tone',
+    options: [
+      { value: 'accent', label: 'Accent' },
+      { value: 'neutral', label: 'Neutral' },
+    ],
+  },
 ];
+
+function initialSection(): 'core' | 'gym' {
+  if (typeof window === 'undefined') return 'core';
+  const params = new URLSearchParams(window.location.search);
+  return params.get('tab') === 'gym' ? 'gym' : 'core';
+}
+
+function initialTheme(): 'light' | 'dark' {
+  if (typeof window === 'undefined') return 'dark';
+  const params = new URLSearchParams(window.location.search);
+  return params.get('theme') === 'light' ? 'light' : 'dark';
+}
+
+function initialLocale(): 'en' | 'fa' {
+  if (typeof window === 'undefined') return 'fa';
+  const params = new URLSearchParams(window.location.search);
+  return params.get('lang') === 'en' ? 'en' : 'fa';
+}
 
 /** Dev-only component catalog. Do not link it from production navigation. */
 export default function Catalog() {
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
-  const [locale, setLocale] = useState<'en' | 'fa'>('fa');
+  const [section, setSection] = useState<'core' | 'gym'>(initialSection);
+  const [theme, setTheme] = useState<'light' | 'dark'>(initialTheme);
+  const [locale, setLocale] = useState<'en' | 'fa'>(initialLocale);
   const [variant, setVariant] = useState<'solid' | 'soft' | 'outline' | 'ghost'>('solid');
   const [enabled, setEnabled] = useState(true);
   const [query, setQuery] = useState('');
@@ -24,6 +91,20 @@ export default function Catalog() {
   const [settings, setSettings] = useState<Record<string, unknown>>({ title: 'Menu', visible: true, tone: 'accent' });
   const [stars, setStars] = useState(4);
   const [tab, setTab] = useState<'one' | 'two'>('one');
+
+  // Gym catalog demo state
+  const [gymNav, setGymNav] = useState('dashboard');
+  const [checkinOpen, setCheckinOpen] = useState(false);
+  const [restSeconds, setRestSeconds] = useState(45);
+  const [notifyEnabled, setNotifyEnabled] = useState(true);
+  const [notifyTime, setNotifyTime] = useState('20:00');
+  const [showBanner, setShowBanner] = useState(true);
+  const [toasts, setToasts] = useState<GymToastItem[]>([]);
+  const [slots, setSlots] = useState<GymWeeklySlot[]>([
+    { id: 's1', dayIndex: 0, routineId: 'r1', title: locale === 'fa' ? 'بالاتنه قدرتی' : 'Upper Strength', timeLabel: '18:00', status: 'done' },
+    { id: 's2', dayIndex: 2, routineId: 'r2', title: locale === 'fa' ? 'پایین‌تنه' : 'Lower Body', timeLabel: '19:30', status: 'scheduled' },
+    { id: 's3', dayIndex: 4, routineId: 'r3', title: locale === 'fa' ? 'فول‌بادی' : 'Full Body', timeLabel: '17:00', status: 'missed' },
+  ]);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -33,59 +114,246 @@ export default function Catalog() {
     document.documentElement.classList.toggle('dark', theme === 'dark');
   }, [locale, theme]);
 
+  const samplePrograms: GymProgramSummary[] = [
+    {
+      id: 'prog-upper',
+      title: locale === 'fa' ? 'بالاتنه هایپرتروفی' : 'Upper Hypertrophy',
+      description: locale === 'fa' ? 'تمرکز بر سینه، زیربغل و سرشانه با حجم متعادل.' : 'Balanced volume across chest, back, and shoulders.',
+      levelLabel: locale === 'fa' ? 'متوسط' : 'Intermediate',
+      durationMinutes: 55,
+      exerciseCount: 6,
+    },
+    {
+      id: 'prog-full',
+      title: locale === 'fa' ? 'شروع قدرتی سه‌روزه' : '3-Day Starter Strength',
+      description: locale === 'fa' ? 'مناسب تازه‌کارها برای یادگیری فرم صحیح حرکات پایه.' : 'Beginner full-body program focused on compound form.',
+      levelLabel: locale === 'fa' ? 'مبتدی' : 'Beginner',
+      durationMinutes: 45,
+      exerciseCount: 5,
+    },
+  ];
+
+  const progression = suggestNextSet(
+    [{ reps: 10, weight_kg: 60 }, { reps: 10, weight_kg: 60 }],
+    10,
+  );
+
+  const gymNavItems = [
+    { id: 'presets', label: locale === 'fa' ? 'پیشنهادها' : 'Presets', icon: <Sparkles width={18} height={18} /> },
+    { id: 'movements', label: locale === 'fa' ? 'حرکات' : 'Moves', icon: <Dumbbell width={18} height={18} />, badge: true },
+    { id: 'dashboard', label: locale === 'fa' ? 'داشبورد' : 'Home', icon: <LayoutDashboard width={18} height={18} /> },
+    { id: 'plan', label: locale === 'fa' ? 'برنامه' : 'Plan', icon: <CalendarDays width={18} height={18} /> },
+    { id: 'history', label: locale === 'fa' ? 'تاریخچه' : 'History', icon: <History width={18} height={18} /> },
+  ];
+
   return (
-    <div className="ws" data-theme={theme} lang={locale} dir={locale === 'fa' ? 'rtl' : 'ltr'} style={{ padding: 24 }}>
+    <div
+      className={section === 'gym' ? 'gym-surface' : 'ws'}
+      data-theme={theme}
+      data-chth-product={section === 'gym' ? 'gym' : undefined}
+      lang={locale}
+      dir={locale === 'fa' ? 'rtl' : 'ltr'}
+      style={{ padding: section === 'gym' ? 16 : 24, display: 'grid', gap: 18, paddingBlockEnd: 96 }}
+    >
       <PageHeader
         title={locale === 'fa' ? 'کاتالوگ رابط' : 'UI catalog'}
         description={locale === 'fa' ? 'فقط برای توسعه. در محصول عمومی نیست.' : 'Development only. Not a public showcase.'}
         actions={
-          <>
-            <Button variant="outline" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>{locale === 'fa' ? 'English' : 'فارسی'}</Button>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <Button variant={section === 'core' ? 'primary' : 'outline'} onClick={() => setSection('core')}>Core</Button>
+            <Button variant={section === 'gym' ? 'primary' : 'outline'} onClick={() => setSection('gym')}>Gym UI</Button>
+            <Button variant="outline" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
+              {locale === 'fa' ? 'EN' : 'فا'}
+            </Button>
             <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme}</Button>
-          </>
+          </div>
         }
       />
-      <Segmented
-        label="Variant"
-        value={variant}
-        onChange={setVariant}
-        options={[
-          { value: 'solid', label: 'Solid' },
-          { value: 'soft', label: 'Soft' },
-          { value: 'outline', label: 'Outline' },
-          { value: 'ghost', label: 'Ghost' },
-        ]}
-      />
-      <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
-        <Button variant={variant} tone="accent">Accent</Button>
-        <Button variant={variant} tone="danger">Danger</Button>
-        <Badge tone="accent">Badge</Badge>
-        <Switch checked={enabled} onChange={setEnabled} label="Enabled" />
-      </div>
-      <StatGrid>
-        <Stat label={locale === 'fa' ? 'سفارش' : 'Orders'} value={locale === 'fa' ? '۱۲' : '12'} hint="today" />
-        <Stat label={locale === 'fa' ? 'فروش' : 'Sales'} value={locale === 'fa' ? '۱۸:۳۰' : '18:30'} />
-      </StatGrid>
-      <Card title={locale === 'fa' ? 'جستجو' : 'Search'}>
-        <SearchInput value={query} onChange={setQuery} label="Search" />
-        <Field label={locale === 'fa' ? 'نام' : 'Name'}>{(id) => <Input id={id} value={query} onChange={e => setQuery(e.target.value)} />}</Field>
-      </Card>
-      <Notice tone="warning">{locale === 'fa' ? 'آفلاین. تغییرات روی همین دستگاه می‌ماند.' : 'Offline. Changes stay on this device.'}</Notice>
-      <BlockCard title={locale === 'fa' ? 'منو' : 'Menu'} description="Public module" enabled={enabled} onEnabledChange={setEnabled} onSettings={() => setDrawer(true)} />
-      <Tabs
-        label="Modules"
-        value={tab}
-        onChange={setTab}
-        tabs={[
-          { id: 'one', label: locale === 'fa' ? 'تنظیمات' : 'Settings', panel: <SchemaForm schema={SCHEMA} value={settings} onChange={setSettings} /> },
-          { id: 'two', label: locale === 'fa' ? 'پیش‌نمایش' : 'Preview', panel: <PreviewFrame title="Preview"><p>{String(settings.title ?? '')}</p></PreviewFrame> },
-        ]}
-      />
-      <Rating label="Rating" value={stars} onChange={setStars} />
-      <Skeleton lines={2} />
-      <Drawer open={drawer} onClose={() => setDrawer(false)} title={locale === 'fa' ? 'تنظیمات' : 'Settings'}>
-        <SchemaForm schema={SCHEMA} value={settings} onChange={setSettings} />
-      </Drawer>
+
+      {section === 'gym' ? (
+        <div className="gym-scope" style={{ display: 'grid', gap: 20, maxInlineSize: 1120, marginInline: 'auto', inlineSize: '100%' }}>
+          <GymTopNavbar
+            brandName={locale === 'fa' ? 'باشگاه نمونه' : 'Sample Gym'}
+            accountSlot={<GymSyncIndicator state="online" pendingCount={2} locale={locale} />}
+            actions={
+              <button type="button" className="gym-btn gym-btn--primary gym-btn--sm" onClick={() => setCheckinOpen(true)}>
+                {locale === 'fa' ? 'ثبت وزن امروز' : 'Check-in modal'}
+              </button>
+            }
+          />
+
+          <GymOfflineBanner
+            lastSyncedAt="2026-12-23T18:30:00Z"
+            pendingCount={2}
+            onRetry={() => setToasts([{ id: 't1', message: locale === 'fa' ? 'همگام‌سازی شروع شد' : 'Sync triggered', tone: 'info' }])}
+            locale={locale}
+          />
+
+          <GymProfileSuggestionsBanner
+            title={locale === 'fa' ? 'پروفایل خود را کامل کنید' : 'Complete your training profile'}
+            description={locale === 'fa' ? 'برای پیشنهاد دقیق‌تر، هدف و سابقه تمرینی را وارد کنید.' : 'Add your goal and experience for sharper suggestions.'}
+            actionLabel={locale === 'fa' ? 'شروع' : 'Start'}
+            onAction={() => setCheckinOpen(true)}
+            locale={locale}
+          />
+
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
+            <GymProgressionHint suggestion={progression} locale={locale} />
+            <GymRestTimer
+              remainingSeconds={restSeconds}
+              totalSeconds={60}
+              onAddSeconds={(d) => setRestSeconds((s) => Math.min(180, s + d))}
+              onStop={() => setRestSeconds(60)}
+              locale={locale}
+            />
+          </div>
+
+          <GymWeeklyPlanGrid
+            routines={[
+              { id: 'r1', title: locale === 'fa' ? 'بالاتنه' : 'Upper', meta: locale === 'fa' ? '۵۵ دقیقه' : '55m' },
+              { id: 'r2', title: locale === 'fa' ? 'پایین‌تنه' : 'Lower', meta: locale === 'fa' ? '۵۰ دقیقه' : '50m' },
+              { id: 'r3', title: locale === 'fa' ? 'هوازی' : 'Cardio', meta: locale === 'fa' ? '۳۰ دقیقه' : '30m' },
+            ]}
+            slots={slots}
+            todayIndex={2}
+            onAssign={(dayIndex, routine) =>
+              setSlots((prev) => [...prev, { id: `s-${Date.now()}`, dayIndex, routineId: routine.id, title: routine.title, timeLabel: '18:30', status: 'scheduled' }])
+            }
+            onRemoveSlot={(id) => setSlots((prev) => prev.filter((s) => s.id !== id))}
+            locale={locale}
+          />
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+            <div className="gym-card">
+              <h3 className="gym-card-title">{locale === 'fa' ? 'نقشه عضلات' : 'Muscle map'}</h3>
+              <GymMuscleMap
+                muscles={{ chest: 3, deltoids: 2, triceps: 2, abs: 1, 'upper-back': 3, gluteal: 2, hamstring: 1 }}
+                locale={locale}
+              />
+            </div>
+
+            <GymShareCard
+              brandName={locale === 'fa' ? 'باشگاه نمونه' : 'Sample Gym'}
+              metrics={{
+                title: locale === 'fa' ? 'تمرین بالاتنه' : 'Upper Body Session',
+                dateLabel: locale === 'fa' ? '۲ دی ۱۴۰۵' : '23 Dec 2026',
+                durationMinutes: 52,
+                totalSets: 18,
+                totalVolumeKg: 6420,
+                exercises: [
+                  { name: locale === 'fa' ? 'پرس سینه هالتر' : 'Barbell Bench Press', sets: 4 },
+                  { name: locale === 'fa' ? 'زیربغل هالتر خم' : 'Barbell Row', sets: 4 },
+                ],
+                muscles: { chest: 3, triceps: 2, 'upper-back': 2 },
+              }}
+              onShare={() => setToasts([{ id: 's1', message: locale === 'fa' ? 'آماده اشتراک‌گذاری' : 'Ready to share', tone: 'success' }])}
+              onDownload={() => setToasts([{ id: 'd1', message: locale === 'fa' ? 'تصویر ذخیره شد' : 'Image saved', tone: 'success' }])}
+              locale={locale}
+            />
+          </div>
+
+          <GymSmartSuggestions suggestions={samplePrograms} locale={locale} />
+          <GymPresetsExplorer presets={samplePrograms} locale={locale} />
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
+            <GymActivationCard mode="first" onStartGuided={() => setCheckinOpen(true)} locale={locale} />
+            <GymNotifyCard
+              enabled={notifyEnabled}
+              time24h={notifyTime}
+              onToggle={setNotifyEnabled}
+              onTimeChange={setNotifyTime}
+              locale={locale}
+            />
+          </div>
+
+          <GymInstallCard appName={locale === 'fa' ? 'باشگاه نمونه' : 'Sample Gym'} onInstall={() => {}} locale={locale} />
+
+          <GymCardSkeletons count={2} height="3.5rem" locale={locale} />
+
+          <GymMobileBottomNav
+            items={gymNavItems}
+            activeId={gymNav}
+            onSelect={setGymNav}
+            inline
+            locale={locale}
+          />
+
+          <GymPublicNav
+            brandName={locale === 'fa' ? 'باشگاه نمونه' : 'Sample Gym'}
+            links={[
+              { label: locale === 'fa' ? 'برنامه‌ها' : 'Programs', href: '/programs', active: true },
+              { label: locale === 'fa' ? 'کلاس‌ها' : 'Classes', href: '/classes' },
+              { label: locale === 'fa' ? 'تماس' : 'Contact', href: '/contact' },
+            ]}
+          />
+          <GymPublicFooter brandName={locale === 'fa' ? 'باشگاه نمونه' : 'Sample Gym'} locale={locale} />
+
+          {showBanner && (
+            <GymInstallBanner
+              appName={locale === 'fa' ? 'باشگاه نمونه' : 'Sample Gym'}
+              onInstall={() => setShowBanner(false)}
+              onDismiss={() => setShowBanner(false)}
+              locale={locale}
+            />
+          )}
+
+          <GymCheckinModal
+            open={checkinOpen}
+            onClose={() => setCheckinOpen(false)}
+            workoutTitle={locale === 'fa' ? 'بالاتنه هایپرتروفی' : 'Upper Hypertrophy'}
+            summaryText={locale === 'fa' ? '۶ حرکت · حدود ۵۵ دقیقه' : '6 exercises · ~55 min'}
+            lastWeightKg={74.8}
+            onStartWorkout={() => setCheckinOpen(false)}
+            locale={locale}
+          />
+
+          <GymToastStack toasts={toasts} onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))} locale={locale} />
+        </div>
+      ) : (
+        <>
+          <Segmented
+            label="Variant"
+            value={variant}
+            onChange={setVariant}
+            options={[
+              { value: 'solid', label: 'Solid' },
+              { value: 'soft', label: 'Soft' },
+              { value: 'outline', label: 'Outline' },
+              { value: 'ghost', label: 'Ghost' },
+            ]}
+          />
+          <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>
+            <Button variant={variant} tone="accent">Accent</Button>
+            <Button variant={variant} tone="danger">Danger</Button>
+            <Badge tone="accent">Badge</Badge>
+            <Switch checked={enabled} onChange={setEnabled} label="Enabled" />
+          </div>
+          <StatGrid>
+            <Stat label={locale === 'fa' ? 'سفارش' : 'Orders'} value={locale === 'fa' ? '۱۲' : '12'} hint="today" />
+            <Stat label={locale === 'fa' ? 'فروش' : 'Sales'} value={locale === 'fa' ? '۱۸:۳۰' : '18:30'} />
+          </StatGrid>
+          <Card title={locale === 'fa' ? 'جستجو' : 'Search'}>
+            <SearchInput value={query} onChange={setQuery} label="Search" />
+            <Field label={locale === 'fa' ? 'نام' : 'Name'}>{(id) => <Input id={id} value={query} onChange={(e) => setQuery(e.target.value)} />}</Field>
+          </Card>
+          <Notice tone="warning">{locale === 'fa' ? 'آفلاین. تغییرات روی همین دستگاه می‌ماند.' : 'Offline. Changes stay on this device.'}</Notice>
+          <BlockCard title={locale === 'fa' ? 'منو' : 'Menu'} description="Public module" enabled={enabled} onEnabledChange={setEnabled} onSettings={() => setDrawer(true)} />
+          <Tabs
+            label="Modules"
+            value={tab}
+            onChange={setTab}
+            tabs={[
+              { id: 'one', label: locale === 'fa' ? 'تنظیمات' : 'Settings', panel: <SchemaForm schema={SCHEMA} value={settings} onChange={setSettings} /> },
+              { id: 'two', label: locale === 'fa' ? 'پیش‌نمایش' : 'Preview', panel: <PreviewFrame title="Preview"><p>{String(settings.title ?? '')}</p></PreviewFrame> },
+            ]}
+          />
+          <Rating label="Rating" value={stars} onChange={setStars} />
+          <Skeleton lines={2} />
+          <Drawer open={drawer} onClose={() => setDrawer(false)} title={locale === 'fa' ? 'تنظیمات' : 'Settings'}>
+            <SchemaForm schema={SCHEMA} value={settings} onChange={setSettings} />
+          </Drawer>
+        </>
+      )}
     </div>
   );
 }

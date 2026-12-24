@@ -13,6 +13,7 @@ export * from './react/image.ts';
 export * from './i18n.tsx';
 export * from './money.ts';
 export * from './public/index.tsx';
+export * from './gym/index.ts';
 export * from './ChthChrome.tsx';
 export {
   toJalali,

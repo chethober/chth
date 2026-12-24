@@ -1,4 +1,5 @@
 import { toAsciiDigits as sharedAscii, toJalali, toPersianDigits as sharedPersian } from '@chth/ui/jalali';
+import { formatMoney } from '@chth/ui/money';
 
 export function toAsciiDigits(raw: unknown): string {
   return sharedAscii(raw);
@@ -28,15 +29,8 @@ export function normalizePersianSearch(raw: unknown): string {
     .trim();
 }
 
-export function formatToman(amount: number, lang: 'fa' | 'en', currency = 'تومان'): string {
-  const n = Math.round(Number(amount) || 0);
-  const formatted = n.toLocaleString('en-US');
-  if (lang === 'fa') {
-    const label = currency === 'IRR' || currency === 'تومان' ? 'تومان' : currency;
-    return `${toPersianDigits(formatted)} ${label}`;
-  }
-  const label = currency === 'تومان' ? 'Toman' : currency;
-  return `${formatted} ${label}`;
+export function formatToman(amount: number, lang: 'fa' | 'en', currency = 'IRT'): string {
+  return formatMoney(amount, { currency: currency || 'IRT', locale: lang });
 }
 
 /**

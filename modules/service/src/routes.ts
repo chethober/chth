@@ -807,12 +807,15 @@ export function registerServiceRoutes(router: ModuleRouter, options: { fetchImpl
     const deposit = Number(item.deposit_amount || 0);
     let depositIntent: { intentId: string; checkoutUrl: string } | null = null;
     if (deposit > 0) {
+      const bizRow = await c.env.DB.prepare("SELECT currency FROM business_settings WHERE id = 'default'")
+        .first<{ currency: string }>()
+        .catch(() => null);
       depositIntent = await createDepositCheckoutIntent(
         {
           provider: body.deposit_provider || 'stripe',
           referenceId: bookingId,
           amountCents: Math.round(deposit * 100),
-          currency: 'USD',
+          currency: bizRow?.currency || 'IRT',
           description: `Deposit for ${item.name}`,
           returnUrl: body.return_url || `${new URL(c.req.url).origin}/`,
         },

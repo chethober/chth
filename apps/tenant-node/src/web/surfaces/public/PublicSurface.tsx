@@ -381,6 +381,9 @@ export default function PublicSurface({
           <ServicePublicPanel
             items={bookableItems}
             currency={currency}
+            businessName={businessName}
+            tagline={settings?.tagline || undefined}
+            logoUrl={settings?.logo_url || undefined}
             manageToken={manageToken}
             onNavigate={navigate}
           />
@@ -389,6 +392,9 @@ export default function PublicSurface({
         <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری فروشگاه...' : 'Loading storefront...'}</Notice>}>
           <StorePublicPanel
             currency={currency}
+            businessName={businessName}
+            tagline={settings?.tagline || undefined}
+            logoUrl={settings?.logo_url || undefined}
             trackCodeParam={storeTrackCode}
             onNavigate={navigate}
           />

@@ -47,6 +47,8 @@ import {
   type GymWeeklySlot,
 } from '../index.ts';
 
+import { BookingShowcase, StoreShowcase } from './BookingStoreShowcase.tsx';
+
 const SCHEMA = [
   { type: 'string' as const, name: 'title', label: 'Title', required: true },
   { type: 'boolean' as const, name: 'visible', label: 'Visible on the public page' },
@@ -61,10 +63,12 @@ const SCHEMA = [
   },
 ];
 
-function initialSection(): 'core' | 'gym' {
+function initialSection(): 'core' | 'gym' | 'booking' | 'store' {
   if (typeof window === 'undefined') return 'core';
   const params = new URLSearchParams(window.location.search);
-  return params.get('tab') === 'gym' ? 'gym' : 'core';
+  const tab = params.get('tab');
+  if (tab === 'gym' || tab === 'booking' || tab === 'store') return tab;
+  return 'core';
 }
 
 function initialTheme(): 'light' | 'dark' {
@@ -81,7 +85,7 @@ function initialLocale(): 'en' | 'fa' {
 
 /** Dev-only component catalog. Do not link it from production navigation. */
 export default function Catalog() {
-  const [section, setSection] = useState<'core' | 'gym'>(initialSection);
+  const [section, setSection] = useState<'core' | 'gym' | 'booking' | 'store'>(initialSection);
   const [theme, setTheme] = useState<'light' | 'dark'>(initialTheme);
   const [locale, setLocale] = useState<'en' | 'fa'>(initialLocale);
   const [variant, setVariant] = useState<'solid' | 'soft' | 'outline' | 'ghost'>('solid');
@@ -162,6 +166,8 @@ export default function Catalog() {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <Button variant={section === 'core' ? 'primary' : 'outline'} onClick={() => setSection('core')}>Core</Button>
             <Button variant={section === 'gym' ? 'primary' : 'outline'} onClick={() => setSection('gym')}>Gym UI</Button>
+            <Button variant={section === 'booking' ? 'primary' : 'outline'} onClick={() => setSection('booking')}>Booking</Button>
+            <Button variant={section === 'store' ? 'primary' : 'outline'} onClick={() => setSection('store')}>Store</Button>
             <Button variant="outline" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
               {locale === 'fa' ? 'EN' : 'فا'}
             </Button>
@@ -170,7 +176,11 @@ export default function Catalog() {
         }
       />
 
-      {section === 'gym' ? (
+      {section === 'booking' ? (
+        <BookingShowcase locale={locale} />
+      ) : section === 'store' ? (
+        <StoreShowcase locale={locale} />
+      ) : section === 'gym' ? (
         <div className="gym-scope" style={{ display: 'grid', gap: 20, maxInlineSize: 1120, marginInline: 'auto', inlineSize: '100%' }}>
           <GymTopNavbar
             brandName={locale === 'fa' ? 'باشگاه نمونه' : 'Sample Gym'}

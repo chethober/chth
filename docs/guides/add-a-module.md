@@ -90,6 +90,18 @@ Module settings are fields on the manifest. Persist them in a module migration, 
 
 Core branding (about, address and map, feedback, partnership) is #8 and lives on the core, routes under `/api/branding`. A module lists `branding.extends` only when it adds a slot of copy. It does not own the forms.
 
+## Blocks and page composer
+
+Public and Daily blocks are declared in `@chth/module-sdk` (`blocks.ts`, see ADR-015):
+
+- Core owns shared Public blocks (`hero`, `announcement`, `promos`, `hours`, `about`, `gallery`, `contact`, `forms`, `events`, `reviews`) and core Daily tabs (`pos`, `orders`, `inbox`, `tasks`, `shifts`).
+- Each vertical registers its own blocks via the optional `blocks` field on `defineModule(...)`:
+  - `id`: `<module>.<name>` for public blocks (or the desk tab id for Daily tabs), with `owner`, `surface` (`'public' | 'desk'`), `title`/`description` (`fa` and `en`), `defaultOrder`, `defaultEnabled`, optional `permissions`, and typed `settingsSchema`.
+- Per-tenant layout config lives in `business_settings.module_configs_json` (`layout` published, `draftLayout` + `draftEnabledModules` draft, `cafe` synced for backwards compatibility) and `enabled_modules_json`.
+- API endpoints in `apps/tenant-node/src/worker/core/settings.ts`: `GET /api/modules/layout`, `PUT /api/modules/layout` (`mode: 'draft' | 'publish'`), `POST /api/modules/layout/publish`, and `POST /api/modules/layout/discard-draft`.
+- Public vertical panels (`modules/<id>/web/public.tsx`) should accept optional `sections?: { id: string; enabled: boolean }[]` so the composer can reorder or hide vertical page sections.
+- Offline hooks reserved for #9: cache key `core.module_layout` and outbox handler `core.module_layout.save` (field-level last-writer-wins for simple settings).
+
 ## What you do not do
 
 - Do not add a price, a plan, or a feature gate (ADR-004).

@@ -20,7 +20,7 @@ import {
 import type { BusinessSettings, CatalogCategory, CatalogItem, Customer, Order, OrderStatus, OrderType, StaffMember } from '@chth/types';
 import { CalendarDays, ChefHat, CheckSquare, Clock, Dumbbell, Inbox, PackageCheck, Plus, Printer, ShoppingBag, Trash2 } from 'lucide-react';
 import { apiJson, currentSurface, offlineStore } from '../../offline.ts';
-import { parseCafeModuleConfig, parseEnabledModules } from '../../cafeConfig.ts';
+import { parseEnabledModules, parseTenantModuleLayout } from '../../../shared/moduleLayout.ts';
 import { BRANDING_COPY, formatJalaliDate, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo, type BrandingInboxItem } from '../../branding/repo.ts';
 import { DeskChecklistSection } from './sections/DeskChecklistSection.tsx';
@@ -311,6 +311,28 @@ export default function DeskSurface({
     }
   };
 
+  const enabledModules = parseEnabledModules(settings?.enabled_modules_json);
+  const layout = parseTenantModuleLayout(settings?.module_configs_json);
+  const allowedTabIds = layout.dailyTabs
+    .filter((t) => t.enabled)
+    .map((t) => t.id as DeskTab)
+    .filter((id) => {
+      if (id === 'pos' || id === 'orders') return hasPerm('orders');
+      if (id === 'kds') return enabledModules.includes('cafe') && hasPerm('cafe');
+      if (id === 'gym') return enabledModules.includes('gym') && hasPerm('gym');
+      if (id === 'book') return enabledModules.includes('service') && (hasPerm('book') || hasPerm('service'));
+      if (id === 'store') return enabledModules.includes('store') && hasPerm('store');
+      if (id === 'inbox') return hasPerm('branding.inbox.read');
+      return true;
+    });
+  const allowedTabKey = allowedTabIds.join(',');
+
+  useEffect(() => {
+    if (allowedTabIds.length > 0 && !allowedTabIds.includes(tab)) {
+      setTab(allowedTabIds[0]!);
+    }
+  }, [allowedTabKey, tab]);
+
   if (!authed) {
     return (
       <div className="ws ws-auth">
@@ -347,26 +369,20 @@ export default function DeskSurface({
     );
   }
 
-  const enabledModules = parseEnabledModules(settings?.enabled_modules_json);
-  const cafeConfig = parseCafeModuleConfig(settings?.module_configs_json);
-  const cafeNavItems: Record<string, WorkspaceNavItem<DeskTab> | null> = {
+  const dailyNavItems: Record<DeskTab, WorkspaceNavItem<DeskTab> | null> = {
     pos: hasPerm('orders') ? { id: 'pos', label: tr('Quick POS'), icon: Plus } : null,
     orders: hasPerm('orders') ? { id: 'orders', label: tr('Orders'), icon: ShoppingBag, badge: orders.filter((o) => o.status === 'open').length } : null,
     kds: enabledModules.includes('cafe') && hasPerm('cafe') ? { id: 'kds', label: tr('Kitchen KDS'), icon: ChefHat } : null,
+    gym: enabledModules.includes('gym') && hasPerm('gym') ? { id: 'gym', label: tr('Gym Check-in'), icon: Dumbbell } : null,
+    book: enabledModules.includes('service') && (hasPerm('book') || hasPerm('service')) ? { id: 'book', label: tr('Bookings'), icon: CalendarDays } : null,
+    store: enabledModules.includes('store') && hasPerm('store') ? { id: 'store', label: tr('Fulfillment'), icon: PackageCheck } : null,
     inbox: hasPerm('branding.inbox.read') ? { id: 'inbox', label: bt.deskInboxTab, icon: Inbox, badge: unreadInbox } : null,
     tasks: { id: 'tasks', label: tr('Checklist'), icon: CheckSquare },
     shifts: { id: 'shifts', label: tr('Shifts'), icon: Clock },
   };
-  const orderedCafeNav = cafeConfig.dailyTabs
-    .filter((t) => t.enabled)
-    .map((t) => cafeNavItems[t.id])
+  const nav: WorkspaceNavItem<DeskTab>[] = allowedTabIds
+    .map((id) => dailyNavItems[id])
     .filter((item): item is WorkspaceNavItem<DeskTab> => Boolean(item));
-  const nav: WorkspaceNavItem<DeskTab>[] = [
-    ...orderedCafeNav,
-    ...(enabledModules.includes('service') && (hasPerm('book') || hasPerm('service')) ? [{ id: 'book' as const, label: tr('Bookings'), icon: CalendarDays }] : []),
-    ...(enabledModules.includes('store') && hasPerm('store') ? [{ id: 'store' as const, label: tr('Fulfillment'), icon: PackageCheck }] : []),
-    ...(enabledModules.includes('gym') && hasPerm('gym') ? [{ id: 'gym' as const, label: tr('Gym Check-in'), icon: Dumbbell }] : []),
-  ];
 
   const posFilteredItems = items.filter((item) => {
     if (item.is_active === 0) return false;

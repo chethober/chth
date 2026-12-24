@@ -42,6 +42,7 @@ export default function StorePublicPanel({
   whatsappNumber = '',
   telegramUsername = '',
   trackCodeParam,
+  sections,
   onNavigate,
 }: {
   currency?: string;
@@ -51,6 +52,7 @@ export default function StorePublicPanel({
   whatsappNumber?: string;
   telegramUsername?: string;
   trackCodeParam?: string;
+  sections?: { id: string; enabled: boolean }[];
   onNavigate?: (path: string) => void;
 }) {
   const { locale } = useLocale();
@@ -273,35 +275,26 @@ export default function StorePublicPanel({
   const tgUser = (settings?.telegram_username || telegramUsername || '').replace(/^@/, '');
   const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
 
-  return (
-    <div style={{ display: 'grid', gap: 20 }}>
-      {businessName && (
-        <StorefrontHero
-          businessName={businessName}
-          eyebrow={t.title}
-          tagline={tagline || (lang === 'fa' ? 'محصولات منتخب، ارسال سریع و پیگیری آنلاین' : 'Curated products, fast shipping, and live tracking')}
-          logoUrl={logoUrl}
-        />
-      )}
+  const orderedSections = sections && sections.length > 0
+    ? sections
+    : [
+        { id: 'hero', enabled: true },
+        { id: 'catalog', enabled: true },
+        { id: 'tracking', enabled: true },
+      ];
 
-      {err && <Notice tone="danger">{err}</Notice>}
-      {rfqMsg && <Notice tone="success">{rfqMsg}</Notice>}
-
-      {orderPlaced && (
-        <Notice tone="success">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <span>
-              <strong>{lang === 'fa' ? 'سفارش ثبت شد:' : 'Order placed:'}</strong> {orderPlaced.order_number} ·{' '}
-              <code dir="ltr">{orderPlaced.tracking_code}</code>
-            </span>
-            <Button size="sm" variant="secondary" onClick={() => onNavigate?.(`/store/track/${orderPlaced.tracking_code}`)}>
-              {t['store.track_order']}
-            </Button>
-          </div>
-        </Notice>
-      )}
-
-      <section className="sf-section" style={{ display: 'grid', gap: 16 }}>
+  const sectionMap: Record<string, React.ReactNode> = {
+    hero: businessName ? (
+      <StorefrontHero
+        key="hero"
+        businessName={businessName}
+        eyebrow={t.title}
+        tagline={tagline || (lang === 'fa' ? 'محصولات منتخب، ارسال سریع و پیگیری آنلاین' : 'Curated products, fast shipping, and live tracking')}
+        logoUrl={logoUrl}
+      />
+    ) : null,
+    catalog: (
+      <section key="catalog" className="sf-section" style={{ display: 'grid', gap: 16 }}>
         <StoreFilterBar
           search={search}
           onSearchChange={setSearch}
@@ -335,6 +328,55 @@ export default function StorePublicPanel({
           </div>
         )}
       </section>
+    ),
+    tracking: (
+      <section key="tracking" className="sf-section">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBlockEnd: 10 }}>
+          <h2 style={{ margin: 0 }}>{t['store.track_order']}</h2>
+          <Search width={16} height={16} aria-hidden="true" />
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Input
+            dir="ltr"
+            placeholder="TRK-..."
+            value={trackLookup}
+            onChange={(e) => setTrackLookup(e.target.value)}
+            style={{ flex: '1 1 200px' }}
+          />
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => {
+              if (trackLookup.trim()) onNavigate?.(`/store/track/${trackLookup.trim()}`);
+            }}
+          >
+            {t['store.track_order']}
+          </Button>
+        </div>
+      </section>
+    ),
+  };
+
+  return (
+    <div style={{ display: 'grid', gap: 20 }}>
+      {err && <Notice tone="danger">{err}</Notice>}
+      {rfqMsg && <Notice tone="success">{rfqMsg}</Notice>}
+
+      {orderPlaced && (
+        <Notice tone="success">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+            <span>
+              <strong>{lang === 'fa' ? 'سفارش ثبت شد:' : 'Order placed:'}</strong> {orderPlaced.order_number} ·{' '}
+              <code dir="ltr">{orderPlaced.tracking_code}</code>
+            </span>
+            <Button size="sm" variant="secondary" onClick={() => onNavigate?.(`/store/track/${orderPlaced.tracking_code}`)}>
+              {t['store.track_order']}
+            </Button>
+          </div>
+        </Notice>
+      )}
+
+      {orderedSections.filter((s) => s.enabled).map((s) => sectionMap[s.id] ?? null)}
 
       {rfqItem && (
         <Card
@@ -385,31 +427,6 @@ export default function StorePublicPanel({
           </form>
         </Card>
       )}
-
-      <section className="sf-section">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBlockEnd: 10 }}>
-          <h2 style={{ margin: 0 }}>{t['store.track_order']}</h2>
-          <Search width={16} height={16} aria-hidden="true" />
-        </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <Input
-            dir="ltr"
-            placeholder="TRK-..."
-            value={trackLookup}
-            onChange={(e) => setTrackLookup(e.target.value)}
-            style={{ flex: '1 1 200px' }}
-          />
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => {
-              if (trackLookup.trim()) onNavigate?.(`/store/track/${trackLookup.trim()}`);
-            }}
-          >
-            {t['store.track_order']}
-          </Button>
-        </div>
-      </section>
 
       {cartCount > 0 && (
         <StickyCartBar

@@ -172,6 +172,32 @@ export const gymModule = defineModule({
     desk: { id: 'gym.desk.checkins', title: { fa: 'ورود و کلاس‌ها', en: 'Check-in & Classes' }, component: './web/desk.tsx' },
     admin: { id: 'gym.admin.exercises', title: { fa: 'مدیریت باشگاه', en: 'Gym Admin' }, component: './web/admin.tsx' },
   },
+  blocks: [
+    {
+      id: 'gym.overview',
+      owner: 'gym',
+      surface: 'public',
+      title: { fa: 'نمای باشگاه', en: 'Gym overview' },
+      description: { fa: 'طرح‌های عضویت، برنامه‌ها، برنامه هفتگی کلاس‌ها و BMI.', en: 'Membership plans, public programs, class timetable, and BMI calculator.' },
+      defaultOrder: 50,
+      defaultEnabled: true,
+      settingsSchema: [
+        { type: 'string', name: 'heading', label: { fa: 'عنوان بخش', en: 'Section heading' } },
+        { type: 'boolean', name: 'showBmi', label: { fa: 'نمایش محاسبه‌گر BMI', en: 'Show BMI calculator' }, default: true },
+      ],
+    },
+    {
+      id: 'gym',
+      owner: 'gym',
+      surface: 'desk',
+      title: { fa: 'پذیرش باشگاه', en: 'Gym Check-in' },
+      description: { fa: 'ثبت ورود و خروج اعضا، ظرفیت سالن و کلاس‌ها.', en: 'Member check-in/out, live capacity, and classes.' },
+      defaultOrder: 40,
+      defaultEnabled: true,
+      permissions: ['gym'],
+      settingsSchema: [],
+    },
+  ],
   settings: [],
   i18n: { fa, en },
   offline: {

@@ -43,6 +43,8 @@ export default function ServicePublicPanel({
   tagline,
   logoUrl,
   manageToken,
+  sections,
+  defaultMode = 'appointments',
   onNavigate,
 }: {
   items: CatalogItem[];
@@ -51,6 +53,8 @@ export default function ServicePublicPanel({
   tagline?: string;
   logoUrl?: string;
   manageToken?: string;
+  sections?: { id: string; enabled: boolean }[];
+  defaultMode?: 'appointments' | 'classes';
   onNavigate?: (path: string) => void;
 }) {
   const { locale } = useLocale();
@@ -59,7 +63,18 @@ export default function ServicePublicPanel({
   const calendar: 'persian' | 'gregorian' = lang === 'fa' ? 'persian' : 'gregorian';
   const safeCurrency = currency || 'IRT';
 
-  const [mode, setMode] = useState<'appointments' | 'classes'>('appointments');
+  const sectionEnabled = (id: string) => {
+    if (!sections || sections.length === 0) return true;
+    const found = sections.find((s) => s.id === id);
+    return found ? found.enabled : true;
+  };
+  const showHero = Boolean(businessName) && sectionEnabled('hero');
+  const showBooking = sectionEnabled('booking');
+  const showClasses = sectionEnabled('classes');
+
+  const [mode, setMode] = useState<'appointments' | 'classes'>(
+    !showBooking && showClasses ? 'classes' : defaultMode,
+  );
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(() => (items[0]?.id ? [items[0].id] : []));
   const [staffList, setStaffList] = useState<{ id: string; name: string; role: string }[]>([]);
   const [selectedStaffId, setSelectedStaffId] = useState('');
@@ -255,22 +270,23 @@ export default function ServicePublicPanel({
 
   return (
     <div style={{ display: 'grid', gap: 18 }}>
-      {businessName && (
+      {showHero && (
         <StorefrontHero
-          businessName={businessName}
+          businessName={businessName!}
           eyebrow={t.title}
           tagline={tagline || (lang === 'fa' ? 'انتخاب خدمت، متخصص و زمان ۲۴ ساعته در تقویم جلالی' : 'Pick a service, specialist, and 24-hour slot')}
           logoUrl={logoUrl}
         />
       )}
 
+      {(showBooking || showClasses) && (
       <Card
         title={t.title}
         subtitle={lang === 'fa' ? 'تقویم شنبه-اول و زمان ۲۴ ساعته' : 'Saturday-first calendar & 24h instant slots'}
         action={<Calendar width={18} height={18} />}
       >
         <div style={{ display: 'grid', gap: 16 }}>
-          {classSessions.length > 0 && (
+          {showBooking && showClasses && classSessions.length > 0 && (
             <KitSegmented
               locale={locale}
               name="service_public_mode"
@@ -303,7 +319,7 @@ export default function ServicePublicPanel({
             />
           )}
 
-          {mode === 'appointments' && (
+          {showBooking && mode === 'appointments' && (
             <div style={{ display: 'grid', gap: 18 }}>
               <div style={{ display: 'grid', gap: 8 }}>
                 <strong style={{ fontSize: 13 }}>{t['service.select_service']}</strong>
@@ -401,7 +417,7 @@ export default function ServicePublicPanel({
             </div>
           )}
 
-          {mode === 'classes' && (
+          {showClasses && mode === 'classes' && (
             <div style={{ display: 'grid', gap: 12 }}>
               {classEnrollMsg && <Notice tone="success">{classEnrollMsg}</Notice>}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
@@ -442,6 +458,7 @@ export default function ServicePublicPanel({
           )}
         </div>
       </Card>
+      )}
 
       <BookingSummarySheet
         open={summaryOpen}

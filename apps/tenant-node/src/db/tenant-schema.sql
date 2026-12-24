@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS business_settings (
   stock_categories_json   TEXT,
   module_configs_json     TEXT NOT NULL DEFAULT '{}', -- JSON for cafe, gym, book, store, payroll rules
   enabled_modules_json    TEXT NOT NULL DEFAULT '["cafe","gym","service","store"]',
+  version                 INTEGER NOT NULL DEFAULT 1,
   updated_at              TEXT NOT NULL
 );
 
@@ -122,6 +123,7 @@ CREATE TABLE IF NOT EXISTS catalog_items (
   display_order    INTEGER NOT NULL DEFAULT 0,
   attributes_json  TEXT NOT NULL DEFAULT '{}',   -- allergens, dietary_labels, showcase_order, etc.
   translations     TEXT NOT NULL DEFAULT '{}',
+  version          INTEGER NOT NULL DEFAULT 1,
   created_at       TEXT NOT NULL,
   updated_at       TEXT NOT NULL
 );
@@ -285,6 +287,7 @@ CREATE TABLE IF NOT EXISTS orders (
   status               TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'fulfilled', 'cancelled')),
   pickup_at            TEXT,
   guest_note           TEXT NOT NULL DEFAULT '',
+  version              INTEGER NOT NULL DEFAULT 1,
   created_at           TEXT NOT NULL,
   updated_at           TEXT NOT NULL
 );

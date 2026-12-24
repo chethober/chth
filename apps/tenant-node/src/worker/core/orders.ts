@@ -6,6 +6,7 @@ import type { TenantEnv } from '../env.ts';
 import { buildJournalStatements } from './accounting.ts';
 import { requireAuth } from './auth.ts';
 import { bumpSyncVersion, ensureTenantSeeds } from './db.ts';
+import { buildConflictResponse, readBaseVersion } from './offline.ts';
 
 function escHtml(raw: unknown): string {
   return String(raw ?? '')
@@ -394,14 +395,33 @@ export function registerOrderRoutes(app: Hono<TenantEnv>) {
 
   app.put('/api/orders/:id/status', requireAuth(['admin', 'desk']), async (c) => {
     const id = c.req.param('id');
-    const body = (await c.req.json()) as { status?: string };
+    const body = (await c.req.json()) as { status?: string; base_version?: number };
     if (!['open', 'in_progress', 'fulfilled', 'cancelled'].includes(String(body.status))) {
       return c.json({ success: false, message: 'Invalid order status.' }, 400);
     }
-    await c.env.DB.prepare('UPDATE orders SET status = ?, updated_at = ? WHERE id = ?')
-      .bind(body.status, new Date().toISOString(), id)
+    const existing = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?')
+      .bind(id)
+      .first<Record<string, unknown>>();
+    if (!existing) {
+      return c.json({ success: false, message: 'Order not found.' }, 404);
+    }
+    const currentVersion = Number(existing.version ?? 1);
+    const baseVersion = readBaseVersion(c, body);
+    if (baseVersion !== null && baseVersion !== currentVersion) {
+      return buildConflictResponse(c, {
+        resource: 'order_status',
+        fieldPolicy: 'never_auto_overwrite',
+        message: 'Order status changed on another device. Please review both versions.',
+        serverVersion: currentVersion,
+        serverState: existing,
+        updatedAt: typeof existing.updated_at === 'string' ? existing.updated_at : null,
+      });
+    }
+    const nextVersion = currentVersion + 1;
+    await c.env.DB.prepare('UPDATE orders SET status = ?, version = ?, updated_at = ? WHERE id = ?')
+      .bind(body.status, nextVersion, new Date().toISOString(), id)
       .run();
     await bumpSyncVersion(c.env.DB);
-    return c.json({ success: true });
+    return c.json({ success: true, version: nextVersion });
   });
 }

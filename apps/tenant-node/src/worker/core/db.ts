@@ -3,6 +3,7 @@ import type { TenantBindings } from '../env.ts';
 import { verticalModules } from '../modules/verticals.ts';
 import tenantSchemaSql from '../../db/tenant-schema.sql';
 import brandingMigrationSql from '../../../migrations/0002_core_branding.sql';
+import offlineMigrationSql from '../../../migrations/0003_offline_sync.sql';
 
 const initializedDbs = new WeakSet<D1Database>();
 
@@ -189,10 +190,39 @@ export async function ensureTenantSchema(db: D1Database, env?: Partial<TenantBin
     )`).run().catch(() => {});
   }
   await db.prepare(`ALTER TABLE business_settings ADD COLUMN enabled_modules_json TEXT NOT NULL DEFAULT '["cafe","gym","service","store"]'`).run().catch(() => {});
+  await db.prepare(`ALTER TABLE business_settings ADD COLUMN version INTEGER NOT NULL DEFAULT 1`).run().catch(() => {});
+  await db.prepare(`ALTER TABLE catalog_items ADD COLUMN version INTEGER NOT NULL DEFAULT 1`).run().catch(() => {});
+  await db.prepare(`ALTER TABLE orders ADD COLUMN version INTEGER NOT NULL DEFAULT 1`).run().catch(() => {});
   await applyModuleMigrations(db);
   await applyBrandingMigrations(db);
+  await applyOfflineMigrations(db);
   await ensureTenantSeeds(db, env);
   initializedDbs.add(db);
+}
+
+export async function applyOfflineMigrations(db: D1Database): Promise<void> {
+  await db.prepare(
+    `CREATE TABLE IF NOT EXISTS chth_module_migrations (
+      module_id TEXT NOT NULL,
+      migration_id TEXT NOT NULL,
+      applied_at TEXT NOT NULL,
+      PRIMARY KEY (module_id, migration_id)
+    )`,
+  ).run();
+  const migrationId = '0003_offline_sync';
+  const existing = await db
+    .prepare('SELECT migration_id FROM chth_module_migrations WHERE module_id = ? AND migration_id = ?')
+    .bind('offline', migrationId)
+    .first<{ migration_id: string }>()
+    .catch(() => null);
+  if (existing) return;
+  for (const stmt of splitSqlStatements(offlineMigrationSql)) {
+    await db.prepare(stmt).run();
+  }
+  await db
+    .prepare('INSERT OR IGNORE INTO chth_module_migrations (module_id, migration_id, applied_at) VALUES (?, ?, ?)')
+    .bind('offline', migrationId, new Date().toISOString())
+    .run();
 }
 
 export async function applyBrandingMigrations(db: D1Database): Promise<void> {

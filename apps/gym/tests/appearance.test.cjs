@@ -55,8 +55,8 @@ assert.equal(page.attrs['data-radius'],'sharp');
 assert.equal(page.attrs['data-motion'],'reduce');
 assert.ok(decodeURIComponent(page.icon.href).includes('fill="#4C9AFF"'));
 const html=renderAppHtml();
-const landing=html.slice(html.indexOf('<div id="landing-page">'),html.indexOf('<div id="dashboard-shell"'));
-assert.ok(!landing.includes('data-swatch') && !landing.includes('public-appearance'));
+assert.ok(!html.includes('id="landing-page"'));
+assert.ok(html.includes('id="dashboard-shell"') && !html.includes('id="dashboard-shell" hidden'));
 assert.ok(html.includes('data-swatch="lime" onclick="setPref(\'accent\', \'lime\')"'));
 for(const publicHtml of [renderPublicPrograms('https://example.com'),renderProgramNotFound('https://example.com')]){
   assert.ok(!publicHtml.includes('public-appearance'));

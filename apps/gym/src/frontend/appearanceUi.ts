@@ -54,25 +54,17 @@ export function renderAppearanceHead(publicPage = false): string {
           }
         });
         window.addEventListener('DOMContentLoaded', () => {
-          const landing = document.getElementById('landing-page');
-          if (landing) new MutationObserver(sync).observe(landing, {attributes:true,attributeFilter:['hidden']});
           sync();
         });
       })();
     </script>`;
 }
 
-// Public pages (landing, /programs) keep their marketing scale but are built from
-// the app's tokens and component specs. The scope redeclares every token it uses: graphite by
-// default (the /programs pages are always dark), paper under html.light, which only the landing
-// gets, from the app's theme toggle.
+// Public pages (/programs) use the app's tokens and component specs in dark mode.
 export function renderPublicPatterns(scope: string): string {
   const reduced = (s: string) => `
-    ${s} :is(.landing-hero-copy,.landing-ring) { animation:none !important; }
-    ${s} .landing-reveal { transition:opacity var(--chth-dur-150) ease !important; }
-    ${s} .landing-reveal[data-pending] { transform:none; }
     ${s} :is(.public-button,.public-chip) { transition:background-color var(--chth-dur-150) ease,border-color var(--chth-dur-150) ease,color var(--chth-dur-150) ease; }
-    ${s} :is(.public-button,.public-chip):active, ${s} .public-button span, ${s} .landing-scroll span { transform:none !important; transition:none; }`;
+    ${s} :is(.public-button,.public-chip):active, ${s} .public-button span { transform:none !important; transition:none; }`;
   return `<style>
     ${scope} {
       color-scheme:dark;
@@ -146,11 +138,9 @@ export function renderPublicPatterns(scope: string): string {
 }
 
 
-// The landing shares the app's document, so its toggle uses the app's toggleTheme().
-// The public pages' top is the shared CHTH navbar (filled in per language by finishPage). The
-// /programs pages are always dark, so theirs has no theme toggle.
-export function renderPublicNav(_path: string, opts: { themeToggle?: boolean } = {}): string {
-  return opts.themeToggle ? '<!--chth-nav:landing-->' : '<!--chth-nav:programs-->';
+// The public pages' top is the shared CHTH navbar (filled in per language by finishPage).
+export function renderPublicNav(_path: string): string {
+  return '<!--chth-nav:programs-->';
 }
 
 // The only footer on public pages is the shared CHTH one (filled in per language by finishPage).

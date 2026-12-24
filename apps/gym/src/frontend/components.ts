@@ -37,12 +37,12 @@ export function renderMobileBottomNav(): string {
       <button onclick="switchTab('movements')" id="nav-m-movements" class="nav-mobile-btn" data-chth-tab>
         <span class="nav-m-pill"><i data-lucide="dumbbell" class="w-5 h-5"></i></span>
         <span class="chth-tabs__label">حرکات</span>
-        <span id="nav-m-draft-badge" class="hidden absolute top-1.5 right-[calc(50%-1.9rem)] w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-[color:var(--color-surface)]"></span>
+        <span id="nav-m-draft-badge" class="hidden absolute top-1.5 end-[calc(50%-1.9rem)] w-2.5 h-2.5 rounded-full bg-accent ring-2 ring-[color:var(--color-surface)]"></span>
       </button>
       <button onclick="switchTab('dashboard')" id="nav-m-dashboard" class="nav-mobile-btn is-active" data-chth-tab aria-current="page">
         <span class="nav-m-pill"><i data-lucide="layout-dashboard" class="w-5 h-5"></i></span>
         <span class="chth-tabs__label">داشبورد</span>
-        <span id="active-badge-m" class="hidden absolute top-1.5 right-[calc(50%-1.9rem)] w-2.5 h-2.5 rounded-full bg-danger ring-2 ring-[color:var(--color-surface)]"></span>
+        <span id="active-badge-m" class="hidden absolute top-1.5 end-[calc(50%-1.9rem)] w-2.5 h-2.5 rounded-full bg-danger ring-2 ring-[color:var(--color-surface)]"></span>
       </button>
       <button onclick="switchTab('plan')" id="nav-m-plan" class="nav-mobile-btn" data-chth-tab>
         <span class="nav-m-pill"><i data-lucide="calendar-days" class="w-5 h-5"></i></span>

@@ -57,6 +57,21 @@ test('chth.app works in KV-only mode (without DB) and redirects public_pkce SSO 
   assert.ok(location.includes('client_id=cafe_origin%3Ahttps%3A%2F%2Fchth.xyz'));
 });
 
+test('chth.app defaults identity to the app host /id path', async () => {
+  const kv = createMemoryKv();
+  const app = createAppControlPlane();
+  const env = {
+    KV: kv,
+    APP_ORIGIN: 'https://chth.xyz',
+    AUTH_MODE: 'public_pkce' as const,
+    SESSION_SECRET: 'app-session-secret-123456',
+  };
+  const startRes = await app.fetch(new Request('https://chth.xyz/api/auth/chth/start'), env);
+  assert.equal(startRes.status, 302);
+  const location = startRes.headers.get('location') || '';
+  assert.ok(location.startsWith('https://chth.xyz/id/authorize?'), `Unexpected Location: ${location}`);
+});
+
 test('chth.app mounts identity under /id and sends new clients there', async () => {
   const kv = createMemoryKv();
   const seen: string[] = [];

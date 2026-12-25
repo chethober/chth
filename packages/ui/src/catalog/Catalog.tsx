@@ -48,6 +48,21 @@ import {
 } from '../index.ts';
 
 import { BookingShowcase, StoreShowcase } from './BookingStoreShowcase.tsx';
+import {
+  CategoryRail,
+  CtaBand,
+  FaqAccordion,
+  FeatureGrid,
+  LandingHero,
+  MarketingShell,
+  MetricStrip,
+  StepsRow,
+  StorefrontHero,
+  StorefrontItemCard,
+  StorefrontShell,
+  WorkspaceShell,
+} from '../index.ts';
+import { LayoutGrid, Store } from 'lucide-react';
 
 const SCHEMA = [
   { type: 'string' as const, name: 'title', label: 'Title', required: true },
@@ -63,11 +78,13 @@ const SCHEMA = [
   },
 ];
 
-function initialSection(): 'core' | 'gym' | 'booking' | 'store' {
+type CatalogSection = 'core' | 'workspace' | 'public' | 'marketing' | 'gym' | 'booking' | 'store';
+
+function initialSection(): CatalogSection {
   if (typeof window === 'undefined') return 'core';
   const params = new URLSearchParams(window.location.search);
   const tab = params.get('tab');
-  if (tab === 'gym' || tab === 'booking' || tab === 'store') return tab;
+  if (tab === 'gym' || tab === 'booking' || tab === 'store' || tab === 'workspace' || tab === 'public' || tab === 'marketing') return tab;
   return 'core';
 }
 
@@ -85,7 +102,9 @@ function initialLocale(): 'en' | 'fa' {
 
 /** Dev-only component catalog. Do not link it from production navigation. */
 export default function Catalog() {
-  const [section, setSection] = useState<'core' | 'gym' | 'booking' | 'store'>(initialSection);
+  const [section, setSection] = useState<CatalogSection>(initialSection);
+  const [rail, setRail] = useState('all');
+  const [dashTab, setDashTab] = useState<'home' | 'settings'>('home');
   const [theme, setTheme] = useState<'light' | 'dark'>(initialTheme);
   const [locale, setLocale] = useState<'en' | 'fa'>(initialLocale);
   const [variant, setVariant] = useState<'solid' | 'soft' | 'outline' | 'ghost'>('solid');
@@ -152,9 +171,9 @@ export default function Catalog() {
 
   return (
     <div
-      className={section === 'gym' ? 'gym-surface' : 'ws'}
+      className={section === 'gym' ? 'gym-surface' : section === 'public' ? 'sf' : 'ws'}
       data-theme={theme}
-      data-chth-product={section === 'gym' ? 'gym' : undefined}
+      data-chth-product={section === 'gym' ? 'gym' : section === 'marketing' ? 'app' : undefined}
       lang={locale}
       dir={locale === 'fa' ? 'rtl' : 'ltr'}
       style={{ padding: section === 'gym' ? 16 : 24, display: 'grid', gap: 18, paddingBlockEnd: 96 }}
@@ -165,6 +184,9 @@ export default function Catalog() {
         actions={
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <Button variant={section === 'core' ? 'primary' : 'outline'} onClick={() => setSection('core')}>Core</Button>
+            <Button variant={section === 'workspace' ? 'primary' : 'outline'} onClick={() => setSection('workspace')}>Workspace</Button>
+            <Button variant={section === 'public' ? 'primary' : 'outline'} onClick={() => setSection('public')}>Public</Button>
+            <Button variant={section === 'marketing' ? 'primary' : 'outline'} onClick={() => setSection('marketing')}>Marketing</Button>
             <Button variant={section === 'gym' ? 'primary' : 'outline'} onClick={() => setSection('gym')}>Gym UI</Button>
             <Button variant={section === 'booking' ? 'primary' : 'outline'} onClick={() => setSection('booking')}>Booking</Button>
             <Button variant={section === 'store' ? 'primary' : 'outline'} onClick={() => setSection('store')}>Store</Button>
@@ -180,6 +202,60 @@ export default function Catalog() {
         <BookingShowcase locale={locale} />
       ) : section === 'store' ? (
         <StoreShowcase locale={locale} />
+      ) : section === 'workspace' ? (
+        <WorkspaceShell
+          kind={locale === 'fa' ? 'پنل' : 'Admin'}
+          businessName={locale === 'fa' ? 'کسب‌وکار نمونه' : 'Sample business'}
+          nav={[
+            { id: 'home', label: locale === 'fa' ? 'خانه' : 'Home', icon: LayoutGrid },
+            { id: 'settings', label: locale === 'fa' ? 'تنظیمات' : 'Settings', icon: Store },
+          ]}
+          active={dashTab}
+          onNavigate={setDashTab}
+          theme={theme}
+          onToggleTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+        >
+          <Card title={dashTab === 'home' ? (locale === 'fa' ? 'خانه' : 'Home') : (locale === 'fa' ? 'تنظیمات' : 'Settings')}>
+            <p>{locale === 'fa' ? 'پوسته فضای کاری با تم روشن و تیره.' : 'Workspace shell in light and dark.'}</p>
+          </Card>
+        </WorkspaceShell>
+      ) : section === 'public' ? (
+        <StorefrontShell businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}>
+          <StorefrontHero
+            businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}
+            tagline={locale === 'fa' ? 'منوی گرم و خوانا' : 'Warm, readable menu'}
+            isOpen
+            openLabel={locale === 'fa' ? 'باز است' : 'Open now'}
+            closedLabel={locale === 'fa' ? 'بسته است' : 'Closed'}
+          />
+          <CategoryRail
+            categories={[{ id: 'drinks', name: locale === 'fa' ? 'نوشیدنی' : 'Drinks' }, { id: 'food', name: locale === 'fa' ? 'غذا' : 'Food' }]}
+            selectedId={rail}
+            allLabel={locale === 'fa' ? 'همه' : 'All'}
+            onSelect={setRail}
+          />
+          <StorefrontItemCard
+            name={locale === 'fa' ? 'قهوه دمی' : 'Filter coffee'}
+            description={locale === 'fa' ? 'تازه دم' : 'Fresh brew'}
+            priceLabel={locale === 'fa' ? '۸۵٬۰۰۰ تومان' : '85,000 Toman'}
+            addLabel={locale === 'fa' ? 'افزودن' : 'Add'}
+            onAdd={() => {}}
+          />
+        </StorefrontShell>
+      ) : section === 'marketing' ? (
+        <MarketingShell product="app">
+          <LandingHero
+            kicker="CHTH"
+            title={locale === 'fa' ? 'کسب‌وکارت را اجرا کن.' : 'Run your business.'}
+            lede={locale === 'fa' ? 'یک سامانه برای همه سطح‌ها.' : 'One system for every surface.'}
+            actions={<Button variant="primary">{locale === 'fa' ? 'شروع' : 'Start'}</Button>}
+          />
+          <FeatureGrid items={[{ title: locale === 'fa' ? 'یک دامنه' : 'One domain', body: locale === 'fa' ? 'اپ، تبلیغ و هویت روی یک پایه.' : 'App, ads, and identity on one base.' }]} />
+          <StepsRow steps={[{ title: locale === 'fa' ? 'ورود' : 'Sign in', body: locale === 'fa' ? 'با هویت CHTH' : 'With CHTH identity' }]} />
+          <MetricStrip metrics={[{ label: locale === 'fa' ? 'ماژول' : 'Modules', value: locale === 'fa' ? '۴' : '4' }]} />
+          <FaqAccordion items={[{ q: locale === 'fa' ? 'هزینه؟' : 'Cost?', a: locale === 'fa' ? 'رایگان برای کسب‌وکار.' : 'Free for the business.' }]} />
+          <CtaBand title={locale === 'fa' ? 'آماده استقرار' : 'Ready to deploy'} actions={<Button variant="primary">{locale === 'fa' ? 'داشبورد' : 'Dashboard'}</Button>} />
+        </MarketingShell>
       ) : section === 'gym' ? (
         <div className="gym-scope" style={{ display: 'grid', gap: 20, maxInlineSize: 1120, marginInline: 'auto', inlineSize: '100%' }}>
           <GymTopNavbar

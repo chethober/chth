@@ -19,11 +19,30 @@ Older names still work through `paint()`: `primary`, `secondary`, `accent`, `ton
 
 Vazirmatn is self-hosted (`packages/ui/src/styles/fonts`, OFL). Persian digits, a Saturday week start, and 24-hour time are in `@chth/ui/jalali`. Layout uses logical CSS.
 
+## Tokens, motion, and surfaces
+
+Apps load `@chth/ui/styles.css`. Core colors, fonts, and radii come from `tokens.css`. `--ws-*` and `--sf-*` are aliases of those semantic tokens. A page sets `data-chth-product` (`app`, `ad`, or a tenant accent) and `data-theme="light|dark"`. It does not restyle the core palette.
+
+Motion is `motion.css`: sheet and dialog enter/exit, button and card press, RTL-safe segmented and category indicators, skeleton shimmer, and badge/cart pop. `prefers-reduced-motion` and `data-motion="reduced"` collapse those animations.
+
+Four web surfaces share the kit:
+
+| Surface | Import |
+|---|---|
+| Platform dashboard and ads | `@chth/ui`, `@chth/ui/marketing`, `WorkspaceShell` |
+| Tenant admin and Daily | `@chth/ui` workspace components |
+| Tenant public storefront | `@chth/ui/public` |
+| Gym, booking, store | `@chth/ui/gym`, `@chth/ui/booking`, `@chth/ui/store` |
+
+```ts
+import { MarketingShell, LandingHero, FeatureGrid } from '@chth/ui/marketing';
+```
+
 ## Dev catalog
 
-`/dev/ui` on the tenant-node Vite server renders the component catalog (`/dev/ui?tab=gym`, `?tab=booking`, `?tab=store`). The production bundle does not mount that route.
+`/dev/ui` on the tenant-node Vite server renders the component catalog (`/dev/ui?tab=workspace`, `?tab=public`, `?tab=marketing`, `?tab=gym`, `?tab=booking`, `?tab=store`). Theme and language switch in the catalog (`theme=light`, `lang=en`). The production bundle does not mount that route.
 
-See also: [storefront.md](./storefront.md) (`@chth/ui/public`), [gym-ui.md](./gym-ui.md) (`@chth/ui/gym`), and [booking-store-ui.md](./booking-store-ui.md) (`@chth/ui/booking`, `@chth/ui/store`).
+See also: [storefront.md](./storefront.md) (`@chth/ui/public`), [gym-ui.md](./gym-ui.md) (`@chth/ui/gym`), and [booking-store-ui.md](./booking-store-ui.md) (`@chth/ui/booking`, `@chth/ui/store`). ADR-017 records the unified token, motion, and base-domain contract.
 
 ## Other repos
 

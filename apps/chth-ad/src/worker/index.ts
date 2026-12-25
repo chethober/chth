@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { createFirstPartySso, createTenantSso } from '@chth/auth-sdk';
 import { getPaymentAdapter } from '@chth/ui/payments';
-import type { AdServeRequest, PaymentProviderId } from '@chth/types';
+import { identityOriginFromApp, platformOrigins, type AdServeRequest, type PaymentProviderId } from '@chth/types';
 import adSchemaSql from '../db/schema.sql';
 import { matchesTargeting, parseServeQuery, serveTargetedAd } from './auction.ts';
 import { hashVisitorSignals, isBotUserAgent, sha256Hex, signAdToken, verifyAdToken } from './fraud.ts';
@@ -491,7 +491,7 @@ export function createAdApp() {
   // Advertiser SSO: public_pkce against id.chth.wtf or first_party against id.chth.me
   app.get('/api/auth/chth/start', async (c) => {
     const origin = (c.env.AD_ORIGIN || new URL(c.req.url).origin).replace(/\/$/, '');
-    const idOrigin = (c.env.CHTH_ID_ORIGIN || 'https://id.chth.wtf').replace(/\/$/, '');
+    const idOrigin = (c.env.CHTH_ID_ORIGIN || identityOriginFromApp(platformOrigins().app)).replace(/\/$/, '');
     const usePublicPkce = c.env.AUTH_MODE === 'public_pkce' || !c.env.SOURCE_SECRET_AD;
     const redirectUri = `${origin}/api/auth/chth/callback`;
 
@@ -523,7 +523,7 @@ export function createAdApp() {
     if (!code || state !== flow.state) return c.text('Invalid OAuth callback', 400);
 
     const origin = (c.env.AD_ORIGIN || new URL(c.req.url).origin).replace(/\/$/, '');
-    const idOrigin = (c.env.CHTH_ID_ORIGIN || 'https://id.chth.wtf').replace(/\/$/, '');
+    const idOrigin = (c.env.CHTH_ID_ORIGIN || identityOriginFromApp(platformOrigins().app)).replace(/\/$/, '');
     const idFetcher = c.env.ID ? ((input: RequestInfo | URL, init?: RequestInit) => c.env.ID!.fetch(input as any, init as any)) : undefined;
     const usePublicPkce = c.env.AUTH_MODE === 'public_pkce' || !c.env.SOURCE_SECRET_AD;
     const redirectUri = `${origin}/api/auth/chth/callback`;

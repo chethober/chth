@@ -25,7 +25,7 @@ interface FirstParty { name?: string; product?: string; origins: string[]; sourc
 const defaultFirstParty: Record<string, FirstParty> = {
   // chth.xyz is the dashboard host in wrangler until Cheth points chth.app at this worker.
   app: { name: 'CHTH Business OS', product: 'app', origins: ['https://chth.app', 'https://chth.xyz'] },
-  ad: { name: 'CHTH B2B Ads', product: 'ad', origins: ['https://chth.ad'] },
+  ad: { name: 'CHTH B2B Ads', product: 'ad', origins: ['https://ad.chth.xyz', 'https://ad.chth.app', 'https://chth.ad'] },
   gym: { name: 'CHTH Gym', product: 'gym', origins: ['https://chth.space'] },
   shop: { name: 'CHTH Shop', product: 'shop', origins: ['https://chth.shop'] },
 };

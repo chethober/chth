@@ -1,0 +1,123 @@
+/* Marketing kit for chth-app and chth-ad landings. Tokens and motion only. */
+
+.chth-mkt {
+  min-block-size: 100dvh;
+  background: var(--chth-surface);
+  color: var(--chth-fg);
+  font-family: var(--chth-font-sans);
+}
+
+.chth-mkt-wrap {
+  width: min(1120px, calc(100% - 2 * var(--chth-space-24)));
+  margin-inline: auto;
+}
+
+.chth-mkt-hero {
+  padding-block: calc(var(--chth-nav-space, 72px) + var(--chth-space-48)) var(--chth-space-64);
+  text-align: center;
+}
+
+.chth-mkt-kicker {
+  display: inline-flex;
+  margin: 0 0 var(--chth-space-12);
+  padding: var(--chth-space-4) var(--chth-space-12);
+  border-radius: var(--chth-radius-full);
+  background: var(--chth-product-accent-soft);
+  color: var(--chth-accent-text);
+  font-size: var(--chth-text-13);
+  font-weight: 700;
+}
+
+.chth-mkt-hero h1 {
+  margin: 0;
+  font-family: var(--chth-font-display);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.chth-mkt-lede {
+  margin: var(--chth-space-16) auto 0;
+  max-inline-size: 40rem;
+  color: var(--chth-muted);
+  font-size: var(--chth-text-18);
+}
+
+.chth-mkt-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--chth-space-12);
+  margin-block-start: var(--chth-space-24);
+}
+
+.chth-mkt-grid,
+.chth-mkt-steps,
+.chth-mkt-metrics {
+  display: grid;
+  gap: var(--chth-space-16);
+  padding-block: var(--chth-space-32);
+}
+
+.chth-mkt-grid { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.chth-mkt-steps { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+.chth-mkt-metrics { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+
+.chth-mkt-card,
+.chth-mkt-step,
+.chth-mkt-metric,
+.chth-mkt-faq,
+.chth-mkt-cta {
+  background: var(--chth-surface-raised);
+  border: 1px solid var(--chth-line);
+  border-radius: var(--chth-radius-22);
+  padding: var(--chth-space-20);
+  box-shadow: var(--chth-shadow-sm);
+}
+
+.chth-mkt-card h3,
+.chth-mkt-step h3,
+.chth-mkt-cta h2 {
+  margin: 0 0 var(--chth-space-8);
+  font-size: var(--chth-text-18);
+}
+
+.chth-mkt-card p,
+.chth-mkt-step p,
+.chth-mkt-faq p,
+.chth-mkt-cta p {
+  margin: 0;
+  color: var(--chth-muted);
+}
+
+.chth-mkt-metric strong {
+  display: block;
+  font-size: var(--chth-text-28);
+  font-variant-numeric: tabular-nums;
+}
+
+.chth-mkt-faq {
+  display: grid;
+  gap: var(--chth-space-8);
+}
+
+.chth-mkt-faq details {
+  border-block-end: 1px solid var(--chth-line);
+  padding-block: var(--chth-space-12);
+}
+
+.chth-mkt-faq summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.chth-mkt-cta {
+  display: grid;
+  gap: var(--chth-space-16);
+  justify-items: center;
+  text-align: center;
+  margin-block: var(--chth-space-32);
+  background:
+    radial-gradient(120% 100% at 0% 0%, var(--chth-product-accent-soft), transparent 62%),
+    var(--chth-surface-raised);
+}

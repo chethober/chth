@@ -3,50 +3,26 @@
 
 .sf,
 .sf-sheet {
-  --sf-bg: #faf6f0;
-  --sf-surface: #ffffff;
-  --sf-surface-soft: #f2ebe1;
-  --sf-ink: #1e1812;
-  --sf-muted: #5b4f43;
-  --sf-rule: rgba(30, 24, 18, 0.12);
-  --sf-accent: #9a3412;
-  --sf-accent-fill: #b45309;
-  --sf-accent-ink: #ffffff;
+  --sf-bg: var(--chth-surface);
+  --sf-surface: var(--chth-surface-raised);
+  --sf-surface-soft: color-mix(in srgb, var(--chth-surface) 70%, var(--chth-fg) 6%);
+  --sf-ink: var(--chth-fg);
+  --sf-muted: var(--chth-muted);
+  --sf-rule: var(--chth-line);
+  --sf-accent: var(--chth-accent-text);
+  --sf-accent-fill: var(--chth-product-accent, var(--chth-accent));
+  --sf-accent-ink: var(--chth-product-on-accent, var(--chth-on-accent));
   --sf-accent-soft: color-mix(in srgb, var(--sf-accent-fill) 14%, var(--sf-surface));
-  --sf-positive: #166534;
-  --sf-positive-soft: rgba(21, 128, 61, 0.14);
-  --sf-danger: #b91c1c;
-  --sf-danger-soft: rgba(185, 28, 28, 0.12);
-  --chth-accent-text: var(--sf-accent);
-  --chth-surface: var(--sf-surface);
-  --chth-line: var(--sf-rule);
-  --sf-radius-sm: 14px;
-  --sf-radius: 22px;
-  --sf-radius-lg: 30px;
-  --sf-shadow: 0 1px 0 var(--sf-rule), 0 16px 36px -22px rgba(30, 24, 18, 0.28);
+  --sf-positive: var(--chth-success);
+  --sf-positive-soft: var(--chth-success-soft);
+  --sf-danger: var(--chth-danger);
+  --sf-danger-soft: var(--chth-danger-soft);
+  --sf-radius-sm: var(--chth-radius-lg);
+  --sf-radius: var(--chth-radius-22);
+  --sf-radius-lg: var(--chth-radius-28);
+  --sf-shadow: 0 1px 0 var(--sf-rule), 0 16px 36px -22px color-mix(in srgb, var(--sf-ink) 28%, transparent);
   color: var(--sf-ink);
-  font-family: Vazirmatn, system-ui, -apple-system, sans-serif;
-}
-
-:root[data-theme="dark"] .sf,
-:root.dark .sf,
-:root[data-theme="dark"] .sf-sheet,
-:root.dark .sf-sheet {
-  --sf-bg: #171310;
-  --sf-surface: #221c18;
-  --sf-surface-soft: #2c241e;
-  --sf-ink: #f7f1e8;
-  --sf-muted: #c8bcae;
-  --sf-rule: rgba(247, 241, 232, 0.14);
-  --sf-accent: #fbbf24;
-  --sf-accent-fill: #f59e0b;
-  --sf-accent-ink: #1a1206;
-  --sf-accent-soft: color-mix(in srgb, var(--sf-accent-fill) 18%, var(--sf-surface));
-  --sf-positive: #4ade80;
-  --sf-positive-soft: rgba(74, 222, 128, 0.16);
-  --sf-danger: #f87171;
-  --sf-danger-soft: rgba(248, 113, 113, 0.16);
-  --sf-shadow: 0 1px 0 var(--sf-rule), 0 18px 40px -22px rgba(0, 0, 0, 0.65);
+  font-family: var(--chth-font-sans);
 }
 
 .sf {
@@ -129,7 +105,7 @@
   cursor: pointer;
   text-decoration: none;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color var(--chth-dur-fast) var(--chth-ease-out), color var(--chth-dur-fast) var(--chth-ease-out);
 }
 
 .sf-nav-link:hover {
@@ -360,7 +336,7 @@
   font-weight: 700;
   cursor: pointer;
   white-space: nowrap;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  transition: background-color var(--chth-dur-fast) var(--chth-ease-out), color var(--chth-dur-fast) var(--chth-ease-out), border-color var(--chth-dur-fast) var(--chth-ease-out);
 }
 
 .sf-rail-chip[aria-pressed="true"] {

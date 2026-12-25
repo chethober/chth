@@ -20,3 +20,4 @@ Accepted records are the source of truth when a guide or an older README disagre
 | [014](./014-one-ui-package.md) | One UI package (`@chth/ui`) | Accepted |
 | [015](./015-module-block-registry-and-composer.md) | Module block registry and page composer | Accepted |
 | [016](./016-offline-conflict-and-security.md) | Offline cache retention, conflict resolution, and security | Accepted |
+| [017](./017-unified-ui-and-base-domain.md) | Unified UI tokens and one base domain | Accepted |

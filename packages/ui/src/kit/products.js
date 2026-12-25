@@ -19,7 +19,7 @@ export const PRODUCTS = Object.freeze([
     },
   },
   {
-    id: 'ad', kind: 'site', ico: '📣', url: 'https://chth.ad',
+    id: 'ad', kind: 'site', ico: '📣', url: 'https://ad.chth.xyz',
     name: { en: 'CHTH B2B Ads', fa: 'شبکه تبلیغات CHTH', ar: 'إعلانات CHTH للشركات', ru: 'CHTH B2B Ads', es: 'CHTH B2B Ads' },
     tagline: {
       en: 'Targeted B2B placements inside business admin panels',

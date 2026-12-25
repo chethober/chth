@@ -1,11 +1,15 @@
 import React, { useState } from 'react';
 import type { BusinessVertical, ModuleId, ModuleMetadata } from '@chth/types';
 import {
+  CtaBand,
+  FeatureGrid,
   formatNumber,
   KitButton,
   KitCheckbox,
   KitProgress,
   KitSegmented,
+  MarketingShell,
+  MetricStrip,
   useLocale,
   useTranslator,
 } from '@chth/ui';
@@ -198,9 +202,9 @@ export function Landing({
 
   const plainSnippet =
     codeTab === 'wrangler'
-      ? `{\n  "name": "${wb.script}",\n  "routes": [{ "pattern": "${domainInput.trim() || wb.domain}", "custom_domain": true }],\n  "vars": { "COST_PER_MONTH": "$0", "AUTH": "id.chth.wtf" }\n}`
+      ? `{\n  "name": "${wb.script}",\n  "routes": [{ "pattern": "${domainInput.trim() || wb.domain}", "custom_domain": true }],\n  "vars": { "COST_PER_MONTH": "$0", "AUTH": "/id" }\n}`
       : codeTab === 'jwt'
-        ? `{\n  "iss": "https://id.chth.wtf",\n  "vertical": "${activeVertical}",\n  "modules": ${JSON.stringify(pickedModules)}\n}`
+        ? `{\n  "iss": "/id",\n  "vertical": "${activeVertical}",\n  "modules": ${JSON.stringify(pickedModules)}\n}`
         : `await chth.deployNode({\n  vertical: "${activeVertical}",\n  domain: "${domainInput.trim() || wb.domain}",\n  modules: ${JSON.stringify(pickedModules)}\n});`;
 
   const copySnippet = () => {
@@ -212,7 +216,7 @@ export function Landing({
   };
 
   return (
-    <>
+    <MarketingShell product="app">
       {/* Neon Control Room Hero */}
       <section className="ld-hero">
         <div className="ld-hero__wash" aria-hidden="true" />
@@ -258,14 +262,28 @@ export function Landing({
       {/* Grayscale Ecosystem & Stack Strip */}
       <div className="ld-logo-strip">
         <div className="chth-wrap ld-logo-strip__row" dir="ltr">
-          <a href="https://chth.wtf" target="_blank" rel="noreferrer">chth.wtf</a>
-          <a href="https://id.chth.wtf" target="_blank" rel="noreferrer">id.chth.wtf</a>
+          <a href="/id">/id</a>
           <a href="https://ad.chth.xyz" target="_blank" rel="noreferrer">ad.chth.xyz</a>
           <span>Cloudflare Workers</span>
           <span>D1 &amp; KV</span>
           <span>Ed25519 PKCE</span>
         </div>
       </div>
+
+      <MetricStrip
+        metrics={[
+          { value: t('All 6 modules $0 forever'), label: t('Launch your node') },
+          { value: '/id', label: t('CHTH ID PKCE') },
+          { value: 'ad.chth.xyz', label: t('CHTH B2B Ads') },
+        ]}
+      />
+      <FeatureGrid
+        items={[
+          { title: t('Customer'), body: t('Serve guests on /, run shift operations on /desk, and reconcile accounting on /admin from a single deployment.') },
+          { title: t('Daily Ops'), body: t('Live KDS and shift queue synchronized at the edge') },
+          { title: t('Owner Admin'), body: t('Zero admin bundle shipped to public guests') },
+        ]}
+      />
 
       {/* Tabbed 2-Column Live Workspace Showcase */}
       <section className="ld-section" id="inside">
@@ -393,7 +411,7 @@ export function Landing({
                       <button
                         type="button"
                         className="ld-wp-btn"
-                        style={{ background: '#405bff', color: '#ffffff', borderColor: '#405bff' }}
+                        style={{ background: 'var(--chth-product-accent)', color: 'var(--chth-product-on-accent)', borderColor: 'var(--chth-product-accent)' }}
                         onClick={() => onLaunch(activeVertical, pickedModules)}
                       >
                         {t('Deploy this preset')}
@@ -407,7 +425,7 @@ export function Landing({
                 <div key={`${activeVertical}-desk`} className="chth-step-enter" style={{ display: 'grid', gap: '0.75rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
                     <strong>{t('Live order queue')}</strong>
-                    <span style={{ color: '#405bff', fontWeight: 600 }}>● {t('Active')}</span>
+                    <span style={{ color: 'var(--chth-product-accent)', fontWeight: 600 }}>● {t('Active')}</span>
                   </div>
                   <div className="ld-wp-rows">
                     {wb.tickets.map((ticket, i) => {
@@ -436,7 +454,7 @@ export function Landing({
                   <div className="ld-wp-rows">
                     <div className="ld-wp-row">
                       <span>{t('Cash / Clearing DR')}</span>
-                      <strong className="tabular" style={{ fontFamily: 'var(--mono)', color: '#405bff' }} dir="ltr">
+                      <strong className="tabular" style={{ fontFamily: 'var(--mono)', color: 'var(--chth-product-accent)' }} dir="ltr">
                         +{currencyLabel(128400)}
                       </strong>
                     </div>
@@ -455,7 +473,7 @@ export function Landing({
                     </div>
                   </div>
                   <div className="ld-wp-partner">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#405bff', fontWeight: 600 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--chth-product-accent)', fontWeight: 600 }}>
                       <span>{t('Quiet partner card (ad.chth.xyz)')}</span>
                       <span dir="ltr">{wb.adNote}</span>
                     </div>
@@ -566,7 +584,7 @@ export function Landing({
                     <span className="tok-str">"pattern"</span>: <span className="tok-str">"{domainInput.trim() || wb.domain}"</span>, <span className="tok-str">"custom_domain"</span>: <span className="tok-lit">true</span>
                     {' } '}],{'\n  '}
                     <span className="tok-str">"vars"</span>: {'{\n    '}
-                    <span className="tok-str">"AUTH"</span>: <span className="tok-str">"https://id.chth.wtf"</span>,{'\n    '}
+                    <span className="tok-str">"AUTH"</span>: <span className="tok-str">"/id"</span>,{'\n    '}
                     <span className="tok-str">"PRICE"</span>: <span className="tok-str">"$0 / mo"</span>
                     {'\n  }\n}'}
                   </code>
@@ -578,7 +596,7 @@ export function Landing({
                   <code>
                     <span className="tok-cm">{'// Ed25519 signed capability token\n'}</span>
                     {'{\n  '}
-                    <span className="tok-str">"iss"</span>: <span className="tok-str">"https://id.chth.wtf"</span>,{'\n  '}
+                    <span className="tok-str">"iss"</span>: <span className="tok-str">"/id"</span>,{'\n  '}
                     <span className="tok-str">"vertical"</span>: <span className="tok-str">"{activeVertical}"</span>,{'\n  '}
                     <span className="tok-str">"modules"</span>: <span className="tok-kw">{JSON.stringify(pickedModules)}</span>,{'\n  '}
                     <span className="tok-str">"freeForever"</span>: <span className="tok-lit">true</span>
@@ -655,9 +673,9 @@ export function Landing({
                 <p className="bento-tile__desc">{t('Architecture docs and open-source code.')}</p>
               </a>
 
-              <a href="https://id.chth.wtf" target="_blank" rel="noreferrer" className="ld-card">
+              <a href="/id" className="ld-card">
                 <div className="ld-card__head">
-                  <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">id.chth.wtf</span>
+                  <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">/id</span>
                 </div>
                 <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH ID PKCE')}</strong>
                 <p className="bento-tile__desc">{t('Passwordless OAuth & Telegram identity with zero trackers.')}</p>
@@ -692,6 +710,11 @@ export function Landing({
           </div>
         </div>
       </section>
-    </>
+      <CtaBand
+        title={t('Launch your node')}
+        body={t('Core Engine plus all six modules—menus, coaching, bookings, storefront, recipe stock, and accounting—deploy to your Cloudflare account for $0/mo.')}
+        actions={<KitButton locale={locale} variant="solid" tone="accent" label={t('Launch your node')} onClick={() => onLaunch(activeVertical, pickedModules)} />}
+      />
+    </MarketingShell>
   );
 }

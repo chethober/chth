@@ -13,6 +13,7 @@ pnpm --filter @chth/ui test
 ## Imports
 
 - React: `import { Button, WorkspaceShell } from '@chth/ui'`
+- Marketing landings: `import { MarketingShell, LandingHero } from '@chth/ui/marketing'`
 - CSS: `@import '@chth/ui/styles.css'`
 - HTML builders: `@chth/ui/ui`, `@chth/ui/html-shell`, `@chth/ui/brand`
 - Old variant names: `@chth/ui/legacy`

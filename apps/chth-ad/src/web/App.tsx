@@ -10,10 +10,14 @@ import {
   KitNotice,
   KitSegmented,
   LocaleProvider,
+  MarketingShell,
+  WorkspaceShell,
   toast,
   useLocale,
   useTranslator,
 } from '@chth/ui';
+import { BarChart3, Megaphone, Wallet } from 'lucide-react';
+import { applyTheme, readTheme } from './theme.ts';
 import { AD_STRINGS } from './i18n.ts';
 import { AdVerticalIcon } from './AdGraphics.tsx';
 
@@ -111,6 +115,7 @@ function AdAppShell() {
   const [copied, setCopied] = useState(false);
 
   const [tab, setTab] = useState<'campaigns' | 'wallet' | 'analytics'>('campaigns');
+  const [theme, setTheme] = useState<'light' | 'dark'>(readTheme);
   const [me, setMe] = useState<Record<string, any> | null>(null);
   const [unauth, setUnauth] = useState(false);
 
@@ -143,9 +148,9 @@ function AdAppShell() {
   const loadMe = () => {
     setUnauth(false);
     fetch('/api/advertiser/me', { credentials: 'same-origin' })
-      .then((r) => (r.status === 401 ? (setUnauth(true), null) : r.json()))
+      .then((r) => (r.status === 401 || !r.ok ? (setUnauth(true), null) : r.json()))
       .then((d) => { if (d) setMe(d as Record<string, any>); })
-      .catch(() => {});
+      .catch(() => setUnauth(true));
   };
 
   useEffect(() => {
@@ -177,7 +182,8 @@ function AdAppShell() {
   };
 
   return (
-    <div className="chth-shell-page">
+    <div className="chth-shell-page" data-chth-product="ad">
+      {!path.startsWith('/dashboard') && (
       <ChthNavbar
         product="ad"
         overlay={!path.startsWith('/dashboard')}
@@ -186,10 +192,11 @@ function AdAppShell() {
         account={{ href: '/dashboard', label: t('Advertiser Console') }}
         onNavigate={navigate}
       />
+      )}
 
       <main style={{ flex: 1 }} key={locale}>
         {!path.startsWith('/dashboard') ? (
-          <>
+          <MarketingShell product="ad">
             {/* Neon Control Room Hero */}
             <section className="ld-hero">
               <div className="ld-hero__wash" aria-hidden="true" />
@@ -225,8 +232,7 @@ function AdAppShell() {
             <div className="ld-logo-strip">
               <div className="chth-wrap ld-logo-strip__row" dir="ltr">
                 <a href="https://chth.xyz" target="_blank" rel="noreferrer">chth.xyz</a>
-                <a href="https://id.chth.wtf" target="_blank" rel="noreferrer">id.chth.wtf</a>
-                <a href="https://chth.wtf" target="_blank" rel="noreferrer">chth.wtf</a>
+                <a href="https://chth.xyz/id" target="_blank" rel="noreferrer">chth.xyz/id</a>
                 <span>HMAC-SHA256</span>
                 <span>Single-Use KV</span>
                 <span>Zero Cookie Tracking</span>
@@ -388,7 +394,7 @@ function AdAppShell() {
 
                       <div className="ld-wp-partner">
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
-                          <span style={{ color: '#405bff', fontWeight: 600 }}>{t('Sponsored Partner')}</span>
+                          <span style={{ color: 'var(--chth-product-accent)', fontWeight: 600 }}>{t('Sponsored Partner')}</span>
                           <span className="tabular" style={{ fontFamily: 'var(--mono)', color: '#58595b' }} dir="ltr">
                             ${bidFormatted} CPC
                           </span>
@@ -576,8 +582,8 @@ function AdAppShell() {
                       <p className="ad-tile__desc">{t('Architecture guides and ethical ad documentation.')}</p>
                     </a>
 
-                    <a href="https://id.chth.wtf" target="_blank" rel="noreferrer" className="ld-card">
-                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">id.chth.wtf</span>
+                    <a href="https://chth.xyz/id" target="_blank" rel="noreferrer" className="ld-card">
+                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">chth.xyz/id</span>
                       <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH ID PKCE')}</strong>
                       <p className="ad-tile__desc">{t('Zero-tracker OAuth & Telegram identity service.')}</p>
                     </a>
@@ -585,7 +591,7 @@ function AdAppShell() {
                 </div>
               </div>
             </section>
-          </>
+          </MarketingShell>
         ) : unauth ? (
           <div className="chth-wrap" style={{ paddingBlock: 'clamp(2rem, 6vw, 4rem)', maxWidth: '34rem' }}>
             <div className="ad-tile">
@@ -604,6 +610,23 @@ function AdAppShell() {
             </div>
           </div>
         ) : (
+          <WorkspaceShell
+            kind={t('Advertiser Console')}
+            businessName={me?.advertiser?.company_name || 'CHTH Ads'}
+            nav={[
+              { id: 'campaigns', label: t('Campaigns'), icon: Megaphone },
+              { id: 'wallet', label: t('Wallet'), icon: Wallet },
+              { id: 'analytics', label: t('Analytics'), icon: BarChart3 },
+            ]}
+            active={tab}
+            onNavigate={setTab}
+            theme={theme}
+            onToggleTheme={() => {
+              const next = theme === 'dark' ? 'light' : 'dark';
+              applyTheme(next);
+              setTheme(next);
+            }}
+          >
           <div className="chth-wrap" style={{ paddingBlock: 'clamp(1.5rem, 4vw, 2.5rem)', display: 'grid', gap: '1.25rem' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div>
@@ -734,10 +757,11 @@ function AdAppShell() {
               </div>
             )}
           </div>
+          </WorkspaceShell>
         )}
       </main>
 
-      <ChthFooter product="ad" />
+      {!path.startsWith('/dashboard') && <ChthFooter product="ad" />}
       <ChthCookieNotice />
     </div>
   );

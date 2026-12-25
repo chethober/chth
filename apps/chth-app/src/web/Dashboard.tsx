@@ -4,11 +4,14 @@ import {
   KitEmptyState,
   KitField,
   KitSegmented,
+  WorkspaceShell,
   toast,
   useLocale,
   useTranslator,
 } from '@chth/ui';
+import { Globe, LayoutDashboard, Link2 } from 'lucide-react';
 import { APP_STRINGS } from './i18n.ts';
+import { applyTheme, readTheme } from './theme.ts';
 
 export function Dashboard({
   me,
@@ -28,6 +31,7 @@ export function Dashboard({
 
   const [tab, setTab] = useState<'tenants' | 'domains' | 'links'>('tenants');
   const [domainInput, setDomainInput] = useState('');
+  const [theme, setTheme] = useState<'light' | 'dark'>(readTheme);
 
   if (unauth) {
     return (
@@ -53,6 +57,26 @@ export function Dashboard({
   const tenants = (me?.tenants ?? []) as Record<string, any>[];
 
   return (
+    <WorkspaceShell
+      kind={t('Control Plane')}
+      businessName={me?.account?.name || 'CHTH'}
+      nav={[
+        { id: 'tenants', label: t('My Nodes & Modules'), icon: LayoutDashboard },
+        { id: 'domains', label: t('Custom Domains'), icon: Globe },
+        { id: 'links', label: t('Smart QR Links'), icon: Link2 },
+      ]}
+      active={tab}
+      onNavigate={setTab}
+      theme={theme}
+      onToggleTheme={() => {
+        const next = theme === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        setTheme(next);
+      }}
+      onSignOut={() => {
+        void fetch('/api/auth/logout', { method: 'POST' }).then(() => onBackLanding());
+      }}
+    >
     <div className="chth-wrap" style={{ paddingBlock: 'var(--chth-space-32)', display: 'grid', gap: 'var(--chth-space-20)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <div>
@@ -151,10 +175,11 @@ export function Dashboard({
       {tab === 'links' && (
         <div className="bento-tile">
           <h3>{t('Smart QR Links')}</h3>
-          <p className="bento-tile__desc">chth.me/l/...</p>
+          <p className="bento-tile__desc">/l/...</p>
         </div>
       )}
 
     </div>
+    </WorkspaceShell>
   );
 }

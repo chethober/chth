@@ -7,6 +7,7 @@ import {
   KitField,
   KitNotice,
   KitProgress,
+  MarketingShell,
   toast,
   useLocale,
   useTranslator,
@@ -75,6 +76,7 @@ export function Onboarding({
     .slice(0, 32) || 'my-business';
 
   return (
+    <MarketingShell product="app">
     <div className="chth-wrap" style={{ paddingBlock: 'clamp(1.5rem, 4vw, 2.5rem)', maxWidth: '54rem', display: 'grid', gap: '1.25rem' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
         <div>
@@ -235,5 +237,6 @@ export function Onboarding({
         </div>
       )}
     </div>
+    </MarketingShell>
   );
 }

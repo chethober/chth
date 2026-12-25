@@ -55,19 +55,20 @@ function AppShell() {
     if (path.startsWith('/dashboard') || path.startsWith('/onboarding')) {
       setUnauth(false);
       void fetch('/api/me', { credentials: 'same-origin' })
-        .then((r) => (r.status === 401 ? (setUnauth(true), null) : r.json()))
+        .then((r) => (r.status === 401 || !r.ok ? (setUnauth(true), null) : r.json()))
         .then((d: any) => {
           if (d) {
             setMe(d);
             if (d.tenants?.[0]?.id) setSelectedTenantId(d.tenants[0].id);
           }
         })
-        .catch(() => {});
+        .catch(() => setUnauth(true));
     }
   }, [path]);
 
   return (
-    <div className="chth-shell-page">
+    <div className="chth-shell-page" data-chth-product="app">
+      {!path.startsWith('/dashboard') && (
       <ChthNavbar
         product="app"
         overlay={path === '/'}
@@ -76,6 +77,7 @@ function AppShell() {
         account={{ href: '/dashboard', label: t('Control Plane') }}
         onNavigate={navigate}
       />
+      )}
 
       <main style={{ flex: 1 }} key={locale}>
         {path.startsWith('/onboarding') ? (
@@ -110,7 +112,7 @@ function AppShell() {
         )}
       </main>
 
-      <ChthFooter product="app" />
+      {!path.startsWith('/dashboard') && <ChthFooter product="app" />}
       <ChthCookieNotice />
     </div>
   );

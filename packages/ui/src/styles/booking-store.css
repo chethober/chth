@@ -115,7 +115,7 @@
   background: var(--bs-bg);
   color: var(--bs-ink);
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease, transform 140ms ease;
+  transition: border-color var(--chth-dur-fast) var(--chth-ease-out), background var(--chth-dur-fast) var(--chth-ease-out), transform var(--chth-dur-fast) var(--chth-ease-out);
   box-shadow: var(--bs-shadow);
 }
 
@@ -188,7 +188,7 @@
   color: var(--bs-ink);
   cursor: pointer;
   text-align: start;
-  transition: border-color 140ms ease, background 140ms ease;
+  transition: border-color var(--chth-dur-fast) var(--chth-ease-out), background var(--chth-dur-fast) var(--chth-ease-out);
 }
 
 .bk-staff-card[aria-pressed="true"] {
@@ -253,7 +253,7 @@
   background: var(--bs-bg);
   color: var(--bs-ink);
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+  transition: border-color var(--chth-dur-fast) var(--chth-ease-out), background var(--chth-dur-fast) var(--chth-ease-out), color var(--chth-dur-fast) var(--chth-ease-out);
 }
 
 .bk-date-chip[aria-pressed="true"] {
@@ -352,7 +352,7 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   cursor: pointer;
-  transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+  transition: border-color var(--chth-dur-fast) var(--chth-ease-out), background var(--chth-dur-fast) var(--chth-ease-out), color var(--chth-dur-fast) var(--chth-ease-out);
 }
 
 .bk-slot:hover:not(:disabled) {

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Coffee, Minus, Plus, ShoppingBag, Sparkles } from 'lucide-react';
 import { Dialog } from '../react/Dialog.tsx';
 import { Button, Field, Input } from '../react/primitives.tsx';
@@ -157,8 +157,25 @@ export function CategoryRail({
   allLabel: string;
   onSelect: (id: string) => void;
 }) {
+  const railRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const rail = railRef.current;
+    if (!rail) return;
+    const selected = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!selected) return;
+    const railBox = rail.getBoundingClientRect();
+    const chipBox = selected.getBoundingClientRect();
+    const rtl = getComputedStyle(rail).direction === 'rtl';
+    const start = rtl ? railBox.right - chipBox.right : chipBox.left - railBox.left;
+    rail.style.setProperty('--sf-rail-x', `${start + rail.scrollLeft}px`);
+    rail.style.setProperty('--sf-rail-w', `${chipBox.width}px`);
+    rail.classList.add('is-ready');
+  }, [selectedId, categories, allLabel]);
+
   return (
-    <div className="sf-rail" role="tablist">
+    <div className="sf-rail" role="tablist" ref={railRef}>
+      <span className="sf-rail-indicator" aria-hidden="true" />
       <button
         type="button"
         className="sf-rail-chip"

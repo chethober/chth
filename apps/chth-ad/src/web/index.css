@@ -1,122 +1,31 @@
 @import '@chth/ui/styles.css';
 @import 'tailwindcss';
 
+/* Layout aliases only. Core colors, fonts, and radii come from @chth/ui tokens.
+   Product accent is selected with data-chth-product on <html>. */
 :root {
-  color-scheme: dark;
-
-  /* LaunchDarkly DESIGN.md Color Tokens */
-  --color-signal-violet: #7084ff;
-  --gradient-signal-violet: linear-gradient(179deg, #405bff 1.06%, #7084ff 123.42%);
-  --color-voltage-blue: #405bff;
-  --color-midnight-ink: #0e0e0e;
-  --color-carbon: #191919;
-  --color-graphite: #414042;
-  --color-steel: #58595b;
-  --color-slate: #6d6e71;
-  --color-fog: #a7a9ac;
-  --color-ash: #d1d3d4;
-  --color-paper: #ffffff;
-  --color-smoke: #2c2c2c;
-  --color-plasma-cyan: #3dd6f5;
-
-  --radius-inputs: 10px;
-  --radius-cards: 30px;
-  --radius-buttons: 30px;
-  --radius-tags: 30px;
-  --radius-navpill: 60px;
-  --shadow-lg: rgba(0, 0, 0, 0.45) 0px 4px 20px 0px;
-
-  --bg: var(--color-midnight-ink);
-  --surface-1: var(--color-carbon);
-  --surface-2: #222226;
-  --fg: var(--color-paper);
-  --muted: var(--color-ash);
-  --dim: var(--color-fog);
-  --line: rgba(255, 255, 255, 0.10);
-  --line-strong: var(--color-graphite);
-  --accent-ink: var(--color-signal-violet);
-  --panel: var(--color-carbon);
-  --panel-2: #202024;
-  --soft: rgba(255, 255, 255, 0.04);
-  --soft-2: rgba(255, 255, 255, 0.08);
-
-  --font-sans: 'Geist', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-display: 'Geist', 'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-
-  /* Override @chth/ui product tokens to Midnight Control Room */
-  --chth-ink: var(--color-midnight-ink);
-  --chth-ink-soft: var(--color-carbon);
-  --chth-surface: var(--color-midnight-ink);
-  --chth-surface-raised: var(--color-carbon);
-  --chth-fg: var(--color-paper);
-  --chth-muted: var(--color-fog);
-  --chth-line: var(--line);
-  --chth-menu-bg: var(--color-carbon);
-  --chth-menu-ink: var(--color-paper);
-  --chth-accent: var(--color-voltage-blue);
-  --chth-accent-hover: #5870ff;
-  --chth-on-accent: var(--color-paper);
-  --chth-accent-text: var(--color-signal-violet);
-  --chth-ad-accent: var(--color-voltage-blue);
-  --chth-ad-accent-hover: #5870ff;
-  --chth-ad-on-accent: var(--color-paper);
-  --chth-product-accent: var(--color-voltage-blue);
-  --chth-product-accent-hover: #5870ff;
-  --chth-product-on-accent: var(--color-paper);
-  --chth-product-accent-soft: rgba(64, 91, 255, 0.16);
-  --chth-focus: var(--color-signal-violet);
-  --chth-nav-surface: rgba(25, 25, 25, 0.92);
-  --chth-button-radius: 30px;
-}
-
-[data-chth-product='ad'] {
-  --chth-product-accent: var(--color-voltage-blue);
-  --chth-product-accent-hover: #5870ff;
-  --chth-product-on-accent: var(--color-paper);
-  --chth-product-accent-soft: rgba(64, 91, 255, 0.16);
-}
-
-:root[data-theme='light'] {
-  color-scheme: light;
-  --bg: #f6f7fb;
-  --surface-1: #ffffff;
-  --surface-2: #eceef6;
-  --fg: var(--color-midnight-ink);
-  --muted: #3f4046;
-  --dim: var(--color-slate);
-  --line: rgba(14, 14, 14, 0.12);
-  --line-strong: rgba(14, 14, 14, 0.24);
-  --accent-ink: var(--color-voltage-blue);
-  --panel: #ffffff;
-  --panel-2: #f1f3fa;
-  --soft: rgba(14, 14, 14, 0.035);
-  --soft-2: rgba(14, 14, 14, 0.07);
-  --chth-menu-bg: #ffffff;
-  --chth-menu-ink: var(--color-midnight-ink);
-  --chth-nav-surface: rgba(255, 255, 255, 0.94);
-}
-
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme]) {
-    color-scheme: light;
-    --bg: #f6f7fb;
-    --surface-1: #ffffff;
-    --surface-2: #eceef6;
-    --fg: var(--color-midnight-ink);
-    --muted: #3f4046;
-    --dim: var(--color-slate);
-    --line: rgba(14, 14, 14, 0.12);
-    --line-strong: rgba(14, 14, 14, 0.24);
-    --accent-ink: var(--color-voltage-blue);
-    --panel: #ffffff;
-    --panel-2: #f1f3fa;
-    --soft: rgba(14, 14, 14, 0.035);
-    --soft-2: rgba(14, 14, 14, 0.07);
-    --chth-menu-bg: #ffffff;
-    --chth-menu-ink: var(--color-midnight-ink);
-    --chth-nav-surface: rgba(255, 255, 255, 0.94);
-  }
+  --bg: var(--chth-surface);
+  --surface-1: var(--chth-surface-raised);
+  --surface-2: color-mix(in srgb, var(--chth-surface-raised) 86%, var(--chth-fg) 8%);
+  --fg: var(--chth-fg);
+  --muted: var(--chth-muted);
+  --dim: var(--chth-muted);
+  --line: var(--chth-line);
+  --line-strong: var(--chth-line-strong);
+  --accent-ink: var(--chth-accent-text);
+  --panel: var(--chth-surface-raised);
+  --panel-2: var(--chth-surface);
+  --soft: color-mix(in srgb, var(--chth-fg) 4%, transparent);
+  --soft-2: color-mix(in srgb, var(--chth-fg) 8%, transparent);
+  --font-sans: var(--chth-font-sans);
+  --font-display: var(--chth-font-display);
+  --mono: var(--chth-font-mono);
+  --radius-inputs: var(--chth-field-radius);
+  --radius-cards: var(--chth-radius-22);
+  --radius-buttons: var(--chth-button-radius);
+  --radius-tags: var(--chth-radius-full);
+  --radius-navpill: var(--chth-radius-full);
+  --shadow-lg: var(--chth-shadow-lg);
 }
 
 [dir='rtl'] {
@@ -131,7 +40,7 @@
 html {
   scroll-behavior: smooth;
   scroll-padding-top: calc(var(--chth-nav-space) + 1rem);
-  scrollbar-color: var(--color-graphite) transparent;
+  scrollbar-color: var(--chth-line-strong) transparent;
 }
 
 body {
@@ -150,12 +59,12 @@ body {
 }
 
 ::selection {
-  background: var(--color-voltage-blue);
-  color: var(--color-paper);
+  background: var(--chth-product-accent);
+  color: var(--chth-on-accent);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-signal-violet);
+  outline: 2px solid var(--chth-accent-text);
   outline-offset: 2px;
 }
 
@@ -232,8 +141,8 @@ body {
 
 .ld-hero__line2 {
   display: block;
-  color: var(--color-signal-violet);
-  background: var(--gradient-signal-violet);
+  color: var(--chth-accent-text);
+  background: var(--chth-product-accent);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -277,8 +186,8 @@ body {
 .ld-console-cta {
   appearance: none;
   border: 0;
-  background: var(--color-voltage-blue);
-  color: var(--color-paper);
+  background: var(--chth-product-accent);
+  color: var(--chth-on-accent);
   font-family: inherit;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -324,7 +233,7 @@ body {
   justify-content: center;
   gap: 0.5rem;
   background: transparent;
-  border: 1px solid var(--color-signal-violet);
+  border: 1px solid var(--chth-accent-text);
   color: var(--accent-ink);
   border-radius: var(--radius-buttons);
   padding: 0.6rem 1.35rem;
@@ -371,7 +280,7 @@ body {
   font-family: var(--mono);
   font-size: 0.875rem;
   font-weight: 500;
-  color: var(--color-fog);
+  color: var(--chth-muted);
   opacity: 0.78;
 }
 
@@ -475,8 +384,8 @@ body {
   width: 6px;
   height: 6px;
   border-radius: 999px;
-  background: var(--color-voltage-blue);
-  box-shadow: 0 0 8px var(--color-signal-violet);
+  background: var(--chth-product-accent);
+  box-shadow: 0 0 8px var(--chth-accent-text);
   flex: none;
 }
 
@@ -522,7 +431,7 @@ body {
   width: 1.15rem;
   height: 1.15rem;
   margin-top: 0.2rem;
-  color: var(--color-voltage-blue);
+  color: var(--chth-product-accent);
   flex: none;
 }
 
@@ -557,15 +466,15 @@ body {
 }
 
 .bid-btn--active {
-  background: var(--color-voltage-blue);
+  background: var(--chth-product-accent);
   color: #ffffff;
-  border-color: var(--color-voltage-blue);
+  border-color: var(--chth-product-accent);
 }
 
 /* Pure White Tenant /admin Screenshot Panel */
 .ld-white-panel {
-  background: var(--color-paper);
-  color: var(--color-midnight-ink);
+  background: var(--chth-surface-raised);
+  color: var(--chth-fg);
   border-radius: 20px;
   padding: clamp(1.1rem, 2.8vw, 1.75rem);
   border: 1px solid rgba(255, 255, 255, 0.2);
@@ -599,7 +508,7 @@ body {
   width: 7px;
   height: 7px;
   border-radius: 999px;
-  background: var(--color-voltage-blue);
+  background: var(--chth-product-accent);
   flex: none;
 }
 
@@ -609,7 +518,7 @@ body {
   padding: 0.2rem 0.65rem;
   border-radius: var(--radius-tags);
   background: rgba(64, 91, 255, 0.1);
-  color: var(--color-voltage-blue);
+  color: var(--chth-product-accent);
   font-weight: 600;
 }
 
@@ -638,7 +547,7 @@ body {
 /* Dark Carbon Code Snippet Block */
 .ld-code-panel {
   border-radius: 16px;
-  background: var(--color-carbon);
+  background: var(--chth-surface-raised);
   border: 1px solid var(--line);
   box-shadow: 0 0 36px rgba(64, 91, 255, 0.15);
   overflow: hidden;
@@ -670,7 +579,7 @@ body {
   appearance: none;
   border: 0;
   background: transparent;
-  color: var(--color-ash);
+  color: var(--chth-muted);
   font-family: var(--mono);
   font-size: 0.8125rem;
   padding: 0.35rem 0.7rem;
@@ -680,15 +589,15 @@ body {
 }
 
 .ld-code-tab--active {
-  color: var(--color-paper);
+  color: var(--chth-on-accent);
   background: rgba(112, 132, 255, 0.16);
 }
 
 .ld-copy-btn {
   appearance: none;
-  border: 1px solid var(--color-graphite);
+  border: 1px solid var(--chth-line-strong);
   background: transparent;
-  color: var(--color-ash);
+  color: var(--chth-muted);
   border-radius: var(--radius-buttons);
   padding: 0.3rem 0.75rem;
   font-family: inherit;
@@ -698,8 +607,8 @@ body {
 }
 
 .ld-copy-btn:hover {
-  border-color: var(--color-signal-violet);
-  color: var(--color-paper);
+  border-color: var(--chth-accent-text);
+  color: var(--chth-on-accent);
 }
 
 .ld-code-pre {
@@ -708,13 +617,13 @@ body {
   font-family: var(--mono);
   font-size: 0.875rem;
   line-height: 1.6;
-  color: var(--color-paper);
+  color: var(--chth-on-accent);
   overflow-x: auto;
   direction: ltr;
   text-align: left;
 }
 
-.tok-cm { color: var(--color-slate); }
+.tok-cm { color: var(--chth-muted); }
 .tok-kw { color: #66d9ef; }
 .tok-str { color: #a6e22e; }
 .tok-lit { color: #f92672; }
@@ -766,7 +675,7 @@ body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--color-voltage-blue);
+  color: var(--chth-product-accent);
   flex: none;
 }
 

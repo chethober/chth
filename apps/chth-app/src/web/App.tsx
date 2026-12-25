@@ -67,7 +67,8 @@ function AppShell() {
   }, [path]);
 
   return (
-    <div className="chth-shell-page">
+    <div className="chth-shell-page" data-chth-product="app">
+      {!path.startsWith('/dashboard') && (
       <ChthNavbar
         product="app"
         overlay={path === '/'}
@@ -76,6 +77,7 @@ function AppShell() {
         account={{ href: '/dashboard', label: t('Control Plane') }}
         onNavigate={navigate}
       />
+      )}
 
       <main style={{ flex: 1 }} key={locale}>
         {path.startsWith('/onboarding') ? (
@@ -110,7 +112,7 @@ function AppShell() {
         )}
       </main>
 
-      <ChthFooter product="app" />
+      {!path.startsWith('/dashboard') && <ChthFooter product="app" />}
       <ChthCookieNotice />
     </div>
   );

@@ -22,6 +22,9 @@ Start here after [AGENTS.md](../AGENTS.md) and [ARCHITECTURE.md](../ARCHITECTURE
 | [012](./adr/012-platform-ci-and-gated-deploy.md) | Per-package CI and manual platform deploy |
 | [013](./adr/013-identity-cutover.md) | `/id` on chth.app; `id.chth.me` and `id.chth.wtf` stay until cut-over |
 | [014](./adr/014-one-ui-package.md) | `@chth/ui` is the only UI package |
+| [015](./adr/015-module-block-registry-and-composer.md) | Module block registry and page composer |
+| [016](./adr/016-offline-conflict-and-security.md) | Offline cache retention, conflict resolution, and security |
+| [017](./adr/017-unified-ui-and-base-domain.md) | Unified UI tokens and one base domain |
 
 ## Guides
 

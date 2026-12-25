@@ -49,7 +49,7 @@
   --ws-series-5: #d55181;
 
   /* Type: the menu's display face for headings and big numbers */
-  --ws-display: 'Fraunces', var(--menu-serif, var(--chth-font-display));
+  --ws-display: var(--menu-serif, var(--chth-font-display));
   --ws-soft: color-mix(in srgb, var(--menu-ink, var(--chth-fg)) 8%, transparent);
   --ws-accent-tile: color-mix(in srgb, var(--menu-accent, var(--chth-accent)) 20%, var(--menu-sheet, var(--chth-surface)));
   --ws-count: #e5484d;
@@ -462,7 +462,7 @@ button.ws-stat:active { transform: scale(.98); transition-duration: var(--chth-d
 .ws-stat-label { display: flex; align-items: center; justify-content: space-between; gap: var(--chth-space-8); font-size: var(--chth-text-12); font-weight: 600; color: var(--ws-muted); }
 .ws-stat-label > svg { width: 30px; height: 30px; padding: var(--chth-space-6); margin-block: calc(-1 * var(--chth-space-4)) calc(-1 * var(--chth-space-4)); margin-inline: 0 calc(-1 * var(--chth-space-4)); border-radius: var(--chth-radius-md); background: var(--ws-accent-tile); color: var(--ws-accent); transform: rotate(-6deg); flex-shrink: 0; }
 .ws-stat-value { font: 600 clamp(26px, 2.8vw, 34px)/1.05 var(--ws-display); letter-spacing: -.025em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.ws-stat-hint { font-size: var(--chth-text-12); color: var(--ws-muted); }
+.ws-stat-hint { font-size: var(--chth-text-12); color: var(--ws-muted); overflow-wrap: anywhere; min-width: 0; }
 .ws-stat[data-tone='positive'] .ws-stat-value { color: var(--ws-positive); }
 .ws-stat[data-tone='danger'] .ws-stat-value { color: var(--ws-danger); }
 .ws-stat[data-tone='warning'] .ws-stat-value { color: var(--ws-warning); }
@@ -509,8 +509,8 @@ button.ws-stat:active { transform: scale(.98); transition-duration: var(--chth-d
 
 
 /* ---------------------------------------------------------------- Table */
-.ws-table-wrap { overflow: auto; overscroll-behavior: contain; max-height: var(--max-h, none); }
-.ws-table { width: 100%; border-collapse: collapse; font-size: var(--chth-text-13); }
+.ws-table-wrap { overflow-x: auto; overflow-y: auto; overscroll-behavior: contain; max-height: var(--max-h, none); max-inline-size: 100%; -webkit-overflow-scrolling: touch; }
+.ws-table { width: max(100%, 36rem); min-inline-size: 100%; border-collapse: collapse; font-size: var(--chth-text-13); }
 .ws-table th { position: sticky; top: 0; z-index: 1; background: var(--ws-surface); text-align: start; font-weight: 700; font-size: var(--chth-text-11); text-transform: uppercase; letter-spacing: .08em; color: var(--ws-muted); padding: var(--chth-space-10) var(--chth-space-12); border-bottom: 1px solid var(--ws-rule-strong); white-space: nowrap; }
 .ws-table td { padding: var(--chth-space-10) var(--chth-space-12); border-bottom: 1px solid var(--ws-rule); vertical-align: middle; }
 .ws-table tr:last-child td { border-bottom: 0; }

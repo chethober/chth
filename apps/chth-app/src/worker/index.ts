@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie';
 import { createFirstPartySso, createTenantSso } from '@chth/auth-sdk';
-import type { BusinessVertical, ModuleId } from '@chth/types';
+import { identityOriginFromApp, platformOrigins, type BusinessVertical, type ModuleId } from '@chth/types';
 import appSchemaSql from '../db/schema.sql';
 import { callCoreInternal } from './core-client.ts';
 import { MODULE_CATALOG, VERTICAL_PRESETS } from './verticals.ts';
@@ -113,7 +113,7 @@ export function createAppControlPlane() {
   // SSO with id.chth.wtf (public_pkce) or id.chth.me (first_party)
   app.get('/api/auth/chth/start', async (c) => {
     const origin = (c.env.APP_ORIGIN || new URL(c.req.url).origin).replace(/\/$/, '');
-    const idOrigin = (c.env.CHTH_ID_ORIGIN || 'https://id.chth.wtf').replace(/\/$/, '');
+    const idOrigin = (c.env.CHTH_ID_ORIGIN || identityOriginFromApp(origin)).replace(/\/$/, '');
     const usePublicPkce = c.env.AUTH_MODE === 'public_pkce' || !c.env.SOURCE_SECRET_APP;
     const redirectUri = `${origin}/api/auth/chth/callback`;
 
@@ -145,7 +145,7 @@ export function createAppControlPlane() {
     if (!code || state !== flow.state) return c.text('Invalid OAuth callback', 400);
 
     const origin = (c.env.APP_ORIGIN || new URL(c.req.url).origin).replace(/\/$/, '');
-    const idOrigin = (c.env.CHTH_ID_ORIGIN || 'https://id.chth.wtf').replace(/\/$/, '');
+    const idOrigin = (c.env.CHTH_ID_ORIGIN || identityOriginFromApp(origin)).replace(/\/$/, '');
     const idFetcher = c.env.ID ? ((input: RequestInfo | URL, init?: RequestInit) => c.env.ID!.fetch(input as any, init as any)) : undefined;
     const usePublicPkce = c.env.AUTH_MODE === 'public_pkce' || !c.env.SOURCE_SECRET_APP;
     const redirectUri = `${origin}/api/auth/chth/callback`;
@@ -390,7 +390,7 @@ export function createAppControlPlane() {
   const handleSmartLink = async (c: any) => {
     const code = String(c.req.param('code') || '');
     if (!/^[a-zA-Z0-9_-]{2,40}$/.test(code)) return c.text('Invalid short link code.', 400);
-    const idOrigin = (c.env.CHTH_ID_ORIGIN || 'https://id.chth.me').replace(/\/$/, '');
+    const idOrigin = (c.env.CHTH_ID_ORIGIN || platformOrigins().id).replace(/\/$/, '');
     const search = new URL(c.req.url).search;
     const res = await fetch(`${idOrigin}/api/links/resolve/${encodeURIComponent(code)}${search}`);
     if (!res.ok) return c.text('Short link not found or expired.', 404);

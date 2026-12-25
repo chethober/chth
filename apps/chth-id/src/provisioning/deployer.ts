@@ -99,7 +99,7 @@ export async function deployTenantWorker(
     { type: 'plain_text', name: 'TENANT_COUNTRY', text: opts.country || '' },
     { type: 'plain_text', name: 'CHTH_ID_ORIGIN', text: issuer },
     { type: 'plain_text', name: 'CHTH_JWKS_URL', text: `${issuer}/.well-known/jwks.json` },
-    { type: 'plain_text', name: 'AD_SERVE_URL', text: env.AD_SERVE_URL || 'https://chth.ad/serve' },
+    { type: 'plain_text', name: 'AD_SERVE_URL', text: env.AD_SERVE_URL || 'https://ad.chth.xyz/serve' },
     { type: 'plain_text', name: 'ENABLED_MODULES', text: opts.modules.join(',') },
   ];
 

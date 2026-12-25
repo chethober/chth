@@ -16,6 +16,7 @@ export * from './public/index.tsx';
 export * from './gym/index.ts';
 export * from './booking/index.ts';
 export * from './store/index.ts';
+export * from './marketing/index.tsx';
 export * from './ChthChrome.tsx';
 export {
   toJalali,

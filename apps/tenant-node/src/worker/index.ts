@@ -124,7 +124,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
 
   // Server-side proxy for <B2BAdSlot /> in /admin -> fetches targeted B2B ads from chth.ad/serve
   app.get('/api/b2b-ad', requireAuth(['admin']), async (c) => {
-    const serveUrl = c.env.AD_SERVE_URL || 'https://chth.ad/serve';
+    const serveUrl = c.env.AD_SERVE_URL || 'https://ad.chth.xyz/serve';
     const placement = c.req.query('placement') || 'admin_banner';
     const settings = await c.env.DB.prepare('SELECT vertical, city, country, enabled_modules_json FROM business_settings WHERE id = ?')
       .bind('business_config')

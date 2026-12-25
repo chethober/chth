@@ -1,4 +1,5 @@
 import { signHeaders } from '@chth/auth-sdk';
+import { platformOrigins } from '@chth/types';
 
 export interface CoreClientEnv {
   ID?: Fetcher;
@@ -11,7 +12,7 @@ export async function callCoreInternal<T = Record<string, any>>(
   path: string,
   payload: Record<string, unknown>,
 ): Promise<{ status: number; data: T }> {
-  const origin = (env.CHTH_ID_ORIGIN || 'https://id.chth.wtf').replace(/\/$/, '');
+  const origin = (env.CHTH_ID_ORIGIN || platformOrigins().id).replace(/\/$/, '');
   const url = `${origin}${path}`;
   const body = JSON.stringify(payload);
   const headers = await signHeaders({

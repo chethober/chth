@@ -14,6 +14,8 @@
     "./money": "./src/money.ts",
     "./catalog": "./src/catalog/Catalog.tsx",
     "./public": "./src/public/index.tsx",
+    "./marketing": "./src/marketing/index.tsx",
+    "./marketing.css": "./src/styles/marketing.css",
     "./public.css": "./src/styles/public.css",
     "./gym": "./src/gym/index.ts",
     "./gym.css": "./src/styles/gym.css",

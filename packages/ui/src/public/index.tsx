@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { Coffee, Minus, Plus, ShoppingBag, Sparkles } from 'lucide-react';
+import { Check, Coffee, MapPin, Minus, Plus, ShoppingBag, Sparkles } from 'lucide-react';
 import { Dialog } from '../react/Dialog.tsx';
 import { Button, Field, Input } from '../react/primitives.tsx';
 
@@ -15,6 +15,7 @@ export function StorefrontShell({
   nav = [],
   onNavigate,
   controls,
+  skipLabel = 'Skip to content',
   children,
 }: {
   businessName: string;
@@ -22,10 +23,12 @@ export function StorefrontShell({
   nav?: StorefrontNavLink[];
   onNavigate?: (path: string) => void;
   controls?: React.ReactNode;
+  skipLabel?: string;
   children: React.ReactNode;
 }) {
   return (
     <div className="sf">
+      <a href="#sf-main" className="sf-skip-link">{skipLabel}</a>
       <div className="sf-inner">
         <header className="sf-header">
           <button
@@ -34,7 +37,7 @@ export function StorefrontShell({
             onClick={() => onNavigate?.('/')}
           >
             {logoUrl ? (
-              <img src={logoUrl} alt={businessName} />
+              <img src={logoUrl} alt={businessName} width={42} height={42} />
             ) : (
               <span className="sf-brand-mark" aria-hidden="true">
                 {businessName.trim().slice(0, 1) || 'C'}
@@ -62,7 +65,9 @@ export function StorefrontShell({
           {controls && <div className="sf-controls">{controls}</div>}
         </header>
 
-        {children}
+        <main id="sf-main" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+          {children}
+        </main>
       </div>
     </div>
   );
@@ -71,6 +76,7 @@ export function StorefrontShell({
 export function StorefrontHero({
   businessName,
   eyebrow,
+  locationLabel,
   tagline,
   shoutOut,
   logoUrl,
@@ -82,6 +88,7 @@ export function StorefrontHero({
 }: {
   businessName: string;
   eyebrow?: string;
+  locationLabel?: string;
   tagline?: string;
   shoutOut?: string;
   logoUrl?: string;
@@ -93,8 +100,18 @@ export function StorefrontHero({
 }) {
   return (
     <section className="sf-hero">
-      <div>
-        {eyebrow && <div className="sf-hero-eyebrow">{eyebrow}</div>}
+      <div className="sf-hero-content">
+        {(eyebrow || locationLabel) && (
+          <div className="sf-hero-top-meta">
+            {eyebrow && <span className="sf-hero-eyebrow">{eyebrow}</span>}
+            {locationLabel && (
+              <span className="sf-hero-location">
+                <MapPin width={14} height={14} aria-hidden="true" />
+                <span>{locationLabel}</span>
+              </span>
+            )}
+          </div>
+        )}
         <h1>{businessName}</h1>
         {tagline && <p className="sf-tagline">{tagline}</p>}
         {shoutOut && (
@@ -103,21 +120,23 @@ export function StorefrontHero({
             <span>{shoutOut}</span>
           </div>
         )}
-        <div className="sf-hero-status">
-          {isOpen !== undefined && (
-            <span className={`sf-open-pill ${isOpen ? 'is-open' : ''}`}>
-              <i className="sf-open-dot" aria-hidden="true" />
-              <span>{isOpen ? openLabel : closedLabel}</span>
-            </span>
-          )}
-          {extraMeta}
-        </div>
-        {actions && <div className="sf-controls" style={{ marginBlockStart: 16 }}>{actions}</div>}
+        {(isOpen !== undefined || extraMeta) && (
+          <div className="sf-hero-status">
+            {isOpen !== undefined && (
+              <span className={`sf-open-pill ${isOpen ? 'is-open' : ''}`}>
+                <i className="sf-open-dot" aria-hidden="true" />
+                <span>{isOpen ? openLabel : closedLabel}</span>
+              </span>
+            )}
+            {extraMeta}
+          </div>
+        )}
+        {actions && <div className="sf-hero-actions">{actions}</div>}
       </div>
 
-      <div>
+      <div className="sf-hero-media">
         {logoUrl ? (
-          <img className="sf-hero-logo" src={logoUrl} alt={businessName} />
+          <img className="sf-hero-logo" src={logoUrl} alt={businessName} width={156} height={156} fetchPriority="high" />
         ) : (
           <div className="sf-hero-monogram" aria-hidden="true">
             {businessName.trim().slice(0, 1) || 'C'}
@@ -162,15 +181,29 @@ export function CategoryRail({
   useLayoutEffect(() => {
     const rail = railRef.current;
     if (!rail) return;
-    const selected = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (!selected) return;
-    const railBox = rail.getBoundingClientRect();
-    const chipBox = selected.getBoundingClientRect();
-    const rtl = getComputedStyle(rail).direction === 'rtl';
-    const start = rtl ? railBox.right - chipBox.right : chipBox.left - railBox.left;
-    rail.style.setProperty('--sf-rail-x', `${start + rail.scrollLeft}px`);
-    rail.style.setProperty('--sf-rail-w', `${chipBox.width}px`);
-    rail.classList.add('is-ready');
+
+    const update = () => {
+      const selected = rail.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!selected) return;
+      const railBox = rail.getBoundingClientRect();
+      const chipBox = selected.getBoundingClientRect();
+      const rtl = getComputedStyle(rail).direction === 'rtl';
+      const start = rtl
+        ? (railBox.right - chipBox.right) + Math.abs(rail.scrollLeft)
+        : (chipBox.left - railBox.left) + rail.scrollLeft;
+      rail.style.setProperty('--sf-rail-x', `${start}px`);
+      rail.style.setProperty('--sf-rail-w', `${chipBox.width}px`);
+      rail.classList.add('is-ready');
+    };
+
+    update();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    ro?.observe(rail);
+    rail.addEventListener('scroll', update, { passive: true });
+    return () => {
+      ro?.disconnect();
+      rail.removeEventListener('scroll', update);
+    };
   }, [selectedId, categories, allLabel]);
 
   return (
@@ -222,19 +255,42 @@ export function StorefrontItemCard({
   onOpen?: () => void;
   onAdd: () => void;
 }) {
+  const mediaInner = imageUrl ? (
+    <img src={imageUrl} alt={name} loading="lazy" width={400} height={300} />
+  ) : (
+    <span className="sf-card-fallback" aria-hidden="true">
+      <Coffee width={28} height={28} />
+    </span>
+  );
+
   return (
     <article className={`sf-card ${soldOut ? 'is-sold-out' : ''}`}>
-      <div className="sf-card-media" onClick={onOpen} role={onOpen ? 'button' : undefined} tabIndex={onOpen ? 0 : undefined}>
-        {imageUrl ? (
-          <img src={imageUrl} alt={name} loading="lazy" />
+      <div className="sf-card-media">
+        {onOpen ? (
+          <button
+            type="button"
+            className="sf-card-media-btn"
+            aria-label={name}
+            onClick={onOpen}
+          >
+            {mediaInner}
+          </button>
         ) : (
-          <Coffee width={36} height={36} style={{ opacity: 0.35 }} aria-hidden="true" />
+          mediaInner
         )}
         {badge && !soldOut && <span className="sf-card-badge">{badge}</span>}
         {soldOut && <span className="sf-card-soldout">{soldOutLabel || 'Sold out'}</span>}
       </div>
       <div className="sf-card-body">
-        <h3 className="sf-card-title" onClick={onOpen}>{name}</h3>
+        <h3 className="sf-card-title">
+          {onOpen ? (
+            <button type="button" className="sf-card-title-btn" onClick={onOpen}>
+              {name}
+            </button>
+          ) : (
+            name
+          )}
+        </h3>
         {description && <p className="sf-card-desc">{description}</p>}
         <div className="sf-card-foot">
           <span className="sf-price">{priceLabel}</span>
@@ -309,12 +365,12 @@ export function ItemDetailSheet({
       footer={
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, inlineSize: '100%', flexWrap: 'wrap' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-            <Button size="sm" variant="secondary" aria-label="-" onClick={() => onQuantityChange(Math.max(1, quantity - 1))}>
-              <Minus width={14} height={14} />
+            <Button size="sm" variant="secondary" aria-label="Decrease quantity" onClick={() => onQuantityChange(Math.max(1, quantity - 1))}>
+              <Minus width={14} height={14} aria-hidden="true" />
             </Button>
-            <strong style={{ minInlineSize: 24, textAlign: 'center' }}>{quantityLabel}</strong>
-            <Button size="sm" variant="secondary" aria-label="+" onClick={() => onQuantityChange(quantity + 1)}>
-              <Plus width={14} height={14} />
+            <strong style={{ minInlineSize: 24, textAlign: 'center', fontVariantNumeric: 'tabular-nums' }}>{quantityLabel}</strong>
+            <Button size="sm" variant="secondary" aria-label="Increase quantity" onClick={() => onQuantityChange(quantity + 1)}>
+              <Plus width={14} height={14} aria-hidden="true" />
             </Button>
           </div>
           <Button variant="primary" disabled={disabled} onClick={onAddToCart}>
@@ -328,7 +384,15 @@ export function ItemDetailSheet({
           <img
             src={imageUrl}
             alt={name}
-            style={{ inlineSize: '100%', aspectRatio: '16 / 10', objectFit: 'cover', borderRadius: 16 }}
+            width={640}
+            height={400}
+            style={{
+              inlineSize: '100%',
+              aspectRatio: '16 / 10',
+              objectFit: 'cover',
+              borderRadius: 16,
+              border: 'var(--chth-border-ink) solid var(--sf-ink-border)',
+            }}
           />
         )}
         {description && <p style={{ margin: 0, color: 'var(--sf-muted)', lineHeight: 1.65 }}>{description}</p>}
@@ -348,7 +412,7 @@ export function ItemDetailSheet({
                     onClick={() => onToggleVariant?.(opt.id)}
                   >
                     <span>{opt.name}</span>
-                    {opt.priceLabel && <span style={{ opacity: 0.85 }}>{opt.priceLabel}</span>}
+                    {opt.priceLabel && <span style={{ opacity: 0.88 }}>{opt.priceLabel}</span>}
                   </button>
                 );
               })}
@@ -358,7 +422,7 @@ export function ItemDetailSheet({
 
         {forPersonLabel && onForPersonChange && (
           <Field label={forPersonLabel}>
-            <Input value={forPerson} onChange={(e) => onForPersonChange(e.target.value)} />
+            {(id) => <Input id={id} value={forPerson} onChange={(e) => onForPersonChange(e.target.value)} />}
           </Field>
         )}
       </div>
@@ -428,24 +492,25 @@ export function OrderTrackingView({
     <section className="sf-section">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <h2>{title}</h2>
-        <strong dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>{code}</strong>
+        <span className="sf-code-pill" dir="ltr">{code}</span>
       </div>
-      <div className="sf-steps">
+      <div className="sf-steps" role="list">
         {steps.map((s) => (
-          <span key={s.label} className={`sf-step ${s.active ? 'is-active' : ''}`}>
-            {s.label}
+          <span key={s.label} role="listitem" className={`sf-step ${s.active ? 'is-active' : ''}`}>
+            {s.active && <Check width={13} height={13} aria-hidden="true" />}
+            <span>{s.label}</span>
           </span>
         ))}
       </div>
-      <div style={{ display: 'grid', gap: 6 }}>
+      <div style={{ display: 'grid', gap: 2 }}>
         {items.map((item) => (
-          <div key={item.key} style={{ display: 'flex', justifyContent: 'space-between', paddingBlock: 6, borderBlockEnd: '1px solid var(--sf-rule)', fontSize: 14 }}>
+          <div key={item.key} className="sf-receipt-row">
             <span>{item.qtyLabel}× {item.name}</span>
-            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{item.totalLabel}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{item.totalLabel}</span>
           </div>
         ))}
         {totalLabel && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', paddingBlockStart: 8, fontWeight: 800, fontSize: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', paddingBlockStart: 10, fontWeight: 800, fontSize: 16 }}>
             <span>{totalLabel}</span>
           </div>
         )}

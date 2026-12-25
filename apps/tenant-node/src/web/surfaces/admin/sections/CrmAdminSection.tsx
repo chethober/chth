@@ -152,30 +152,32 @@ export function CrmAdminSection({
         }
       >
         <div style={{ marginBottom: 12, maxWidth: 320 }}>
-          <Input placeholder={tr('Search customers...')} value={search} onChange={(e) => setSearch(e.target.value)} />
+          <Input type="search" aria-label={tr('Search customers...')} placeholder={tr('Search customers...')} value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
 
-        {filtered.map((c) => (
-          <div key={c.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
-            <div>
-              <strong>{c.name}</strong> · <span dir="ltr">{c.phone}</span>
-              {c.notes && <div style={{ fontSize: 12, opacity: 0.75 }}>{c.notes}</div>}
+        <div style={{ display: 'grid', gap: 10 }}>
+          {filtered.map((c) => (
+            <div key={c.id} className="ws-row-card">
+              <div>
+                <strong>{c.name}</strong> · <span dir="ltr">{c.phone}</span>
+                {c.notes && <div style={{ fontSize: 12, color: 'var(--ws-muted)' }}>{c.notes}</div>}
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <Badge tone="success">{tr('Wallet {amount}', { amount: formatCents(c.wallet_balance_cents, { currency, locale }) })}</Badge>
+                <Button variant="secondary" size="sm" icon={<Award width={14} height={14} aria-hidden="true" />} onClick={() => void openLoyalty(c)}>
+                  {tr('Loyalty & Notes')}
+                </Button>
+                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(c)}>
+                  {tr('Edit')}
+                </Button>
+                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(c)}>
+                  {tr('Delete')}
+                </Button>
+              </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <Badge tone="success">{tr('Wallet {amount}', { amount: formatCents(c.wallet_balance_cents, { currency, locale }) })}</Badge>
-              <Button variant="secondary" size="sm" icon={<Award width={14} height={14} />} onClick={() => void openLoyalty(c)}>
-                {tr('Loyalty & Notes')}
-              </Button>
-              <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} />} onClick={() => openEdit(c)}>
-                {tr('Edit')}
-              </Button>
-              <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} />} onClick={() => setDeleteTarget(c)}>
-                {tr('Delete')}
-              </Button>
-            </div>
-          </div>
-        ))}
-        {filtered.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No customers recorded yet.')}</p>}
+          ))}
+          {filtered.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No customers recorded yet.')}</p>}
+        </div>
       </Card>
 
       <Suspense fallback={<Notice>{tr('Loading loyalty…')}</Notice>}>

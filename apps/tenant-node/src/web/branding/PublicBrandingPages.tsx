@@ -206,7 +206,7 @@ export function PublicBrandingPages({
   if (loading && !bundle) {
     return (
       <Card title={settings?.business_name || 'CHTH'}>
-        <p style={{ margin: 0, opacity: 0.7 }}>{lang === 'fa' ? 'در حال بارگذاری...' : 'Loading...'}</p>
+        <p style={{ margin: 0, opacity: 0.7 }}>{lang === 'fa' ? 'در حال بارگذاری…' : 'Loading…'}</p>
       </Card>
     );
   }
@@ -217,19 +217,19 @@ export function PublicBrandingPages({
     return (
       <div style={{ display: 'grid', gap: 20 }}>
         {profile?.cover_url && (
-          <div style={{ borderRadius: 16, overflow: 'hidden', border: '1px solid var(--chth-line)', maxHeight: 280 }}>
+          <div className="sf-gallery-frame" style={{ maxHeight: 280 }}>
             <img src={profile.cover_url} alt={settings?.business_name || t.aboutTitle} style={{ width: '100%', height: 240, objectFit: 'cover', display: 'block' }} />
           </div>
         )}
 
-        <Card title={t.aboutTitle} subtitle={settings?.tagline || undefined} action={<Building2 width={18} height={18} />}>
+        <Card title={t.aboutTitle} subtitle={settings?.tagline || undefined} action={<Building2 width={18} height={18} aria-hidden="true" />}>
           {aboutText ? (
             <div>{renderSafeMarkdownBlocks(aboutText)}</div>
           ) : (
             <KitEmptyState locale={locale} compact title={t.aboutTitle} text={settings?.business_name || 'CHTH Business'} />
           )}
           {storyText && (
-            <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--chth-line)' }}>
+            <div style={{ marginTop: 16, paddingTop: 16, borderTop: 'var(--chth-border-ink) dashed var(--chth-ink-border)' }}>
               <h3 style={{ marginBlock: '0 8px', fontSize: 16, fontWeight: 700 }}>{t.storyTitle}</h3>
               {renderSafeMarkdownBlocks(storyText)}
             </div>
@@ -243,11 +243,11 @@ export function PublicBrandingPages({
 
         {profile && profile.values.length > 0 && (
           <Card title={t.valuesTitle}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
+            <div className="sf-review-grid">
               {profile.values.map((v, i) => (
-                <div key={i} style={{ padding: 14, borderRadius: 12, border: '1px solid var(--chth-line)' }}>
+                <div key={i} className="sf-review-card">
                   <strong style={{ display: 'block', marginBottom: 4 }}>{lang === 'fa' ? v.title_fa || v.title_en : v.title_en || v.title_fa}</strong>
-                  <p style={{ margin: 0, fontSize: 13, opacity: 0.8 }}>{lang === 'fa' ? v.body_fa || v.body_en : v.body_en || v.body_fa}</p>
+                  <p style={{ margin: 0, fontSize: 13, opacity: 0.85 }}>{lang === 'fa' ? v.body_fa || v.body_en : v.body_en || v.body_fa}</p>
                 </div>
               ))}
             </div>
@@ -256,19 +256,19 @@ export function PublicBrandingPages({
 
         {profile && profile.team.length > 0 && (
           <Card title={t.teamTitle}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
+            <div className="sf-review-grid">
               {profile.team.map((m, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 12, borderRadius: 12, border: '1px solid var(--chth-line)' }}>
+                <div key={i} className="sf-review-card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   {m.avatar_url ? (
-                    <img src={m.avatar_url} alt={m.name_fa || m.name_en} style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover' }} />
+                    <img src={m.avatar_url} alt={m.name_fa || m.name_en} loading="lazy" style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
                   ) : (
-                    <span style={{ width: 42, height: 42, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--chth-product-accent-soft, rgba(245,158,11,0.16))', fontWeight: 700 }}>
+                    <span style={{ width: 42, height: 42, borderRadius: '50%', display: 'grid', placeItems: 'center', background: 'var(--sf-accent-soft)', fontWeight: 700, flexShrink: 0 }}>
                       {(m.name_fa || m.name_en || '?').slice(0, 1)}
                     </span>
                   )}
                   <div style={{ minWidth: 0 }}>
                     <strong style={{ display: 'block', fontSize: 14 }}>{lang === 'fa' ? m.name_fa || m.name_en : m.name_en || m.name_fa}</strong>
-                    <span style={{ fontSize: 12, opacity: 0.75 }}>{lang === 'fa' ? m.role_fa || m.role_en : m.role_en || m.role_fa}</span>
+                    <span style={{ fontSize: 12, opacity: 0.8 }}>{lang === 'fa' ? m.role_fa || m.role_en : m.role_en || m.role_fa}</span>
                   </div>
                 </div>
               ))}
@@ -278,12 +278,12 @@ export function PublicBrandingPages({
 
         {profile && profile.gallery.length > 0 && (
           <Card title={t.galleryTitle}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
+            <div className="sf-gallery-grid">
               {profile.gallery.map((g, i) => (
-                <figure key={i} style={{ margin: 0, borderRadius: 12, overflow: 'hidden', border: '1px solid var(--chth-line)' }}>
-                  <img src={g.url} alt={lang === 'fa' ? g.caption_fa || g.caption_en : g.caption_en || g.caption_fa} style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} />
+                <figure key={i} className="sf-gallery-frame" style={{ margin: 0 }}>
+                  <img src={g.url} alt={lang === 'fa' ? g.caption_fa || g.caption_en : g.caption_en || g.caption_fa} loading="lazy" style={{ width: '100%', height: 150, objectFit: 'cover', display: 'block' }} />
                   {(g.caption_fa || g.caption_en) && (
-                    <figcaption style={{ padding: '8px 10px', fontSize: 12, opacity: 0.8 }}>
+                    <figcaption style={{ padding: '8px 10px', fontSize: 12, opacity: 0.85 }}>
                       {lang === 'fa' ? g.caption_fa || g.caption_en : g.caption_en || g.caption_fa}
                     </figcaption>
                   )}
@@ -315,7 +315,7 @@ export function PublicBrandingPages({
 
     return (
       <div style={{ display: 'grid', gap: 20 }}>
-        <Card title={t.addressTitle} subtitle={addressLine || settings?.address || undefined} action={<MapPin width={18} height={18} />}>
+        <Card title={t.addressTitle} subtitle={addressLine || settings?.address || undefined} action={<MapPin width={18} height={18} aria-hidden="true" />}>
           <div style={{ display: 'grid', gap: 12 }}>
             {addr.postal_code && (
               <div style={{ fontSize: 13 }}>
@@ -336,7 +336,7 @@ export function PublicBrandingPages({
               </div>
             )}
             {hasCoords && (
-              <div style={{ borderRadius: 12, overflow: 'hidden', border: '1px solid var(--chth-line)' }}>
+              <div className="sf-gallery-frame">
                 <iframe
                   title={t.addressTitle}
                   src={osmMapAdapter.embedUrl(lat, lng)}
@@ -347,10 +347,10 @@ export function PublicBrandingPages({
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
               <a href={deepLinks.neshan} target="_blank" rel="noopener noreferrer" className="chth-btn chth-btn--soft chth-btn--accent chth-btn--sm" style={{ textDecoration: 'none' }}>
-                <Compass width={14} height={14} /> {t.openNeshan}
+                <Compass width={14} height={14} aria-hidden="true" /> {t.openNeshan}
               </a>
               <a href={deepLinks.balad} target="_blank" rel="noopener noreferrer" className="chth-btn chth-btn--outline chth-btn--sm" style={{ textDecoration: 'none' }}>
-                <MapPin width={14} height={14} /> {t.openBalad}
+                <MapPin width={14} height={14} aria-hidden="true" /> {t.openBalad}
               </a>
               <a href={deepLinks.google} target="_blank" rel="noopener noreferrer" className="chth-btn chth-btn--outline chth-btn--sm" style={{ textDecoration: 'none' }}>
                 {t.openGoogleMaps}
@@ -363,29 +363,29 @@ export function PublicBrandingPages({
         </Card>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-          <Card title={t.hoursTitle} action={<Clock width={18} height={18} />}>
-            <div style={{ display: 'grid', gap: 8 }}>
+          <Card title={t.hoursTitle} action={<Clock width={18} height={18} aria-hidden="true" />}>
+            <div className="sf-hours-list">
               {SATURDAY_FIRST_WEEKDAYS.map((wd) => {
                 const row = hoursByDay.get(wd);
                 const label = WEEKDAY_LABELS[wd]?.[lang] ?? '';
                 const note = lang === 'fa' ? row?.note_fa : row?.note_en;
                 return (
-                  <div key={wd} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingBlock: 6, borderBottom: '1px solid var(--chth-line)', fontSize: 13 }}>
+                  <div key={wd} className="sf-hours-row" style={{ fontSize: 13 }}>
                     <span>
                       <strong>{label}</strong>
-                      {note ? <span style={{ marginInlineStart: 8, opacity: 0.7 }}>({note})</span> : null}
+                      {note ? <span style={{ marginInlineStart: 8, opacity: 0.75 }}>({note})</span> : null}
                     </span>
                     {row?.is_closed ? (
                       <Badge tone="danger">{t.closed}</Badge>
                     ) : (
-                      <span>{formatDigits(`${row?.open_time || '09:00'} – ${row?.close_time || '21:00'}`, lang)}</span>
+                      <span className="tabular">{formatDigits(`${row?.open_time || '09:00'} – ${row?.close_time || '21:00'}`, lang)}</span>
                     )}
                   </div>
                 );
               })}
             </div>
             {profile && profile.holiday_overrides.length > 0 && (
-              <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid var(--chth-line)', display: 'grid', gap: 6 }}>
+              <div style={{ marginTop: 12, paddingTop: 10, borderTop: 'var(--chth-border-ink) dashed var(--chth-ink-border)', display: 'grid', gap: 6 }}>
                 <strong style={{ fontSize: 13 }}>{t.holidaysTitle}</strong>
                 {profile.holiday_overrides.map((h, i) => (
                   <div key={i} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
@@ -397,11 +397,11 @@ export function PublicBrandingPages({
             )}
           </Card>
 
-          <Card title={t.socialTitle} action={<Share2 width={18} height={18} />}>
+          <Card title={t.socialTitle} action={<Share2 width={18} height={18} aria-hidden="true" />}>
             <div style={{ display: 'grid', gap: 10, fontSize: 13 }}>
               {(social.phone || settings?.contact_phone) && (
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Phone width={14} height={14} /> {t.phone}</span>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}><Phone width={14} height={14} aria-hidden="true" /> {t.phone}</span>
                   <a dir="ltr" href={`tel:${social.phone || settings?.contact_phone}`} style={{ color: 'inherit' }}>
                     {formatDigits(social.phone || settings?.contact_phone || '', lang)}
                   </a>
@@ -555,7 +555,7 @@ function PublicSubmissionForm({
     <Card
       title={kind === 'feedback' ? t.feedbackTitle : t.partnershipTitle}
       subtitle={kind === 'feedback' ? t.feedbackSubtitle : t.partnershipSubtitle}
-      action={kind === 'feedback' ? <MessageSquareHeart width={18} height={18} /> : <HeartHandshake width={18} height={18} />}
+      action={kind === 'feedback' ? <MessageSquareHeart width={18} height={18} aria-hidden="true" /> : <HeartHandshake width={18} height={18} aria-hidden="true" />}
     >
       <form onSubmit={(e) => void handleSubmit(e)} style={{ display: 'grid', gap: 14, maxWidth: 640 }}>
         {successId && <Notice tone="success">{t.submittedSuccess.replace('{id}', successId)}</Notice>}
@@ -589,38 +589,39 @@ function PublicSubmissionForm({
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
           <Field label={t.nameLabel}>
-            <Input value={senderName} onChange={(e) => setSenderName(e.target.value)} required={kind === 'partnership'} maxLength={100} />
+            <Input autoComplete="name" value={senderName} onChange={(e) => setSenderName(e.target.value)} required={kind === 'partnership'} maxLength={100} />
           </Field>
           {kind === 'partnership' && (
             <Field label={t.companyLabel}>
-              <Input value={companyName} onChange={(e) => setCompanyName(e.target.value)} maxLength={120} />
+              <Input autoComplete="organization" value={companyName} onChange={(e) => setCompanyName(e.target.value)} maxLength={120} />
             </Field>
           )}
           <Field label={t.contactLabel}>
-            <Input dir="auto" value={contact} onChange={(e) => setContact(e.target.value)} required={kind === 'partnership'} maxLength={120} />
+            <Input dir="auto" autoComplete="tel" value={contact} onChange={(e) => setContact(e.target.value)} required={kind === 'partnership'} maxLength={120} />
           </Field>
         </div>
 
         {kind === 'feedback' && (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
             <Field label={t.ratingLabel}>
-              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
                 {['1', '2', '3', '4', '5'].map((v) => (
                   <button
                     key={v}
                     type="button"
+                    aria-pressed={Number(rating) === Number(v)}
                     onClick={() => setRating(v)}
                     className={`chth-btn chth-btn--sm ${Number(rating) >= Number(v) ? 'chth-btn--soft chth-btn--accent' : 'chth-btn--outline'}`}
                     aria-label={`${v} / 5`}
                   >
-                    <Star width={13} height={13} />
+                    <Star width={13} height={13} aria-hidden="true" />
                     <span>{formatDigits(v, lang)}</span>
                   </button>
                 ))}
               </div>
             </Field>
             <Field label={t.referenceLabel}>
-              <Input dir="ltr" value={referenceCode} onChange={(e) => setReferenceCode(e.target.value)} maxLength={60} placeholder="ORD-1024" />
+              <Input dir="ltr" autoComplete="off" spellCheck={false} value={referenceCode} onChange={(e) => setReferenceCode(e.target.value)} maxLength={60} placeholder="ORD-1024" />
             </Field>
           </div>
         )}
@@ -630,18 +631,11 @@ function PublicSubmissionForm({
             <textarea
               dir="ltr"
               rows={3}
+              className="chth-input"
               value={linksRaw}
               onChange={(e) => setLinksRaw(e.target.value)}
               placeholder="https://example.com"
-              style={{
-                width: '100%',
-                padding: '8px 10px',
-                borderRadius: 'var(--chth-radius-sm, 8px)',
-                border: '1px solid var(--chth-line)',
-                background: 'transparent',
-                color: 'inherit',
-                fontSize: 13,
-              }}
+              style={{ width: '100%', minHeight: 84, resize: 'vertical' }}
             />
           </Field>
         )}
@@ -652,17 +646,10 @@ function PublicSubmissionForm({
             required
             minLength={5}
             maxLength={2000}
+            className="chth-input"
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '8px 10px',
-              borderRadius: 'var(--chth-radius-sm, 8px)',
-              border: '1px solid var(--chth-line)',
-              background: 'transparent',
-              color: 'inherit',
-              fontSize: 13,
-            }}
+            style={{ width: '100%', minHeight: 112, resize: 'vertical' }}
           />
         </Field>
 

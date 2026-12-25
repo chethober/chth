@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
   Button,
@@ -6,7 +6,9 @@ import {
   CheckoutSheet,
   Field,
   Input,
+  ItemDetailSheet,
   Notice,
+  OrderTrackingView,
   PromotionsStrip,
   Select,
   StorefrontHero,
@@ -18,7 +20,7 @@ import {
   useLocale,
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
-import { Calendar, Clock, MapPin, Moon, Phone, Star, Sun } from 'lucide-react';
+import { Calendar, Clock, MapPin, Moon, Phone, Search, Star, Sun } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 import {
   parseEnabledModules,
@@ -53,6 +55,22 @@ function brandingPageOf(path: string): PublicBrandingPageKind | null {
   return null;
 }
 
+function computeIsOpen(hours: BrandingBundle['hours'] | undefined): boolean | undefined {
+  if (!hours || hours.length === 0) return undefined;
+  const now = new Date();
+  const weekday = now.getDay();
+  const today = hours.find((h) => Number(h.weekday) === weekday);
+  if (!today) return undefined;
+  if (Number(today.is_closed)) return false;
+  const [oh, om] = String(today.open_time || '00:00').split(':').map(Number);
+  const [ch, cm] = String(today.close_time || '23:59').split(':').map(Number);
+  const cur = now.getHours() * 60 + now.getMinutes();
+  const openM = (oh || 0) * 60 + (om || 0);
+  const closeM = (ch || 23) * 60 + (cm || 59);
+  if (closeM < openM) return cur >= openM || cur <= closeM;
+  return cur >= openM && cur <= closeM;
+}
+
 export default function PublicSurface({
   settings,
   theme,
@@ -81,11 +99,28 @@ export default function PublicSurface({
   const [shippingZones, setShippingZones] = useState<Record<string, any>[]>([]);
   const [selectedZoneId, setSelectedZoneId] = useState('');
   const [paymentProvider, setPaymentProvider] = useState<PaymentProviderId>('zarinpal');
-  const [cart, setCart] = useState<{ item: CatalogItem; quantity: number }[]>([]);
+  const [cart, setCart] = useState<{ item: CatalogItem; quantity: number; note?: string }[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [customerName, setCustomerName] = useState('');
   const [guestNote, setGuestNote] = useState('');
   const [orderDone, setOrderDone] = useState<string | null>(null);
+
+  // Interactive ItemDetailSheet state for home cards
+  const [activeHomeItem, setActiveHomeItem] = useState<CatalogItem | null>(null);
+  const [homeDetailQty, setHomeDetailQty] = useState(1);
+  const [homeDetailNote, setHomeDetailNote] = useState('');
+
+  // Unified /track lookup state
+  const [trackCodeInput, setTrackCodeInput] = useState('');
+  const [trackLoading, setTrackLoading] = useState(false);
+  const [trackError, setTrackError] = useState<string | null>(null);
+  const [trackResult, setTrackResult] = useState<{
+    kind: 'cafe' | 'store';
+    code: string;
+    status: string;
+    items: { key: string; name: string; qty: number; total: number }[];
+    totalAmount: number;
+  } | null>(null);
 
   const previewParam =
     typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('preview') : null;
@@ -96,6 +131,7 @@ export default function PublicSurface({
       window.history.pushState({}, '', nextPath + window.location.search);
     }
     setPathname(nextPath);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   };
 
   useEffect(() => {
@@ -118,7 +154,7 @@ export default function PublicSurface({
     void apiJson<{ data: Record<string, any>[] }>('/api/modules/cafe/reviews')
       .then((res) => setReviews(res.data ?? []))
       .catch(() => {});
-    void apiJson<{ data: Record<string, any>[] }>('/api/modules/service/class-sessions')
+    void apiJson<{ data: Record<string, any>[] }>('/api/modules/service/classes/sessions')
       .then((res) => setClassSessions(res.data ?? []))
       .catch(() => {});
     void apiJson<{ data: Record<string, any>[] }>('/api/modules/store/shipping-zones')
@@ -143,12 +179,89 @@ export default function PublicSurface({
     }
   }, [lang, previewParam]);
 
-  const addToCart = (item: CatalogItem) => {
+  const addToCart = (item: CatalogItem, quantity = 1, note = '') => {
     setCart((prev) => {
       const idx = prev.findIndex((c) => c.item.id === item.id);
-      if (idx >= 0) return prev.map((c, i) => (i === idx ? { ...c, quantity: c.quantity + 1 } : c));
-      return [...prev, { item, quantity: 1 }];
+      if (idx >= 0) {
+        return prev.map((c, i) =>
+          i === idx ? { ...c, quantity: c.quantity + quantity, note: note || c.note } : c,
+        );
+      }
+      return [...prev, { item, quantity, note }];
     });
+  };
+
+  const openHomeDetail = (item: CatalogItem) => {
+    setActiveHomeItem(item);
+    setHomeDetailQty(1);
+    setHomeDetailNote('');
+  };
+
+  const runUnifiedTrack = async (rawCode: string) => {
+    const code = rawCode.trim();
+    if (!code) return;
+    setTrackLoading(true);
+    setTrackError(null);
+    setTrackResult(null);
+    try {
+      const cafeRes = await fetch(`/api/modules/cafe/orders/track/${encodeURIComponent(code)}`);
+      if (cafeRes.ok) {
+        const json = (await cafeRes.json()) as {
+          order?: Record<string, any>;
+          items?: Record<string, any>[];
+        };
+        if (json.order) {
+          setTrackResult({
+            kind: 'cafe',
+            code: String(json.order.tracking_code || code),
+            status: String(json.order.status || 'open'),
+            items: (json.items ?? []).map((it) => ({
+              key: String(it.id),
+              name: String(it.item_name || ''),
+              qty: Number(it.quantity || 1),
+              total: Number(it.item_total || 0),
+            })),
+            totalAmount: Number(json.order.total_amount || 0),
+          });
+          return;
+        }
+      }
+      const storeRes = await fetch(`/api/modules/store/track/${encodeURIComponent(code)}`);
+      if (storeRes.ok) {
+        const json = (await storeRes.json()) as {
+          order?: Record<string, any>;
+          items?: Record<string, any>[];
+        };
+        if (json.order) {
+          setTrackResult({
+            kind: 'store',
+            code: String(json.order.tracking_code || code),
+            status: String(json.order.fulfillment_status || json.order.status || 'open'),
+            items: (json.items ?? []).map((it) => ({
+              key: String(it.id),
+              name: String(it.item_name || ''),
+              qty: Number(it.quantity || 1),
+              total: Number(it.item_total || 0),
+            })),
+            totalAmount: Number(json.order.total_amount || 0),
+          });
+          return;
+        }
+      }
+      setTrackError(
+        lang === 'fa'
+          ? 'سفارشی با این کد پیگیری پیدا نشد.'
+          : 'No order found with this tracking code.',
+      );
+    } catch {
+      setTrackError(
+        lang === 'fa'
+          ? 'خطا در دریافت وضعیت سفارش. دوباره تلاش کنید.'
+          : 'Could not look up order status. Please try again.',
+      );
+    } finally {
+      setTrackLoading(false);
+    }
   };
 
   const cartCount = cart.reduce((sum, c) => sum + c.quantity, 0);
@@ -165,12 +278,13 @@ export default function PublicSurface({
     e.preventDefault();
     if (!cart.length) return;
     const isCafe = cart.some((c) => c.item.item_type === 'menu_item');
+    const combinedNote = [guestNote.trim(), ...cart.map((c) => c.note).filter(Boolean)].filter(Boolean).join(' · ');
     const res = await apiJson<{ data: { id: string; order_number: string } }>('/api/orders', {
       method: 'POST',
       body: JSON.stringify({
         customer_name: customerName || (lang === 'fa' ? 'مهمان' : 'Guest'),
         table_id: tableParam,
-        guest_note: guestNote,
+        guest_note: combinedNote,
         order_type: isCafe ? (tableParam ? 'dine_in' : 'pickup') : 'shipping',
         items: cart.map((c) => ({ catalog_item_id: c.item.id, quantity: c.quantity })),
       }),
@@ -183,7 +297,7 @@ export default function PublicSurface({
           order_id: res.data.id,
           provider: paymentProvider,
           zone_id: selectedZoneId || null,
-          recipient: { name: customerName || 'Guest', note: guestNote },
+          recipient: { name: customerName || 'Guest', note: combinedNote },
         }),
       }).catch(() => {});
     }
@@ -200,6 +314,8 @@ export default function PublicSurface({
   const currency = settings?.currency || 'IRT';
   const money = (v: number) => formatMoney(Number(v || 0), { currency, locale });
   const businessName = settings?.business_name || (lang === 'fa' ? 'کافه نمونه' : 'Sample Cafe');
+  const isOpenNow = useMemo(() => computeIsOpen(branding?.hours), [branding?.hours]);
+  const todayWeekday = new Date().getDay();
 
   const menuItems = items.filter((i) => i.item_type === 'menu_item' && i.is_active !== 0);
   const storeItems = items.filter((i) => i.item_type === 'physical' && i.is_active !== 0);
@@ -219,6 +335,9 @@ export default function PublicSurface({
   const isStoreRoute = pathname === '/store' || pathname.startsWith('/store/');
   const storeTrackMatch = pathname.match(/^\/store\/track\/([^/]+)/);
   const storeTrackCode = storeTrackMatch ? decodeURIComponent(storeTrackMatch[1]!) : undefined;
+  const isTrackRoute = pathname === '/track' || pathname.startsWith('/track/');
+  const rootTrackMatch = pathname.match(/^\/track\/([^/]+)/);
+  const rootTrackCode = rootTrackMatch ? decodeURIComponent(rootTrackMatch[1]!) : undefined;
   const isGymRoute = pathname === '/gym' || pathname.startsWith('/gym/');
   const gymSharedMatch = pathname.match(/^\/gym\/shared\/([^/]+)/);
   const gymSharedToken = gymSharedMatch ? decodeURIComponent(gymSharedMatch[1]!) : undefined;
@@ -227,24 +346,34 @@ export default function PublicSurface({
   const bookingOnlyRoute = pathname === '/book' || Boolean(manageToken);
   const brandingPage = brandingPageOf(pathname);
 
+  useEffect(() => {
+    if (isTrackRoute && rootTrackCode) {
+      setTrackCodeInput(rootTrackCode);
+      void runUnifiedTrack(rootTrackCode);
+    }
+  }, [isTrackRoute, rootTrackCode]);
+
   const navLinks = [
     { path: '/', label: bt.navHome, active: pathname === '/' },
     ...(enabledModules.includes('cafe') ? [{ path: '/menu', label: lang === 'fa' ? 'منو' : 'Menu', active: isMenuRoute }] : []),
     ...(enabledModules.includes('gym') ? [{ path: '/gym', label: lang === 'fa' ? 'باشگاه' : 'Gym', active: isGymRoute }] : []),
     ...(enabledModules.includes('service') ? [{ path: '/book', label: lang === 'fa' ? 'رزرو نوبت' : 'Book', active: bookingOnlyRoute }] : []),
     ...(enabledModules.includes('store') ? [{ path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isStoreRoute }] : []),
+    { path: '/track', label: lang === 'fa' ? 'پیگیری' : 'Track', active: isTrackRoute },
     { path: '/about', label: bt.navAbout, active: pathname === '/about' },
     { path: '/contact', label: bt.navContact, active: pathname === '/contact' },
     { path: '/feedback', label: bt.navFeedback, active: pathname === '/feedback' },
     { path: '/partnership', label: bt.navPartnership, active: pathname === '/partnership' },
   ];
 
-  const primaryVerticalCta = (): { path: string; label: string } => {
-    if (enabledModules.includes('cafe')) return { path: '/menu', label: lang === 'fa' ? 'مشاهده منوی کامل' : 'Browse full menu' };
-    if (enabledModules.includes('store')) return { path: '/store', label: lang === 'fa' ? 'مشاهده فروشگاه' : 'Browse store' };
-    if (enabledModules.includes('service')) return { path: '/book', label: lang === 'fa' ? 'رزرو نوبت' : 'Book now' };
-    if (enabledModules.includes('gym')) return { path: '/gym', label: lang === 'fa' ? 'مشاهده باشگاه' : 'Explore gym' };
-    return { path: '/about', label: bt.navAbout };
+  const heroModuleActions = (): { path: string; label: string }[] => {
+    const out: { path: string; label: string }[] = [];
+    if (enabledModules.includes('cafe')) out.push({ path: '/menu', label: lang === 'fa' ? 'منوی کامل' : 'Browse menu' });
+    if (enabledModules.includes('store')) out.push({ path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Visit store' });
+    if (enabledModules.includes('service')) out.push({ path: '/book', label: lang === 'fa' ? 'رزرو نوبت' : 'Book now' });
+    if (enabledModules.includes('gym')) out.push({ path: '/gym', label: lang === 'fa' ? 'باشگاه' : 'Explore gym' });
+    if (out.length === 0) out.push({ path: '/about', label: bt.navAbout });
+    return out;
   };
 
   const strSetting = (block: TenantBlockInstance, key: string): string => {
@@ -260,59 +389,83 @@ export default function PublicSurface({
     return typeof v === 'boolean' ? v : fallback;
   };
 
-  const wrapBlock = (blockId: string, node: React.ReactNode) => {
-    if (!node) return null;
-    return (
-      <div key={blockId} data-block-id={blockId} style={{ display: 'grid', gap: 12 }}>
-        {node}
+  const renderSectionHead = (title: string, eyebrow?: string, action?: React.ReactNode) => (
+    <div className="sf-section-head">
+      <div className="sf-section-title-group">
+        {eyebrow && <span className="sf-section-eyebrow">{eyebrow}</span>}
+        <h2>{title}</h2>
       </div>
-    );
-  };
+      {action}
+    </div>
+  );
 
-  const renderHomeBlock = (block: TenantBlockInstance): React.ReactNode => {
+  const renderHomeBlock = (block: TenantBlockInstance, bandIndex: number): React.ReactNode => {
     const id = block.id;
     const heading = strSetting(block, 'heading');
+    const isWarm = bandIndex % 2 === 1;
+    const bandClass = isWarm ? 'sf-band sf-band--warm' : 'sf-band';
+    const wrapBand = (node: React.ReactNode, bare = false) => {
+      if (!node) return null;
+      return (
+        <div key={id} data-block-id={id} className={bare ? '' : bandClass} style={bare ? { display: 'grid', gap: 12 } : undefined}>
+          {node}
+        </div>
+      );
+    };
 
     if (id === 'hero') {
-      const cta = primaryVerticalCta();
-      const ctaLabel = strSetting(block, 'ctaLabel') || cta.label;
-      const eyebrow = strSetting(block, 'eyebrow') || settings?.city || (lang === 'fa' ? 'فروشگاه و خدمات آنلاین' : 'Online Storefront');
-      return wrapBlock(
-        id,
+      const ctas = heroModuleActions();
+      const firstCtaLabel = strSetting(block, 'ctaLabel') || ctas[0]!.label;
+      const eyebrow = strSetting(block, 'eyebrow') || (lang === 'fa' ? 'خوش آمدید' : 'Neighborhood spot');
+      const locationLabel = settings?.city || settings?.address || undefined;
+      return wrapBand(
         <StorefrontHero
           businessName={businessName}
           eyebrow={eyebrow}
+          locationLabel={locationLabel}
           tagline={settings?.tagline || undefined}
           shoutOut={settings?.shout_out || undefined}
           logoUrl={settings?.logo_url || undefined}
-          extraMeta={tableParam ? <Badge tone="positive">{lang === 'fa' ? `میز ${tableParam}` : `Table ${tableParam}`}</Badge> : undefined}
+          isOpen={isOpenNow}
+          openLabel={lang === 'fa' ? 'همین حالا باز است' : 'Open now'}
+          closedLabel={lang === 'fa' ? 'در حال حاضر بسته است' : 'Closed now'}
+          extraMeta={tableParam ? <Badge tone="positive">{lang === 'fa' ? `میز ${formatDigits(tableParam, lang)}` : `Table ${tableParam}`}</Badge> : undefined}
           actions={
-            <button type="button" className="sf-pill-btn sf-pill-btn--primary" onClick={() => navigate(cta.path)}>
-              {ctaLabel}
-            </button>
+            <>
+              {ctas.map((cta, idx) => (
+                <button
+                  key={cta.path}
+                  type="button"
+                  className={idx === 0 ? 'sf-pill-btn sf-pill-btn--primary' : 'sf-pill-btn'}
+                  onClick={() => navigate(cta.path)}
+                >
+                  {idx === 0 ? firstCtaLabel : cta.label}
+                </button>
+              ))}
+            </>
           }
         />,
+        true,
       );
     }
 
     if (id === 'announcement') {
       const text = strSetting(block, 'text') || settings?.shout_out || '';
       if (!text) return null;
-      return wrapBlock(
-        id,
-        <Notice tone="info">
+      return wrapBand(
+        <Notice tone="accent">
           {heading ? <strong>{heading}: </strong> : null}
           {text}
         </Notice>,
+        true,
       );
     }
 
     if (id === 'promos' && promotions.length > 0) {
       const maxItems = numSetting(block, 'maxItems', 12);
-      return wrapBlock(
-        id,
-        <div style={{ display: 'grid', gap: 8 }}>
-          {heading && <h2 style={{ margin: 0, fontSize: 18 }}>{heading}</h2>}
+      return wrapBand(
+        <>
+          {heading && renderSectionHead(heading, lang === 'fa' ? 'پیشنهاد ویژه' : 'Specials')}
           <PromotionsStrip
             promos={promotions.slice(0, maxItems).map((p) => ({
               id: String(p.id),
@@ -320,7 +473,8 @@ export default function PublicSurface({
               badge: p.kind === 'fixed' ? money(Number(p.value || 0)) : `${formatNumber(Number(p.value || 0), locale)}%`,
             }))}
           />
-        </div>,
+        </>,
+        true,
       );
     }
 
@@ -328,15 +482,15 @@ export default function PublicSurface({
       const maxItems = numSetting(block, 'maxItems', 12);
       const showCategories = boolSetting(block, 'showCategories', true);
       const slice = visibleCafeItems.slice(0, maxItems);
-      return wrapBlock(
-        id,
-        <section className="sf-section" style={{ display: 'grid', gap: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h2 style={{ margin: 0 }}>{heading || (lang === 'fa' ? 'منوی کافه' : 'Cafe menu')}</h2>
+      return wrapBand(
+        <>
+          {renderSectionHead(
+            heading || (lang === 'fa' ? 'منوی کافه' : 'Cafe menu'),
+            lang === 'fa' ? 'تازه‌دم و دست‌ساز' : 'Fresh daily',
             <button type="button" className="sf-pill-btn" onClick={() => navigate('/menu')}>
               {lang === 'fa' ? 'مشاهده همه' : 'View all'}
-            </button>
-          </div>
+            </button>,
+          )}
           {showCategories && cafeCategories.length > 0 && (
             <CategoryRail
               categories={cafeCategories.map((c) => ({ id: c.id, name: c.name }))}
@@ -357,22 +511,22 @@ export default function PublicSurface({
                 soldOut={!item.is_in_stock}
                 soldOutLabel={lang === 'fa' ? 'ناموجود' : 'Sold out'}
                 addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                onOpen={() => openHomeDetail(item)}
                 onAdd={() => addToCart(item)}
               />
             ))}
           </div>
-        </section>,
+        </>,
       );
     }
 
     if (id === 'gym.overview' && enabledModules.includes('gym')) {
       const showBmi = boolSetting(block, 'showBmi', true);
       const gymSections = layout.verticals.gym.filter((s) => !(heroEnabled && s.id === 'hero'));
-      return wrapBlock(
-        id,
-        <div style={{ display: 'grid', gap: 12 }}>
-          {heading && <h2 style={{ margin: 0 }}>{heading}</h2>}
-          <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری باشگاه...' : 'Loading gym...'}</Notice>}>
+      return wrapBand(
+        <>
+          {heading && renderSectionHead(heading, lang === 'fa' ? 'باشگاه' : 'Gym')}
+          <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری باشگاه…' : 'Loading gym…'}</Notice>}>
             <GymPublicPanel
               businessName={businessName}
               tagline={settings?.tagline || undefined}
@@ -382,21 +536,21 @@ export default function PublicSurface({
               onNavigate={navigate}
             />
           </Suspense>
-        </div>,
+        </>,
       );
     }
 
     if (id === 'store.catalog' && enabledModules.includes('store') && storeItems.length > 0) {
       const maxItems = numSetting(block, 'maxItems', 12);
-      return wrapBlock(
-        id,
-        <section className="sf-section" style={{ display: 'grid', gap: 14 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <h2 style={{ margin: 0 }}>{heading || (lang === 'fa' ? 'فروشگاه' : 'Storefront')}</h2>
+      return wrapBand(
+        <>
+          {renderSectionHead(
+            heading || (lang === 'fa' ? 'فروشگاه' : 'Storefront'),
+            lang === 'fa' ? 'گلچین محصولات' : 'Goods & beans',
             <button type="button" className="sf-pill-btn" onClick={() => navigate('/store')}>
               {lang === 'fa' ? 'مشاهده فروشگاه' : 'Open store'}
-            </button>
-          </div>
+            </button>,
+          )}
           <div className="sf-grid">
             {storeItems.slice(0, maxItems).map((item) => (
               <StorefrontItemCard
@@ -405,25 +559,26 @@ export default function PublicSurface({
                 description={item.description || undefined}
                 imageUrl={item.image_url || undefined}
                 priceLabel={money(item.base_price)}
+                badge={item.badge || undefined}
                 soldOut={!item.is_in_stock}
                 soldOutLabel={lang === 'fa' ? 'ناموجود' : 'Sold out'}
                 addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                onOpen={() => openHomeDetail(item)}
                 onAdd={() => addToCart(item)}
               />
             ))}
           </div>
-        </section>,
+        </>,
       );
     }
 
     if (id === 'service.booking' && enabledModules.includes('service') && bookableItems.length > 0) {
       const defaultMode = strSetting(block, 'defaultMode') === 'classes' ? 'classes' : 'appointments';
       const serviceSections = layout.verticals.service.filter((s) => !(heroEnabled && s.id === 'hero'));
-      return wrapBlock(
-        id,
-        <div style={{ display: 'grid', gap: 12 }}>
-          {heading && <h2 style={{ margin: 0 }}>{heading}</h2>}
-          <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری...' : 'Loading booking…'}</Notice>}>
+      return wrapBand(
+        <>
+          {heading && renderSectionHead(heading, lang === 'fa' ? 'نوبت‌دهی' : 'Booking')}
+          <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری…' : 'Loading booking…'}</Notice>}>
             <ServicePublicPanel
               items={bookableItems}
               currency={currency}
@@ -432,33 +587,38 @@ export default function PublicSurface({
               onNavigate={navigate}
             />
           </Suspense>
-        </div>,
+        </>,
       );
     }
 
     if (id === 'hours' && branding?.hours && branding.hours.length > 0) {
       const hoursMap = new Map(branding.hours.map((h) => [h.weekday, h]));
-      return wrapBlock(
-        id,
-        <section className="sf-section">
-          <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Clock width={18} height={18} /> {heading || (lang === 'fa' ? 'ساعات کاری' : 'Opening Hours')}
-          </h2>
-          <div style={{ display: 'grid', gap: 6 }}>
+      return wrapBand(
+        <>
+          {renderSectionHead(
+            heading || (lang === 'fa' ? 'ساعات کاری' : 'Opening Hours'),
+            lang === 'fa' ? 'برنامه هفته' : 'Weekly schedule',
+            <Clock width={18} height={18} aria-hidden="true" />,
+          )}
+          <div className="sf-hours-list">
             {SATURDAY_FIRST_WEEKDAYS.map((wd) => {
               const h = hoursMap.get(wd);
               if (!h) return null;
+              const isToday = wd === todayWeekday;
               return (
-                <div key={wd} style={{ display: 'flex', justifyContent: 'space-between', paddingBlock: 4, borderBlockEnd: '1px solid var(--sf-rule)', fontSize: 14 }}>
-                  <strong>{WEEKDAY_LABELS[wd]?.[lang] ?? ''}</strong>
-                  <span dir="ltr">
+                <div key={wd} className={`sf-hours-row ${isToday ? 'is-today' : ''}`}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <strong>{WEEKDAY_LABELS[wd]?.[lang] ?? ''}</strong>
+                    {isToday && <Badge tone="accent">{lang === 'fa' ? 'امروز' : 'Today'}</Badge>}
+                  </span>
+                  <span dir="ltr" style={{ fontVariantNumeric: 'tabular-nums' }}>
                     {Number(h.is_closed) ? (lang === 'fa' ? 'تعطیل' : 'Closed') : formatDigits(`${h.open_time} – ${h.close_time}`, lang)}
                   </span>
                 </div>
               );
             })}
           </div>
-        </section>,
+        </>,
       );
     }
 
@@ -466,17 +626,17 @@ export default function PublicSurface({
       const aboutText = lang === 'fa'
         ? (branding.profile.about_fa || branding.profile.story_fa || branding.profile.about_en)
         : (branding.profile.about_en || branding.profile.story_en || branding.profile.about_fa);
-      return wrapBlock(
-        id,
-        <section className="sf-section">
-          <h2>{heading || bt.navAbout}</h2>
-          <p style={{ margin: 0, lineHeight: 1.75, color: 'var(--sf-muted)' }}>{aboutText}</p>
-          <div>
+      return wrapBand(
+        <>
+          {renderSectionHead(
+            heading || bt.navAbout,
+            lang === 'fa' ? 'داستان ما' : 'Our story',
             <button type="button" className="sf-pill-btn" onClick={() => navigate('/about')}>
               {lang === 'fa' ? 'بیشتر بخوانید' : 'Read more'}
-            </button>
-          </div>
-        </section>,
+            </button>,
+          )}
+          <p style={{ margin: 0, lineHeight: 1.8, color: 'var(--sf-muted)', maxInlineSize: '68ch' }}>{aboutText}</p>
+        </>,
       );
     }
 
@@ -484,41 +644,30 @@ export default function PublicSurface({
       const maxItems = numSetting(block, 'maxItems', 8);
       const photos = items.filter((i) => i.is_active !== 0 && i.image_url).slice(0, maxItems);
       if (photos.length === 0) return null;
-      return wrapBlock(
-        id,
-        <section className="sf-section" style={{ display: 'grid', gap: 12 }}>
-          <h2 style={{ margin: 0 }}>{heading || (lang === 'fa' ? 'گالری تصاویر' : 'Gallery')}</h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))', gap: 10 }}>
+      return wrapBand(
+        <>
+          {renderSectionHead(heading || (lang === 'fa' ? 'گالری تصاویر' : 'Gallery'), lang === 'fa' ? 'قاب‌هایی از اینجا' : 'From the counter')}
+          <div className="sf-gallery-grid">
             {photos.map((p) => (
-              <figure key={p.id} style={{ margin: 0, borderRadius: 12, overflow: 'hidden', background: 'var(--sf-surface-soft)' }}>
-                <img src={p.image_url!} alt={p.name} style={{ width: '100%', aspectRatio: '1 / 1', objectFit: 'cover', display: 'block' }} />
-                <figcaption style={{ padding: '6px 8px', fontSize: 12 }}>{p.name}</figcaption>
+              <figure key={p.id} className="sf-gallery-frame">
+                <img src={p.image_url!} alt={p.name} loading="lazy" width={320} height={320} />
+                <figcaption>{p.name}</figcaption>
               </figure>
             ))}
           </div>
-        </section>,
+        </>,
       );
     }
 
     if (id === 'contact' && (settings?.contact_phone || settings?.address)) {
       const showMapLink = boolSetting(block, 'showMapLink', true);
       const mapQuery = encodeURIComponent([settings?.address, settings?.city].filter(Boolean).join(', '));
-      return wrapBlock(
-        id,
-        <section className="sf-section">
-          <h2>{heading || bt.navContact}</h2>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 14, color: 'var(--sf-muted)', alignItems: 'center' }}>
-            {settings?.contact_phone && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }} dir="ltr">
-                <Phone width={15} height={15} /> {settings.contact_phone}
-              </span>
-            )}
-            {settings?.address && (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <MapPin width={15} height={15} /> {settings.address}
-              </span>
-            )}
-            {showMapLink && mapQuery && (
+      return wrapBand(
+        <>
+          {renderSectionHead(
+            heading || bt.navContact,
+            lang === 'fa' ? 'سر بزنید' : 'Find us',
+            showMapLink && mapQuery ? (
               <a
                 href={`https://maps.google.com/?q=${mapQuery}`}
                 target="_blank"
@@ -528,17 +677,31 @@ export default function PublicSurface({
               >
                 {lang === 'fa' ? 'مشاهده روی نقشه' : 'Open map'}
               </a>
+            ) : undefined,
+          )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16, fontSize: 14, color: 'var(--sf-muted)', alignItems: 'center' }}>
+            {settings?.contact_phone && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--sf-ink)' }} dir="ltr">
+                <Phone width={15} height={15} aria-hidden="true" /> {settings.contact_phone}
+              </span>
+            )}
+            {settings?.address && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 600 }}>
+                <MapPin width={15} height={15} aria-hidden="true" /> {settings.address}
+              </span>
             )}
           </div>
-        </section>,
+        </>,
       );
     }
 
     if (id === 'forms') {
-      return wrapBlock(
-        id,
-        <section className="sf-section" style={{ display: 'grid', gap: 10 }}>
-          <h2 style={{ margin: 0 }}>{heading || (lang === 'fa' ? 'بازخورد و همکاری' : 'Feedback & partnership')}</h2>
+      return wrapBand(
+        <>
+          {renderSectionHead(
+            heading || (lang === 'fa' ? 'بازخورد و همکاری' : 'Feedback & partnership'),
+            lang === 'fa' ? 'با ما در ارتباط باشید' : 'Say hello',
+          )}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button type="button" className="sf-pill-btn sf-pill-btn--primary" onClick={() => navigate('/feedback')}>
               {bt.navFeedback}
@@ -547,21 +710,22 @@ export default function PublicSurface({
               {bt.navPartnership}
             </button>
           </div>
-        </section>,
+        </>,
       );
     }
 
     if (id === 'events' && classSessions.length > 0) {
       const maxItems = numSetting(block, 'maxItems', 6);
-      return wrapBlock(
-        id,
-        <section className="sf-section" style={{ display: 'grid', gap: 10 }}>
-          <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 8, margin: 0 }}>
-            <Calendar width={18} height={18} /> {heading || (lang === 'fa' ? 'رویدادها و کلاس‌ها' : 'Events & sessions')}
-          </h2>
-          <div style={{ display: 'grid', gap: 8 }}>
+      return wrapBand(
+        <>
+          {renderSectionHead(
+            heading || (lang === 'fa' ? 'رویدادها و کلاس‌ها' : 'Events & sessions'),
+            lang === 'fa' ? 'دورهمی و کارگاه' : 'On the board',
+            <Calendar width={18} height={18} aria-hidden="true" />,
+          )}
+          <div style={{ display: 'grid', gap: 10 }}>
             {classSessions.slice(0, maxItems).map((cs) => (
-              <div key={String(cs.id)} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: 10, borderRadius: 12, background: 'var(--sf-surface-soft)' }}>
+              <div key={String(cs.id)} className="sf-review-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <strong>{lang === 'fa' ? cs.title_fa : cs.title_en || cs.title_fa}</strong>
                 {enabledModules.includes('service') && (
                   <button type="button" className="sf-pill-btn" onClick={() => navigate('/book')}>
@@ -571,32 +735,49 @@ export default function PublicSurface({
               </div>
             ))}
           </div>
-        </section>,
+        </>,
       );
     }
 
     if (id === 'reviews' && reviews.length > 0) {
       const maxItems = numSetting(block, 'maxItems', 6);
-      return wrapBlock(
-        id,
-        <section className="sf-section">
-          <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Star width={18} height={18} /> {heading || (lang === 'fa' ? 'نظرات مشتریان' : 'Guest Reviews')}
-          </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))', gap: 12 }}>
+      return wrapBand(
+        <>
+          {renderSectionHead(
+            heading || (lang === 'fa' ? 'نظرات مشتریان' : 'Guest Reviews'),
+            lang === 'fa' ? 'از زبان مهمانان' : 'Word on the street',
+            <Star width={18} height={18} aria-hidden="true" />,
+          )}
+          <div className="sf-review-grid">
             {reviews.slice(0, maxItems).map((rv) => (
-              <div key={String(rv.id)} style={{ padding: 12, borderRadius: 14, background: 'var(--sf-surface-soft)', display: 'grid', gap: 4 }}>
-                <strong>{rv.customer_name} · {'★'.repeat(Number(rv.rating || 5))}</strong>
-                <p style={{ margin: 0, fontSize: 13, color: 'var(--sf-muted)' }}>{rv.comment}</p>
+              <div key={String(rv.id)} className="sf-review-card">
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                  <strong>{rv.customer_name}</strong>
+                  <Badge tone="accent">{formatNumber(Number(rv.rating || 5), locale)} ★</Badge>
+                </div>
+                <p style={{ margin: 0, fontSize: 13, lineHeight: 1.6, color: 'var(--sf-muted)' }}>{rv.comment}</p>
               </div>
             ))}
           </div>
-        </section>,
+        </>,
       );
     }
 
     return null;
   };
+
+  const trackSteps = (() => {
+    const st = trackResult?.status || 'open';
+    const preparing = st === 'in_progress' || st === 'preparing' || st === 'packing' || st === 'shipped' || st === 'ready' || st === 'fulfilled' || st === 'delivered';
+    const ready = st === 'ready' || st === 'shipped' || st === 'fulfilled' || st === 'delivered';
+    return [
+      { label: lang === 'fa' ? 'ثبت شده' : 'Received', active: true },
+      { label: lang === 'fa' ? 'در حال آماده‌سازی' : 'Preparing', active: preparing },
+      { label: lang === 'fa' ? 'آماده / ارسال‌شده' : 'Ready / Shipped', active: ready },
+    ];
+  })();
+
+  let visualBandCounter = 0;
 
   return (
     <StorefrontShell
@@ -604,6 +785,7 @@ export default function PublicSurface({
       logoUrl={settings?.logo_url}
       nav={navLinks}
       onNavigate={navigate}
+      skipLabel={lang === 'fa' ? 'پرش به محتوا' : 'Skip to content'}
       controls={
         <>
           <a href="/api/auth/chth/start" className="sf-nav-link" style={{ color: 'var(--sf-accent)' }}>
@@ -611,11 +793,21 @@ export default function PublicSurface({
           </a>
           <a href={surfaceUrl('daily')} className="sf-nav-link">{lang === 'fa' ? 'پیشخوان' : 'Daily'}</a>
           <a href={surfaceUrl('admin')} className="sf-nav-link">{lang === 'fa' ? 'مدیریت' : 'Admin'}</a>
-          <button type="button" className="sf-pill-btn" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
+          <button
+            type="button"
+            className="sf-pill-btn"
+            aria-label={lang === 'fa' ? 'Switch language to English' : 'تغییر زبان به فارسی'}
+            onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}
+          >
             {locale === 'fa' ? 'EN' : 'فا'}
           </button>
-          <button type="button" className="sf-pill-btn" aria-label="Theme" onClick={onToggleTheme}>
-            {theme === 'dark' ? <Sun width={15} height={15} /> : <Moon width={15} height={15} />}
+          <button
+            type="button"
+            className="sf-pill-btn"
+            aria-label={theme === 'dark' ? (lang === 'fa' ? 'حالت روشن' : 'Switch to light theme') : (lang === 'fa' ? 'حالت تیره' : 'Switch to dark theme')}
+            onClick={onToggleTheme}
+          >
+            {theme === 'dark' ? <Sun width={15} height={15} aria-hidden="true" /> : <Moon width={15} height={15} aria-hidden="true" />}
           </button>
         </>
       }
@@ -633,8 +825,67 @@ export default function PublicSurface({
         <div className="sf-section">
           <PublicBrandingPages page={brandingPage} settings={settings} onNavigate={navigate} />
         </div>
+      ) : isTrackRoute ? (
+        <div style={{ display: 'grid', gap: 20 }}>
+          <StorefrontHero
+            businessName={lang === 'fa' ? 'پیگیری سفارش' : 'Track your order'}
+            eyebrow={businessName}
+            locationLabel={settings?.city || undefined}
+            tagline={lang === 'fa' ? 'کد پیگیری کافه یا فروشگاه را وارد کنید تا وضعیت لحظه‌ای سفارش را ببینید.' : 'Enter your cafe or store tracking code to check live order progress.'}
+            logoUrl={settings?.logo_url || undefined}
+            actions={
+              <button type="button" className="sf-pill-btn" onClick={() => navigate('/')}>
+                {lang === 'fa' ? 'بازگشت به صفحه اصلی' : 'Back home'}
+              </button>
+            }
+          />
+          <section className="sf-section">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void runUnifiedTrack(trackCodeInput);
+              }}
+              style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'end' }}
+            >
+              <div style={{ flex: '1 1 240px', minWidth: 0 }}>
+                <Field label={lang === 'fa' ? 'کد پیگیری سفارش' : 'Order tracking code'}>
+                  {(id) => (
+                    <Input
+                      id={id}
+                      dir="ltr"
+                      spellCheck={false}
+                      autoComplete="off"
+                      value={trackCodeInput}
+                      onChange={(e) => setTrackCodeInput(e.target.value)}
+                      placeholder={lang === 'fa' ? 'مثلاً CF-123ABC یا TRK-…' : 'e.g. CF-123ABC or TRK-…'}
+                    />
+                  )}
+                </Field>
+              </div>
+              <Button variant="primary" type="submit" loading={trackLoading} icon={<Search width={15} height={15} aria-hidden="true" />}>
+                {lang === 'fa' ? 'بررسی وضعیت' : 'Track'}
+              </Button>
+            </form>
+            {trackError && <Notice tone="danger">{trackError}</Notice>}
+          </section>
+
+          {trackResult && (
+            <OrderTrackingView
+              title={lang === 'fa' ? 'وضعیت سفارش شما' : 'Your order status'}
+              code={trackResult.code}
+              steps={trackSteps}
+              items={trackResult.items.map((it) => ({
+                key: it.key,
+                name: it.name,
+                qtyLabel: formatNumber(it.qty, locale),
+                totalLabel: money(it.total),
+              }))}
+              totalLabel={`${lang === 'fa' ? 'جمع کل:' : 'Total:'} ${money(trackResult.totalAmount)}`}
+            />
+          )}
+        </div>
       ) : bookingOnlyRoute ? (
-        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری...' : 'Loading booking…'}</Notice>}>
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری…' : 'Loading booking…'}</Notice>}>
           <ServicePublicPanel
             items={bookableItems}
             currency={currency}
@@ -647,7 +898,7 @@ export default function PublicSurface({
           />
         </Suspense>
       ) : isStoreRoute ? (
-        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری فروشگاه...' : 'Loading storefront...'}</Notice>}>
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری فروشگاه…' : 'Loading storefront…'}</Notice>}>
           <StorePublicPanel
             currency={currency}
             businessName={businessName}
@@ -659,7 +910,7 @@ export default function PublicSurface({
           />
         </Suspense>
       ) : isGymRoute ? (
-        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری باشگاه...' : 'Loading gym...'}</Notice>}>
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری باشگاه…' : 'Loading gym…'}</Notice>}>
           <GymPublicPanel
             businessName={businessName}
             tagline={settings?.tagline || undefined}
@@ -670,7 +921,7 @@ export default function PublicSurface({
           />
         </Suspense>
       ) : isMenuRoute ? (
-        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری منو...' : 'Loading menu...'}</Notice>}>
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری منو…' : 'Loading menu…'}</Notice>}>
           <CafePublicPanel
             trackCodeParam={menuTrackCode}
             tableIdParam={tableParam || undefined}
@@ -682,7 +933,12 @@ export default function PublicSurface({
         <>
           {layout.publicBlocks
             .filter((block) => block.enabled)
-            .map((block) => renderHomeBlock(block))}
+            .map((block) => {
+              const isBand = !['hero', 'announcement', 'promos'].includes(block.id);
+              const rendered = renderHomeBlock(block, visualBandCounter);
+              if (rendered && isBand) visualBandCounter += 1;
+              return rendered;
+            })}
 
           {items.length === 0 && !heroEnabled && (
             <section className="sf-section">
@@ -693,7 +949,30 @@ export default function PublicSurface({
             </section>
           )}
 
-          {cartCount > 0 && (
+          {activeHomeItem && (
+            <ItemDetailSheet
+              open={Boolean(activeHomeItem)}
+              onClose={() => setActiveHomeItem(null)}
+              name={activeHomeItem.name}
+              description={activeHomeItem.description || undefined}
+              imageUrl={activeHomeItem.image_url || undefined}
+              priceLabel={money(activeHomeItem.base_price * homeDetailQty)}
+              forPerson={homeDetailNote}
+              forPersonLabel={lang === 'fa' ? 'یادداشت سفارش (اختیاری)' : 'Order note (optional)'}
+              onForPersonChange={setHomeDetailNote}
+              quantity={homeDetailQty}
+              quantityLabel={formatNumber(homeDetailQty, locale)}
+              onQuantityChange={setHomeDetailQty}
+              addLabel={lang === 'fa' ? 'افزودن به سبد' : 'Add to cart'}
+              disabled={!activeHomeItem.is_in_stock}
+              onAddToCart={() => {
+                addToCart(activeHomeItem, homeDetailQty, homeDetailNote.trim());
+                setActiveHomeItem(null);
+              }}
+            />
+          )}
+
+          {cartCount > 0 && !checkoutOpen && (
             <StickyCartBar
               countLabel={formatNumber(cartCount, locale)}
               label={lang === 'fa' ? 'مشاهده سبد و ثبت سفارش' : 'View cart & checkout'}
@@ -709,37 +988,55 @@ export default function PublicSurface({
           >
             <form onSubmit={(e) => void submitOrder(e)} style={{ display: 'grid', gap: 12 }}>
               {cart.map((c) => (
-                <div key={c.item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 14, paddingBlock: 6, borderBlockEnd: '1px solid var(--sf-rule)' }}>
+                <div key={c.item.id} className="sf-receipt-row">
                   <span>{formatNumber(c.quantity, locale)}× {c.item.name}</span>
-                  <span>{money(c.item.base_price * c.quantity)}</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{money(c.item.base_price * c.quantity)}</span>
                 </div>
               ))}
               <Field label={lang === 'fa' ? 'نام شما' : 'Your Name'}>
-                <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                {(id) => (
+                  <Input
+                    id={id}
+                    autoComplete="name"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                  />
+                )}
               </Field>
               <Field label={lang === 'fa' ? 'یادداشت یا نشانی' : 'Notes / Address'}>
-                <Input value={guestNote} onChange={(e) => setGuestNote(e.target.value)} />
+                {(id) => (
+                  <Input
+                    id={id}
+                    autoComplete="street-address"
+                    value={guestNote}
+                    onChange={(e) => setGuestNote(e.target.value)}
+                  />
+                )}
               </Field>
               {needsShipping && shippingZones.length > 0 && (
                 <Field label={lang === 'fa' ? 'محدوده ارسال' : 'Shipping Zone'}>
-                  <Select value={selectedZoneId} onChange={(e) => setSelectedZoneId(e.target.value)}>
-                    {shippingZones.map((z) => (
-                      <option key={z.id} value={z.id}>{z.name} ({money(Number(z.flat_rate || 0))})</option>
-                    ))}
-                  </Select>
+                  {(id) => (
+                    <Select id={id} value={selectedZoneId} onChange={(e) => setSelectedZoneId(e.target.value)}>
+                      {shippingZones.map((z) => (
+                        <option key={z.id} value={z.id}>{z.name} ({money(Number(z.flat_rate || 0))})</option>
+                      ))}
+                    </Select>
+                  )}
                 </Field>
               )}
               {needsShipping && (
                 <Field label={lang === 'fa' ? 'درگاه پرداخت' : 'Payment Gateway'}>
-                  <Select value={paymentProvider} onChange={(e) => setPaymentProvider(e.target.value as PaymentProviderId)}>
-                    <option value="zarinpal">Zarinpal</option>
-                    <option value="stripe">Stripe</option>
-                  </Select>
+                  {(id) => (
+                    <Select id={id} value={paymentProvider} onChange={(e) => setPaymentProvider(e.target.value as PaymentProviderId)}>
+                      <option value="zarinpal">Zarinpal</option>
+                      <option value="stripe">Stripe</option>
+                    </Select>
+                  )}
                 </Field>
               )}
               <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 16 }}>
                 <span>{lang === 'fa' ? 'جمع کل' : 'Total'}</span>
-                <span>{money(grandTotal)}</span>
+                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{money(grandTotal)}</span>
               </div>
               <Button variant="primary" type="submit" disabled={!cart.length}>
                 {lang === 'fa' ? 'ثبت سفارش' : 'Place Order'}

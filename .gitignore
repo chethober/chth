@@ -5,6 +5,7 @@ apps/*/release
 .dev.vars
 *.tsbuildinfo
 .DS_Store
+docs/screenshots/
 # Cafe, gym, and the hub use the root pnpm-lock.yaml.
 apps/cafe/package-lock.json
 apps/gym/package-lock.json

@@ -166,13 +166,12 @@ export function StoreProductCard({
           ) : (
             <Button
               size="sm"
-              variant="primary"
-              icon={<Plus width={14} height={14} />}
+              variant="secondary"
+              icon={<Plus width={16} height={16} />}
               disabled={stock.state === 'sold_out'}
               onClick={onAdd}
-            >
-              {locale === 'fa' ? 'افزودن' : 'Add'}
-            </Button>
+              aria-label={locale === 'fa' ? `افزودن ${product.name}` : `Add ${product.name}`}
+            />
           )}
         </div>
       </div>

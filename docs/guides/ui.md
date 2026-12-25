@@ -19,15 +19,15 @@ Older names still work through `paint()`: `primary`, `secondary`, `accent`, `ton
 
 Vazirmatn is self-hosted (`packages/ui/src/styles/fonts`, OFL). Persian digits, a Saturday week start, and 24-hour time are in `@chth/ui/jalali`. Layout uses logical CSS.
 
-## Visual language (Playful Neighborhood Indie)
+## Visual language (warm editorial craft)
 
-`@chth/ui` blends warm cream paper (`#faf5ec` / `#fffdf8` cards / `#efe5d5` warm bands) in light mode and rich roasted espresso (`#16110e` / `#241c17` cards / `#1c1612` warm bands) in dark mode with crisp ink borders (`1.5px`/`2px`), grounded hard-offset tactile shadows (`--chth-shadow-tactile*`, `--chth-shadow-card*`, `--chth-sticker-shadow`), expressive self-hosted **Vazirmatn** display headings (`--chth-leading-display: 1.08`, `--chth-tracking-display: 0` in RTL so connected Persian glyphs never clip), and restrained brand amber (`#f5b83d` / `#7a4e00` ink on light).
+`@chth/ui` keeps the neighborhood warmth — cream paper (`#faf5ec` / `#fffdf8` cards / `#efe5d5` bands) in light mode and roasted espresso (`#16110e` / `#241c17` cards / `#1c1612` bands) in dark mode — and raises the craft to a premium product: tonal surface layers, `1px` warm hairlines, soft physically grounded shadows on floating chrome only, self-hosted **Vazirmatn** display headings (`--chth-leading-display: 1.08`, `--chth-tracking-display: 0` in RTL so connected Persian glyphs never clip), and restrained brand amber (`#f5b83d` / `#7a4e00` ink on light). Public pages breathe on unboxed editorial bands. Admin and Daily stay dense and calm, with the same tokens.
 
 ## Tokens, motion, and surfaces
 
 Apps load `@chth/ui/styles.css`. Core colors, fonts, borders, shadows, and radii come from `tokens.css`. `--ws-*`, `--sf-*`, and `--bs-*` are derived from those semantic tokens without redefining them back (avoiding custom-property cycles). A page sets `data-chth-product` (`app`, `ad`, or a tenant accent) and `data-theme="light|dark"`. It does not restyle the core palette.
 
-Motion is `motion.css`: tactile press depression on buttons/cards, drawer/sheet slide-in with `--chth-ease-drawer`, fast ease-out dialog exits, RTL-safe sliding indicators on `Segmented` and `CategoryRail`, skeleton shimmer, and cart/sticker pop. `prefers-reduced-motion` and `data-motion="reduced"` collapse those animations.
+Motion is `motion.css`: `scale(0.97)` press on controls, drawer/sheet slide-in with `--chth-ease-drawer`, dialog enter from `scale(0.96)` with a faster exit, RTL-safe sliding indicators on `Segmented` and `CategoryRail`, and skeleton shimmer. Hover lifts stay inside `@media (hover: hover) and (pointer: fine)`. Transitions name exact properties. `prefers-reduced-motion` and `data-motion="reduced"` collapse those animations.
 
 Four web surfaces share the kit:
 

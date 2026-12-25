@@ -1,35 +1,34 @@
 /* Unified CHTH motion. Durations and easings come from tokens.css.
    Reduced motion: prefers-reduced-motion and html[data-motion="reduced"].
-   Follows emil-design-eng: compositor-friendly transform/opacity only, snappy press
-   feedback, fast ease-out exits, RTL-safe sliding indicators, and spring sheets. */
+   Exact properties only. Hover gated to fine pointers. Press scale 0.97. */
 
 :root {
   --chth-motion-press: var(--chth-dur-fast) var(--chth-ease-out);
   --chth-motion-hover: var(--chth-dur-200) var(--chth-ease-out);
   --chth-motion-sheet: var(--chth-dur-slow) var(--chth-ease-drawer, var(--chth-ease-glass));
   --chth-motion-sheet-out: var(--chth-dur-200) var(--chth-ease-out);
-  --chth-motion-dialog: var(--chth-dur-250) var(--chth-ease-out);
-  --chth-motion-pop: var(--chth-dur-300) var(--chth-ease-spring);
+  --chth-motion-dialog: var(--chth-dur-200) var(--chth-ease-out);
+  --chth-motion-pop: var(--chth-dur-200) var(--chth-ease-out);
 }
 
 @keyframes chth-sheet-in {
-  from { transform: translateY(28px); opacity: 0; }
+  from { transform: translateY(24px); opacity: 0; }
   to { transform: translateY(0); opacity: 1; }
 }
 @keyframes chth-sheet-out {
   from { transform: translateY(0); opacity: 1; }
-  to { transform: translateY(24px); opacity: 0; }
+  to { transform: translateY(16px); opacity: 0; }
 }
 @keyframes chth-dialog-in {
-  from { transform: scale(0.95) translateY(6px); opacity: 0; }
-  to { transform: scale(1) translateY(0); opacity: 1; }
+  from { transform: scale(0.96); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
 }
 @keyframes chth-dialog-out {
-  from { transform: scale(1) translateY(0); opacity: 1; }
-  to { transform: scale(0.96) translateY(4px); opacity: 0; }
+  from { transform: scale(1); opacity: 1; }
+  to { transform: scale(0.96); opacity: 0; }
 }
 @keyframes chth-drawer-in {
-  from { transform: translateX(var(--chth-drawer-from, 28px)); opacity: 0; }
+  from { transform: translateX(var(--chth-drawer-from, 24px)); opacity: 0; }
   to { transform: translateX(0); opacity: 1; }
 }
 @keyframes chth-shimmer {
@@ -37,13 +36,12 @@
   to { background-position: -100% 0; }
 }
 @keyframes chth-pop {
-  0% { transform: scale(0.84); }
-  65% { transform: scale(1.08); }
+  0% { transform: scale(0.92); }
   100% { transform: scale(1); }
 }
 
 [dir="rtl"] {
-  --chth-drawer-from: -28px;
+  --chth-drawer-from: -24px;
 }
 
 .chth-btn,
@@ -70,13 +68,13 @@
 .chth-mkt-card {
   transition:
     transform var(--chth-motion-press),
-    box-shadow var(--chth-motion-press),
     background-color var(--chth-motion-hover),
     border-color var(--chth-motion-hover),
-    color var(--chth-motion-hover);
+    color var(--chth-motion-hover),
+    box-shadow var(--chth-motion-hover),
+    opacity var(--chth-motion-hover);
 }
 
-/* Tactile press-scale and shadow depression */
 .chth-btn:active:not(:disabled),
 .sf-pill-btn:active:not(:disabled),
 .sf-add-btn:active:not(:disabled),
@@ -85,34 +83,20 @@
 .st-stock-toggle:active:not(:disabled),
 .st-variant-chip:active:not(:disabled),
 .bk-date-chip:active:not(:disabled),
-.bk-slot:active:not(:disabled) {
-  transform: translateY(1.5px) scale(0.975);
+.bk-slot:active:not(:disabled),
+.ws-pos-tile:active,
+.ws-ticket[data-interactive]:active {
+  transform: scale(0.97);
 }
 
 .ws-stat:active,
 button.ws-stat:active,
-.ws-pos-tile:active,
-.ws-ticket[data-interactive]:active,
 .sf-card:active,
 .st-card:active,
 .bk-service-card:active,
 .bk-staff-card:active,
 .chth-mkt-card:active {
-  transform: translateY(1px) scale(0.985);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .chth-btn:hover:not(:active):not(:disabled),
-  .sf-pill-btn:hover:not(:active):not(:disabled),
-  .sf-add-btn:hover:not(:active):not(:disabled),
-  .sf-cart-bar-btn:hover:not(:active):not(:disabled),
-  .sf-card:hover,
-  .st-card:hover,
-  .ws-pos-tile:hover,
-  .bk-service-card:hover,
-  .chth-mkt-card:hover {
-    transform: translateY(-2px);
-  }
+  transform: scale(0.985);
 }
 
 .ws-dialog-root[data-state='open'] .ws-dialog,
@@ -143,8 +127,8 @@ button.ws-stat:active,
 .chth-seg.is-ready .chth-seg__thumb,
 .sf-rail-indicator {
   transition:
-    inset-inline-start var(--chth-dur-300) var(--chth-ease-out),
-    inline-size var(--chth-dur-300) var(--chth-ease-out);
+    inset-inline-start var(--chth-dur-200) var(--chth-ease-out),
+    inline-size var(--chth-dur-200) var(--chth-ease-out);
 }
 
 .sf-rail {
@@ -157,7 +141,6 @@ button.ws-stat:active,
   inline-size: var(--sf-rail-w, 0px);
   border-radius: var(--chth-radius-full);
   background: var(--sf-ink, var(--chth-fg));
-  box-shadow: var(--chth-shadow-tactile-sm);
   pointer-events: none;
   z-index: 0;
 }
@@ -185,8 +168,7 @@ button.ws-stat:active,
   animation: chth-shimmer var(--chth-dur-1600) var(--chth-ease-in-out) infinite;
 }
 
-.sf-cart-count,
-.chth-badge--sticker {
+.sf-cart-count {
   animation: chth-pop var(--chth-motion-pop);
 }
 

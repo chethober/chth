@@ -22,8 +22,8 @@
   --bs-danger-soft: var(--chth-danger-soft, rgba(190, 18, 60, 0.12));
   --bs-radius-sm: 12px;
   --bs-radius: 18px;
-  --bs-shadow: var(--chth-shadow-card, 0 3px 0 0 rgba(29, 22, 16, 0.16));
-  --bs-shadow-sm: var(--chth-shadow-tactile-sm, 0 2px 0 0 rgba(29, 22, 16, 0.85));
+  --bs-shadow: none;
+  --bs-shadow-sm: none;
   color: var(--bs-ink);
   font-family: var(--chth-font-sans);
 }
@@ -48,8 +48,8 @@
   --bs-warning-soft: var(--chth-warning-soft, rgba(245, 158, 11, 0.16));
   --bs-danger: var(--chth-danger-text, #f43f5e);
   --bs-danger-soft: var(--chth-danger-soft, rgba(244, 63, 94, 0.16));
-  --bs-shadow: var(--chth-shadow-card, 0 3px 0 0 rgba(8, 5, 3, 0.56));
-  --bs-shadow-sm: var(--chth-shadow-tactile-sm, 0 2px 0 0 rgba(8, 5, 3, 0.72));
+  --bs-shadow: none;
+  --bs-shadow-sm: none;
 }
 
 .bk .chth-empty__title,
@@ -70,7 +70,7 @@
   padding-block: 4px;
   padding-inline: 10px;
   border-radius: 999px;
-  border: var(--chth-border-ink) solid color-mix(in srgb, currentColor 32%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 32%, transparent);
   font-size: 12px;
   font-weight: 700;
   line-height: 1.3;
@@ -117,7 +117,7 @@
   padding-block: 14px;
   padding-inline: 16px;
   border-radius: var(--bs-radius);
-  border: var(--chth-border-ink) solid var(--bs-rule);
+  border: 1px solid var(--bs-rule);
   background: var(--bs-bg);
   color: var(--bs-ink);
   cursor: pointer;
@@ -131,7 +131,7 @@
 
 .bk-service-card[aria-pressed="true"] {
   border-color: var(--bs-rule-strong);
-  box-shadow: 0 3px 0 0 var(--bs-accent-fill);
+  box-shadow: inset 0 0 0 1px var(--bs-accent-fill);
   background: var(--bs-accent-soft);
 }
 
@@ -415,7 +415,6 @@
   padding-inline: 14px;
   border-radius: var(--bs-radius-sm);
   border: 1px solid var(--bs-rule);
-  border-inline-start: 4px solid var(--bs-accent-fill);
   background: var(--bs-bg);
 }
 
@@ -501,11 +500,10 @@
 .st-card {
   display: flex;
   flex-direction: column;
+  border: 0;
   border-radius: var(--bs-radius);
-  border: 1px solid var(--bs-rule);
-  background: var(--bs-bg);
+  background: transparent;
   overflow: hidden;
-  box-shadow: var(--bs-shadow);
 }
 
 .st-card.is-sold-out .st-card-media img {
@@ -522,6 +520,7 @@
   justify-content: center;
   overflow: hidden;
   cursor: pointer;
+  border-radius: var(--bs-radius);
 }
 
 .st-card-media img {
@@ -540,8 +539,8 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-block: 12px 14px;
-  padding-inline: 14px;
+  padding-block: 12px 4px;
+  padding-inline: 2px;
   flex: 1 1 auto;
 }
 
@@ -708,11 +707,10 @@
 .bk-slot,
 .bk-staff-card,
 .bk-agenda-row,
-.st-card,
 .st-stock-toggle,
 .st-variant-chip,
 .st-fulfill-card {
-  border-width: var(--chth-border-ink);
+  border-width: 1px;
 }
 
 .bk-date-chip[aria-pressed="true"],

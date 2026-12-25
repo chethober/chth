@@ -1000,7 +1000,7 @@
 .chth-btn {
   --chth-btn-h: var(--chth-space-40);
   align-items: center;
-  border: var(--chth-border-ink) solid transparent;
+  border: 1px solid transparent;
   border-radius: var(--chth-btn-radius);
   box-sizing: border-box;
   color: inherit;
@@ -1028,24 +1028,24 @@
 .chth-btn__icon { display: inline-grid; flex: none; place-items: center; }
 .chth-btn__icon svg, .chth-btn > svg { flex: none; height: 1.1em; width: 1.1em; }
 .chth-btn--icon .chth-btn__icon svg { height: 1.2em; width: 1.2em; }
-.chth-btn--primary { background: var(--chth-product-accent); border-color: var(--chth-ink-border-strong); box-shadow: var(--chth-shadow-tactile-sm); color: var(--chth-product-on-accent); }
-.chth-btn--secondary { background: var(--chth-surface-card, var(--chth-field-bg)); border-color: var(--chth-ink-border); box-shadow: var(--chth-shadow-tactile-sm); }
+.chth-btn--primary { background: var(--chth-product-accent); border-color: transparent; color: var(--chth-product-on-accent); }
+.chth-btn--secondary { background: var(--chth-surface-card, var(--chth-field-bg)); border-color: var(--chth-ink-border); }
 .chth-btn--ghost { background: transparent; border-color: transparent; font-weight: 600; }
-.chth-btn--danger, .chth-btn--solid.chth-btn--danger { background: var(--chth-danger-fill); border-color: var(--chth-ink-border-strong); box-shadow: var(--chth-shadow-tactile-sm); color: var(--chth-on-danger); }
-.chth-btn--solid.chth-btn--success { background: var(--chth-success-fill); border-color: var(--chth-ink-border-strong); box-shadow: var(--chth-shadow-tactile-sm); color: var(--chth-on-success); }
-.chth-btn--solid.chth-btn--warning { background: var(--chth-warning-fill); border-color: var(--chth-ink-border-strong); box-shadow: var(--chth-shadow-tactile-sm); color: var(--chth-on-warning); }
-.chth-btn--solid.chth-btn--info { background: var(--chth-telegram-fill); border-color: var(--chth-ink-border-strong); box-shadow: var(--chth-shadow-tactile-sm); color: var(--chth-on-telegram); }
-.chth-btn--solid.chth-btn--neutral { background: var(--chth-fg); border-color: var(--chth-fg); box-shadow: var(--chth-shadow-tactile-sm); color: var(--chth-surface); }
+.chth-btn--danger, .chth-btn--solid.chth-btn--danger { background: var(--chth-danger-fill); border-color: transparent; color: var(--chth-on-danger); }
+.chth-btn--solid.chth-btn--success { background: var(--chth-success-fill); border-color: transparent; color: var(--chth-on-success); }
+.chth-btn--solid.chth-btn--warning { background: var(--chth-warning-fill); border-color: transparent; color: var(--chth-on-warning); }
+.chth-btn--solid.chth-btn--info { background: var(--chth-telegram-fill); border-color: transparent; color: var(--chth-on-telegram); }
+.chth-btn--solid.chth-btn--neutral { background: var(--chth-fg); border-color: transparent; color: var(--chth-surface); }
 .chth-btn--soft.chth-btn--accent { background: color-mix(in srgb, var(--chth-accent) 20%, transparent); border-color: color-mix(in srgb, var(--chth-accent-text) 30%, transparent); color: var(--chth-accent-text); }
 .chth-btn--soft.chth-btn--danger { background: var(--chth-danger-soft); border-color: color-mix(in srgb, var(--chth-danger-text) 28%, transparent); color: var(--chth-danger-text); }
 .chth-btn--soft.chth-btn--success { background: var(--chth-success-soft); border-color: color-mix(in srgb, var(--chth-success-text) 28%, transparent); color: var(--chth-success-text); }
 .chth-btn--soft.chth-btn--warning { background: color-mix(in srgb, var(--chth-warning-fill) 22%, transparent); border-color: color-mix(in srgb, var(--chth-warning-text) 28%, transparent); color: var(--chth-warning-text); }
 .chth-btn--soft.chth-btn--info { background: var(--chth-telegram-soft); border-color: color-mix(in srgb, var(--chth-info-text) 28%, transparent); color: var(--chth-info-text); }
-.chth-btn--outline { background: var(--chth-surface-card, var(--chth-field-bg)); border-color: var(--chth-ink-border); box-shadow: var(--chth-shadow-tactile-sm); color: inherit; }
+.chth-btn--outline { background: var(--chth-surface-card, var(--chth-field-bg)); border-color: var(--chth-ink-border); color: inherit; }
 .chth-btn--ghost.chth-btn--danger { background: transparent; color: var(--chth-danger-text); }
 .chth-btn--ghost.chth-btn--accent { color: var(--chth-accent-text); }
 .chth-btn[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--chth-danger-text); }
-.chth-btn:active:not(:disabled) { box-shadow: 0 0 0 0 transparent; transform: translateY(1.5px) scale(0.975); }
+.chth-btn:active:not(:disabled) { transform: scale(0.97); }
 .chth-btn:focus-visible { outline: var(--chth-focus-width) solid var(--chth-focus); outline-offset: var(--chth-focus-offset); }
 .chth-btn:disabled { background: var(--chth-disabled-bg); border-color: transparent; box-shadow: none; color: var(--chth-disabled-fg); cursor: not-allowed; }
 .chth-btn.is-loading { cursor: progress; opacity: 1; }
@@ -1064,10 +1064,10 @@
 }
 @keyframes chth-spin { to { transform: rotate(360deg); } }
 @media (hover: hover) and (pointer: fine) {
-  .chth-btn--primary:hover:not(:disabled) { background: var(--chth-product-accent-hover); box-shadow: var(--chth-shadow-tactile); }
-  .chth-btn--secondary:hover:not(:disabled), .chth-btn--outline:hover:not(:disabled) { background: color-mix(in srgb, currentColor 6%, var(--chth-surface-card, transparent)); border-color: var(--chth-ink-border-strong); box-shadow: var(--chth-shadow-tactile); }
+  .chth-btn--primary:hover:not(:disabled) { background: var(--chth-product-accent-hover); }
+  .chth-btn--secondary:hover:not(:disabled), .chth-btn--outline:hover:not(:disabled) { background: color-mix(in srgb, currentColor 6%, var(--chth-surface-card, transparent)); border-color: var(--chth-ink-border-strong); }
   .chth-btn--ghost:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
-  .chth-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--chth-danger-fill) 86%, var(--chth-ink)); box-shadow: var(--chth-shadow-tactile); }
+  .chth-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--chth-danger-fill) 86%, var(--chth-ink)); }
 }
 /* Copied: the icon turns into a tick for a moment */
 .chth-copy.is-done .chth-btn__icon, .chth-share.is-done .chth-btn__icon { color: var(--chth-success-text); }
@@ -1080,7 +1080,7 @@
 .chth-field__optional { color: var(--chth-muted); font-weight: 400; }
 .chth-input, .chth-select, .chth-textarea {
   background: var(--chth-field-bg);
-  border: var(--chth-border-ink) solid var(--chth-field-line);
+  border: 1px solid var(--chth-field-line);
   border-radius: var(--chth-field-radius);
   box-sizing: border-box;
   color: inherit;
@@ -1121,7 +1121,7 @@
 /* ---- Segmented control ---- */
 .chth-seg {
   background: color-mix(in srgb, currentColor 6%, transparent);
-  border: var(--chth-border-ink) solid var(--chth-ink-border);
+  border: 1px solid var(--chth-ink-border);
   border-radius: var(--chth-seg-radius);
   display: inline-flex;
   gap: var(--chth-space-2);
@@ -1135,7 +1135,7 @@
   background: var(--chth-product-accent);
   border-radius: calc(var(--chth-seg-radius) - 2px);
   bottom: var(--chth-space-4);
-  box-shadow: var(--chth-shadow-tactile-sm);
+  box-shadow: none;
   inset-inline-start: var(--chth-seg-x, 0px);
   inline-size: var(--chth-seg-w, 0px);
   opacity: 0;
@@ -1342,7 +1342,7 @@
   --chth-badge-tone: currentColor;
   align-items: center;
   background: color-mix(in srgb, var(--chth-badge-tone) 15%, transparent);
-  border: var(--chth-border-ink) solid color-mix(in srgb, var(--chth-badge-tone) 34%, transparent);
+  border: 1px solid color-mix(in srgb, var(--chth-badge-tone) 28%, transparent);
   border-radius: var(--chth-badge-radius);
   color: var(--chth-badge-tone);
   display: inline-flex;
@@ -1362,7 +1362,7 @@
 .chth-badge--info { --chth-badge-tone: var(--chth-info-text); --chth-badge-fill: var(--chth-telegram-fill); --chth-badge-on: var(--chth-on-telegram); }
 .chth-badge--neutral { --chth-badge-tone: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); border-color: var(--chth-ink-border); }
 .chth-badge--solid { background: var(--chth-badge-fill, var(--chth-badge-tone)); border-color: var(--chth-ink-border-strong); color: var(--chth-badge-on, var(--chth-on-solid)); }
-.chth-badge--sticker { border-color: var(--chth-ink-border-strong); box-shadow: var(--chth-sticker-shadow); transform: rotate(-1.5deg); }
+.chth-badge--sticker { border-color: var(--chth-ink-border); }
 .chth-badge__dot { background: currentColor; border-radius: var(--chth-radius-full); height: 6px; width: 6px; }
 
 /* ---- Chip ---- */
@@ -1734,8 +1734,8 @@ html[data-theme="light"] .chth-auth__legal a:hover { color: var(--chth-ink); }
 .chth-combo__list [role="option"] { border-radius: var(--chth-radius-sm); cursor: pointer; padding: var(--chth-space-8) var(--chth-space-10); }
 .chth-combo__list [role="option"]:hover, .chth-combo__list [role="option"]:focus { background: color-mix(in srgb, currentColor 8%, transparent); }
 .chth-combo__empty { color: var(--chth-muted); margin: 0; }
-.chth-drawer { border-inline-start: var(--chth-border-bold) solid var(--chth-ink-border-strong); height: 100dvh; inset-inline-end: 0; inset-inline-start: auto; margin: 0; max-height: 100dvh; overscroll-behavior: contain; width: min(26rem, 100vw); }
-.chth-card { background: var(--chth-surface-card, var(--chth-surface-raised)); border: var(--chth-border-ink) solid var(--chth-ink-border); border-radius: var(--chth-radius-lg); box-shadow: var(--chth-shadow-card); display: grid; overflow: hidden; }
+.chth-drawer { border-inline-start: 1px solid var(--chth-line); height: 100dvh; inset-inline-end: 0; inset-inline-start: auto; margin: 0; max-height: 100dvh; overscroll-behavior: contain; width: min(26rem, 100vw); }
+.chth-card { background: var(--chth-surface-card, var(--chth-surface-raised)); border: 1px solid var(--chth-line); border-radius: var(--chth-radius-lg); display: grid; overflow: hidden; }
 .chth-card__body, .chth-card__actions { padding: var(--chth-space-16); }
 .chth-card__title { font-size: var(--chth-type-lg); margin: 0 0 var(--chth-space-8); }
 .chth-card__text { color: var(--chth-muted); margin: 0; }
@@ -1744,12 +1744,12 @@ html[data-theme="light"] .chth-auth__legal a:hover { color: var(--chth-ink); }
 .chth-table { border-collapse: collapse; inline-size: 100%; }
 .chth-table th, .chth-table td { border-block-end: 1px solid var(--chth-line); padding: var(--chth-space-8) var(--chth-space-12); text-align: start; }
 .chth-table th { font-size: var(--chth-text-12); }
-.chth-notice { align-items: flex-start; border: var(--chth-border-ink) solid var(--chth-ink-border); border-inline-start: 4px solid currentColor; border-radius: var(--chth-radius-md); display: flex; gap: var(--chth-space-12); padding: var(--chth-space-12) var(--chth-space-16); }
-.chth-notice--info { background: var(--chth-telegram-soft); border-inline-start-color: var(--chth-info-text); }
-.chth-notice--success { background: var(--chth-success-soft); border-inline-start-color: var(--chth-success-text); }
-.chth-notice--warning { background: color-mix(in srgb, var(--chth-warning-fill) 18%, transparent); border-inline-start-color: var(--chth-warning-text); }
-.chth-notice--danger { background: var(--chth-danger-soft); border-inline-start-color: var(--chth-danger-text); }
-.chth-notice--accent { background: color-mix(in srgb, var(--chth-accent) 16%, transparent); border-inline-start-color: var(--chth-accent-text); }
+.chth-notice { align-items: flex-start; border: 1px solid var(--chth-line); border-radius: var(--chth-radius-md); display: flex; gap: var(--chth-space-12); padding: var(--chth-space-12) var(--chth-space-16); }
+.chth-notice--info { background: var(--chth-telegram-soft); }
+.chth-notice--success { background: var(--chth-success-soft); }
+.chth-notice--warning { background: color-mix(in srgb, var(--chth-warning-fill) 18%, transparent); }
+.chth-notice--danger { background: var(--chth-danger-soft); }
+.chth-notice--accent { background: color-mix(in srgb, var(--chth-accent) 16%, transparent); }
 .chth-notice__title { font-weight: 700; margin: 0; }
 .chth-notice__text { margin: var(--chth-space-4) 0 0; }
 .chth-notice__body { flex: 1; }

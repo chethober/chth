@@ -312,12 +312,14 @@ export default function Catalog() {
             ]}
             totalLabel={locale === 'fa' ? 'جمع کل: ۱۷۰٬۰۰۰ تومان' : 'Total: 170,000 Toman'}
           />
-          <StickyCartBar
-            countLabel={locale === 'fa' ? '۲' : '2'}
-            label={locale === 'fa' ? 'مشاهده سبد و ثبت سفارش' : 'View cart & checkout'}
-            totalLabel={locale === 'fa' ? '۱۷۰٬۰۰۰ تومان' : '170,000 Toman'}
-            onClick={() => setDemoSheetOpen(true)}
-          />
+          <div style={{ paddingBlockStart: 24 }}>
+            <StickyCartBar
+              countLabel={locale === 'fa' ? '۲' : '2'}
+              label={locale === 'fa' ? 'مشاهده سبد و ثبت سفارش' : 'View cart & checkout'}
+              totalLabel={locale === 'fa' ? '۱۷۰٬۰۰۰ تومان' : '170,000 Toman'}
+              onClick={() => setDemoSheetOpen(true)}
+            />
+          </div>
           <ItemDetailSheet
             open={demoSheetOpen}
             onClose={() => setDemoSheetOpen(false)}

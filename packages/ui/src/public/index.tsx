@@ -301,8 +301,7 @@ export function StorefrontItemCard({
             onClick={onAdd}
             aria-label={`${addLabel}: ${name}`}
           >
-            <Plus width={15} height={15} aria-hidden="true" />
-            <span>{addLabel}</span>
+            <Plus width={16} height={16} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -391,7 +390,6 @@ export function ItemDetailSheet({
               aspectRatio: '16 / 10',
               objectFit: 'cover',
               borderRadius: 16,
-              border: 'var(--chth-border-ink) solid var(--sf-ink-border)',
             }}
           />
         )}

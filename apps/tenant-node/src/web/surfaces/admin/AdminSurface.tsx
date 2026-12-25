@@ -202,13 +202,15 @@ export default function AdminSurface({
   if (!authed && setupRequired) {
     return (
       <div className="ws ws-auth">
-        <Card
-          title={tr('Set up your business workspace')}
-          subtitle={tr('Sign in with CHTH ID (recommended) or configure fallback passwords')}
-        >
-          <div style={{ display: 'grid', gap: 10, width: 340, maxWidth: '100%' }}>
+        <div className="ws-auth-card">
+          <div>
+            <h1>{tr('Set up your business workspace')}</h1>
+            <p>{tr('Sign in with CHTH ID (recommended) or configure fallback passwords')}</p>
+          </div>
+          <div style={{ display: 'grid', gap: 12 }}>
             <Button
               variant="primary"
+              size="lg"
               type="button"
               onClick={() => {
                 window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
@@ -234,21 +236,21 @@ export default function AdminSurface({
             >
               {authError && <Notice tone="danger">{authError}</Notice>}
               <Field label={tr('Setup token (if required)')}>
-                <Input value={setup.token} onChange={(e) => setSetup((s) => ({ ...s, token: e.target.value }))} />
+                <Input autoComplete="off" value={setup.token} onChange={(e) => setSetup((s) => ({ ...s, token: e.target.value }))} />
               </Field>
               <Field label={tr('Business name')}>
-                <Input value={setup.businessName} onChange={(e) => setSetup((s) => ({ ...s, businessName: e.target.value }))} />
+                <Input autoComplete="organization" value={setup.businessName} onChange={(e) => setSetup((s) => ({ ...s, businessName: e.target.value }))} />
               </Field>
               <Field label={tr('Admin password (min 10 chars)')}>
-                <Input type="password" minLength={10} required value={setup.adminPassword} onChange={(e) => setSetup((s) => ({ ...s, adminPassword: e.target.value }))} />
+                <Input type="password" autoComplete="new-password" minLength={10} required value={setup.adminPassword} onChange={(e) => setSetup((s) => ({ ...s, adminPassword: e.target.value }))} />
               </Field>
               <Field label={tr('Daily password (min 10 chars, different)')}>
-                <Input type="password" minLength={10} required value={setup.deskPassword} onChange={(e) => setSetup((s) => ({ ...s, deskPassword: e.target.value }))} />
+                <Input type="password" autoComplete="new-password" minLength={10} required value={setup.deskPassword} onChange={(e) => setSetup((s) => ({ ...s, deskPassword: e.target.value }))} />
               </Field>
               <Button type="submit" variant="ghost">{tr('Finish password setup')}</Button>
             </form>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
@@ -256,13 +258,15 @@ export default function AdminSurface({
   if (!authed) {
     return (
       <div className="ws ws-auth">
-        <Card
-          title={tr('{name} · Admin', { name: settings?.business_name || tr('CHTH Business') })}
-          subtitle={tr('Owner back-office, accounting, team permissions & modules')}
-        >
-          <div style={{ display: 'grid', gap: 12, width: 320, maxWidth: '100%' }}>
+        <div className="ws-auth-card">
+          <div>
+            <h1>{tr('{name} · Admin', { name: settings?.business_name || tr('CHTH Business') })}</h1>
+            <p>{tr('Owner back-office, accounting, team permissions & modules')}</p>
+          </div>
+          <div style={{ display: 'grid', gap: 12 }}>
             <Button
               variant="primary"
+              size="lg"
               type="button"
               onClick={() => {
                 window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
@@ -287,12 +291,12 @@ export default function AdminSurface({
             >
               {authError && <Notice tone="danger">{authError}</Notice>}
               <Field label={tr('Or admin password')}>
-                <Input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+                <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
               </Field>
               <Button type="submit" variant="ghost">{tr('Sign in with password')}</Button>
             </form>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
@@ -429,62 +433,67 @@ export default function AdminSurface({
                 </Notice>
               </div>
             )}
-            {rbacUsers.map((u) => {
-              const surfacesLabel = parseList(u.surfaces_json).map((s) => tr(`Surface: ${s}`)).join('، ') || tr('None');
-              return (
-                <div key={u.chth_user_id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '8px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                      <strong>{u.name || u.chth_user_id}</strong>
-                      {u.email ? <span dir="ltr">· {u.email}</span> : null}
-                      {Boolean(u.pin_set) && <Badge tone="success">{tr('PIN set')}</Badge>}
+            <div style={{ display: 'grid', gap: 10 }}>
+              {rbacUsers.map((u) => {
+                const surfacesLabel = parseList(u.surfaces_json).map((s) => tr(`Surface: ${s}`)).join('، ') || tr('None');
+                return (
+                  <div key={u.chth_user_id} className="ws-row-card">
+                    <div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <strong>{u.name || u.chth_user_id}</strong>
+                        {u.email ? <span dir="ltr">· {u.email}</span> : null}
+                        {Boolean(u.pin_set) && <Badge tone="success">{tr('PIN set')}</Badge>}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--ws-muted)' }}>
+                        {tr('Role: {role} · Surfaces: {surfaces}', { role: tr(`Role: ${u.role}`), surfaces: surfacesLabel })}
+                      </div>
                     </div>
-                    <div style={{ fontSize: 12, opacity: 0.75 }}>
-                      {tr('Role: {role} · Surfaces: {surfaces}', { role: tr(`Role: ${u.role}`), surfaces: surfacesLabel })}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      icon={<KeyRound width={14} height={14} />}
-                      onClick={() => { setPinUser(u); setPinValue(''); setPinError(null); }}
-                    >
-                      {tr('Set PIN')}
-                    </Button>
-                    {(['staff', 'manager', 'admin', 'customer'] as const).map((nextRole) => (
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <Button
-                        key={nextRole}
                         size="sm"
-                        variant={u.role === nextRole ? 'primary' : 'ghost'}
-                        onClick={() => {
-                          const surfaces = nextRole === 'admin' ? ['public', 'daily', 'admin'] : nextRole === 'customer' ? ['public'] : ['public', 'daily'];
-                          const permissions = nextRole === 'admin' ? ['*'] : nextRole === 'customer' ? [] : ['cafe', 'gym', 'service', 'store', 'orders'];
-                          void apiJson(`/api/auth/users/${encodeURIComponent(u.chth_user_id)}`, {
-                            method: 'PUT',
-                            body: JSON.stringify({ role: nextRole, surfaces, permissions }),
-                          }).then(() => loadCoreData());
-                        }}
+                        variant="secondary"
+                        icon={<KeyRound width={14} height={14} aria-hidden="true" />}
+                        onClick={() => { setPinUser(u); setPinValue(''); setPinError(null); }}
                       >
-                        {tr(`Role: ${nextRole}`)}
+                        {tr('Set PIN')}
                       </Button>
-                    ))}
+                      {(['staff', 'manager', 'admin', 'customer'] as const).map((nextRole) => (
+                        <Button
+                          key={nextRole}
+                          size="sm"
+                          aria-pressed={u.role === nextRole}
+                          variant={u.role === nextRole ? 'primary' : 'ghost'}
+                          onClick={() => {
+                            const surfaces = nextRole === 'admin' ? ['public', 'daily', 'admin'] : nextRole === 'customer' ? ['public'] : ['public', 'daily'];
+                            const permissions = nextRole === 'admin' ? ['*'] : nextRole === 'customer' ? [] : ['cafe', 'gym', 'service', 'store', 'orders'];
+                            void apiJson(`/api/auth/users/${encodeURIComponent(u.chth_user_id)}`, {
+                              method: 'PUT',
+                              body: JSON.stringify({ role: nextRole, surfaces, permissions }),
+                            }).then(() => loadCoreData());
+                          }}
+                        >
+                          {tr(`Role: ${nextRole}`)}
+                        </Button>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-            {rbacUsers.length === 0 && (
-              <p style={{ opacity: 0.75, margin: 0 }}>{tr('Users who sign in with CHTH ID will appear here for permission assignment.')}</p>
-            )}
+                );
+              })}
+              {rbacUsers.length === 0 && (
+                <p style={{ opacity: 0.75, margin: 0 }}>{tr('Users who sign in with CHTH ID will appear here for permission assignment.')}</p>
+              )}
+            </div>
           </Card>
           {invites.length > 0 && (
             <Card title={tr('Recent invite links')} subtitle={tr('7-day single-use CHTH ID onboarding links')}>
-              {invites.slice(0, 8).map((inv) => (
-                <div key={inv.token} style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 0', borderBottom: '1px solid var(--chth-line)', fontSize: 13 }}>
-                  <span><code dir="ltr">{inv.token}</code> · {tr(`Role: ${inv.role}`)}</span>
-                  <Badge tone={inv.used_by ? 'success' : 'accent'}>{inv.used_by ? tr('Used') : tr('Pending')}</Badge>
-                </div>
-              ))}
+              <div style={{ display: 'grid', gap: 8 }}>
+                {invites.slice(0, 8).map((inv) => (
+                  <div key={inv.token} className="ws-row-card" style={{ fontSize: 13 }}>
+                    <span><code dir="ltr">{inv.token}</code> · {tr(`Role: ${inv.role}`)}</span>
+                    <Badge tone={inv.used_by ? 'success' : 'accent'}>{inv.used_by ? tr('Used') : tr('Pending')}</Badge>
+                  </div>
+                ))}
+              </div>
             </Card>
           )}
           <FormDialog

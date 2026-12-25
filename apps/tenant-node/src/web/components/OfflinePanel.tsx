@@ -105,7 +105,8 @@ export function OfflinePanel({
           paddingInline: 14,
           marginBlockEnd: 12,
           borderRadius: 14,
-          border: '1px solid var(--chth-line)',
+          border: 'var(--chth-border-ink) solid var(--chth-ink-border)',
+          boxShadow: 'var(--chth-shadow-tactile-sm)',
           background: 'var(--ws-surface, var(--chth-surface))',
           color: 'var(--ws-ink, var(--chth-ink))',
           fontSize: 13,
@@ -114,7 +115,7 @@ export function OfflinePanel({
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', minWidth: 0 }}>
           <Badge tone={status.online ? 'positive' : 'warning'}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-              {status.online ? <Wifi width={13} height={13} /> : <CloudOff width={13} height={13} />}
+              {status.online ? <Wifi width={13} height={13} aria-hidden="true" /> : <CloudOff width={13} height={13} aria-hidden="true" />}
               {status.online ? (lang === 'fa' ? 'متصل' : 'Online') : (lang === 'fa' ? 'آفلاین' : 'Offline')}
             </span>
           </Badge>
@@ -207,14 +208,8 @@ export function OfflinePanel({
             items.map((item) => (
               <div
                 key={item.id}
-                style={{
-                  padding: 12,
-                  borderRadius: 12,
-                  border: '1px solid var(--chth-line)',
-                  background: 'var(--ws-surface-2, var(--ws-surface, var(--chth-surface)))',
-                  display: 'grid',
-                  gap: 8,
-                }}
+                className="ws-order-card"
+                data-status={item.status === 'failed' ? 'cancelled' : item.status === 'conflict' ? 'open' : 'in_progress'}
               >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8, flexWrap: 'wrap' }}>
                   <div style={{ display: 'grid', gap: 2, minWidth: 0 }}>

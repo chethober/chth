@@ -467,14 +467,16 @@ export default function DeskSurface({
   if (!authed) {
     return (
       <div className="ws ws-auth">
-        <Card
-          title={settings?.business_name ? `${settings.business_name} · ${tr('CHTH Daily')}` : tr('CHTH Daily')}
-          subtitle={tr('Team operations, POS, KDS, bookings & fulfillment')}
-        >
-          <div style={{ display: 'grid', gap: 14, width: 320, maxWidth: '100%' }}>
+        <div className="ws-auth-card">
+          <div>
+            <h1>{settings?.business_name ? `${settings.business_name} · ${tr('CHTH Daily')}` : tr('CHTH Daily')}</h1>
+            <p>{tr('Team operations, POS, KDS, bookings & fulfillment')}</p>
+          </div>
+          <div style={{ display: 'grid', gap: 14 }}>
             {authError && <Notice tone="danger">{authError}</Notice>}
             <Button
               variant="primary"
+              size="lg"
               type="button"
               onClick={() => {
                 window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
@@ -484,18 +486,18 @@ export default function DeskSurface({
             </Button>
             <form onSubmit={(e) => void loginPassword(e)} style={{ display: 'grid', gap: 10 }}>
               <Field label={tr('Or Daily Password')}>
-                <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+                <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
               </Field>
               <Button type="submit" variant="ghost">{tr('Sign in with Password')}</Button>
             </form>
-            <form onSubmit={(e) => void loginPin(e)} style={{ display: 'grid', gap: 10 }}>
+            <form onSubmit={(e) => void loginPin(e)} style={{ display: 'grid', gap: 10, borderBlockStart: 'var(--chth-border-ink) dashed var(--chth-ink-border)', paddingBlockStart: 12 }}>
               <Field label={tr('Or Staff Quick PIN')}>
-                <Input dir="ltr" type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} placeholder={tr('4-digit PIN')} />
+                <Input className="ws-pin" dir="ltr" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} placeholder={tr('4-digit PIN')} />
               </Field>
-              <Button type="submit" variant="secondary">{tr('Clock / Switch via PIN')}</Button>
+              <Button type="submit" variant="secondary" size="lg">{tr('Clock / Switch via PIN')}</Button>
             </form>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
@@ -595,6 +597,8 @@ export default function DeskSurface({
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14 }}>
                 <div style={{ flex: '1 1 220px', minWidth: 0 }}>
                   <Input
+                    type="search"
+                    aria-label={tr('Search menu or catalog...')}
                     placeholder={tr('Search menu or catalog...')}
                     value={posSearch}
                     onChange={(e) => setPosSearch(e.target.value)}
@@ -608,17 +612,12 @@ export default function DeskSurface({
                 </Select>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 10 }}>
+              <div className="ws-pos-grid">
                 {posFilteredItems.map((item) => (
                   <div
                     key={item.id}
-                    style={{
-                      padding: 12,
-                      borderRadius: 12,
-                      border: '1px solid var(--chth-line)',
-                      display: 'grid',
-                      gap: 8,
-                    }}
+                    className="ws-pos-tile"
+                    data-sold-out={item.is_in_stock ? undefined : 'true'}
                   >
                     <div>
                       <strong style={{ display: 'block', fontSize: 14 }}>{item.name}</strong>
@@ -626,13 +625,13 @@ export default function DeskSurface({
                         {formatMoney(item.base_price, { currency: settings?.currency, locale })}
                       </span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <div className="ws-pos-tile-foot">
                       {!item.is_in_stock ? (
                         <Badge tone="danger">{tr('Out of stock')}</Badge>
                       ) : (
                         <Badge tone="accent">{item.item_type === 'menu_item' ? tr('Menu') : tr(`Item type: ${item.item_type}`)}</Badge>
                       )}
-                      <Button variant="primary" size="sm" disabled={!item.is_in_stock} onClick={() => addToCart(item)}>
+                      <Button variant="primary" size="sm" className="ws-touch-btn" disabled={!item.is_in_stock} onClick={() => addToCart(item)}>
                         {tr('Add')}
                       </Button>
                     </div>
@@ -645,17 +644,17 @@ export default function DeskSurface({
             </Card>
           </div>
 
-          <div style={{ flex: '1 1 290px', minWidth: 0 }}>
+          <div style={{ flex: '1 1 300px', minWidth: 0 }}>
             <Card title={tr('Current Ticket')} subtitle={formatNumber(cart.reduce((s, c) => s + c.quantity, 0), locale)}>
               <div style={{ display: 'grid', gap: 10 }}>
                 {cart.length === 0 ? (
                   <p style={{ opacity: 0.75, margin: 0 }}>{tr('Cart is empty')}</p>
                 ) : (
                   cart.map((c) => (
-                    <div key={c.item.id} style={{ display: 'grid', gap: 6, paddingBottom: 8, borderBottom: '1px solid var(--chth-line)' }}>
+                    <div key={c.item.id} style={{ display: 'grid', gap: 6, paddingBottom: 8, borderBottom: '1px dashed var(--chth-ink-border)' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
                         <strong style={{ fontSize: 13 }}>{c.item.name}</strong>
-                        <span className="tabular" style={{ fontSize: 13 }}>
+                        <span className="tabular" style={{ fontSize: 13, fontWeight: 600 }}>
                           {formatMoney(c.quantity * c.item.base_price, { currency: settings?.currency, locale })}
                         </span>
                       </div>
@@ -666,7 +665,7 @@ export default function DeskSurface({
                           onDecrement={() => setCartQty(c.item.id, c.quantity - 1)}
                           onIncrement={() => setCartQty(c.item.id, c.quantity + 1)}
                         />
-                        <Button size="sm" variant="danger-ghost" icon={<Trash2 width={14} height={14} />} onClick={() => setCartQty(c.item.id, 0)}>
+                        <Button size="sm" variant="danger-ghost" className="ws-touch-btn" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setCartQty(c.item.id, 0)}>
                           {tr('Remove')}
                         </Button>
                       </div>
@@ -708,7 +707,7 @@ export default function DeskSurface({
                   <Input value={guestNote} onChange={(e) => setGuestNote(e.target.value)} />
                 </Field>
 
-                <div style={{ borderTop: '1px solid var(--chth-line)', paddingTop: 8, display: 'grid', gap: 4 }}>
+                <div className="ws-receipt-totals">
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
                     <span>{tr('Subtotal')}</span>
                     <span className="tabular">{formatMoney(cartSubtotal, { currency: settings?.currency, locale })}</span>
@@ -719,7 +718,7 @@ export default function DeskSurface({
                   </div>
                 </div>
 
-                <Button variant="primary" disabled={!cart.length || posBusy} loading={posBusy} onClick={() => void submitPosOrder()}>
+                <Button variant="primary" size="lg" disabled={!cart.length || posBusy} loading={posBusy} onClick={() => void submitPosOrder()}>
                   {tr('Charge & Complete')}
                 </Button>
               </div>
@@ -731,11 +730,13 @@ export default function DeskSurface({
       {tab === 'orders' && (
         <Card title={tr('Recent Orders')}>
           {orderError && <div style={{ marginBottom: 10 }}><Notice tone="danger">{orderError}</Notice></div>}
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+          <div className="ws-filter-bar" style={{ marginBottom: 14 }}>
             {(['all', 'open', 'in_progress', 'fulfilled', 'cancelled'] as const).map((status) => (
               <Button
                 key={status}
                 size="sm"
+                className="ws-touch-btn"
+                aria-pressed={orderFilter === status}
                 variant={orderFilter === status ? 'primary' : 'ghost'}
                 onClick={() => setOrderFilter(status)}
               >
@@ -748,7 +749,7 @@ export default function DeskSurface({
             ))}
           </div>
 
-          <div style={{ display: 'grid', gap: 10 }}>
+          <div style={{ display: 'grid', gap: 12 }}>
             {visibleOrders.map((o) => {
               const lines = itemsByOrder.get(o.id) ?? [];
               const badgeTone = o.status === 'fulfilled' ? 'positive' : o.status === 'cancelled' ? 'danger' : o.status === 'in_progress' ? 'accent' : 'warning';
@@ -765,7 +766,7 @@ export default function DeskSurface({
                       : o.status === 'cancelled' ? tr('Cancelled')
                         : o.status;
               return (
-                <div key={o.id} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 8 }}>
+                <div key={o.id} className="ws-order-card" data-status={o.status}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <strong className="tabular" dir="ltr">{o.order_number}</strong>
@@ -773,16 +774,16 @@ export default function DeskSurface({
                       <Badge>{typeLabel}</Badge>
                       <Badge tone={badgeTone}>{statusLabel}</Badge>
                     </div>
-                    <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                       <span className="tabular" style={{ fontWeight: 700 }}>{formatMoney(o.total_amount, { currency: o.currency || settings?.currency, locale })}</span>
-                      <Button size="sm" variant="secondary" icon={<Printer width={14} height={14} />} onClick={() => printReceipt(o.id)}>
+                      <Button size="sm" variant="secondary" className="ws-touch-btn" icon={<Printer width={14} height={14} aria-hidden="true" />} onClick={() => printReceipt(o.id)}>
                         {tr('Print receipt')}
                       </Button>
                     </div>
                   </div>
 
                   {lines.length > 0 && (
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', fontSize: 13, color: 'var(--ws-muted)' }}>
+                    <div className="ws-order-lines">
                       {lines.map((l) => (
                         <span key={l.id}>{formatNumber(l.quantity, locale)}× {l.item_name}</span>
                       ))}
@@ -795,22 +796,22 @@ export default function DeskSurface({
                     </span>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       {o.status === 'open' && (
-                        <Button size="sm" variant="secondary" onClick={() => void updateOrderStatus(o.id, 'in_progress')}>
+                        <Button size="sm" variant="secondary" className="ws-touch-btn" onClick={() => void updateOrderStatus(o.id, 'in_progress')}>
                           {tr('Start preparing')}
                         </Button>
                       )}
                       {(o.status === 'open' || o.status === 'in_progress') && (
-                        <Button size="sm" variant="primary" onClick={() => void updateOrderStatus(o.id, 'fulfilled')}>
+                        <Button size="sm" variant="primary" className="ws-touch-btn" onClick={() => void updateOrderStatus(o.id, 'fulfilled')}>
                           {tr('Complete')}
                         </Button>
                       )}
                       {o.status !== 'cancelled' && o.status !== 'fulfilled' && (
-                        <Button size="sm" variant="danger-ghost" onClick={() => void updateOrderStatus(o.id, 'cancelled')}>
+                        <Button size="sm" variant="danger-ghost" className="ws-touch-btn" onClick={() => void updateOrderStatus(o.id, 'cancelled')}>
                           {tr('Cancel order')}
                         </Button>
                       )}
                       {o.status === 'cancelled' && (
-                        <Button size="sm" variant="ghost" onClick={() => void updateOrderStatus(o.id, 'open')}>
+                        <Button size="sm" variant="ghost" className="ws-touch-btn" onClick={() => void updateOrderStatus(o.id, 'open')}>
                           {tr('Reopen')}
                         </Button>
                       )}
@@ -850,11 +851,13 @@ export default function DeskSurface({
 
       {tab === 'inbox' && (
         <Card title={bt.deskInboxTab}>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+          <div className="ws-filter-bar" style={{ marginBottom: 12 }}>
             {(['all', 'new', 'in_progress', 'resolved'] as const).map((st) => (
               <Button
                 key={st}
                 size="sm"
+                className="ws-touch-btn"
+                aria-pressed={inboxFilter === st}
                 variant={inboxFilter === st ? 'primary' : 'ghost'}
                 onClick={() => { setInboxFilter(st); void loadInbox(st); }}
               >
@@ -862,12 +865,13 @@ export default function DeskSurface({
               </Button>
             ))}
           </div>
-          <div style={{ display: 'grid', gap: 10 }}>
+          <div style={{ display: 'grid', gap: 12 }}>
             {inboxItems.map((item) => {
               const stLabel = item.status === 'resolved' ? tr('Resolved') : item.status === 'in_progress' ? tr('In progress') : tr('New');
               const stTone = item.status === 'resolved' ? 'positive' : item.status === 'in_progress' ? 'accent' : 'warning';
+              const dataStatus = item.status === 'resolved' ? 'fulfilled' : item.status === 'in_progress' ? 'in_progress' : 'open';
               return (
-                <div key={item.id} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 6 }}>
+                <div key={item.id} className="ws-order-card" data-status={dataStatus}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                     <strong>{item.sender_name || item.company_name || item.kind}</strong>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -883,6 +887,7 @@ export default function DeskSurface({
                         <Button
                           size="sm"
                           variant="secondary"
+                          className="ws-touch-btn"
                           onClick={() => void brandingRepo.updateInboxItem(item.id, { status: 'in_progress' }).then(() => loadInbox(inboxFilter))}
                         >
                           {tr('Mark in progress')}
@@ -892,6 +897,7 @@ export default function DeskSurface({
                         <Button
                           size="sm"
                           variant="primary"
+                          className="ws-touch-btn"
                           onClick={() => void brandingRepo.updateInboxItem(item.id, { status: 'resolved' }).then(() => loadInbox(inboxFilter))}
                         >
                           {tr('Resolve')}

@@ -173,7 +173,7 @@ export function AccountingAdminSection({
         title={tr('Period Report')}
         subtitle={tr('Double-Entry Ledger & Trial Balance')}
       >
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end', marginBottom: 14 }}>
+        <div className="ws-filter-bar" style={{ alignItems: 'end', marginBottom: 14 }}>
           <Field label={tr('From')}>
             <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
           </Field>
@@ -311,8 +311,9 @@ export function AccountingAdminSection({
                   disabled={draftLines.length <= 2}
                   onClick={() => setDraftLines((prev) => prev.filter((l) => l.id !== line.id))}
                   aria-label={tr('Delete')}
+                  style={{ justifySelf: 'start' }}
                 >
-                  <Trash2 width={15} height={15} />
+                  <Trash2 width={15} height={15} aria-hidden="true" />
                 </Button>
               </div>
             ))}
@@ -398,18 +399,19 @@ export function AccountingAdminSection({
             {entries.slice(0, 20).map((entry) => {
               const entryLines = linesByEntry.get(String(entry.id)) ?? [];
               return (
-                <div key={String(entry.id)} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 6 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                <div key={String(entry.id)} className="ws-order-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                     <strong>{String(entry.description)}</strong>
-                    <span style={{ fontSize: 12, opacity: 0.75 }}>
-                      <Badge>{tr(`Ref: ${String(entry.reference_type)}`)}</Badge> · {formatDisplayDate(String(entry.entry_date), locale === 'fa' ? 'fa' : 'en')}
+                    <span style={{ fontSize: 12, color: 'var(--ws-muted)', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                      <Badge>{tr(`Ref: ${String(entry.reference_type)}`)}</Badge>
+                      <span>{formatDisplayDate(String(entry.entry_date), locale === 'fa' ? 'fa' : 'en')}</span>
                     </span>
                   </div>
-                  <div style={{ display: 'grid', gap: 2, fontSize: 13 }}>
+                  <div style={{ display: 'grid', gap: 4, fontSize: 13, borderBlockStart: '1px dashed var(--chth-ink-border)', paddingBlockStart: 8 }}>
                     {entryLines.map((l) => (
                       <div key={String(l.id)} style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                        <span>{formatNumber(Number(l.account_code), locale, { useGrouping: false })} {l.memo ? `· ${String(l.memo)}` : ''}</span>
-                        <span className="tabular">
+                        <span className="tabular">{formatNumber(Number(l.account_code), locale, { useGrouping: false })} {l.memo ? `· ${String(l.memo)}` : ''}</span>
+                        <span className="tabular" style={{ fontWeight: 600 }}>
                           {Number(l.debit_cents) > 0 ? `${tr('Debit')} ${formatCents(Number(l.debit_cents), { currency, locale })}` : `${tr('Credit')} ${formatCents(Number(l.credit_cents), { currency, locale })}`}
                         </span>
                       </div>

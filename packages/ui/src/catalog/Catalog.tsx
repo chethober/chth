@@ -53,10 +53,14 @@ import {
   CtaBand,
   FaqAccordion,
   FeatureGrid,
+  ItemDetailSheet,
   LandingHero,
   MarketingShell,
   MetricStrip,
+  OrderTrackingView,
+  PromotionsStrip,
   StepsRow,
+  StickyCartBar,
   StorefrontHero,
   StorefrontItemCard,
   StorefrontShell,
@@ -114,6 +118,8 @@ export default function Catalog() {
   const [settings, setSettings] = useState<Record<string, unknown>>({ title: 'Menu', visible: true, tone: 'accent' });
   const [stars, setStars] = useState(4);
   const [tab, setTab] = useState<'one' | 'two'>('one');
+  const [demoSheetOpen, setDemoSheetOpen] = useState(false);
+  const [demoQty, setDemoQty] = useState(1);
 
   // Gym catalog demo state
   const [gymNav, setGymNav] = useState('dashboard');
@@ -129,7 +135,7 @@ export default function Catalog() {
     { id: 's3', dayIndex: 4, routineId: 'r3', title: locale === 'fa' ? 'فول‌بادی' : 'Full Body', timeLabel: '17:00', status: 'missed' },
   ]);
 
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dir = locale === 'fa' ? 'rtl' : 'ltr';
     document.documentElement.setAttribute('data-theme', theme);
@@ -223,23 +229,106 @@ export default function Catalog() {
         <StorefrontShell businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}>
           <StorefrontHero
             businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}
-            tagline={locale === 'fa' ? 'منوی گرم و خوانا' : 'Warm, readable menu'}
+            eyebrow={locale === 'fa' ? 'رستری و کافه محله' : 'Neighborhood roastery'}
+            locationLabel={locale === 'fa' ? 'تهران · کریمخان' : 'Tehran · Karimkhan'}
+            tagline={locale === 'fa' ? 'قهوه تازه برشت، شیرینی روز و فضای گرم برای گپ‌وگفت.' : 'Freshly roasted coffee, daily bakes, and a warm neighborhood counter.'}
+            shoutOut={locale === 'fa' ? 'برشت تازه اتیوپی همین امروز رسید' : 'Fresh Ethiopia roast just dropped'}
             isOpen
-            openLabel={locale === 'fa' ? 'باز است' : 'Open now'}
+            openLabel={locale === 'fa' ? 'همین حالا باز است' : 'Open now'}
             closedLabel={locale === 'fa' ? 'بسته است' : 'Closed'}
+            actions={
+              <>
+                <button type="button" className="sf-pill-btn sf-pill-btn--primary" onClick={() => setDemoSheetOpen(true)}>
+                  {locale === 'fa' ? 'مشاهده منوی کامل' : 'Browse full menu'}
+                </button>
+                <button type="button" className="sf-pill-btn" onClick={() => setRail('drinks')}>
+                  {locale === 'fa' ? 'نوشیدنی‌ها' : 'Drinks'}
+                </button>
+              </>
+            }
+          />
+          <PromotionsStrip
+            promos={[
+              { id: 'p1', title: locale === 'fa' ? 'ساعات خوش صبحانه' : 'Morning combo', badge: locale === 'fa' ? '۲۰٪' : '20%' },
+              { id: 'p2', title: locale === 'fa' ? 'ارسال رایگان محله' : 'Free local delivery', badge: locale === 'fa' ? '۵۰٬۰۰۰ تومان' : '50,000 Toman' },
+            ]}
           />
           <CategoryRail
-            categories={[{ id: 'drinks', name: locale === 'fa' ? 'نوشیدنی' : 'Drinks' }, { id: 'food', name: locale === 'fa' ? 'غذا' : 'Food' }]}
+            categories={[
+              { id: 'drinks', name: locale === 'fa' ? 'نوشیدنی' : 'Drinks' },
+              { id: 'food', name: locale === 'fa' ? 'نان و شیرینی' : 'Bakery' },
+            ]}
             selectedId={rail}
             allLabel={locale === 'fa' ? 'همه' : 'All'}
             onSelect={setRail}
           />
-          <StorefrontItemCard
-            name={locale === 'fa' ? 'قهوه دمی' : 'Filter coffee'}
-            description={locale === 'fa' ? 'تازه دم' : 'Fresh brew'}
+          <div className="sf-grid">
+            <StorefrontItemCard
+              name={locale === 'fa' ? 'قهوه دمی V60' : 'V60 Filter Coffee'}
+              description={locale === 'fa' ? 'تازه‌دم با دانه شسته‌شده اتیوپی' : 'Hand-poured washed Ethiopia roast'}
+              priceLabel={locale === 'fa' ? '۸۵٬۰۰۰ تومان' : '85,000 Toman'}
+              badge={locale === 'fa' ? 'محبوب' : 'Popular'}
+              addLabel={locale === 'fa' ? 'افزودن' : 'Add'}
+              onOpen={() => setDemoSheetOpen(true)}
+              onAdd={() => setDemoQty((q) => q + 1)}
+            />
+            <StorefrontItemCard
+              name={locale === 'fa' ? 'کروسان بادام' : 'Almond Croissant'}
+              description={locale === 'fa' ? 'پخت صبح با کره تازه و خلال بادام برشته' : 'Baked daily with toasted almond cream'}
+              priceLabel={locale === 'fa' ? '۱۱۰٬۰۰۰ تومان' : '110,000 Toman'}
+              addLabel={locale === 'fa' ? 'افزودن' : 'Add'}
+              onOpen={() => setDemoSheetOpen(true)}
+              onAdd={() => setDemoQty((q) => q + 1)}
+            />
+            <StorefrontItemCard
+              name={locale === 'fa' ? 'کولد برو یوزو' : 'Yuzu Cold Brew'}
+              description={locale === 'fa' ? 'سرددم ۱۸ ساعته با عطر مرکبات' : '18-hour cold brew with bright citrus'}
+              priceLabel={locale === 'fa' ? '۱۲۵٬۰۰۰ تومان' : '125,000 Toman'}
+              soldOut
+              soldOutLabel={locale === 'fa' ? 'تمام شد' : 'Sold out'}
+              addLabel={locale === 'fa' ? 'افزودن' : 'Add'}
+              onAdd={() => {}}
+            />
+            <StorefrontItemCard
+              name={locale === 'fa' ? 'لته کارامل نمکی' : 'Salted Caramel Latte'}
+              description={locale === 'fa' ? 'اسپرسو دبل با شیر مخملی و کارامل دست‌ساز' : 'Double shot espresso with house salted caramel'}
+              priceLabel={locale === 'fa' ? '۱۳۰٬۰۰۰ تومان' : '130,000 Toman'}
+              badge={locale === 'fa' ? 'جدید' : 'New'}
+              addLabel={locale === 'fa' ? 'افزودن' : 'Add'}
+              onOpen={() => setDemoSheetOpen(true)}
+              onAdd={() => setDemoQty((q) => q + 1)}
+            />
+          </div>
+          <OrderTrackingView
+            title={locale === 'fa' ? 'وضعیت سفارش نمونه' : 'Sample order status'}
+            code="CF-402K"
+            steps={[
+              { label: locale === 'fa' ? 'ثبت شده' : 'Received', active: true },
+              { label: locale === 'fa' ? 'در حال آماده‌سازی' : 'Preparing', active: true },
+              { label: locale === 'fa' ? 'آماده تحویل' : 'Ready' },
+            ]}
+            items={[
+              { key: 'i1', name: locale === 'fa' ? 'قهوه دمی V60' : 'V60 Filter Coffee', qtyLabel: locale === 'fa' ? '۲' : '2', totalLabel: locale === 'fa' ? '۱۷۰٬۰۰۰ تومان' : '170,000 Toman' },
+            ]}
+            totalLabel={locale === 'fa' ? 'جمع کل: ۱۷۰٬۰۰۰ تومان' : 'Total: 170,000 Toman'}
+          />
+          <StickyCartBar
+            countLabel={locale === 'fa' ? '۲' : '2'}
+            label={locale === 'fa' ? 'مشاهده سبد و ثبت سفارش' : 'View cart & checkout'}
+            totalLabel={locale === 'fa' ? '۱۷۰٬۰۰۰ تومان' : '170,000 Toman'}
+            onClick={() => setDemoSheetOpen(true)}
+          />
+          <ItemDetailSheet
+            open={demoSheetOpen}
+            onClose={() => setDemoSheetOpen(false)}
+            name={locale === 'fa' ? 'قهوه دمی V60' : 'V60 Filter Coffee'}
+            description={locale === 'fa' ? 'تازه‌دم با دانه شسته‌شده اتیوپی، نت‌های گلی و مرکباتی.' : 'Hand-poured washed Ethiopia with floral citrus notes.'}
             priceLabel={locale === 'fa' ? '۸۵٬۰۰۰ تومان' : '85,000 Toman'}
-            addLabel={locale === 'fa' ? 'افزودن' : 'Add'}
-            onAdd={() => {}}
+            quantity={demoQty}
+            quantityLabel={locale === 'fa' ? String(demoQty).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[Number(d)]!) : String(demoQty)}
+            onQuantityChange={setDemoQty}
+            addLabel={locale === 'fa' ? 'افزودن به سبد' : 'Add to cart'}
+            onAddToCart={() => setDemoSheetOpen(false)}
           />
         </StorefrontShell>
       ) : section === 'marketing' ? (
@@ -414,9 +503,9 @@ export default function Catalog() {
             <Badge tone="accent">Badge</Badge>
             <Switch checked={enabled} onChange={setEnabled} label="Enabled" />
           </div>
-          <StatGrid>
-            <Stat label={locale === 'fa' ? 'سفارش' : 'Orders'} value={locale === 'fa' ? '۱۲' : '12'} hint="today" />
-            <Stat label={locale === 'fa' ? 'فروش' : 'Sales'} value={locale === 'fa' ? '۱۸:۳۰' : '18:30'} />
+          <StatGrid columns={2}>
+            <Stat label={locale === 'fa' ? 'سفارش' : 'Orders'} value={locale === 'fa' ? '۱۲' : '12'} hint={locale === 'fa' ? 'امروز' : 'today'} />
+            <Stat label={locale === 'fa' ? 'ساعت اوج' : 'Peak hour'} value={locale === 'fa' ? '۱۸:۳۰' : '18:30'} hint={locale === 'fa' ? 'عصر' : 'evening'} />
           </StatGrid>
           <Card title={locale === 'fa' ? 'جستجو' : 'Search'}>
             <SearchInput value={query} onChange={setQuery} label="Search" />

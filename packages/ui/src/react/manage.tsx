@@ -193,6 +193,30 @@ export function Drawer({
   footer?: React.ReactNode;
 }) {
   const titleId = useId();
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  React.useEffect(() => {
+    if (!open) return;
+    const prevFocus = document.activeElement as HTMLElement | null;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    requestAnimationFrame(() => drawerRef.current?.focus());
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        onCloseRef.current();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      document.body.style.overflow = prevOverflow;
+      if (prevFocus?.isConnected) prevFocus.focus();
+    };
+  }, [open]);
+
   if (!open) return null;
   return (
     <div style={{ position: 'fixed', inset: 0, zIndex: 70 }}>
@@ -206,10 +230,13 @@ export function Drawer({
         }}
       />
       <div
+        ref={drawerRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="chth-dialog chth-drawer chth-glass"
+        data-state="open"
+        className="chth-dialog chth-drawer ws-drawer chth-glass"
         style={{
           position: 'fixed',
           insetBlock: 0,
@@ -217,16 +244,17 @@ export function Drawer({
           display: 'flex',
           flexDirection: 'column',
           background: 'var(--ws-surface, var(--chth-surface))',
-          color: 'var(--ws-ink, var(--chth-ink))',
+          color: 'var(--ws-ink, var(--chth-fg))',
+          outline: 'none',
         }}
         onClick={e => e.stopPropagation()}
       >
-        <header className="chth-dialog__head">
-          <h2 id={titleId} className="chth-dialog__title">{title}</h2>
+        <header className="chth-dialog__head" style={{ borderBlockEnd: '1px solid var(--chth-line)', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+          <h2 id={titleId} className="chth-dialog__title" style={{ margin: 0, fontWeight: 800 }}>{title}</h2>
           <Button variant="ghost" size="sm" onClick={onClose}>{tr('Close')}</Button>
         </header>
-        <div className="chth-dialog__body">{children}</div>
-        {footer && <footer className="chth-dialog__actions">{footer}</footer>}
+        <div className="chth-dialog__body" style={{ padding: 20, overflowY: 'auto', overscrollBehavior: 'contain', flex: 1 }}>{children}</div>
+        {footer && <footer className="chth-dialog__actions" style={{ borderBlockStart: '1px solid var(--chth-line)', padding: '14px 20px' }}>{footer}</footer>}
       </div>
     </div>
   );

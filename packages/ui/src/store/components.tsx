@@ -48,7 +48,7 @@ export function StoreFilterBar({
           <Input
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={searchPlaceholder || (locale === 'fa' ? 'جستجو در محصولات...' : 'Search products...')}
+            placeholder={searchPlaceholder || (locale === 'fa' ? 'جستجو در محصولات…' : 'Search products…')}
             aria-label={searchPlaceholder || (locale === 'fa' ? 'جستجو' : 'Search')}
           />
         </div>
@@ -99,26 +99,43 @@ export function StoreProductCard({
     locale,
   );
   const hasDiscount = compareAt !== null && Number(compareAt) > price;
+  const mediaInner = product.imageUrl ? (
+    <img src={product.imageUrl} alt={product.name} loading="lazy" width={400} height={300} />
+  ) : (
+    <span className="sf-card-fallback" aria-hidden="true">
+      <Package width={28} height={28} />
+    </span>
+  );
 
   return (
     <article className={`st st-card ${stock.state === 'sold_out' ? 'is-sold-out' : ''}`}>
-      <div
-        className="st-card-media"
-        onClick={onOpen}
-        role={onOpen ? 'button' : undefined}
-        tabIndex={onOpen ? 0 : undefined}
-      >
-        {product.imageUrl ? (
-          <img src={product.imageUrl} alt={product.name} loading="lazy" />
+      <div className="st-card-media">
+        {onOpen ? (
+          <button
+            type="button"
+            className="st-card-media-btn"
+            aria-label={product.name}
+            onClick={onOpen}
+          >
+            {mediaInner}
+          </button>
         ) : (
-          <Package width={36} height={36} style={{ opacity: 0.35 }} aria-hidden="true" />
+          mediaInner
         )}
         <span className={`st-card-overlay-pill bs-pill bs-pill--${stock.tone}`}>
           {stock.label}
         </span>
       </div>
       <div className="st-card-body">
-        <h3 className="st-card-title" onClick={onOpen}>{product.name}</h3>
+        <h3 className="st-card-title">
+          {onOpen ? (
+            <button type="button" className="st-card-title-btn" onClick={onOpen}>
+              {product.name}
+            </button>
+          ) : (
+            product.name
+          )}
+        </h3>
         {product.description && <p className="st-card-desc">{product.description}</p>}
         {vars.length > 0 && (
           <div style={{ fontSize: 11, color: 'var(--bs-muted)' }}>

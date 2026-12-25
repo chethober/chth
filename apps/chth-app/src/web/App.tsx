@@ -55,14 +55,14 @@ function AppShell() {
     if (path.startsWith('/dashboard') || path.startsWith('/onboarding')) {
       setUnauth(false);
       void fetch('/api/me', { credentials: 'same-origin' })
-        .then((r) => (r.status === 401 ? (setUnauth(true), null) : r.json()))
+        .then((r) => (r.status === 401 || !r.ok ? (setUnauth(true), null) : r.json()))
         .then((d: any) => {
           if (d) {
             setMe(d);
             if (d.tenants?.[0]?.id) setSelectedTenantId(d.tenants[0].id);
           }
         })
-        .catch(() => {});
+        .catch(() => setUnauth(true));
     }
   }, [path]);
 

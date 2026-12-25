@@ -148,9 +148,9 @@ function AdAppShell() {
   const loadMe = () => {
     setUnauth(false);
     fetch('/api/advertiser/me', { credentials: 'same-origin' })
-      .then((r) => (r.status === 401 ? (setUnauth(true), null) : r.json()))
+      .then((r) => (r.status === 401 || !r.ok ? (setUnauth(true), null) : r.json()))
       .then((d) => { if (d) setMe(d as Record<string, any>); })
-      .catch(() => {});
+      .catch(() => setUnauth(true));
   };
 
   useEffect(() => {
@@ -394,7 +394,7 @@ function AdAppShell() {
 
                       <div className="ld-wp-partner">
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
-                          <span style={{ color: '#405bff', fontWeight: 600 }}>{t('Sponsored Partner')}</span>
+                          <span style={{ color: 'var(--chth-product-accent)', fontWeight: 600 }}>{t('Sponsored Partner')}</span>
                           <span className="tabular" style={{ fontFamily: 'var(--mono)', color: '#58595b' }} dir="ltr">
                             ${bidFormatted} CPC
                           </span>

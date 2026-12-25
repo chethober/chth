@@ -411,7 +411,7 @@ export function Landing({
                       <button
                         type="button"
                         className="ld-wp-btn"
-                        style={{ background: '#405bff', color: '#ffffff', borderColor: '#405bff' }}
+                        style={{ background: 'var(--chth-product-accent)', color: 'var(--chth-product-on-accent)', borderColor: 'var(--chth-product-accent)' }}
                         onClick={() => onLaunch(activeVertical, pickedModules)}
                       >
                         {t('Deploy this preset')}
@@ -425,7 +425,7 @@ export function Landing({
                 <div key={`${activeVertical}-desk`} className="chth-step-enter" style={{ display: 'grid', gap: '0.75rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
                     <strong>{t('Live order queue')}</strong>
-                    <span style={{ color: '#405bff', fontWeight: 600 }}>● {t('Active')}</span>
+                    <span style={{ color: 'var(--chth-product-accent)', fontWeight: 600 }}>● {t('Active')}</span>
                   </div>
                   <div className="ld-wp-rows">
                     {wb.tickets.map((ticket, i) => {
@@ -454,7 +454,7 @@ export function Landing({
                   <div className="ld-wp-rows">
                     <div className="ld-wp-row">
                       <span>{t('Cash / Clearing DR')}</span>
-                      <strong className="tabular" style={{ fontFamily: 'var(--mono)', color: '#405bff' }} dir="ltr">
+                      <strong className="tabular" style={{ fontFamily: 'var(--mono)', color: 'var(--chth-product-accent)' }} dir="ltr">
                         +{currencyLabel(128400)}
                       </strong>
                     </div>
@@ -473,7 +473,7 @@ export function Landing({
                     </div>
                   </div>
                   <div className="ld-wp-partner">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: '#405bff', fontWeight: 600 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--chth-product-accent)', fontWeight: 600 }}>
                       <span>{t('Quiet partner card (ad.chth.xyz)')}</span>
                       <span dir="ltr">{wb.adNote}</span>
                     </div>

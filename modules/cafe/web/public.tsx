@@ -362,8 +362,21 @@ export default function CafePublicPanel({
                 soldOut={!item.is_available}
                 soldOutLabel={t.sold_out}
                 addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                quantity={Array.isArray(item.variants) && item.variants.length > 0 ? 0 : cart.filter((c) => String(c.item.id) === String(item.id)).reduce((sum, c) => sum + c.quantity, 0)}
+                quantityLabel={digits(cart.filter((c) => String(c.item.id) === String(item.id)).reduce((sum, c) => sum + c.quantity, 0))}
+                decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+                increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
                 onOpen={() => openDetail(item)}
                 onAdd={() => quickAdd(item)}
+                onQuantityChange={(next) => {
+                  const key = `${item.id}::`;
+                  setCart((prev) => {
+                    if (next <= 0) return prev.filter((c) => c.key !== key);
+                    const idx = prev.findIndex((c) => c.key === key);
+                    if (idx < 0) return prev;
+                    return prev.map((c, i) => (i === idx ? { ...c, quantity: next } : c));
+                  });
+                }}
               />
             ))}
           </div>

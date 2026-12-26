@@ -226,7 +226,36 @@ export default function Catalog() {
           </Card>
         </WorkspaceShell>
       ) : section === 'public' ? (
-        <StorefrontShell businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}>
+        <StorefrontShell
+          businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}
+          nav={[
+            { path: '/', label: locale === 'fa' ? 'خانه' : 'Home', active: true },
+            { path: '/menu', label: locale === 'fa' ? 'منو' : 'Menu' },
+            { path: '/contact', label: locale === 'fa' ? 'تماس' : 'Contact' },
+          ]}
+          isOpen
+          openLabel={locale === 'fa' ? 'باز است' : 'Open'}
+          closedLabel={locale === 'fa' ? 'بسته است' : 'Closed'}
+          cartCount={demoQty}
+          cartLabel={locale === 'fa' ? 'سبد خرید' : 'Cart'}
+          onCartClick={() => setDemoSheetOpen(true)}
+          searchLabel={locale === 'fa' ? 'جستجو' : 'Search'}
+          onSearch={() => setDemoSheetOpen(true)}
+          footer={{
+            businessName: locale === 'fa' ? 'کافه نمونه' : 'Sample cafe',
+            tagline: locale === 'fa' ? 'قهوه تازه و فضای گرم محله' : 'Fresh coffee and a warm neighborhood counter',
+            hoursSummary: locale === 'fa' ? 'امروز ۰۹:۰۰ تا ۲۲:۰۰' : 'Today 09:00–22:00',
+            linksLabel: locale === 'fa' ? 'دسترسی سریع' : 'Quick links',
+            contactLabel: locale === 'fa' ? 'تماس و نشانی' : 'Contact',
+            links: [
+              { path: '/', label: locale === 'fa' ? 'خانه' : 'Home' },
+              { path: '/menu', label: locale === 'fa' ? 'منو' : 'Menu' },
+            ],
+            address: locale === 'fa' ? 'تهران، کریمخان' : 'Karimkhan, Tehran',
+            phone: '02100000000',
+            attribution: locale === 'fa' ? 'قدرت‌گرفته از CHTH' : 'Powered by CHTH',
+          }}
+        >
           <StorefrontHero
             businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}
             eyebrow={locale === 'fa' ? 'رستری و کافه محله' : 'Neighborhood roastery'}

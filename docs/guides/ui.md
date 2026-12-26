@@ -21,7 +21,7 @@ Vazirmatn is self-hosted (`packages/ui/src/styles/fonts`, OFL). Persian digits, 
 
 ## Visual language (warm editorial craft)
 
-`@chth/ui` keeps the neighborhood warmth — cream paper (`#faf5ec` / `#fffdf8` cards / `#efe5d5` bands) in light mode and roasted espresso (`#16110e` / `#241c17` cards / `#1c1612` bands) in dark mode — and raises the craft to a premium product: tonal surface layers, `1px` warm hairlines, soft physically grounded shadows on floating chrome only, self-hosted **Vazirmatn** display headings (`--chth-leading-display: 1.08`, `--chth-tracking-display: 0` in RTL so connected Persian glyphs never clip), and restrained brand amber (`#f5b83d` / `#7a4e00` ink on light). Public pages breathe on unboxed editorial bands. Admin and Daily stay dense and calm, with the same tokens.
+`@chth/ui` keeps the neighborhood warmth — cream paper (`#faf5ec` / `#fffdf8` cards / `#efe5d5` bands) in light mode and roasted espresso (`#16110e` / `#241c17` cards / `#1c1612` bands) in dark mode — and raises the craft to a premium product: tonal surface layers, `1px` warm hairlines, soft physically grounded shadows on floating chrome only, self-hosted **Vazirmatn** display headings (`--chth-leading-display: 1.08`, `--chth-tracking-display: 0` in RTL so connected Persian glyphs never clip), and restrained brand amber (`#f5b83d` / `#7a4e00` ink on light). Public pages breathe on unboxed editorial bands, with a frosted sticky navbar, a mobile tab bar, and a grounded business footer. Admin and Daily stay dense and calm, with the same tokens.
 
 ## Tokens, motion, and surfaces
 

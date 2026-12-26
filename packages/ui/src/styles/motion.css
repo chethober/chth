@@ -140,7 +140,7 @@ button.ws-stat:active,
   inset-inline-start: var(--sf-rail-x, 0px);
   inline-size: var(--sf-rail-w, 0px);
   border-radius: var(--chth-radius-full);
-  background: var(--sf-ink, var(--chth-fg));
+  background: var(--sf-accent-fill, var(--chth-accent));
   pointer-events: none;
   z-index: 0;
 }
@@ -151,7 +151,7 @@ button.ws-stat:active,
 .sf-rail.is-ready .sf-rail-chip[aria-pressed="true"] {
   background: transparent;
   border-color: transparent;
-  color: var(--sf-bg, var(--chth-surface));
+  color: var(--sf-accent-ink, var(--chth-on-accent));
   box-shadow: none;
 }
 

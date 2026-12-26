@@ -4,6 +4,7 @@ import {
   Button,
   CategoryRail,
   CheckoutSheet,
+  Dialog,
   Field,
   Input,
   ItemDetailSheet,
@@ -20,7 +21,7 @@ import {
   useLocale,
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
-import { Calendar, Clock, MapPin, Moon, Phone, Search, Star, Sun } from 'lucide-react';
+import { Calendar, Clock, Dumbbell, Home, MapPin, Moon, Phone, Search, ShoppingBag, Star, Store, Sun, UtensilsCrossed } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 import {
   parseEnabledModules,
@@ -101,6 +102,8 @@ export default function PublicSurface({
   const [paymentProvider, setPaymentProvider] = useState<PaymentProviderId>('zarinpal');
   const [cart, setCart] = useState<{ item: CatalogItem; quantity: number; note?: string }[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const [customerName, setCustomerName] = useState('');
   const [guestNote, setGuestNote] = useState('');
   const [orderDone, setOrderDone] = useState<string | null>(null);
@@ -188,6 +191,17 @@ export default function PublicSurface({
         );
       }
       return [...prev, { item, quantity, note }];
+    });
+  };
+
+  const cartQty = (itemId: string) => cart.find((c) => c.item.id === itemId)?.quantity ?? 0;
+
+  const setCartQty = (item: CatalogItem, next: number) => {
+    setCart((prev) => {
+      if (next <= 0) return prev.filter((c) => c.item.id !== item.id);
+      const idx = prev.findIndex((c) => c.item.id === item.id);
+      if (idx < 0) return [...prev, { item, quantity: next }];
+      return prev.map((c, i) => (i === idx ? { ...c, quantity: next } : c));
     });
   };
 
@@ -359,12 +373,37 @@ export default function PublicSurface({
     ...(enabledModules.includes('gym') ? [{ path: '/gym', label: lang === 'fa' ? 'باشگاه' : 'Gym', active: isGymRoute }] : []),
     ...(enabledModules.includes('service') ? [{ path: '/book', label: lang === 'fa' ? 'رزرو نوبت' : 'Book', active: bookingOnlyRoute }] : []),
     ...(enabledModules.includes('store') ? [{ path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isStoreRoute }] : []),
-    { path: '/track', label: lang === 'fa' ? 'پیگیری' : 'Track', active: isTrackRoute },
-    { path: '/about', label: bt.navAbout, active: pathname === '/about' },
     { path: '/contact', label: bt.navContact, active: pathname === '/contact' },
-    { path: '/feedback', label: bt.navFeedback, active: pathname === '/feedback' },
-    { path: '/partnership', label: bt.navPartnership, active: pathname === '/partnership' },
   ];
+
+  const tabLinks = [
+    { path: '/', label: lang === 'fa' ? 'خانه' : 'Home', active: pathname === '/', icon: <Home width={18} height={18} /> },
+    ...(enabledModules.includes('cafe') ? [{ path: '/menu', label: lang === 'fa' ? 'منو' : 'Menu', active: isMenuRoute, icon: <UtensilsCrossed width={18} height={18} /> }] : []),
+    ...(enabledModules.includes('store') ? [{ path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isStoreRoute, icon: <Store width={18} height={18} /> }] : []),
+    ...(enabledModules.includes('service') ? [{ path: '/book', label: lang === 'fa' ? 'نوبت' : 'Book', active: bookingOnlyRoute, icon: <Calendar width={18} height={18} /> }] : []),
+    ...(enabledModules.includes('gym') ? [{ path: '/gym', label: lang === 'fa' ? 'باشگاه' : 'Gym', active: isGymRoute, icon: <Dumbbell width={18} height={18} /> }] : []),
+    { path: '#cart', label: lang === 'fa' ? 'سبد' : 'Cart', active: checkoutOpen, icon: <ShoppingBag width={18} height={18} /> },
+  ].slice(0, 5);
+
+  const todayHour = branding?.hours?.find((h) => Number(h.weekday) === new Date().getDay());
+  const hoursSummary = todayHour
+    ? (Number(todayHour.is_closed)
+      ? (lang === 'fa' ? 'امروز تعطیل است' : 'Closed today')
+      : (lang === 'fa'
+        ? `امروز ${formatDigits(`${todayHour.open_time} تا ${todayHour.close_time}`, lang)}`
+        : `Today ${todayHour.open_time}–${todayHour.close_time}`))
+    : undefined;
+  const social = branding?.profile?.social ?? {};
+  const socialLinks = [
+    social.instagram ? { label: lang === 'fa' ? 'اینستاگرام' : 'Instagram', href: social.instagram.startsWith('http') ? social.instagram : `https://instagram.com/${social.instagram.replace(/^@/, '')}` } : null,
+    social.telegram ? { label: lang === 'fa' ? 'تلگرام' : 'Telegram', href: social.telegram.startsWith('http') ? social.telegram : `https://t.me/${social.telegram.replace(/^@/, '')}` } : null,
+    social.website ? { label: lang === 'fa' ? 'وب‌سایت' : 'Website', href: social.website } : null,
+  ].filter((item): item is { label: string; href: string } => Boolean(item));
+  const footerAddress = [settings?.address, settings?.city].filter(Boolean).join(lang === 'fa' ? '، ' : ', ');
+  const mapQuery = encodeURIComponent(footerAddress);
+  const searchHits = searchQuery.trim()
+    ? items.filter((item) => item.is_active !== 0 && `${item.name} ${item.description || ''}`.toLowerCase().includes(searchQuery.trim().toLowerCase())).slice(0, 8)
+    : [];
 
   const heroModuleActions = (): { path: string; label: string }[] => {
     const out: { path: string; label: string }[] = [];
@@ -511,8 +550,13 @@ export default function PublicSurface({
                 soldOut={!item.is_in_stock}
                 soldOutLabel={lang === 'fa' ? 'ناموجود' : 'Sold out'}
                 addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                quantity={cartQty(item.id)}
+                quantityLabel={formatNumber(cartQty(item.id), locale)}
+                decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+                increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
                 onOpen={() => openHomeDetail(item)}
                 onAdd={() => addToCart(item)}
+                onQuantityChange={(next) => setCartQty(item, next)}
               />
             ))}
           </div>
@@ -563,8 +607,13 @@ export default function PublicSurface({
                 soldOut={!item.is_in_stock}
                 soldOutLabel={lang === 'fa' ? 'ناموجود' : 'Sold out'}
                 addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                quantity={cartQty(item.id)}
+                quantityLabel={formatNumber(cartQty(item.id), locale)}
+                decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+                increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
                 onOpen={() => openHomeDetail(item)}
                 onAdd={() => addToCart(item)}
+                onQuantityChange={(next) => setCartQty(item, next)}
               />
             ))}
           </div>
@@ -784,15 +833,40 @@ export default function PublicSurface({
       businessName={businessName}
       logoUrl={settings?.logo_url}
       nav={navLinks}
+      tabs={tabLinks}
       onNavigate={navigate}
       skipLabel={lang === 'fa' ? 'پرش به محتوا' : 'Skip to content'}
+      isOpen={isOpenNow}
+      openLabel={lang === 'fa' ? 'باز است' : 'Open'}
+      closedLabel={lang === 'fa' ? 'بسته است' : 'Closed'}
+      cartCount={cartCount}
+      cartCountLabel={formatNumber(cartCount, locale)}
+      cartLabel={lang === 'fa' ? 'سبد خرید' : 'Cart'}
+      onCartClick={() => setCheckoutOpen(true)}
+      searchLabel={lang === 'fa' ? 'جستجو' : 'Search'}
+      onSearch={() => setSearchOpen(true)}
+      footer={{
+        businessName,
+        tagline: settings?.tagline || undefined,
+        hoursSummary,
+        linksLabel: lang === 'fa' ? 'دسترسی سریع' : 'Quick links',
+        contactLabel: lang === 'fa' ? 'تماس و نشانی' : 'Contact',
+        mapLabel: lang === 'fa' ? 'نقشه' : 'Map',
+        links: [
+          ...navLinks.map((link) => ({ path: link.path, label: link.label })),
+          { path: '/track', label: lang === 'fa' ? 'پیگیری سفارش' : 'Track order' },
+          { path: '/about', label: bt.navAbout },
+        ],
+        address: footerAddress || undefined,
+        phone: settings?.contact_phone || social.phone || undefined,
+        mapHref: mapQuery ? `https://maps.google.com/?q=${mapQuery}` : undefined,
+        social: socialLinks,
+        attribution: lang === 'fa' ? 'قدرت‌گرفته از CHTH' : 'Powered by CHTH',
+        attributionHref: 'https://chth.app',
+        copyright: `© ${new Date().getFullYear()} ${businessName}`,
+      }}
       controls={
         <>
-          <a href="/api/auth/chth/start" className="sf-nav-link" style={{ color: 'var(--sf-accent)' }}>
-            {lang === 'fa' ? 'ورود با CHTH ID' : 'CHTH ID'}
-          </a>
-          <a href={surfaceUrl('daily')} className="sf-nav-link">{lang === 'fa' ? 'پیشخوان' : 'Daily'}</a>
-          <a href={surfaceUrl('admin')} className="sf-nav-link">{lang === 'fa' ? 'مدیریت' : 'Admin'}</a>
           <button
             type="button"
             className="sf-pill-btn"
@@ -803,7 +877,7 @@ export default function PublicSurface({
           </button>
           <button
             type="button"
-            className="sf-pill-btn"
+            className="sf-icon-btn"
             aria-label={theme === 'dark' ? (lang === 'fa' ? 'حالت روشن' : 'Switch to light theme') : (lang === 'fa' ? 'حالت تیره' : 'Switch to dark theme')}
             onClick={onToggleTheme}
           >
@@ -812,6 +886,41 @@ export default function PublicSurface({
         </>
       }
     >
+      <Dialog
+        open={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        title={lang === 'fa' ? 'جستجو در منو و فروشگاه' : 'Search menu and store'}
+      >
+        <div style={{ display: 'grid', gap: 12 }}>
+          <Input
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={lang === 'fa' ? 'نام آیتم را بنویسید…' : 'Type an item name…'}
+            autoComplete="off"
+          />
+          {searchHits.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className="sf-pill-btn"
+              style={{ justifyContent: 'space-between' }}
+              onClick={() => {
+                setSearchOpen(false);
+                if (item.item_type === 'physical') navigate('/store');
+                else if (item.item_type === 'service' || item.item_type === 'bookable') navigate('/book');
+                else navigate('/menu');
+              }}
+            >
+              <span>{item.name}</span>
+              <span className="sf-price">{money(item.base_price)}</span>
+            </button>
+          ))}
+          {searchQuery.trim() && searchHits.length === 0 && (
+            <p style={{ margin: 0, color: 'var(--sf-muted)' }}>{lang === 'fa' ? 'چیزی پیدا نشد.' : 'No matches.'}</p>
+          )}
+        </div>
+      </Dialog>
+
       {draftPreview && (
         <Notice tone="warning">
           {lang === 'fa'

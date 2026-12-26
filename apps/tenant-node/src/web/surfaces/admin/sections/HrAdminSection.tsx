@@ -167,9 +167,9 @@ export function HrAdminSection({
           </Button>
         }
       >
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div style={{ display: 'grid', gap: 10 }}>
           {staff.map((s) => (
-            <div key={s.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
+            <div key={s.id} className="ws-row-card">
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <strong>{s.name}</strong>
@@ -178,20 +178,20 @@ export function HrAdminSection({
                     {s.status === 'inactive' ? tr('Inactive') : tr('Active')}
                   </Badge>
                 </div>
-                <div style={{ fontSize: 12, opacity: 0.75, marginTop: 2 }}>
+                <div style={{ fontSize: 12, color: 'var(--ws-muted)', marginTop: 2 }}>
                   {tr(`Commission: ${s.commission_type}`)} {formatNumber(Number(s.commission_rate || 0), locale)}
                   {s.hourly_rate ? ` · ${tr('Hourly rate')}: ${formatMoney(Number(s.hourly_rate), { currency, locale })}` : ''}
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                <Button variant="ghost" size="sm" icon={<KeyRound width={14} height={14} />} onClick={() => openEdit(s)}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                <Button variant="ghost" size="sm" icon={<KeyRound width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(s)}>
                   {tr('Set PIN')}
                 </Button>
-                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} />} onClick={() => openEdit(s)}>
+                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(s)}>
                   {tr('Edit')}
                 </Button>
-                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} />} onClick={() => setDeleteTarget(s)}>
+                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(s)}>
                   {tr('Delete')}
                 </Button>
               </div>

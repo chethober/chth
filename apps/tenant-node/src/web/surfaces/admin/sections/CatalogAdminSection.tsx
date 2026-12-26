@@ -206,14 +206,14 @@ export function CatalogAdminSection({
           </Field>
         </div>
 
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div style={{ display: 'grid', gap: 10 }}>
           {visibleItems.map((item) => (
-            <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
+            <div key={item.id} className="ws-row-card">
               <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
                 {item.image_url ? (
-                  <img src={item.image_url} alt={item.name} style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
+                  <img src={item.image_url} alt={item.name} style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', flexShrink: 0, border: 'var(--chth-border-ink) solid var(--chth-ink-border)' }} />
                 ) : (
-                  <div style={{ width: 48, height: 48, borderRadius: 10, border: '1px solid var(--chth-line)', flexShrink: 0 }} />
+                  <div style={{ width: 48, height: 48, borderRadius: 10, border: 'var(--chth-border-ink) dashed var(--chth-ink-border)', background: 'var(--ws-sunken)', flexShrink: 0 }} aria-hidden="true" />
                 )}
                 <div style={{ minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -222,21 +222,21 @@ export function CatalogAdminSection({
                     {!item.is_in_stock && <Badge tone="danger">{tr('Out of stock')}</Badge>}
                     {item.is_active === 0 && <Badge>{tr('Hidden')}</Badge>}
                   </div>
-                  <div style={{ fontSize: 12, opacity: 0.75 }}>
+                  <div style={{ fontSize: 12, color: 'var(--ws-muted)' }}>
                     {categoryNameById.get(item.category_id) || item.category_id}
                     {item.description ? ` · ${item.description}` : ''}
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <span className="tabular" style={{ fontWeight: 600 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span className="tabular" style={{ fontWeight: 700 }}>
                   {formatMoney(item.base_price, { currency, locale })}
                 </span>
-                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} />} onClick={() => openEdit(item)}>
+                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(item)}>
                   {tr('Edit')}
                 </Button>
-                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} />} onClick={() => setDeleteTarget(item)}>
+                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(item)}>
                   {tr('Delete')}
                 </Button>
               </div>

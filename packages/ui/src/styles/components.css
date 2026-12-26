@@ -12,6 +12,21 @@
   line-height: 1.5;
   padding: 2rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
 }
+.chth-footer__tenant {
+  display: grid;
+  gap: var(--chth-space-20);
+  grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr));
+  margin: 0 auto var(--chth-space-20);
+  max-width: 64rem;
+}
+.chth-footer__tenant strong { display: block; font-family: var(--chth-font-display); font-size: var(--chth-text-16); }
+.chth-footer__tenant h2 { font-size: var(--chth-text-13); margin: 0 0 var(--chth-space-8); }
+.chth-footer__tenant p { margin: var(--chth-space-8) 0 0; opacity: 0.72; }
+.chth-footer__hours { opacity: 1 !important; font-weight: 600; }
+.chth-footer__tenant a, .chth-footer__tenant nav { display: block; }
+.chth-footer__tenant a { color: inherit; margin-top: var(--chth-space-8); opacity: 0.72; text-align: start; text-decoration: none; }
+.chth-footer__tenant a[dir="ltr"] { unicode-bidi: isolate; direction: ltr; text-align: start; }
+@media (max-width: 767px) { .chth-footer__tenant { grid-template-columns: 1fr; } }
 .chth-footer__cta {
   align-items: center;
   display: flex;
@@ -442,6 +457,50 @@
   z-index: 2;
 }
 .chth-nav__logo svg { height: 1.55rem; width: 3.4rem; }
+.chth-nav__logo img, .chth-nav__mark {
+  border-radius: var(--chth-radius-full);
+  display: grid;
+  height: 1.75rem;
+  object-fit: cover;
+  place-items: center;
+  width: 1.75rem;
+}
+.chth-nav__mark {
+  background: var(--chth-product-accent);
+  color: var(--chth-product-on-accent);
+  font-size: var(--chth-text-13);
+  font-weight: 700;
+}
+.chth-nav__status {
+  color: var(--chth-nav-muted);
+  display: block;
+  font-size: var(--chth-text-11);
+  letter-spacing: 0;
+}
+.chth-nav__status.is-open { color: var(--chth-success-text, var(--chth-success)); }
+.chth-nav__links {
+  align-items: center;
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--chth-space-4);
+  justify-content: flex-end;
+  min-width: 0;
+  overflow-x: auto;
+}
+.chth-nav__links a {
+  border-radius: var(--chth-radius-full);
+  color: var(--chth-nav-muted);
+  font-size: var(--chth-text-13);
+  font-weight: 600;
+  padding: var(--chth-space-4) var(--chth-space-10);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.chth-nav__links a[aria-current="page"] {
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  color: var(--chth-nav-ink);
+}
+@media (max-width: 767px) { .chth-nav__links { display: none; } }
 .chth-nav__icon, .chth-nav .chth-lang-menu > summary {
   align-items: center;
   background: transparent;
@@ -634,7 +693,30 @@
   transition: inset var(--chth-glass-dur) var(--chth-glass-ease);
   z-index: -2;
 }
-.chth-tabs [data-chth-tab] { background: none; border: 0; border-radius: var(--chth-radius-full); cursor: pointer; flex: 1 1 0; position: relative; z-index: 1; }
+.chth-tabs [data-chth-tab] {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--chth-radius-full);
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  font: inherit;
+  font-size: var(--chth-text-11);
+  font-weight: 600;
+  gap: 2px;
+  justify-content: center;
+  min-width: 0;
+  padding: var(--chth-space-8) var(--chth-space-4);
+  position: relative;
+  text-decoration: none;
+  z-index: 1;
+}
+.chth-tabs__icon { display: grid; place-items: center; }
+.chth-tabs [data-chth-tab][aria-current="page"],
+.chth-tabs [data-chth-tab].is-active { color: var(--chth-nav-ink, currentColor); }
 .chth-tabs [data-chth-tab] > * { transition: transform var(--chth-glass-dur) var(--chth-glass-ease), opacity var(--chth-dur-200) ease; }
 .chth-tabs__glider {
   background: color-mix(in srgb, currentColor 13%, transparent);
@@ -1008,7 +1090,7 @@
   display: inline-flex;
   font: inherit;
   font-size: var(--chth-text-14);
-  font-weight: 600;
+  font-weight: 700;
   gap: var(--chth-space-8);
   justify-content: center;
   height: var(--chth-btn-h);
@@ -1018,7 +1100,7 @@
   text-decoration: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: background-color var(--chth-dur-150) ease, border-color var(--chth-dur-150) ease, color var(--chth-dur-150) ease, transform var(--chth-dur-100) var(--chth-ease-out), opacity var(--chth-dur-150) ease;
+  transition: background-color var(--chth-dur-150) var(--chth-ease-out), border-color var(--chth-dur-150) var(--chth-ease-out), color var(--chth-dur-150) var(--chth-ease-out), box-shadow var(--chth-dur-100) var(--chth-ease-out), transform var(--chth-dur-100) var(--chth-ease-out), opacity var(--chth-dur-150) ease;
   white-space: nowrap;
 }
 .chth-btn--sm { --chth-btn-h: var(--chth-space-32); font-size: var(--chth-text-13); gap: var(--chth-space-6); padding: 0 var(--chth-space-12); }
@@ -1028,26 +1110,26 @@
 .chth-btn__icon { display: inline-grid; flex: none; place-items: center; }
 .chth-btn__icon svg, .chth-btn > svg { flex: none; height: 1.1em; width: 1.1em; }
 .chth-btn--icon .chth-btn__icon svg { height: 1.2em; width: 1.2em; }
-.chth-btn--primary { background: var(--chth-product-accent); color: var(--chth-product-on-accent); }
-.chth-btn--secondary { background: var(--chth-field-bg); border-color: var(--chth-field-line); }
-.chth-btn--ghost { background: transparent; }
-.chth-btn--danger, .chth-btn--solid.chth-btn--danger { background: var(--chth-danger-fill); color: var(--chth-on-danger); }
-.chth-btn--solid.chth-btn--success { background: var(--chth-success-fill); color: var(--chth-on-success); }
-.chth-btn--solid.chth-btn--warning { background: var(--chth-warning-fill); color: var(--chth-on-warning); }
-.chth-btn--solid.chth-btn--info { background: var(--chth-telegram-fill); color: var(--chth-on-telegram); }
-.chth-btn--solid.chth-btn--neutral { background: var(--chth-fg); color: var(--chth-surface); }
-.chth-btn--soft.chth-btn--accent { background: color-mix(in srgb, var(--chth-accent) 18%, transparent); color: var(--chth-accent-text); }
-.chth-btn--soft.chth-btn--danger { background: var(--chth-danger-soft); color: var(--chth-danger-text); }
-.chth-btn--soft.chth-btn--success { background: var(--chth-success-soft); color: var(--chth-success-text); }
-.chth-btn--soft.chth-btn--warning { background: color-mix(in srgb, var(--chth-warning-fill) 22%, transparent); color: var(--chth-warning-text); }
-.chth-btn--soft.chth-btn--info { background: var(--chth-telegram-soft); color: var(--chth-info-text); }
-.chth-btn--outline { background: var(--chth-field-bg); border-color: var(--chth-field-line); color: inherit; }
+.chth-btn--primary { background: var(--chth-product-accent); border-color: transparent; color: var(--chth-product-on-accent); }
+.chth-btn--secondary { background: var(--chth-surface-card, var(--chth-field-bg)); border-color: var(--chth-ink-border); }
+.chth-btn--ghost { background: transparent; border-color: transparent; font-weight: 600; }
+.chth-btn--danger, .chth-btn--solid.chth-btn--danger { background: var(--chth-danger-fill); border-color: transparent; color: var(--chth-on-danger); }
+.chth-btn--solid.chth-btn--success { background: var(--chth-success-fill); border-color: transparent; color: var(--chth-on-success); }
+.chth-btn--solid.chth-btn--warning { background: var(--chth-warning-fill); border-color: transparent; color: var(--chth-on-warning); }
+.chth-btn--solid.chth-btn--info { background: var(--chth-telegram-fill); border-color: transparent; color: var(--chth-on-telegram); }
+.chth-btn--solid.chth-btn--neutral { background: var(--chth-fg); border-color: transparent; color: var(--chth-surface); }
+.chth-btn--soft.chth-btn--accent { background: color-mix(in srgb, var(--chth-accent) 20%, transparent); border-color: color-mix(in srgb, var(--chth-accent-text) 30%, transparent); color: var(--chth-accent-text); }
+.chth-btn--soft.chth-btn--danger { background: var(--chth-danger-soft); border-color: color-mix(in srgb, var(--chth-danger-text) 28%, transparent); color: var(--chth-danger-text); }
+.chth-btn--soft.chth-btn--success { background: var(--chth-success-soft); border-color: color-mix(in srgb, var(--chth-success-text) 28%, transparent); color: var(--chth-success-text); }
+.chth-btn--soft.chth-btn--warning { background: color-mix(in srgb, var(--chth-warning-fill) 22%, transparent); border-color: color-mix(in srgb, var(--chth-warning-text) 28%, transparent); color: var(--chth-warning-text); }
+.chth-btn--soft.chth-btn--info { background: var(--chth-telegram-soft); border-color: color-mix(in srgb, var(--chth-info-text) 28%, transparent); color: var(--chth-info-text); }
+.chth-btn--outline { background: var(--chth-surface-card, var(--chth-field-bg)); border-color: var(--chth-ink-border); color: inherit; }
 .chth-btn--ghost.chth-btn--danger { background: transparent; color: var(--chth-danger-text); }
 .chth-btn--ghost.chth-btn--accent { color: var(--chth-accent-text); }
 .chth-btn[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--chth-danger-text); }
 .chth-btn:active:not(:disabled) { transform: scale(0.97); }
 .chth-btn:focus-visible { outline: var(--chth-focus-width) solid var(--chth-focus); outline-offset: var(--chth-focus-offset); }
-.chth-btn:disabled { background: var(--chth-disabled-bg); border-color: transparent; color: var(--chth-disabled-fg); cursor: not-allowed; }
+.chth-btn:disabled { background: var(--chth-disabled-bg); border-color: transparent; box-shadow: none; color: var(--chth-disabled-fg); cursor: not-allowed; }
 .chth-btn.is-loading { cursor: progress; opacity: 1; }
 .chth-btn.is-loading > * { visibility: hidden; }
 .chth-btn.is-loading::after {
@@ -1065,9 +1147,9 @@
 @keyframes chth-spin { to { transform: rotate(360deg); } }
 @media (hover: hover) and (pointer: fine) {
   .chth-btn--primary:hover:not(:disabled) { background: var(--chth-product-accent-hover); }
-  .chth-btn--secondary:hover:not(:disabled) { background: color-mix(in srgb, currentColor 9%, transparent); }
+  .chth-btn--secondary:hover:not(:disabled), .chth-btn--outline:hover:not(:disabled) { background: color-mix(in srgb, currentColor 6%, var(--chth-surface-card, transparent)); border-color: var(--chth-ink-border-strong); }
   .chth-btn--ghost:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
-  .chth-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--chth-danger-fill) 82%, var(--chth-ink)); }
+  .chth-btn--danger:hover:not(:disabled) { background: color-mix(in srgb, var(--chth-danger-fill) 86%, var(--chth-ink)); }
 }
 /* Copied: the icon turns into a tick for a moment */
 .chth-copy.is-done .chth-btn__icon, .chth-share.is-done .chth-btn__icon { color: var(--chth-success-text); }
@@ -1088,7 +1170,7 @@
   font-size: var(--chth-field-font);
   height: var(--chth-field-h);
   padding: var(--chth-space-10) var(--chth-space-12);
-  transition: border-color var(--chth-dur-150) ease, box-shadow var(--chth-dur-150) ease, background-color var(--chth-dur-150) ease;
+  transition: border-color var(--chth-dur-150) var(--chth-ease-out), box-shadow var(--chth-dur-150) var(--chth-ease-out), background-color var(--chth-dur-150) var(--chth-ease-out);
   width: 100%;
 }
 .chth-textarea { height: auto; line-height: 1.5; min-height: calc(var(--chth-field-h) * 2); resize: vertical; }
@@ -1120,7 +1202,8 @@
 
 /* ---- Segmented control ---- */
 .chth-seg {
-  background: color-mix(in srgb, currentColor 7%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  border: 1px solid var(--chth-ink-border);
   border-radius: var(--chth-seg-radius);
   display: inline-flex;
   gap: var(--chth-space-2);
@@ -1134,7 +1217,7 @@
   background: var(--chth-product-accent);
   border-radius: calc(var(--chth-seg-radius) - 2px);
   bottom: var(--chth-space-4);
-  box-shadow: var(--chth-shadow-sm);
+  box-shadow: none;
   inset-inline-start: var(--chth-seg-x, 0px);
   inline-size: var(--chth-seg-w, 0px);
   opacity: 0;
@@ -1340,26 +1423,28 @@
 .chth-badge {
   --chth-badge-tone: currentColor;
   align-items: center;
-  background: color-mix(in srgb, var(--chth-badge-tone) 14%, transparent);
+  background: color-mix(in srgb, var(--chth-badge-tone) 15%, transparent);
+  border: 1px solid color-mix(in srgb, var(--chth-badge-tone) 28%, transparent);
   border-radius: var(--chth-badge-radius);
   color: var(--chth-badge-tone);
   display: inline-flex;
   font-size: var(--chth-text-12);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 700;
   gap: var(--chth-space-6);
   line-height: 1;
   min-height: var(--chth-space-22);
-  padding: 0 var(--chth-space-8);
+  padding: 2px var(--chth-space-8);
   white-space: nowrap;
 }
-.chth-badge--accent { --chth-badge-tone: var(--chth-product-accent); --chth-badge-fill: var(--chth-product-accent); --chth-badge-on: var(--chth-product-on-accent); }
+.chth-badge--accent { --chth-badge-tone: var(--chth-accent-text); --chth-badge-fill: var(--chth-accent); --chth-badge-on: var(--chth-on-accent); }
 .chth-badge--success { --chth-badge-tone: var(--chth-success-text); --chth-badge-fill: var(--chth-success-fill); --chth-badge-on: var(--chth-on-success); }
 .chth-badge--warning { --chth-badge-tone: var(--chth-warning-text); --chth-badge-fill: var(--chth-warning-fill); --chth-badge-on: var(--chth-on-warning); }
 .chth-badge--danger { --chth-badge-tone: var(--chth-danger-text); --chth-badge-fill: var(--chth-danger-fill); --chth-badge-on: var(--chth-on-danger); }
 .chth-badge--info { --chth-badge-tone: var(--chth-info-text); --chth-badge-fill: var(--chth-telegram-fill); --chth-badge-on: var(--chth-on-telegram); }
-.chth-badge--neutral { --chth-badge-tone: currentColor; background: color-mix(in srgb, currentColor 9%, transparent); }
-.chth-badge--solid { background: var(--chth-badge-fill, var(--chth-badge-tone)); color: var(--chth-badge-on, var(--chth-on-solid)); }
+.chth-badge--neutral { --chth-badge-tone: currentColor; background: color-mix(in srgb, currentColor 8%, transparent); border-color: var(--chth-ink-border); }
+.chth-badge--solid { background: var(--chth-badge-fill, var(--chth-badge-tone)); border-color: var(--chth-ink-border-strong); color: var(--chth-badge-on, var(--chth-on-solid)); }
+.chth-badge--sticker { border-color: var(--chth-ink-border); }
 .chth-badge__dot { background: currentColor; border-radius: var(--chth-radius-full); height: 6px; width: 6px; }
 
 /* ---- Chip ---- */
@@ -1731,8 +1816,8 @@ html[data-theme="light"] .chth-auth__legal a:hover { color: var(--chth-ink); }
 .chth-combo__list [role="option"] { border-radius: var(--chth-radius-sm); cursor: pointer; padding: var(--chth-space-8) var(--chth-space-10); }
 .chth-combo__list [role="option"]:hover, .chth-combo__list [role="option"]:focus { background: color-mix(in srgb, currentColor 8%, transparent); }
 .chth-combo__empty { color: var(--chth-muted); margin: 0; }
-.chth-drawer { inset-inline-end: 0; inset-inline-start: auto; margin: 0; max-height: 100dvh; height: 100dvh; width: min(24rem, 100vw); }
-.chth-card { background: var(--chth-surface-raised); border: 1px solid var(--chth-line); border-radius: var(--chth-radius-lg); display: grid; overflow: hidden; }
+.chth-drawer { border-inline-start: 1px solid var(--chth-line); height: 100dvh; inset-inline-end: 0; inset-inline-start: auto; margin: 0; max-height: 100dvh; overscroll-behavior: contain; width: min(26rem, 100vw); }
+.chth-card { background: var(--chth-surface-card, var(--chth-surface-raised)); border: 1px solid var(--chth-line); border-radius: var(--chth-radius-lg); display: grid; overflow: hidden; }
 .chth-card__body, .chth-card__actions { padding: var(--chth-space-16); }
 .chth-card__title { font-size: var(--chth-type-lg); margin: 0 0 var(--chth-space-8); }
 .chth-card__text { color: var(--chth-muted); margin: 0; }

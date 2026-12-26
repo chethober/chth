@@ -30,6 +30,16 @@ export default function App() {
   }, [theme]);
 
   useEffect(() => {
+    const sync = () => {
+      const next = document.documentElement.getAttribute('data-theme');
+      if (next === 'light' || next === 'dark') setTheme(next);
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
     void apiJson<{ data: BusinessSettings | null }>('/api/settings')
       .then((res) => {
         if (res.data) {
@@ -68,7 +78,7 @@ export default function App() {
       ) : surface === 'desk' ? (
         <DeskSurface settings={settings} theme={theme} onToggleTheme={toggleTheme} />
       ) : (
-        <PublicSurface settings={settings} theme={theme} onToggleTheme={toggleTheme} />
+        <PublicSurface settings={settings} />
       )}
     </Suspense>
   );

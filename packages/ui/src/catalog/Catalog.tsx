@@ -253,7 +253,6 @@ export default function Catalog() {
             ],
             address: locale === 'fa' ? 'تهران، کریمخان' : 'Karimkhan, Tehran',
             phone: '02100000000',
-            attribution: locale === 'fa' ? 'قدرت‌گرفته از CHTH' : 'Powered by CHTH',
           }}
         >
           <StorefrontHero

@@ -21,7 +21,7 @@ import {
   useLocale,
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
-import { Calendar, Clock, Dumbbell, Home, MapPin, Moon, Phone, Search, ShoppingBag, Star, Store, Sun, UtensilsCrossed } from 'lucide-react';
+import { Calendar, Clock, Dumbbell, Home, MapPin, Phone, Search, ShoppingBag, Star, Store, UtensilsCrossed } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 import {
   parseEnabledModules,
@@ -74,14 +74,12 @@ function computeIsOpen(hours: BrandingBundle['hours'] | undefined): boolean | un
 
 export default function PublicSurface({
   settings,
-  theme,
-  onToggleTheme,
 }: {
   settings: BusinessSettings | null;
-  theme: 'dark' | 'light';
-  onToggleTheme: () => void;
+  theme?: 'dark' | 'light';
+  onToggleTheme?: () => void;
 }) {
-  const { locale, setLocale } = useLocale();
+  const { locale } = useLocale();
   const lang = resolveBrandingLang(locale);
   const bt = BRANDING_COPY[lang];
   const [pathname, setPathname] = useState(() => (typeof window !== 'undefined' ? window.location.pathname : '/'));
@@ -463,7 +461,6 @@ export default function PublicSurface({
           eyebrow={eyebrow}
           locationLabel={locationLabel}
           tagline={settings?.tagline || undefined}
-          shoutOut={settings?.shout_out || undefined}
           logoUrl={settings?.logo_url || undefined}
           isOpen={isOpenNow}
           openLabel={lang === 'fa' ? 'همین حالا باز است' : 'Open now'}
@@ -861,30 +858,7 @@ export default function PublicSurface({
         phone: settings?.contact_phone || social.phone || undefined,
         mapHref: mapQuery ? `https://maps.google.com/?q=${mapQuery}` : undefined,
         social: socialLinks,
-        attribution: lang === 'fa' ? 'قدرت‌گرفته از CHTH' : 'Powered by CHTH',
-        attributionHref: 'https://chth.app',
-        copyright: `© ${new Date().getFullYear()} ${businessName}`,
       }}
-      controls={
-        <>
-          <button
-            type="button"
-            className="sf-pill-btn"
-            aria-label={lang === 'fa' ? 'Switch language to English' : 'تغییر زبان به فارسی'}
-            onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}
-          >
-            {locale === 'fa' ? 'EN' : 'فا'}
-          </button>
-          <button
-            type="button"
-            className="sf-icon-btn"
-            aria-label={theme === 'dark' ? (lang === 'fa' ? 'حالت روشن' : 'Switch to light theme') : (lang === 'fa' ? 'حالت تیره' : 'Switch to dark theme')}
-            onClick={onToggleTheme}
-          >
-            {theme === 'dark' ? <Sun width={15} height={15} aria-hidden="true" /> : <Moon width={15} height={15} aria-hidden="true" />}
-          </button>
-        </>
-      }
     >
       <Dialog
         open={searchOpen}

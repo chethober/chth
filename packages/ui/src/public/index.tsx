@@ -1,5 +1,6 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
 import { Check, Coffee, MapPin, Minus, Plus, Search, ShoppingBag, Sparkles } from 'lucide-react';
+import { ChthFooter, ChthNavbar, ChthTabs, type ChthFooterTenant } from '../ChthChrome.tsx';
 import { Dialog } from '../react/Dialog.tsx';
 import { Button, Field, Input } from '../react/primitives.tsx';
 
@@ -10,93 +11,34 @@ export interface StorefrontNavLink {
   icon?: React.ReactNode;
 }
 
-export interface StorefrontFooterLink {
-  label: string;
-  path?: string;
-  href?: string;
-}
-
 export interface StorefrontFooterModel {
   businessName: string;
   tagline?: string;
   hoursSummary?: string;
-  links?: StorefrontFooterLink[];
+  links?: { label: string; path?: string; href?: string }[];
   address?: string;
   phone?: string;
   mapHref?: string;
   social?: { label: string; href: string }[];
-  attribution?: string;
-  attributionHref?: string;
-  copyright?: string;
   contactLabel?: string;
   linksLabel?: string;
   mapLabel?: string;
 }
 
-export function StorefrontFooter({
-  model,
-  onNavigate,
-}: {
-  model: StorefrontFooterModel;
-  onNavigate?: (path: string) => void;
-}) {
-  const year = new Date().getFullYear();
-  return (
-    <footer className="sf-footer">
-      <div className="sf-footer-grid">
-        <div className="sf-footer-brand">
-          <strong>{model.businessName}</strong>
-          {model.tagline && <p>{model.tagline}</p>}
-          {model.hoursSummary && <p className="sf-footer-hours">{model.hoursSummary}</p>}
-        </div>
-        {model.links && model.links.length > 0 && (
-          <nav className="sf-footer-col" aria-label={model.linksLabel || 'Links'}>
-            <h2>{model.linksLabel || 'Links'}</h2>
-            <ul>
-              {model.links.map((link) => (
-                <li key={`${link.path || link.href}-${link.label}`}>
-                  {link.path ? (
-                    <button type="button" onClick={() => onNavigate?.(link.path!)}>{link.label}</button>
-                  ) : (
-                    <a href={link.href} target={link.href?.startsWith('http') ? '_blank' : undefined} rel={link.href?.startsWith('http') ? 'noopener noreferrer' : undefined}>
-                      {link.label}
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </nav>
-        )}
-        {(model.address || model.phone || model.mapHref || (model.social && model.social.length > 0)) && (
-          <div className="sf-footer-col">
-            <h2>{model.contactLabel || 'Contact'}</h2>
-            <ul>
-              {model.address && <li>{model.address}</li>}
-              {model.phone && (
-                <li>
-                  <a href={`tel:${model.phone}`} dir="ltr">{model.phone}</a>
-                </li>
-              )}
-              {model.mapHref && (
-                <li>
-                  <a href={model.mapHref} target="_blank" rel="noopener noreferrer">{model.mapLabel || 'Map'}</a>
-                </li>
-              )}
-              {model.social?.map((item) => (
-                <li key={item.href}>
-                  <a href={item.href} target="_blank" rel="noopener noreferrer">{item.label}</a>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
-      <div className="sf-footer-meta">
-        <a href={model.attributionHref || 'https://chth.app'}>{model.attribution || 'Powered by CHTH'}</a>
-        <span>{model.copyright || `© ${year} ${model.businessName}`}</span>
-      </div>
-    </footer>
-  );
+function tenantFooter(model: StorefrontFooterModel): ChthFooterTenant {
+  return {
+    name: model.businessName,
+    tagline: model.tagline,
+    hours: model.hoursSummary,
+    links: model.links?.map((link) => ({ label: link.label, href: link.path || link.href || '/' })),
+    address: model.address,
+    phone: model.phone,
+    mapHref: model.mapHref,
+    social: model.social,
+    contactLabel: model.contactLabel,
+    linksLabel: model.linksLabel,
+    mapLabel: model.mapLabel,
+  };
 }
 
 export function StorefrontShell({
@@ -105,7 +47,6 @@ export function StorefrontShell({
   nav = [],
   tabs,
   onNavigate,
-  controls,
   skipLabel = 'Skip to content',
   isOpen,
   openLabel,
@@ -124,7 +65,6 @@ export function StorefrontShell({
   nav?: StorefrontNavLink[];
   tabs?: StorefrontNavLink[];
   onNavigate?: (path: string) => void;
-  controls?: React.ReactNode;
   skipLabel?: string;
   isOpen?: boolean;
   openLabel?: string;
@@ -138,98 +78,66 @@ export function StorefrontShell({
   footer?: StorefrontFooterModel;
   children: React.ReactNode;
 }) {
-  const [scrolled, setScrolled] = useState(false);
   const tabItems = tabs && tabs.length > 0 ? tabs : nav.slice(0, 4);
-
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const status = isOpen === undefined ? undefined : (isOpen ? openLabel : closedLabel);
 
   return (
     <div className={`sf${cartCount > 0 ? ' has-cart' : ''}`}>
       <a href="#sf-main" className="sf-skip-link">{skipLabel}</a>
-      <header className={`sf-navbar${scrolled ? ' is-scrolled' : ''}`}>
-        <div className="sf-navbar-inner">
-          <button type="button" className="sf-brand" onClick={() => onNavigate?.('/')}>
-            {logoUrl ? (
-              <img src={logoUrl} alt="" width={40} height={40} />
-            ) : (
-              <span className="sf-brand-mark" aria-hidden="true">
-                {businessName.trim().slice(0, 1) || 'C'}
-              </span>
-            )}
-            <span className="sf-brand-text">
-              <span>{businessName}</span>
-              {isOpen !== undefined && (
-                <span className={`sf-nav-status${isOpen ? ' is-open' : ''}`}>
-                  <i className="sf-open-dot" aria-hidden="true" />
-                  {isOpen ? openLabel : closedLabel}
-                </span>
-              )}
-            </span>
-          </button>
-
-          {nav.length > 0 && (
-            <nav className="sf-nav" aria-label="Site">
-              {nav.map((item) => (
-                <button
-                  key={item.path}
-                  type="button"
-                  className="sf-nav-link"
-                  aria-current={item.active ? 'page' : undefined}
-                  onClick={() => onNavigate?.(item.path)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-          )}
-
-          <div className="sf-controls">
+      <ChthNavbar
+        product="cafe"
+        flagBase=""
+        home="/"
+        brand={{ name: businessName, logoUrl, status, statusOpen: isOpen }}
+        links={nav.map((item) => ({ href: item.path, label: item.label, active: item.active }))}
+        onNavigate={onNavigate}
+        extra={
+          <>
             {onSearch && (
-              <button type="button" className="sf-icon-btn" aria-label={searchLabel} onClick={onSearch}>
-                <Search width={18} height={18} aria-hidden="true" />
+              <button type="button" className="chth-nav__icon" aria-label={searchLabel} title={searchLabel} onClick={onSearch}>
+                <Search width={16} height={16} aria-hidden="true" />
               </button>
             )}
-            {controls}
             {onCartClick && (
-              <button type="button" className="sf-icon-btn sf-cart-btn" aria-label={cartLabel} onClick={onCartClick}>
-                <ShoppingBag width={18} height={18} aria-hidden="true" />
-                {cartCount > 0 && <span className="sf-cart-badge">{cartCountLabel ?? String(cartCount)}</span>}
+              <button type="button" className="chth-nav__icon" aria-label={cartLabel} title={cartLabel} onClick={onCartClick}>
+                <ShoppingBag width={16} height={16} aria-hidden="true" />
+                {cartCount > 0 && <span className="chth-nav__badge">{cartCountLabel ?? String(cartCount)}</span>}
               </button>
             )}
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <div className="sf-inner">
         <main id="sf-main" className="sf-main">
           {children}
         </main>
-        {footer && <StorefrontFooter model={footer} onNavigate={onNavigate} />}
       </div>
 
+      {footer && (
+        <ChthFooter
+          product="cafe"
+          legal={false}
+          tenant={tenantFooter(footer)}
+          onNavigate={onNavigate}
+        />
+      )}
+
       {tabItems.length > 0 && (
-        <nav className="sf-tabbar" aria-label="Primary">
-          {tabItems.map((item) => (
-            <button
-              key={item.path}
-              type="button"
-              className="sf-tab"
-              aria-current={item.active ? 'page' : undefined}
-              onClick={() => (item.path === '#cart' ? onCartClick?.() : onNavigate?.(item.path))}
-            >
-              <span className="sf-tab-icon" aria-hidden="true">{item.icon}</span>
-              <span>{item.label}</span>
-              {item.path === '#cart' && cartCount > 0 && (
-                <span className="sf-tab-badge">{cartCountLabel ?? String(cartCount)}</span>
-              )}
-            </button>
-          ))}
-        </nav>
+        <ChthTabs
+          className="sf-tabs"
+          ariaLabel="Primary"
+          onSelect={(id) => (id === '#cart' ? onCartClick?.() : onNavigate?.(id))}
+          items={tabItems.map((item) => ({
+            id: item.path,
+            label: item.label,
+            icon: item.icon,
+            active: item.active,
+            badge: item.path === '#cart' && cartCount > 0
+              ? <span className="chth-nav__badge">{cartCountLabel ?? String(cartCount)}</span>
+              : undefined,
+          }))}
+        />
       )}
     </div>
   );

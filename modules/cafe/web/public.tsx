@@ -19,6 +19,15 @@ import {
   CAFE_CART_KEY,
   notifyPublicCart,
   readStoredJson,
+  PickupTimeSelector,
+  PublicFilterChips,
+  SpinReelCard,
+  matchesPublicMenuFilters,
+  parseItemAttributes,
+  publicCopyFor,
+  localizePublicTag,
+  useSavedItems,
+  type PublicMenuFilters,
 } from '@chth/ui';
 import { Bell, Search, Star } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
@@ -67,6 +76,9 @@ export default function CafePublicPanel({
   const [slots, setSlots] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const savedItems = useSavedItems();
+  const [menuFilters, setMenuFilters] = useState<PublicMenuFilters>({});
+  const copy = publicCopyFor(lang);
 
   // Item detail sheet state
   const [activeItem, setActiveItem] = useState<Record<string, any> | null>(null);
@@ -134,7 +146,20 @@ export default function CafePublicPanel({
   }
 
   const openStatus = isCafeOpenNow(hours as any);
-  const filteredItems = items.filter((item) => selectedCategory === 'all' || item.category_id === selectedCategory);
+  const filteredItems = items.filter((item) => selectedCategory === 'all' || item.category_id === selectedCategory).filter((item) =>
+    matchesPublicMenuFilters(
+      {
+        id: String(item.id),
+        name: String(item.name || ''),
+        description: String(item.description || ''),
+        badge: String(item.badge || ''),
+        isInStock: Boolean(item.is_available),
+        attributesJson: String(item.attributes_json || ''),
+        categoryIcon: categories.find((c) => String(c.id) === String(item.category_id))?.icon,
+      },
+      { ...menuFilters, savedIds: savedItems.ids, query },
+    ),
+  );
 
   const openDetail = (item: Record<string, any>) => {
     setActiveItem(item);
@@ -345,6 +370,25 @@ export default function CafePublicPanel({
           </div>
         </div>
 
+        <SpinReelCard
+          locale={lang}
+          items={filteredItems.map((item) => ({
+            id: String(item.id),
+            name: String(item.name),
+            priceLabel: formatToman(Number(item.effective_price ?? item.base_price ?? 0), lang),
+            soldOut: !item.is_available,
+            hasOptions: Array.isArray(item.variants) && item.variants.length > 0,
+          }))}
+          onOpenItem={(id) => {
+            const item = items.find((row) => String(row.id) === id);
+            if (item) openDetail(item);
+          }}
+          onAddItem={(id) => {
+            const item = items.find((row) => String(row.id) === id);
+            if (item) quickAdd(item);
+          }}
+        />
+        <PublicFilterChips locale={lang} filters={menuFilters} onChange={setMenuFilters} />
         <CategoryRail
           categories={categories.map((c) => ({ id: String(c.id), name: String(c.name) }))}
           selectedId={selectedCategory}
@@ -376,6 +420,10 @@ export default function CafePublicPanel({
                 quantityLabel={digits(cart.filter((c) => String(c.item.id) === String(item.id)).reduce((sum, c) => sum + c.quantity, 0))}
                 decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
                 increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
+                saved={savedItems.has(String(item.id))}
+                saveLabel={copy.save}
+                unsaveLabel={copy.unsave}
+                onToggleSaved={() => savedItems.toggle(String(item.id))}
                 onOpen={() => openDetail(item)}
                 onAdd={() => quickAdd(item)}
                 onQuantityChange={(next) => {
@@ -515,6 +563,14 @@ export default function CafePublicPanel({
           description={activeItem.description || undefined}
           imageUrl={activeItem.image_url || undefined}
           priceLabel={formatToman(activeItemUnitTotal, lang)}
+          badge={activeItem.badge || undefined}
+          tags={[
+            parseItemAttributes(String(activeItem.attributes_json || '')).dietaryLabels,
+            parseItemAttributes(String(activeItem.attributes_json || '')).allergens,
+          ].flatMap((value) => value.split(',').map((part) => part.trim()).filter(Boolean).map((tag) => localizePublicTag(tag, lang)))}
+          saved={savedItems.has(String(activeItem.id))}
+          saveLabel={savedItems.has(String(activeItem.id)) ? copy.unsave : copy.save}
+          onToggleSaved={() => savedItems.toggle(String(activeItem.id))}
           variants={((activeItem.variants as Record<string, any>[]) ?? []).map((v) => ({
             id: String(v.id),
             group_name: String(v.group_name || (lang === 'fa' ? 'گزینه‌ها' : 'Options')),
@@ -619,15 +675,14 @@ export default function CafePublicPanel({
               </Field>
             </>
           )}
-          {slots.length > 0 && (
-            <Field label={t.pickup_slot}>
-              <Select value={scheduledFor} onChange={(e) => setScheduledFor(e.target.value)}>
-                <option value="">{lang === 'fa' ? 'هرچه سریع‌تر' : 'ASAP'}</option>
-                {slots.slice(0, 16).map((sl) => (
-                  <option key={sl} value={sl}>{digits(sl)}</option>
-                ))}
-              </Select>
-            </Field>
+          {(fulfillment === 'pickup' || slots.length > 0) && (
+            <PickupTimeSelector
+              locale={lang}
+              slots={slots.slice(0, 16)}
+              value={scheduledFor}
+              onChange={setScheduledFor}
+              formatSlot={digits}
+            />
           )}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>

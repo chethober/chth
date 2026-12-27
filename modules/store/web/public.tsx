@@ -20,6 +20,7 @@ import {
   StoreProductDetailSheet,
   type StoreProductItem,
 } from '@chth/ui/store';
+import { PublicFilterChips, publicCopyFor, useSavedItems, type PublicMenuFilters } from '@chth/ui';
 import { MessageCircle, Search } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -69,6 +70,9 @@ export default function StorePublicPanel({
   const [search, setSearch] = useState('');
   const [catFilter, setCatFilter] = useState('');
   const [inStockOnly, setInStockOnly] = useState(false);
+  const savedItems = useSavedItems();
+  const [menuFilters, setMenuFilters] = useState<PublicMenuFilters>({});
+  const copy = publicCopyFor(lang);
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const [detailProduct, setDetailProduct] = useState<Record<string, any> | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
@@ -168,6 +172,11 @@ export default function StorePublicPanel({
       : null,
   });
   const totals = quote ?? fallbackTotals;
+  const visibleProducts = products.filter((prod) => {
+    if (menuFilters.onlySaved && !savedItems.has(String(prod.id))) return false;
+    if ((menuFilters.onlyInStock || inStockOnly) && (prod.sold_out || prod.is_in_stock === 0)) return false;
+    return true;
+  });
 
   const addToCart = (product: Record<string, any>, quantity = 1) => {
     const vars = Array.isArray(product.variants) ? product.variants : [];
@@ -310,20 +319,31 @@ export default function StorePublicPanel({
           inStockLabel={t['store.in_stock_only']}
           locale={lang}
         />
+        <PublicFilterChips
+          locale={lang}
+          filters={{ ...menuFilters, onlyInStock: menuFilters.onlyInStock || inStockOnly }}
+          onChange={(next) => {
+            setMenuFilters(next);
+            setInStockOnly(Boolean(next.onlyInStock));
+          }}
+        />
 
-        {products.length === 0 ? (
+        {visibleProducts.length === 0 ? (
           <section className="sf-section">
             <KitEmptyState locale={locale} compact title={t.title} text={lang === 'fa' ? 'کالایی یافت نشد.' : 'No matching products found.'} />
           </section>
         ) : (
           <div className="st-product-grid">
-            {products.map((prod) => (
+            {visibleProducts.map((prod) => (
               <StoreProductCard
                 key={prod.id}
                 product={mapProduct(prod)}
                 currency={safeCurrency}
                 locale={lang}
                 selectedVariantId={selectedVariantByItem[prod.id]}
+                saved={savedItems.has(String(prod.id))}
+                saveLabel={savedItems.has(String(prod.id)) ? copy.unsave : copy.save}
+                onToggleSaved={() => savedItems.toggle(String(prod.id))}
                 onOpen={() => setDetailProduct(prod)}
                 onAdd={() => addToCart(prod, 1)}
                 onRequestQuote={() => setRfqItem(prod)}

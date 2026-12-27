@@ -1,5 +1,6 @@
-@import '@chth/ui/styles.css';
 @import 'tailwindcss';
+@import '@chth/ui/heroui.css';
+@import '@chth/ui/styles.css';
 
 /* Layout aliases only. Core colors, fonts, and radii come from @chth/ui tokens.
    Product accent is selected with data-chth-product on <html>. */

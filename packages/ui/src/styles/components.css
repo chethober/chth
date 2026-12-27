@@ -751,7 +751,7 @@
   z-index: 0;
 }
 .chth-tabs__label { display: block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.chth-lang-toggle { font-size: var(--chth-text-11); font-weight: 700; letter-spacing: 0.02em; }
+.chth-lang-toggle svg { height: 1rem; width: 1rem; }
 /* Minimized (scrolling down): the whole bar scales down a little, its glass and the highlight
    lose the labels' row (their top moves down), the labels fade and the icons settle into the
    middle. Only those layers and transforms change; the bar's box and the page stay put.

@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { ChthHeroProvider } from './heroui.tsx';
 import {
   DEFAULT_LOCALE,
   dirOf,
@@ -76,7 +77,11 @@ export function LocaleProvider({ children, defaultLocale }: { children: ReactNod
     [locale, setLocale],
   );
 
-  return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
+  return (
+    <LocaleContext.Provider value={value}>
+      <ChthHeroProvider locale={locale}>{children}</ChthHeroProvider>
+    </LocaleContext.Provider>
+  );
 }
 
 export function useLocale() {

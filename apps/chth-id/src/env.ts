@@ -4,7 +4,7 @@ export interface Env {
   ASSETS: Fetcher;
   /** Optional Assets binding holding packaged tenant-node release files (`manifest.json`, `server.js`, `assets/*`). */
   RELEASE?: Fetcher;
-  /** Where this Worker answers; tokens and cookies are scoped to it. Default https://id.chth.me. */
+  /** Where this Worker answers; tokens and cookies are scoped to it. Default https://chth.app/id. Legacy hosts still pass their own origin. */
   ID_ORIGIN?: string;
   /** Public origin for the chth.app dashboard. */
   CHTH_APP_ORIGIN?: string;

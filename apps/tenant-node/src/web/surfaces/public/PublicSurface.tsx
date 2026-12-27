@@ -19,6 +19,12 @@ import {
   formatMoney,
   formatNumber,
   useLocale,
+  CAFE_CART_KEY,
+  HOME_CART_KEY,
+  STORE_CART_KEY,
+  readStoredJson,
+  subscribePublicCart,
+  writeStoredJson,
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
 import { BookOpen, Calendar, Clock, Home, Info, MapPin, Phone, Search, Star, Store } from 'lucide-react';
@@ -99,7 +105,9 @@ export default function PublicSurface({
   const [shippingZones, setShippingZones] = useState<Record<string, any>[]>([]);
   const [selectedZoneId, setSelectedZoneId] = useState('');
   const [paymentProvider, setPaymentProvider] = useState<PaymentProviderId>('zarinpal');
-  const [cart, setCart] = useState<{ item: CatalogItem; quantity: number; note?: string }[]>([]);
+  const [cart, setCart] = useState<{ item: CatalogItem; quantity: number; note?: string }[]>(() => readStoredJson(HOME_CART_KEY, []));
+  const [storeCart, setStoreCart] = useState<Record<string, any>[]>(() => readStoredJson(STORE_CART_KEY, []));
+  const [cafeCart, setCafeCart] = useState<Record<string, any>[]>(() => readStoredJson(CAFE_CART_KEY, []));
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -281,7 +289,19 @@ export default function PublicSurface({
     }
   };
 
-  const cartCount = cart.reduce((sum, c) => sum + c.quantity, 0);
+  useEffect(() => {
+    writeStoredJson(HOME_CART_KEY, cart);
+  }, [cart]);
+
+  useEffect(() => subscribePublicCart(() => {
+    setStoreCart(readStoredJson(STORE_CART_KEY, []));
+    setCafeCart(readStoredJson(CAFE_CART_KEY, []));
+  }), []);
+
+  const homeCartCount = cart.reduce((sum, c) => sum + c.quantity, 0);
+  const storeCartCount = storeCart.reduce((sum, c) => sum + Number(c.quantity || 0), 0);
+  const cafeCartCount = cafeCart.reduce((sum, c) => sum + Number(c.quantity || 0), 0);
+  const cartCount = homeCartCount + storeCartCount + cafeCartCount;
   const subtotal = cart.reduce((sum, c) => sum + c.item.base_price * c.quantity, 0);
   const activeZone = shippingZones.find((z) => z.id === selectedZoneId);
   const freeThreshold = activeZone?.free_over_subtotal ? Number(activeZone.free_over_subtotal) : null;
@@ -1150,20 +1170,56 @@ export default function PublicSurface({
             />
           )}
 
-          {cartCount > 0 && !checkoutOpen && (
-            <StickyCartBar
-              countLabel={formatNumber(cartCount, locale)}
-              label={lang === 'fa' ? 'مشاهده سبد و ثبت سفارش' : 'View cart & checkout'}
-              totalLabel={money(grandTotal)}
-              onClick={() => setCheckoutOpen(true)}
-            />
-          )}
+        </>
+      )}
 
-          <CheckoutSheet
-            open={checkoutOpen}
-            onClose={() => setCheckoutOpen(false)}
-            title={lang === 'fa' ? 'سبد خرید و ثبت سفارش' : 'Your Cart'}
-          >
+      {cartCount > 0 && !checkoutOpen && (
+        <StickyCartBar
+          countLabel={formatNumber(cartCount, locale)}
+          label={lang === 'fa' ? 'مشاهده سبد و ثبت سفارش' : 'View cart & checkout'}
+          totalLabel={money(grandTotal)}
+          onClick={() => setCheckoutOpen(true)}
+        />
+      )}
+
+      <CheckoutSheet
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        title={lang === 'fa' ? 'سبد خرید و ثبت سفارش' : 'Your Cart'}
+      >
+        <div style={{ display: 'grid', gap: 12 }}>
+          {cartCount === 0 && (
+            <p style={{ margin: 0, color: 'var(--sf-muted)' }}>
+              {lang === 'fa' ? 'سبد خرید خالی است.' : 'Your cart is empty.'}
+            </p>
+          )}
+          {storeCart.map((c, idx) => (
+            <div key={`store-${c.product?.id ?? idx}-${c.variant?.id ?? 'base'}`} className="sf-receipt-row">
+              <span>{formatNumber(Number(c.quantity || 0), locale)}× {c.product?.name ?? (lang === 'fa' ? 'کالا' : 'Item')}</span>
+              <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
+                {money(Number(c.variant?.price ?? c.product?.base_price ?? 0) * Number(c.quantity || 0))}
+              </span>
+            </div>
+          ))}
+          {cafeCart.map((c, idx) => (
+            <div key={`cafe-${c.key ?? idx}`} className="sf-receipt-row">
+              <span>{formatNumber(Number(c.quantity || 0), locale)}× {c.item?.name ?? (lang === 'fa' ? 'آیتم منو' : 'Menu item')}</span>
+              <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
+                {money(Number(c.unitPrice || 0) * Number(c.quantity || 0))}
+              </span>
+            </div>
+          ))}
+          {storeCartCount > 0 && (
+            <Button variant="outline" type="button" onClick={() => { setCheckoutOpen(false); navigate('/store'); }}>
+              {lang === 'fa' ? 'تسویه فروشگاه' : 'Store checkout'}
+            </Button>
+          )}
+          {cafeCartCount > 0 && (
+            <Button variant="outline" type="button" onClick={() => { setCheckoutOpen(false); navigate('/store'); }}>
+              {lang === 'fa' ? 'تسویه منو' : 'Menu checkout'}
+            </Button>
+          )}
+          {homeCartCount > 0 && (
             <form onSubmit={(e) => void submitOrder(e)} style={{ display: 'grid', gap: 12 }}>
               {cart.map((c) => (
                 <div key={c.item.id} className="sf-receipt-row">
@@ -1220,9 +1276,9 @@ export default function PublicSurface({
                 {lang === 'fa' ? 'ثبت سفارش' : 'Place Order'}
               </Button>
             </form>
-          </CheckoutSheet>
-        </>
-      )}
+          )}
+        </div>
+      </CheckoutSheet>
     </StorefrontShell>
   );
 }

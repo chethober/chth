@@ -217,9 +217,9 @@ export const PublicMenu: React.FC<PublicMenuProps> = ({ settings, categories: al
   const [now, setNow] = useState(() => new Date());
   const submittingRef = useRef(false);
   const submissionRef = useRef<{ signature: string; id: string } | null>(null);
-  const addedTimer = useRef<ReturnType<typeof setTimeout>>();
+  const addedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const spinTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const confettiTimer = useRef<ReturnType<typeof setTimeout>>();
+  const confettiTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const railRef = useRef<HTMLElement>(null);
   const indicatorRef = useRef<HTMLSpanElement>(null);
   const cartBarRef = useRef<HTMLButtonElement>(null);

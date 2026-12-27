@@ -9,6 +9,7 @@ import type { Env } from './env';
 import { sendNotification, type Template } from './notify';
 import { createRequest, getRequest, metaOf, takeRequest } from './requests';
 import { cafeRef } from './scopes';
+import { prefixIdentityPath } from './mount';
 import { allow, clientIp, json, nowS, parseJson, rand, sha256Hex } from './util';
 
 const TICKET_RE = /^otk_[A-Za-z0-9_-]{16,64}$/;
@@ -50,7 +51,8 @@ export async function optin(request: Request, env: Env): Promise<Response> {
   }
   const poll = rand(16);
   const id = await createRequest(env, 'cafe_optin', { clientId: `cafe_origin:${origin}`, ttl: 600, accountId: grant.account_id, meta: { origin, name: grant.cafe_name, poll: await sha256Hex(poll) } });
-  return json({ status: 'needs_telegram', deep_link: botLink(`optin_${id.slice(4)}`), poll_url: `${new URL(request.url).origin}/api/cafe-optin/poll?id=${id}&p=${poll}` });
+  const pollPath = prefixIdentityPath(request, '/api/cafe-optin/poll');
+  return json({ status: 'needs_telegram', deep_link: botLink(`optin_${id.slice(4)}`), poll_url: `${new URL(request.url).origin}${pollPath}?id=${id}&p=${poll}` });
 }
 
 /** GET /api/cafe-optin/poll?id&p: the café learns the person saved their choice in the bot. */

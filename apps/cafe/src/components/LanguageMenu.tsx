@@ -1,3 +1,4 @@
+import { Globe } from 'lucide-react';
 import { setLocale, useLocale } from '../i18n';
 
 /** FA/EN toggle matching the shared CHTH navbar control. */
@@ -12,7 +13,7 @@ export function LanguageMenu({ className }: { className?: string }) {
       title={next === 'en' ? 'English' : 'فارسی'}
       onClick={() => setLocale(next)}
     >
-      {next === 'en' ? 'EN' : 'فا'}
+      <Globe width={16} height={16} aria-hidden="true" />
     </button>
   );
 }

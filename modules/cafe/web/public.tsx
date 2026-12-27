@@ -16,6 +16,9 @@ import {
   StorefrontItemCard,
   StickyCartBar,
   useLocale,
+  CAFE_CART_KEY,
+  notifyPublicCart,
+  readStoredJson,
 } from '@chth/ui';
 import { Bell, Search, Star } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
@@ -72,7 +75,7 @@ export default function CafePublicPanel({
   const [detailForPerson, setDetailForPerson] = useState('');
 
   // Cart & checkout sheet state
-  const [cart, setCart] = useState<CartLine[]>([]);
+  const [cart, setCart] = useState<CartLine[]>(() => readStoredJson(CAFE_CART_KEY, []));
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [fulfillment, setFulfillment] = useState<'dine_in' | 'pickup' | 'delivery'>(tableIdParam ? 'dine_in' : 'pickup');
   const [tableId, setTableId] = useState(tableIdParam || '');
@@ -190,6 +193,13 @@ export default function CafePublicPanel({
       .reduce((sum, v) => sum + Number(v.price_modifier || 0), 0);
     return (Number(activeItem.effective_price ?? activeItem.base_price ?? 0) + delta) * detailQty;
   })();
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CAFE_CART_KEY, JSON.stringify(cart));
+    } catch { /* ignore */ }
+    notifyPublicCart();
+  }, [cart]);
 
   const cartCount = cart.reduce((s, c) => s + c.quantity, 0);
   const subtotal = cart.reduce((s, c) => s + c.unitPrice * c.quantity, 0);

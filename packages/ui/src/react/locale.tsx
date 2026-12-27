@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import copy from './copy.json';
 import { isLocale, type Locale } from '../kit/locales.js';
 import { useLocale as usePackLocale } from '../i18n.tsx';
+import { ChthHeroProvider } from '../heroui.tsx';
 
 type Vars = Record<string, string | number | null | undefined>;
 type Translate = (key: string, vars?: Vars) => string;
@@ -102,7 +103,11 @@ export function UiLocaleProvider({
       active = { locale: null, translate: null, onLocaleChange: null };
     };
   });
-  return <BridgeContext.Provider value={value}>{children}</BridgeContext.Provider>;
+  return (
+    <BridgeContext.Provider value={value}>
+      <ChthHeroProvider locale={locale}>{children}</ChthHeroProvider>
+    </BridgeContext.Provider>
+  );
 }
 
 /** Re-render when the document language changes and no provider is mounted. */

@@ -7,6 +7,7 @@ import { installWorkspaceHeader } from './utils/workspace';
 import './index.css';
 import './styles/design-system.css';
 import './styles/public-menu.css';
+import '@chth/ui/heroui.css';
 import '@chth/ui/styles.css';
 import './styles/workspace.css';
 import './styles/events.css';

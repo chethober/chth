@@ -58,7 +58,7 @@ export function securityHeaders(nonce?: string): Record<string, string> {
  * The sign-in page as a Response. `langHref` keeps the page's own query (the request id) when the
  * language changes; `cookies` are Set-Cookie lines for this response.
  */
-export function page(request: Request, locale: Locale, opts: Omit<LoginPageOptions, 'langHref' | 'shellJs' | 'scriptNonce' | 'flagBase'> & { status?: number; cookies?: string[] }): Response {
+export function page(request: Request, locale: Locale, opts: Omit<LoginPageOptions, 'langHref' | 'shellJs' | 'scriptNonce' | 'flagBase' | 'cssHref' | 'leadHref'> & { status?: number; cookies?: string[]; cssHref?: string; leadHref?: string }): Response {
   const nonce = rand(16);
   const url = new URL(request.url);
   const at = (path: string | undefined) => (typeof path === 'string' ? prefixIdentityPath(request, path) : path);
@@ -78,6 +78,8 @@ export function page(request: Request, locale: Locale, opts: Omit<LoginPageOptio
     hrefs,
     approve,
     action: opts.action ?? prefixIdentityPath(request, '/auth/start'),
+    cssHref: opts.cssHref ?? prefixIdentityPath(request, '/assets/brand.css'),
+    leadHref: opts.leadHref ?? prefixIdentityPath(request, '/'),
     flagBase: prefixIdentityPath(request, '/chth-flags'),
     shellJs: SHELL_JS,
     scriptNonce: nonce,

@@ -258,7 +258,7 @@ export const PanelManager: React.FC<PanelManagerProps> = ({
   const [clockTarget, setClockTarget] = useState<StaffSelect | null>(null);
   const [pin, setPin] = useState('');
   const [clockFeedback, setClockFeedback] = useState<{ success: boolean; message: string } | null>(null);
-  const clockTimer = useRef<number>();
+  const clockTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(clockTimer.current), []);
   const targetIsIn = !!clockTarget && activeShifts.some(s => s.staffId === clockTarget.id);
 

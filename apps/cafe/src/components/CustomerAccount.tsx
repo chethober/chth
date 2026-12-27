@@ -91,7 +91,7 @@ export function useTelegramUpdates(account: CustomerAccount | null, refresh: () 
   const kit = useKit();
   const [busy, setBusy] = useState(false);
   const [waiting, setWaiting] = useState(false);
-  const timer = useRef<ReturnType<typeof setInterval>>();
+  const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const stop = () => { clearInterval(timer.current); setWaiting(false); };
   useEffect(() => () => clearInterval(timer.current), []);
 

@@ -55,11 +55,17 @@ test('legacy hosts and /id on chth.app serve the same identity routes', async ()
   assert.match(html, /action="\/id\/auth\/start"/);
   assert.match(html, /chth-lang-toggle/);
   assert.match(html, /lang=en/);
+  assert.match(html, /href="\/id\/assets\/brand.css"/);
+  assert.match(html, /class="chth-nav__lead" href="\/id"/);
+  assert.match(html, /<svg /);
+  assert.doesNotMatch(html, /href="https:\/\/id\.chth\.wtf"/);
 
   const legacy = await hit(env, 'https://id.chth.wtf/authorize', { headers: { 'Accept-Language': 'en' } });
   const legacyHtml = await legacy.text();
   assert.match(legacyHtml, /action="\/auth\/start"/);
   assert.doesNotMatch(legacyHtml, /action="\/id\/auth\/start"/);
+  assert.match(legacyHtml, /href="\/assets\/brand.css"/);
+  assert.match(legacyHtml, /class="chth-nav__lead" href="\/"/);
 
   const logout = await hit(env, 'https://chth.app/id/auth/logout', { method: 'POST', headers: { Origin: 'https://chth.app' } });
   assert.equal(logout.status, 303);
@@ -220,4 +226,51 @@ test('Telegram approval opens a session under /id', async () => {
   const html = await home.text();
   assert.match(html, /آوا/);
   assert.match(html, /dir="rtl"/);
+});
+
+test('/id mount keeps stylesheet, Google error redirects, and cafe poll_url under /id', async () => {
+  const { db, env } = envFor();
+  const authorize = await hit(env, 'https://chth.xyz/id/authorize', { headers: { 'Accept-Language': 'fa' } });
+  const html = await authorize.text();
+  assert.match(html, /href="\/id\/assets\/brand.css"/);
+  assert.match(html, /class="chth-nav__lead" href="\/id"/);
+
+  const start = await hit(env, 'https://chth.xyz/id/auth/start', {
+    method: 'POST',
+    headers: { Origin: 'https://chth.xyz', 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: 'provider=google',
+  });
+  assert.equal(start.status, 303);
+  const google = new URL(start.headers.get('Location') ?? '');
+  const state = google.searchParams.get('state');
+  assert.ok(state);
+  const cookie = (start.headers.get('set-cookie') ?? '').split(';')[0];
+  const failed = await hit(env, `https://chth.xyz/id/oauth/google/callback?error=access_denied&state=${state}`, {
+    headers: { Cookie: cookie },
+  });
+  assert.equal(failed.status, 303);
+  assert.match(failed.headers.get('Location') ?? '', /^\/id\/authorize\?/);
+  assert.match(failed.headers.get('Location') ?? '', /error=access_denied/);
+
+  const ticket = 'otk_phase1ticketvalue01';
+  const hashBuf = await webcrypto.subtle.digest('SHA-256', new TextEncoder().encode(ticket));
+  const ticketHash = [...new Uint8Array(hashBuf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+  const now = Math.floor(Date.now() / 1000);
+  db.raw.prepare(
+    'INSERT INTO accounts (id, display_name, locale, created_at) VALUES (?, ?, ?, ?)',
+  ).run('usr_phase1cafe000000000001', 'Cafe Guest', 'fa', now);
+  db.raw.prepare(
+    `INSERT INTO cafe_grants (account_id, cafe_origin, cafe_name, cafe_ref, scopes_json, ticket_hash, ticket_expires_at, created_at, last_used_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+  ).run('usr_phase1cafe000000000001', 'https://cafe.example', 'Demo Cafe', 'cafe_demo', '["profile"]', ticketHash, now + 600, now, now);
+
+  const optin = await hit(env, 'https://chth.xyz/id/api/cafe-optin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ticket, origin: 'https://cafe.example', prefs: { allow_transactional: true } }),
+  });
+  assert.equal(optin.status, 200);
+  const body = await optin.json();
+  assert.equal(body.status, 'needs_telegram');
+  assert.match(body.poll_url, /^https:\/\/chth\.xyz\/id\/api\/cafe-optin\/poll\?/);
 });

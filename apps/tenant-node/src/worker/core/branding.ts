@@ -420,7 +420,7 @@ export async function injectBrandingSeoHtml(
   c: Context<TenantEnv>,
   pathname: string,
 ): Promise<string> {
-  if (!['/about', '/contact', '/feedback', '/partnership'].includes(pathname)) return html;
+  if (!['/about', '/contact', '/feedback', '/partnership', '/journal'].includes(pathname)) return html;
   const langParam = c.req.query('lang');
   const locale: 'fa' | 'en' = langParam === 'en' ? 'en' : langParam === 'fa' ? 'fa' : 'fa';
   const settings = await c.env.DB?.prepare('SELECT business_name, tagline, logo_url, city, country, address, contact_phone FROM business_settings WHERE id = ?')
@@ -444,6 +444,7 @@ export async function injectBrandingSeoHtml(
     '/contact': { fa: 'تماس و آدرس', en: 'Contact & Address' },
     '/feedback': { fa: 'ثبت نظر و شکایت', en: 'Feedback & Complaints' },
     '/partnership': { fa: 'همکاری و مشارکت', en: 'Partnership & Careers' },
+    '/journal': { fa: 'مجله', en: 'Journal' },
   };
   const pageTitle = `${settings?.business_name || 'CHTH Business'} — ${titleMap[pathname]?.[locale] || ''}`;
   const desc = (locale === 'fa' ? profile?.about_fa : profile?.about_en) || settings?.tagline || pageTitle;

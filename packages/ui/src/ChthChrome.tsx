@@ -24,6 +24,7 @@ export interface ChthNavbarLink {
   href: string;
   label: string;
   active?: boolean;
+  icon?: ReactNode;
 }
 
 export interface ChthNavbarProps extends NavbarOptions {
@@ -79,7 +80,7 @@ export function ChthNavbar({
   }, []);
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (!onNavigate || href.startsWith('#') || /^https?:\/\//.test(href)) return;
+    if (!onNavigate || href.startsWith('#') || href.startsWith('/api/') || /^https?:\/\//.test(href)) return;
     e.preventDefault();
     onNavigate(href);
   };
@@ -199,10 +200,13 @@ export function ChthNavbar({
                 <a
                   key={link.href}
                   href={link.href}
+                  className={link.icon ? 'chth-nav__icon' : undefined}
+                  aria-label={link.label}
+                  title={link.label}
                   aria-current={link.active ? 'page' : undefined}
                   onClick={(e) => handleLinkClick(e, link.href)}
                 >
-                  {link.label}
+                  {link.icon ?? link.label}
                 </a>
               ))}
             </nav>

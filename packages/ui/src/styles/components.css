@@ -500,6 +500,18 @@
   background: color-mix(in srgb, currentColor 10%, transparent);
   color: var(--chth-nav-ink);
 }
+.chth-nav__account {
+  align-items: center;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  border-radius: var(--chth-radius-full);
+  color: var(--chth-nav-ink);
+  display: inline-grid;
+  font-size: var(--chth-text-12);
+  font-weight: 700;
+  height: var(--chth-control-size);
+  justify-items: center;
+  width: var(--chth-control-size);
+}
 @media (max-width: 767px) { .chth-nav__links { display: none; } }
 .chth-nav__icon, .chth-nav .chth-lang-menu > summary {
   align-items: center;

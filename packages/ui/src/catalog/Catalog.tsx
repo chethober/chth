@@ -230,17 +230,21 @@ export default function Catalog() {
           businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}
           nav={[
             { path: '/', label: locale === 'fa' ? 'خانه' : 'Home', active: true },
-            { path: '/menu', label: locale === 'fa' ? 'منو' : 'Menu' },
-            { path: '/contact', label: locale === 'fa' ? 'تماس' : 'Contact' },
+            { path: '/about', label: locale === 'fa' ? 'درباره' : 'About' },
+            { path: '/store', label: locale === 'fa' ? 'فروشگاه' : 'Store' },
+            { path: '/journal', label: locale === 'fa' ? 'مجله' : 'Journal' },
           ]}
+          account={{
+            loginHref: '/api/auth/chth/start',
+            loginLabel: locale === 'fa' ? 'ورود' : 'Sign in',
+            logoutLabel: locale === 'fa' ? 'خروج' : 'Sign out',
+          }}
           isOpen
           openLabel={locale === 'fa' ? 'باز است' : 'Open'}
           closedLabel={locale === 'fa' ? 'بسته است' : 'Closed'}
           cartCount={demoQty}
           cartLabel={locale === 'fa' ? 'سبد خرید' : 'Cart'}
           onCartClick={() => setDemoSheetOpen(true)}
-          searchLabel={locale === 'fa' ? 'جستجو' : 'Search'}
-          onSearch={() => setDemoSheetOpen(true)}
           footer={{
             businessName: locale === 'fa' ? 'کافه نمونه' : 'Sample cafe',
             tagline: locale === 'fa' ? 'قهوه تازه و فضای گرم محله' : 'Fresh coffee and a warm neighborhood counter',

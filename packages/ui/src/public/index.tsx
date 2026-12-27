@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { Check, Coffee, MapPin, Minus, Plus, Search, ShoppingBag, Sparkles } from 'lucide-react';
+import { Check, Coffee, LogOut, MapPin, Minus, Plus, ShoppingBag, Sparkles, User } from 'lucide-react';
 import { ChthFooter, ChthNavbar, ChthTabs, type ChthFooterTenant } from '../ChthChrome.tsx';
 import { Dialog } from '../react/Dialog.tsx';
 import { Button, Field, Input } from '../react/primitives.tsx';
@@ -55,8 +55,7 @@ export function StorefrontShell({
   cartCountLabel,
   cartLabel = 'Cart',
   onCartClick,
-  searchLabel = 'Search',
-  onSearch,
+  account,
   footer,
   children,
 }: {
@@ -73,8 +72,16 @@ export function StorefrontShell({
   cartCountLabel?: string;
   cartLabel?: string;
   onCartClick?: () => void;
-  searchLabel?: string;
-  onSearch?: () => void;
+  account?: {
+    signedIn?: boolean;
+    name?: string;
+    loginHref: string;
+    loginLabel: string;
+    logoutLabel: string;
+    ordersHref?: string;
+    ordersLabel?: string;
+    onLogout?: () => void;
+  };
   footer?: StorefrontFooterModel;
   children: React.ReactNode;
 }) {
@@ -89,22 +96,37 @@ export function StorefrontShell({
         flagBase=""
         home="/"
         brand={{ name: businessName, logoUrl, status, statusOpen: isOpen }}
-        links={nav.map((item) => ({ href: item.path, label: item.label, active: item.active }))}
+        links={nav.map((item) => ({ href: item.path, label: item.label, active: item.active, icon: item.icon }))}
         onNavigate={onNavigate}
+        account={account?.signedIn && account.ordersHref ? { href: account.ordersHref, label: account.ordersLabel || account.name || account.loginLabel } : null}
         extra={
-          <>
-            {onSearch && (
-              <button type="button" className="chth-nav__icon" aria-label={searchLabel} title={searchLabel} onClick={onSearch}>
-                <Search width={16} height={16} aria-hidden="true" />
-              </button>
-            )}
-            {onCartClick && (
-              <button type="button" className="chth-nav__icon" aria-label={cartLabel} title={cartLabel} onClick={onCartClick}>
-                <ShoppingBag width={16} height={16} aria-hidden="true" />
-                {cartCount > 0 && <span className="chth-nav__badge">{cartCountLabel ?? String(cartCount)}</span>}
-              </button>
-            )}
-          </>
+          account ? (
+            account.signedIn ? (
+              <>
+                <span className="chth-nav__account" title={account.name || account.logoutLabel}>
+                  {account.name?.trim().slice(0, 1) || <User width={16} height={16} aria-hidden="true" />}
+                </span>
+                <button
+                  type="button"
+                  className="chth-nav__icon"
+                  aria-label={account.logoutLabel}
+                  title={account.logoutLabel}
+                  onClick={account.onLogout}
+                >
+                  <LogOut width={16} height={16} aria-hidden="true" />
+                </button>
+              </>
+            ) : (
+              <a
+                className="chth-nav__icon"
+                href={account.loginHref}
+                aria-label={account.loginLabel}
+                title={account.loginLabel}
+              >
+                <User width={16} height={16} aria-hidden="true" />
+              </a>
+            )
+          ) : null
         }
       />
 
@@ -123,21 +145,34 @@ export function StorefrontShell({
         />
       )}
 
-      {tabItems.length > 0 && (
-        <ChthTabs
-          className="sf-tabs"
-          ariaLabel="Primary"
-          onSelect={(id) => (id === '#cart' ? onCartClick?.() : onNavigate?.(id))}
-          items={tabItems.map((item) => ({
-            id: item.path,
-            label: item.label,
-            icon: item.icon,
-            active: item.active,
-            badge: item.path === '#cart' && cartCount > 0
-              ? <span className="chth-nav__badge">{cartCountLabel ?? String(cartCount)}</span>
-              : undefined,
-          }))}
-        />
+      {(tabItems.length > 0 || onCartClick) && (
+        <div className="sf-dock">
+          {tabItems.length > 0 && (
+            <ChthTabs
+              className="sf-tabs"
+              ariaLabel="Primary"
+              onSelect={(id) => onNavigate?.(id)}
+              items={tabItems.map((item) => ({
+                id: item.path,
+                label: item.label,
+                icon: item.icon,
+                active: item.active,
+              }))}
+            />
+          )}
+          {onCartClick && (
+            <button
+              type="button"
+              className="sf-cart-fab"
+              aria-label={cartLabel}
+              title={cartLabel}
+              onClick={onCartClick}
+            >
+              <ShoppingBag width={20} height={20} aria-hidden="true" />
+              {cartCount > 0 && <span className="chth-nav__badge">{cartCountLabel ?? String(cartCount)}</span>}
+            </button>
+          )}
+        </div>
       )}
     </div>
   );

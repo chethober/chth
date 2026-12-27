@@ -21,7 +21,7 @@ import {
   useLocale,
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
-import { Calendar, Clock, Dumbbell, Home, MapPin, Phone, Search, ShoppingBag, Star, Store, UtensilsCrossed } from 'lucide-react';
+import { BookOpen, Calendar, Clock, Home, Info, MapPin, Phone, Search, Star, Store } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 import {
   parseEnabledModules,
@@ -102,6 +102,7 @@ export default function PublicSurface({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [session, setSession] = useState<{ authenticated: boolean; actorId?: string | null } | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [guestNote, setGuestNote] = useState('');
   const [orderDone, setOrderDone] = useState<string | null>(null);
@@ -152,6 +153,9 @@ export default function PublicSurface({
       .then((res) => setPromotions(res.data ?? []))
       .catch(() => {});
     void brandingRepo.fetchPublic(lang).then(setBranding).catch(() => {});
+    void apiJson<{ authenticated: boolean; actorId?: string | null }>('/api/auth/session')
+      .then(setSession)
+      .catch(() => setSession({ authenticated: false }));
     void apiJson<{ data: Record<string, any>[] }>('/api/modules/cafe/reviews')
       .then((res) => setReviews(res.data ?? []))
       .catch(() => {});
@@ -357,6 +361,8 @@ export default function PublicSurface({
   const manageToken = manageMatch ? decodeURIComponent(manageMatch[1]!) : undefined;
   const bookingOnlyRoute = pathname === '/book' || Boolean(manageToken);
   const brandingPage = brandingPageOf(pathname);
+  const isJournalRoute = pathname === '/journal' || pathname.startsWith('/journal/');
+  const isShopRoute = isStoreRoute || isMenuRoute || isGymRoute || bookingOnlyRoute;
 
   useEffect(() => {
     if (isTrackRoute && rootTrackCode) {
@@ -366,22 +372,12 @@ export default function PublicSurface({
   }, [isTrackRoute, rootTrackCode]);
 
   const navLinks = [
-    { path: '/', label: bt.navHome, active: pathname === '/' },
-    ...(enabledModules.includes('cafe') ? [{ path: '/menu', label: lang === 'fa' ? 'منو' : 'Menu', active: isMenuRoute }] : []),
-    ...(enabledModules.includes('gym') ? [{ path: '/gym', label: lang === 'fa' ? 'باشگاه' : 'Gym', active: isGymRoute }] : []),
-    ...(enabledModules.includes('service') ? [{ path: '/book', label: lang === 'fa' ? 'رزرو نوبت' : 'Book', active: bookingOnlyRoute }] : []),
-    ...(enabledModules.includes('store') ? [{ path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isStoreRoute }] : []),
-    { path: '/contact', label: bt.navContact, active: pathname === '/contact' },
+    { path: '/', label: lang === 'fa' ? 'خانه' : 'Home', active: pathname === '/', icon: <Home width={16} height={16} /> },
+    { path: '/about', label: lang === 'fa' ? 'درباره' : 'About', active: pathname === '/about' || pathname === '/contact', icon: <Info width={16} height={16} /> },
+    { path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isShopRoute, icon: <Store width={16} height={16} /> },
+    { path: '/journal', label: lang === 'fa' ? 'مجله' : 'Journal', active: isJournalRoute, icon: <BookOpen width={16} height={16} /> },
   ];
-
-  const tabLinks = [
-    { path: '/', label: lang === 'fa' ? 'خانه' : 'Home', active: pathname === '/', icon: <Home width={18} height={18} /> },
-    ...(enabledModules.includes('cafe') ? [{ path: '/menu', label: lang === 'fa' ? 'منو' : 'Menu', active: isMenuRoute, icon: <UtensilsCrossed width={18} height={18} /> }] : []),
-    ...(enabledModules.includes('store') ? [{ path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isStoreRoute, icon: <Store width={18} height={18} /> }] : []),
-    ...(enabledModules.includes('service') ? [{ path: '/book', label: lang === 'fa' ? 'نوبت' : 'Book', active: bookingOnlyRoute, icon: <Calendar width={18} height={18} /> }] : []),
-    ...(enabledModules.includes('gym') ? [{ path: '/gym', label: lang === 'fa' ? 'باشگاه' : 'Gym', active: isGymRoute, icon: <Dumbbell width={18} height={18} /> }] : []),
-    { path: '#cart', label: lang === 'fa' ? 'سبد' : 'Cart', active: checkoutOpen, icon: <ShoppingBag width={18} height={18} /> },
-  ].slice(0, 5);
+  const tabLinks = navLinks.map((link) => ({ ...link, icon: link.path === '/' ? <Home width={18} height={18} /> : link.path === '/about' ? <Info width={18} height={18} /> : link.path === '/store' ? <Store width={18} height={18} /> : <BookOpen width={18} height={18} /> }));
 
   const todayHour = branding?.hours?.find((h) => Number(h.weekday) === new Date().getDay());
   const hoursSummary = todayHour
@@ -840,8 +836,20 @@ export default function PublicSurface({
       cartCountLabel={formatNumber(cartCount, locale)}
       cartLabel={lang === 'fa' ? 'سبد خرید' : 'Cart'}
       onCartClick={() => setCheckoutOpen(true)}
-      searchLabel={lang === 'fa' ? 'جستجو' : 'Search'}
-      onSearch={() => setSearchOpen(true)}
+      account={{
+        signedIn: Boolean(session?.authenticated),
+        name: session?.actorId || undefined,
+        loginHref: `/api/auth/chth/start?next=${encodeURIComponent(pathname || '/')}`,
+        loginLabel: lang === 'fa' ? 'ورود' : 'Sign in',
+        logoutLabel: lang === 'fa' ? 'خروج' : 'Sign out',
+        ordersHref: '/track',
+        ordersLabel: lang === 'fa' ? 'سفارش‌ها' : 'Orders',
+        onLogout: () => {
+          void apiJson('/api/auth/logout', { method: 'POST' }).finally(() => {
+            setSession({ authenticated: false });
+          });
+        },
+      }}
       footer={{
         businessName,
         tagline: settings?.tagline || undefined,
@@ -852,7 +860,6 @@ export default function PublicSurface({
         links: [
           ...navLinks.map((link) => ({ path: link.path, label: link.label })),
           { path: '/track', label: lang === 'fa' ? 'پیگیری سفارش' : 'Track order' },
-          { path: '/about', label: bt.navAbout },
         ],
         address: footerAddress || undefined,
         phone: settings?.contact_phone || social.phone || undefined,
@@ -904,9 +911,51 @@ export default function PublicSurface({
       )}
       {orderDone && <Notice tone="success">{orderDone}</Notice>}
 
-      {brandingPage ? (
-        <div className="sf-section">
+      {isJournalRoute ? (
+        <div style={{ display: 'grid', gap: 20 }}>
+          <StorefrontHero
+            businessName={lang === 'fa' ? 'مجله' : 'Journal'}
+            eyebrow={businessName}
+            locationLabel={settings?.city || undefined}
+            tagline={lang === 'fa' ? 'خبرها، پیشنهادها و تازه‌های این کسب‌وکار.' : 'News, offers, and updates from this business.'}
+          />
+          {settings?.shout_out && <Notice tone="accent">{settings.shout_out}</Notice>}
+          {promotions.length > 0 && (
+            <PromotionsStrip
+              promos={promotions.slice(0, 8).map((p) => ({
+                id: String(p.id),
+                title: String(p.name),
+                badge: p.kind === 'fixed' ? money(Number(p.value || 0)) : `${formatNumber(Number(p.value || 0), locale)}%`,
+              }))}
+            />
+          )}
+          {reviews.length > 0 && (
+            <section className="sf-section">
+              <h2>{lang === 'fa' ? 'از مهمان‌ها' : 'From guests'}</h2>
+              <div className="sf-review-grid">
+                {reviews.slice(0, 6).map((rv, idx) => (
+                  <div key={String(rv.id || idx)} className="sf-review-card">
+                    <strong>{rv.customer_name}</strong>
+                    <p style={{ margin: '6px 0 0' }}>{rv.comment || rv.body || ''}</p>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+          {!settings?.shout_out && promotions.length === 0 && reviews.length === 0 && (
+            <Notice>
+              {lang === 'fa'
+                ? 'هنوز مطلبی در مجله نیست. به‌زودی خبرها و پیشنهادهای تازه اینجا می‌آید.'
+                : 'The journal is quiet for now. Fresh notes and offers will land here soon.'}
+            </Notice>
+          )}
+        </div>
+      ) : brandingPage ? (
+        <div className="sf-section" style={{ display: 'grid', gap: 20 }}>
           <PublicBrandingPages page={brandingPage} settings={settings} onNavigate={navigate} />
+          {brandingPage === 'about' && (
+            <PublicBrandingPages page="contact" settings={settings} onNavigate={navigate} />
+          )}
         </div>
       ) : isTrackRoute ? (
         <div style={{ display: 'grid', gap: 20 }}>
@@ -980,7 +1029,7 @@ export default function PublicSurface({
             onNavigate={navigate}
           />
         </Suspense>
-      ) : isStoreRoute ? (
+      ) : isStoreRoute && (enabledModules.includes('store') || storeTrackCode) ? (
         <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری فروشگاه…' : 'Loading storefront…'}</Notice>}>
           <StorePublicPanel
             currency={currency}
@@ -992,6 +1041,37 @@ export default function PublicSurface({
             onNavigate={navigate}
           />
         </Suspense>
+      ) : isStoreRoute && enabledModules.includes('cafe') ? (
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری منو…' : 'Loading menu…'}</Notice>}>
+          <CafePublicPanel
+            sections={layout.verticals.cafe}
+            onNavigate={navigate}
+          />
+        </Suspense>
+      ) : isStoreRoute && enabledModules.includes('service') ? (
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری…' : 'Loading booking…'}</Notice>}>
+          <ServicePublicPanel
+            items={bookableItems}
+            currency={currency}
+            businessName={businessName}
+            tagline={settings?.tagline || undefined}
+            logoUrl={settings?.logo_url || undefined}
+            sections={layout.verticals.service}
+            onNavigate={navigate}
+          />
+        </Suspense>
+      ) : isStoreRoute && enabledModules.includes('gym') ? (
+        <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری باشگاه…' : 'Loading gym…'}</Notice>}>
+          <GymPublicPanel
+            businessName={businessName}
+            tagline={settings?.tagline || undefined}
+            logoUrl={settings?.logo_url || undefined}
+            sections={layout.verticals.gym}
+            onNavigate={navigate}
+          />
+        </Suspense>
+      ) : isStoreRoute ? (
+        <Notice>{lang === 'fa' ? 'هنوز کالایی در فروشگاه نیست.' : 'The shop is empty for now.'}</Notice>
       ) : isGymRoute ? (
         <Suspense fallback={<Notice>{lang === 'fa' ? 'در حال بارگذاری باشگاه…' : 'Loading gym…'}</Notice>}>
           <GymPublicPanel

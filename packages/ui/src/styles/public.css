@@ -33,7 +33,7 @@
 .sf {
   min-block-size: 100dvh;
   background: var(--sf-bg);
-  padding-block: 0 28px;
+  padding-block: 0 96px;
 }
 
 .sf-inner {
@@ -70,8 +70,53 @@
   inset-block-start: 16px;
 }
 
+.sf-dock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: fixed;
+  z-index: 40;
+  inset-inline: 12px;
+  inset-block-end: calc(10px + env(safe-area-inset-bottom, 0px));
+  pointer-events: none;
+}
+
+.sf-dock > * {
+  pointer-events: auto;
+}
+
 .sf-tabs {
   display: none;
+  flex: 1 1 auto;
+  max-inline-size: 420px;
+}
+
+.sf-cart-fab {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  inline-size: 56px;
+  block-size: 56px;
+  border: 0;
+  border-radius: 9999px;
+  color: var(--sf-ink);
+  background:
+    radial-gradient(120% 140% at 30% -40%, color-mix(in srgb, var(--chth-glass-shine) 55%, transparent), transparent 55%),
+    linear-gradient(180deg, color-mix(in srgb, var(--chth-glass-bg) 80%, var(--chth-glass-shine)) 0%, var(--chth-glass-bg) 55%);
+  box-shadow: var(--chth-glass-shadow), inset 0 1px 0 var(--chth-glass-shine), inset 0 -1px 0 var(--chth-glass-edge), inset 0 0 0 1px var(--chth-glass-rim);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+  backdrop-filter: blur(16px) saturate(180%);
+  cursor: pointer;
+}
+
+.sf-cart-fab:focus-visible {
+  outline: var(--chth-focus-width) solid var(--chth-focus);
+  outline-offset: 3px;
+}
+
+.sf-cart-fab:active {
+  transform: scale(0.95);
 }
 
 .sf-pill-btn {
@@ -701,7 +746,7 @@
 
 .sf-cart-bar {
   position: sticky;
-  inset-block-end: calc(14px + var(--chth-bottom-room, 0px));
+  inset-block-end: calc(78px + env(safe-area-inset-bottom, 0px));
   z-index: 40;
   inline-size: 100%;
   max-inline-size: 560px;
@@ -849,18 +894,19 @@
   }
 }
 
+@media (min-width: 768px) {
+  .sf-dock {
+    justify-content: flex-end;
+    inset-inline: 20px;
+  }
+}
+
 @media (max-width: 767px) {
   .sf {
     padding-block-end: calc(28px + var(--chth-bottom-room, 5.5rem));
   }
   .sf-tabs {
     display: flex;
-    position: fixed;
-    z-index: 40;
-    inset-inline: 12px;
-    inset-block-end: calc(10px + env(safe-area-inset-bottom, 0px));
-    max-inline-size: 520px;
-    margin-inline: auto;
     color: var(--sf-ink);
   }
   .sf.has-cart .sf-inner {

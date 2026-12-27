@@ -687,7 +687,9 @@
   align-items: stretch;
   border-radius: var(--chth-radius-full);
   display: flex;
-  padding: var(--chth-space-4);
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: 0.3rem;
   touch-action: none;
   transform-origin: bottom center;
   transition: transform var(--chth-glass-dur) var(--chth-glass-ease), scale var(--chth-dur-200) ease;
@@ -716,12 +718,14 @@
   flex: 1 1 0;
   flex-direction: column;
   font: inherit;
-  font-size: var(--chth-text-11);
+  font-size: 0.68rem;
   font-weight: 600;
   gap: 2px;
   justify-content: center;
   min-width: 0;
-  padding: var(--chth-space-8) var(--chth-space-4);
+  overflow: hidden;
+  padding: 0.4rem 0.15rem;
+  white-space: nowrap;
   position: relative;
   text-decoration: none;
   z-index: 1;
@@ -744,7 +748,8 @@
   will-change: transform;
   z-index: 0;
 }
-.chth-tabs__label { display: block; }
+.chth-tabs__label { display: block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chth-lang-toggle { font-size: var(--chth-text-11); font-weight: 700; letter-spacing: 0.02em; }
 /* Minimized (scrolling down): the whole bar scales down a little, its glass and the highlight
    lose the labels' row (their top moves down), the labels fade and the icons settle into the
    middle. Only those layers and transforms change; the bar's box and the page stay put.

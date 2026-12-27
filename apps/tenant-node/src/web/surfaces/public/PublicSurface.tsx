@@ -33,6 +33,7 @@ import {
 import { BRANDING_COPY, formatDigits, resolveBrandingLang, SATURDAY_FIRST_WEEKDAYS, WEEKDAY_LABELS } from '../../branding/i18n.ts';
 import { brandingRepo, type BrandingBundle } from '../../branding/repo.ts';
 import { PublicBrandingPages, type PublicBrandingPageKind } from '../../branding/PublicBrandingPages.tsx';
+import { TenantLogin } from '../TenantLogin.tsx';
 
 const ServicePublicPanel = lazy(() => import('@chth/module-service/web/public'));
 const StorePublicPanel = lazy(() => import('@chth/module-store/web/public'));
@@ -362,6 +363,7 @@ export default function PublicSurface({
   const bookingOnlyRoute = pathname === '/book' || Boolean(manageToken);
   const brandingPage = brandingPageOf(pathname);
   const isJournalRoute = pathname === '/journal' || pathname.startsWith('/journal/');
+  const isLoginRoute = pathname === '/login';
   const isShopRoute = isStoreRoute || isMenuRoute || isGymRoute || bookingOnlyRoute;
 
   useEffect(() => {
@@ -373,9 +375,9 @@ export default function PublicSurface({
 
   const navLinks = [
     { path: '/', label: lang === 'fa' ? 'خانه' : 'Home', active: pathname === '/', icon: <Home width={16} height={16} /> },
-    { path: '/about', label: lang === 'fa' ? 'درباره' : 'About', active: pathname === '/about' || pathname === '/contact', icon: <Info width={16} height={16} /> },
     { path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isShopRoute, icon: <Store width={16} height={16} /> },
     { path: '/journal', label: lang === 'fa' ? 'مجله' : 'Journal', active: isJournalRoute, icon: <BookOpen width={16} height={16} /> },
+    { path: '/about', label: lang === 'fa' ? 'درباره' : 'About', active: pathname === '/about' || pathname === '/contact', icon: <Info width={16} height={16} /> },
   ];
   const tabLinks = navLinks.map((link) => ({ ...link, icon: link.path === '/' ? <Home width={18} height={18} /> : link.path === '/about' ? <Info width={18} height={18} /> : link.path === '/store' ? <Store width={18} height={18} /> : <BookOpen width={18} height={18} /> }));
 
@@ -821,6 +823,19 @@ export default function PublicSurface({
 
   let visualBandCounter = 0;
 
+  if (isLoginRoute) {
+    const nextPath = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('next') || '/' : '/';
+    return (
+      <TenantLogin
+        businessName={businessName}
+        logoUrl={settings?.logo_url || undefined}
+        title={lang === 'fa' ? 'ورود به حساب' : 'Sign in'}
+        subtitle={lang === 'fa' ? 'سفارش‌ها و حساب شما با CHTH ID همراه می‌ماند.' : 'Your orders and account stay with CHTH ID.'}
+        nextPath={nextPath}
+      />
+    );
+  }
+
   return (
     <StorefrontShell
       businessName={businessName}
@@ -839,7 +854,7 @@ export default function PublicSurface({
       account={{
         signedIn: Boolean(session?.authenticated),
         name: session?.actorId || undefined,
-        loginHref: `/api/auth/chth/start?next=${encodeURIComponent(pathname || '/')}`,
+        loginHref: `/login?next=${encodeURIComponent(pathname || '/')}`,
         loginLabel: lang === 'fa' ? 'ورود' : 'Sign in',
         logoutLabel: lang === 'fa' ? 'خروج' : 'Sign out',
         ordersHref: '/track',

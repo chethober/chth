@@ -32,6 +32,7 @@ import {
   wipeOfflineSession,
 } from '../../offline.ts';
 import { OfflinePanel } from '../../components/OfflinePanel.tsx';
+import { TenantLogin } from '../TenantLogin.tsx';
 import { parseEnabledModules, parseTenantModuleLayout } from '../../../shared/moduleLayout.ts';
 import { BRANDING_COPY, formatJalaliDate, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo, type BrandingInboxItem } from '../../branding/repo.ts';
@@ -466,39 +467,21 @@ export default function DeskSurface({
 
   if (!authed) {
     return (
-      <div className="ws ws-auth">
-        <div className="ws-auth-card">
-          <div>
-            <h1>{settings?.business_name ? `${settings.business_name} · ${tr('CHTH Daily')}` : tr('CHTH Daily')}</h1>
-            <p>{tr('Team operations, POS, KDS, bookings & fulfillment')}</p>
-          </div>
-          <div style={{ display: 'grid', gap: 14 }}>
-            {authError && <Notice tone="danger">{authError}</Notice>}
-            <Button
-              variant="primary"
-              size="lg"
-              type="button"
-              onClick={() => {
-                window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
-              }}
-            >
-              {tr('Sign in with CHTH ID')}
-            </Button>
-            <form onSubmit={(e) => void loginPassword(e)} style={{ display: 'grid', gap: 10 }}>
-              <Field label={tr('Or Daily Password')}>
-                <Input type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-              </Field>
-              <Button type="submit" variant="ghost">{tr('Sign in with Password')}</Button>
-            </form>
-            <form onSubmit={(e) => void loginPin(e)} style={{ display: 'grid', gap: 10, borderBlockStart: 'var(--chth-border-ink) dashed var(--chth-ink-border)', paddingBlockStart: 12 }}>
-              <Field label={tr('Or Staff Quick PIN')}>
-                <Input className="ws-pin" dir="ltr" type="password" inputMode="numeric" autoComplete="off" value={pin} onChange={(e) => setPin(e.target.value)} placeholder={tr('4-digit PIN')} />
-              </Field>
-              <Button type="submit" variant="secondary" size="lg">{tr('Clock / Switch via PIN')}</Button>
-            </form>
-          </div>
-        </div>
-      </div>
+      <TenantLogin
+        businessName={settings?.business_name || tr('CHTH Daily')}
+        logoUrl={settings?.logo_url || undefined}
+        title={settings?.business_name ? `${settings.business_name} · ${tr('CHTH Daily')}` : tr('CHTH Daily')}
+        subtitle={tr('Team operations, POS, KDS, bookings & fulfillment')}
+        nextPath={typeof window !== 'undefined' ? window.location.pathname : '/daily'}
+        staff="desk"
+        error={authError}
+        password={password}
+        pin={pin}
+        onPasswordChange={setPassword}
+        onPinChange={setPin}
+        onPasswordSubmit={(e) => void loginPassword(e)}
+        onPinSubmit={(e) => void loginPin(e)}
+      />
     );
   }
 

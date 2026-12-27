@@ -21,6 +21,7 @@ import {
 } from '../../offline.ts';
 import { OfflinePanel } from '../../components/OfflinePanel.tsx';
 import { AdminBrandingPanel } from '../../branding/AdminBrandingPanel.tsx';
+import { TenantLogin } from '../TenantLogin.tsx';
 import { BRANDING_COPY, resolveBrandingLang } from '../../branding/i18n.ts';
 import { brandingRepo } from '../../branding/repo.ts';
 import { AccountingAdminSection } from './sections/AccountingAdminSection.tsx';
@@ -201,23 +202,15 @@ export default function AdminSurface({
 
   if (!authed && setupRequired) {
     return (
-      <div className="ws ws-auth">
-        <div className="ws-auth-card">
-          <div>
-            <h1>{tr('Set up your business workspace')}</h1>
-            <p>{tr('Sign in with CHTH ID (recommended) or configure fallback passwords')}</p>
-          </div>
-          <div style={{ display: 'grid', gap: 12 }}>
-            <Button
-              variant="primary"
-              size="lg"
-              type="button"
-              onClick={() => {
-                window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
-              }}
-            >
-              {tr('Continue with CHTH ID')}
-            </Button>
+      <TenantLogin
+        businessName={settings?.business_name || tr('CHTH Business')}
+        logoUrl={settings?.logo_url || undefined}
+        title={tr('Set up your business workspace')}
+        subtitle={tr('Sign in with CHTH ID (recommended) or configure fallback passwords')}
+        nextPath={typeof window !== 'undefined' ? window.location.pathname : '/admin'}
+        staff="admin"
+        error={authError}
+        setup={
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -249,55 +242,36 @@ export default function AdminSurface({
               </Field>
               <Button type="submit" variant="ghost">{tr('Finish password setup')}</Button>
             </form>
-          </div>
-        </div>
-      </div>
+        }
+      />
     );
   }
 
   if (!authed) {
     return (
-      <div className="ws ws-auth">
-        <div className="ws-auth-card">
-          <div>
-            <h1>{tr('{name} · Admin', { name: settings?.business_name || tr('CHTH Business') })}</h1>
-            <p>{tr('Owner back-office, accounting, team permissions & modules')}</p>
-          </div>
-          <div style={{ display: 'grid', gap: 12 }}>
-            <Button
-              variant="primary"
-              size="lg"
-              type="button"
-              onClick={() => {
-                window.location.href = `/api/auth/chth/start?next=${encodeURIComponent(window.location.pathname)}`;
-              }}
-            >
-              {tr('Sign in with CHTH ID')}
-            </Button>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setAuthError(null);
-                void apiJson<{ actorId?: string }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ password, workspace: 'admin' }) })
-                  .then(async (res) => {
-                    const bound = await bindOfflineUser(res.actorId || 'admin', 'default', { rememberDevice: true });
-                    setOfflineScope(bound.scope);
-                    setAuthed(true);
-                    await loadCoreData(bound.scope);
-                  })
-                  .catch((err) => setAuthError(err instanceof Error ? err.message : tr('Sign-in failed')));
-              }}
-              style={{ display: 'grid', gap: 10 }}
-            >
-              {authError && <Notice tone="danger">{authError}</Notice>}
-              <Field label={tr('Or admin password')}>
-                <Input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
-              </Field>
-              <Button type="submit" variant="ghost">{tr('Sign in with password')}</Button>
-            </form>
-          </div>
-        </div>
-      </div>
+      <TenantLogin
+        businessName={settings?.business_name || tr('CHTH Business')}
+        logoUrl={settings?.logo_url || undefined}
+        title={tr('{name} · Admin', { name: settings?.business_name || tr('CHTH Business') })}
+        subtitle={tr('Owner back-office, accounting, team permissions & modules')}
+        nextPath={typeof window !== 'undefined' ? window.location.pathname : '/admin'}
+        staff="admin"
+        error={authError}
+        password={password}
+        onPasswordChange={setPassword}
+        onPasswordSubmit={(e) => {
+          e.preventDefault();
+          setAuthError(null);
+          void apiJson<{ actorId?: string }>('/api/auth/login', { method: 'POST', body: JSON.stringify({ password, workspace: 'admin' }) })
+            .then(async (res) => {
+              const bound = await bindOfflineUser(res.actorId || 'admin', 'default', { rememberDevice: true });
+              setOfflineScope(bound.scope);
+              setAuthed(true);
+              await loadCoreData(bound.scope);
+            })
+            .catch((err) => setAuthError(err instanceof Error ? err.message : tr('Sign-in failed')));
+        }}
+      />
     );
   }
 

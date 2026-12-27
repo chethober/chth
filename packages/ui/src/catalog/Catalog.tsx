@@ -230,9 +230,9 @@ export default function Catalog() {
           businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}
           nav={[
             { path: '/', label: locale === 'fa' ? 'خانه' : 'Home', active: true },
-            { path: '/about', label: locale === 'fa' ? 'درباره' : 'About' },
             { path: '/store', label: locale === 'fa' ? 'فروشگاه' : 'Store' },
             { path: '/journal', label: locale === 'fa' ? 'مجله' : 'Journal' },
+            { path: '/about', label: locale === 'fa' ? 'درباره' : 'About' },
           ]}
           account={{
             loginHref: '/api/auth/chth/start',

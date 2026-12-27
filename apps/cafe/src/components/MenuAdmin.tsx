@@ -2,7 +2,6 @@ import { ImageUpload } from './ImageUpload';
 import React, { useMemo, useState } from 'react';
 import { ArrowUpDown, Boxes, CheckCircle2, Coffee, Download, EyeOff, FolderPlus, Languages, Pencil, Percent, Plus, SlidersHorizontal, Star, Trash2, UtensilsCrossed, XCircle } from 'lucide-react';
 import { CategorySelect, MenuItemSelect, MenuTranslations, MenuVariantSelect, SettingsSelect } from '../db/schema';
-import { LOCALES } from '@chth/ui/locales';
 import { store } from '../db/store';
 import { copyCSVToClipboard, downloadCSV, downloadJSON, downloadStyledExcel } from '../utils/exportUtils';
 import {
@@ -38,7 +37,12 @@ const marginPct = (price: number, margin: number) => (price > 0 ? (margin / pric
 const EMPTY_ITEM = { name: '', categoryId: '', description: '', price: '', margin: '', badge: '', imageUrl: '', allergens: '', dietaryLabels: '', translations: {} as MenuTranslations };
 
 /** Languages a name can be written in besides the café's own. */
-const OTHER_LANGUAGES = LOCALES.filter(l => l.code !== 'en');
+const OTHER_LANGUAGES = [
+  { code: 'fa', native: 'فارسی', dir: 'rtl' as const },
+  { code: 'ar', native: 'العربية', dir: 'rtl' as const },
+  { code: 'ru', native: 'Русский', dir: 'ltr' as const },
+  { code: 'es', native: 'Español', dir: 'ltr' as const },
+];
 const translatedCount = (translations: MenuTranslations) => OTHER_LANGUAGES.filter(l => translations[l.code as keyof MenuTranslations]?.name?.trim()).length;
 
 /**

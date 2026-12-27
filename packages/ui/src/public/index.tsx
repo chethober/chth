@@ -98,14 +98,26 @@ export function StorefrontShell({
         brand={{ name: businessName, logoUrl, status, statusOpen: isOpen }}
         links={nav.map((item) => ({ href: item.path, label: item.label, active: item.active, icon: item.icon }))}
         onNavigate={onNavigate}
-        account={account?.signedIn && account.ordersHref ? { href: account.ordersHref, label: account.ordersLabel || account.name || account.loginLabel } : null}
-        extra={
+        account={null}
+        startExtra={
           account ? (
             account.signedIn ? (
               <>
-                <span className="chth-nav__account" title={account.name || account.logoutLabel}>
-                  {account.name?.trim().slice(0, 1) || <User width={16} height={16} aria-hidden="true" />}
-                </span>
+                {account.ordersHref && (
+                  <a
+                    className="chth-nav__icon"
+                    href={account.ordersHref}
+                    aria-label={account.ordersLabel || account.name || account.loginLabel}
+                    title={account.ordersLabel || account.name || account.loginLabel}
+                    onClick={(e) => {
+                      if (!onNavigate) return;
+                      e.preventDefault();
+                      onNavigate(account.ordersHref!);
+                    }}
+                  >
+                    <span className="chth-nav__account">{account.name?.trim().slice(0, 1) || <User width={16} height={16} aria-hidden="true" />}</span>
+                  </a>
+                )}
                 <button
                   type="button"
                   className="chth-nav__icon"
@@ -122,6 +134,11 @@ export function StorefrontShell({
                 href={account.loginHref}
                 aria-label={account.loginLabel}
                 title={account.loginLabel}
+                onClick={(e) => {
+                  if (!onNavigate || account.loginHref.startsWith('/api/')) return;
+                  e.preventDefault();
+                  onNavigate(account.loginHref);
+                }}
               >
                 <User width={16} height={16} aria-hidden="true" />
               </a>

@@ -72,12 +72,12 @@
 
 .sf-dock {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   position: fixed;
   z-index: 40;
-  inset-inline: 12px;
+  inset-inline: 10px;
   inset-block-end: calc(10px + env(safe-area-inset-bottom, 0px));
   pointer-events: none;
 }
@@ -89,15 +89,20 @@
 .sf-tabs {
   display: none;
   flex: 1 1 auto;
-  max-inline-size: 420px;
+  min-inline-size: 0;
+  max-inline-size: none;
 }
 
 .sf-cart-fab {
   position: relative;
   display: inline-grid;
   place-items: center;
-  inline-size: 56px;
-  block-size: 56px;
+  flex: none;
+  align-self: stretch;
+  inline-size: auto;
+  aspect-ratio: 1;
+  block-size: auto;
+  min-inline-size: 52px;
   border: 0;
   border-radius: 9999px;
   color: var(--sf-ink);
@@ -894,10 +899,34 @@
   }
 }
 
+.tn-login {
+  min-block-size: 100dvh;
+  background:
+    radial-gradient(80% 60% at 50% 0%, color-mix(in srgb, var(--chth-accent) 18%, transparent), transparent 60%),
+    var(--chth-surface);
+  color: var(--chth-fg);
+}
+
+.tn-login__staff {
+  display: grid;
+  gap: 10px;
+  margin-block-start: 16px;
+  padding-block-start: 16px;
+  border-block-start: 1px solid var(--chth-line);
+}
+
+.sf-dock:has(.chth-tabs--min) .sf-cart-fab {
+  transform: scale(0.92);
+}
+
 @media (min-width: 768px) {
   .sf-dock {
     justify-content: flex-end;
     inset-inline: 20px;
+  }
+  .sf-cart-fab {
+    block-size: 56px;
+    inline-size: 56px;
   }
 }
 
@@ -908,6 +937,9 @@
   .sf-tabs {
     display: flex;
     color: var(--sf-ink);
+  }
+  .sf-cart-fab {
+    min-block-size: 100%;
   }
   .sf.has-cart .sf-inner {
     padding-block-end: 72px;

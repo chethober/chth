@@ -70,11 +70,15 @@ export async function resolveClientAsync(env: Env, clientId: string, redirectUri
   const client = resolveClient(env, clientId, redirectUri);
   if (!client) return null;
   if (client.tenantId) {
-    const row = await env.DB.prepare('SELECT name, url, custom_domain FROM tenants WHERE id = ?').bind(client.tenantId).first<{ name: string; url: string | null; custom_domain: string | null }>();
-    if (!row) return null;
-    const allowedOrigins = [row.url ? originOf(row.url) : null, row.custom_domain ? `https://${row.custom_domain}` : null].filter(Boolean);
-    if (allowedOrigins.length && !allowedOrigins.includes(client.origin)) return null;
-    return { ...client, name: row.name, verified: true };
+    try {
+      const row = await env.DB.prepare('SELECT name, url, custom_domain FROM tenants WHERE id = ?').bind(client.tenantId).first<{ name: string; url: string | null; custom_domain: string | null }>();
+      if (!row) return null;
+      const allowedOrigins = [row.url ? originOf(row.url) : null, row.custom_domain ? `https://${row.custom_domain}` : null].filter(Boolean);
+      if (allowedOrigins.length && !allowedOrigins.includes(client.origin)) return null;
+      return { ...client, name: row.name, verified: true };
+    } catch {
+      return null;
+    }
   }
   return client;
 }

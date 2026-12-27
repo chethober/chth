@@ -89,6 +89,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
       '/feedback',
       '/partnership',
       '/journal',
+      '/login',
       '/book',
       '/menu',
       '/store',

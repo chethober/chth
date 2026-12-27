@@ -7,7 +7,6 @@ import {
   type NavbarOptions,
 } from './kit/shell.js';
 import { footerModel, type FooterOptions } from './kit/footer.js';
-import { languageMenuModel } from './kit/language-menu.js';
 import { useLocale } from './i18n.tsx';
 
 export { toast };
@@ -32,6 +31,7 @@ export interface ChthNavbarProps extends NavbarOptions {
   overlay?: boolean;
   flagBase?: string;
   extra?: ReactNode;
+  startExtra?: ReactNode;
   onNavigate?: (href: string) => void;
   brand?: ChthNavbarBrand;
   links?: ChthNavbarLink[];
@@ -46,13 +46,13 @@ export function ChthNavbar({
   words,
   account,
   extra,
+  startExtra,
   onNavigate,
   brand,
   links,
 }: ChthNavbarProps) {
   const { locale, setLocale } = useLocale();
   const navRef = useRef<HTMLElement>(null);
-  const langDetailsRef = useRef<HTMLDetailsElement>(null);
 
   const nav = navbarModel(locale, product, {
     home,
@@ -61,23 +61,13 @@ export function ChthNavbar({
     account: brand && account === undefined ? null : account,
   });
   const theme = themeToggleModel(locale);
-  const langMenu = languageMenuModel(locale, { flagBase });
+  const nextLocale = locale === 'fa' ? 'en' : 'fa';
 
   useEffect(() => {
     if (typeof window !== 'undefined' && navRef.current) {
       window.chthShell?.startNav(navRef.current as unknown as ParentNode);
     }
   }, [locale, product]);
-
-  useEffect(() => {
-    const onDocClick = (e: MouseEvent) => {
-      if (langDetailsRef.current?.open && !langDetailsRef.current.contains(e.target as Node)) {
-        langDetailsRef.current.open = false;
-      }
-    };
-    document.addEventListener('click', onDocClick);
-    return () => document.removeEventListener('click', onDocClick);
-  }, []);
 
   const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     if (!onNavigate || href.startsWith('#') || href.startsWith('/api/') || /^https?:\/\//.test(href)) return;
@@ -94,54 +84,15 @@ export function ChthNavbar({
     >
       <div className="chth-nav__pill">
         <div className="chth-nav__start">
-          <details ref={langDetailsRef} className="chth-lang-menu chth-nav__lang">
-            <summary
-              aria-label={`${langMenu.label}: ${langMenu.current?.label ?? ''}`}
-              title={langMenu.label}
-            >
-              <span aria-hidden="true" dangerouslySetInnerHTML={{ __html: langMenu.globeSvg }} />
-              {langMenu.badge && (
-                <span className="chth-lang-menu__badge" aria-hidden="true">
-                  {langMenu.badge}
-                </span>
-              )}
-            </summary>
-            <nav className="chth-lang-menu__list" aria-label={langMenu.label}>
-              {langMenu.locales.map((item) => (
-                <button
-                  key={item.code}
-                  type="button"
-                  lang={item.code}
-                  aria-current={item.current ? 'true' : undefined}
-                  onClick={() => {
-                    setLocale(item.code);
-                    if (langDetailsRef.current) langDetailsRef.current.open = false;
-                  }}
-                >
-                  <span
-                    className="chth-lang-menu__check"
-                    aria-hidden="true"
-                    dangerouslySetInnerHTML={{ __html: item.current ? langMenu.checkSvg : '' }}
-                  />
-                  {item.flagSrc && (
-                    <img
-                      className="chth-flag"
-                      src={item.flagSrc}
-                      alt=""
-                      width={20}
-                      height={15}
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  )}
-                  <span className="chth-lang-menu__name">{item.label}</span>
-                  <span className="chth-lang-menu__code" aria-hidden="true">
-                    {item.short}
-                  </span>
-                </button>
-              ))}
-            </nav>
-          </details>
+          <button
+            type="button"
+            className="chth-nav__icon chth-lang-toggle"
+            aria-label={nextLocale === 'en' ? 'English' : 'فارسی'}
+            title={nextLocale === 'en' ? 'English' : 'فارسی'}
+            onClick={() => setLocale(nextLocale)}
+          >
+            {nextLocale === 'en' ? 'EN' : 'فا'}
+          </button>
 
           <button
             type="button"
@@ -168,6 +119,7 @@ export function ChthNavbar({
               </span>
             )}
           </a>
+          {startExtra}
         </div>
 
         {brand ? (

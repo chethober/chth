@@ -690,6 +690,7 @@
   min-inline-size: 0;
   overflow: hidden;
   padding: 0.3rem;
+  position: relative;
   touch-action: none;
   transform-origin: bottom center;
   transition: transform var(--chth-glass-dur) var(--chth-glass-ease), scale var(--chth-dur-200) ease;
@@ -739,7 +740,8 @@
   border-radius: var(--chth-radius-full);
   bottom: 0.3rem;
   box-shadow: inset 0 1px 0 var(--chth-glass-shine), inset 0 0 0 1px color-mix(in srgb, currentColor 8%, transparent);
-  inset-inline-start: 0;
+  left: 0;
+  right: auto;
   opacity: 0;
   pointer-events: none;
   position: absolute;

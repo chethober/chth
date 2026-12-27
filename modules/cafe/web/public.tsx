@@ -304,7 +304,7 @@ export default function CafePublicPanel({
         actions={
           <>
             <button type="button" className="sf-pill-btn" onClick={() => void handleCall('waiter')}>
-              <Bell width={14} height={14} /> {t.call_waiter}
+              <Bell width={14} height={14} aria-hidden="true" /> {t.call_waiter}
             </button>
             <button type="button" className="sf-pill-btn" onClick={() => void handleCall('bill')}>
               {t.request_bill}
@@ -315,7 +315,7 @@ export default function CafePublicPanel({
     ),
     promos: <PromotionsStrip key="promos" promos={promoCards} />,
     menu: (
-      <React.Fragment key="menu">
+      <div key="menu" className="sf-band">
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {branches.length > 1 && (
             <Select aria-label={t.branch} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
@@ -326,6 +326,8 @@ export default function CafePublicPanel({
           )}
           <div style={{ flex: '1 1 240px', minWidth: 0 }}>
             <Input
+              type="search"
+              aria-label={t.search_menu}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.search_menu}
@@ -360,13 +362,26 @@ export default function CafePublicPanel({
                 soldOut={!item.is_available}
                 soldOutLabel={t.sold_out}
                 addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                quantity={Array.isArray(item.variants) && item.variants.length > 0 ? 0 : cart.filter((c) => String(c.item.id) === String(item.id)).reduce((sum, c) => sum + c.quantity, 0)}
+                quantityLabel={digits(cart.filter((c) => String(c.item.id) === String(item.id)).reduce((sum, c) => sum + c.quantity, 0))}
+                decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+                increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
                 onOpen={() => openDetail(item)}
                 onAdd={() => quickAdd(item)}
+                onQuantityChange={(next) => {
+                  const key = `${item.id}::`;
+                  setCart((prev) => {
+                    if (next <= 0) return prev.filter((c) => c.key !== key);
+                    const idx = prev.findIndex((c) => c.key === key);
+                    if (idx < 0) return prev;
+                    return prev.map((c, i) => (i === idx ? { ...c, quantity: next } : c));
+                  });
+                }}
               />
             ))}
           </div>
         )}
-      </React.Fragment>
+      </div>
     ),
   };
 
@@ -381,10 +396,10 @@ export default function CafePublicPanel({
       )}
 
       {/* Tracking Section */}
-      <section className="sf-section">
+      <section className="sf-band sf-band--warm">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <h2 style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-            <Search width={18} height={18} /> {t.track_order}
+            <Search width={18} height={18} aria-hidden="true" /> {t.track_order}
           </h2>
           {trackCodeParam && onNavigate && (
             <Button size="sm" variant="secondary" onClick={() => onNavigate('/menu')}>
@@ -397,6 +412,9 @@ export default function CafePublicPanel({
           <div style={{ flex: '1 1 200px', minWidth: 0 }}>
             <Input
               dir="ltr"
+              spellCheck={false}
+              autoComplete="off"
+              aria-label={t.track_order}
               value={trackInput}
               onChange={(e) => setTrackInput(e.target.value)}
               placeholder={lang === 'fa' ? 'کد پیگیری مثلاً CF-123ABC' : 'Tracking code e.g. CF-123ABC'}
@@ -446,22 +464,30 @@ export default function CafePublicPanel({
                     setReviewNotice(lang === 'fa' ? 'نظر شما ثبت شد.' : 'Thank you for your review!');
                   });
               }}
-              style={{ display: 'grid', gap: 10, paddingBlockStart: 10, borderBlockStart: '1px solid var(--sf-rule)' }}
+              style={{ display: 'grid', gap: 10, paddingBlockStart: 10, borderBlockStart: '1px dashed var(--sf-ink-border)' }}
             >
               <strong style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Star width={15} height={15} /> {t.submit_review}
+                <Star width={15} height={15} aria-hidden="true" /> {t.submit_review}
               </strong>
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                 {[1, 2, 3, 4, 5].map((r) => (
-                  <Button key={r} type="button" size="sm" variant={rating === r ? 'primary' : 'secondary'} onClick={() => setRating(r)}>
+                  <Button
+                    key={r}
+                    type="button"
+                    size="sm"
+                    variant={rating === r ? 'primary' : 'secondary'}
+                    aria-pressed={rating === r}
+                    onClick={() => setRating(r)}
+                  >
                     {digits(r)}★
                   </Button>
                 ))}
               </div>
               <Input
+                aria-label={t.submit_review}
                 value={reviewComment}
                 onChange={(e) => setReviewComment(e.target.value)}
-                placeholder={lang === 'fa' ? 'تجربه خود را بنویسید...' : 'Share your experience...'}
+                placeholder={lang === 'fa' ? 'تجربه خود را بنویسید…' : 'Share your experience…'}
               />
               <Button type="submit" variant="primary" size="sm">{t.submit_review}</Button>
               {reviewNotice && <Notice tone="success">{reviewNotice}</Notice>}
@@ -520,9 +546,9 @@ export default function CafePublicPanel({
         <form onSubmit={(e) => void handlePlaceOrder(e)} style={{ display: 'grid', gap: 12 }}>
           {orderError && <Notice tone="danger">{orderError}</Notice>}
 
-          <div style={{ display: 'grid', gap: 8 }}>
+          <div style={{ display: 'grid', gap: 4 }}>
             {cart.map((c) => (
-              <div key={c.key} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingBlock: 6, borderBlockEnd: '1px solid var(--sf-rule)', fontSize: 14 }}>
+              <div key={c.key} className="sf-receipt-row">
                 <div>
                   <strong>{digits(c.quantity)}× {c.item.name}</strong>
                   {(c.variantLabels.length > 0 || c.forPerson) && (
@@ -532,11 +558,12 @@ export default function CafePublicPanel({
                   )}
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatToman(c.unitPrice * c.quantity, lang)}</span>
+                  <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{formatToman(c.unitPrice * c.quantity, lang)}</span>
                   <Button
                     type="button"
                     size="sm"
                     variant="danger-ghost"
+                    aria-label={lang === 'fa' ? `حذف ${c.item.name}` : `Remove ${c.item.name}`}
                     onClick={() => setCart((prev) => prev.filter((x) => x.key !== c.key))}
                   >
                     ×
@@ -595,10 +622,10 @@ export default function CafePublicPanel({
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
             <Field label={lang === 'fa' ? 'نام' : 'Name'}>
-              <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+              <Input autoComplete="name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
             </Field>
             <Field label={lang === 'fa' ? 'شماره موبایل (باشگاه مشتریان)' : 'Phone (optional Club OTP)'}>
-              <Input dir="ltr" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="0912..." />
+              <Input dir="ltr" type="tel" inputMode="tel" autoComplete="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} placeholder="0912…" />
             </Field>
           </div>
 

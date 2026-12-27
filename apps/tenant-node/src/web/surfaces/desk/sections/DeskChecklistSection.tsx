@@ -138,9 +138,9 @@ export function DeskChecklistSection({ staff }: { staff: StaffMember[] }) {
         <Button type="submit" variant="primary" disabled={saving} loading={saving}>{tr('Add task')}</Button>
       </form>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12, alignItems: 'center' }}>
+      <div className="ws-filter-bar" style={{ marginBottom: 12 }}>
         {(['all', 'pending', 'completed'] as const).map((st) => (
-          <Button key={st} size="sm" variant={filterStatus === st ? 'primary' : 'ghost'} onClick={() => setFilterStatus(st)}>
+          <Button key={st} size="sm" aria-pressed={filterStatus === st} variant={filterStatus === st ? 'primary' : 'ghost'} onClick={() => setFilterStatus(st)}>
             {st === 'all' ? tr('All') : st === 'pending' ? tr('Pending') : tr('Completed')}
           </Button>
         ))}
@@ -153,31 +153,34 @@ export function DeskChecklistSection({ staff }: { staff: StaffMember[] }) {
         </Select>
       </div>
 
-      <div style={{ display: 'grid', gap: 8 }}>
+      <div style={{ display: 'grid', gap: 10 }}>
         {visible.map((t) => {
           const done = t.status === 'completed';
           const catLabel = tr(t.category);
           const priorityLabel = t.priority === 'high' ? tr('High priority') : t.priority === 'low' ? tr('Low priority') : tr('Medium priority');
           return (
-            <div key={t.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
+            <div key={t.id} className={`ws-row-card${done ? ' ws-row-card--done' : ''}`}>
               <button
                 type="button"
+                aria-pressed={done}
                 onClick={() => void toggleTask(t)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 10,
+                  minHeight: 44,
                   background: 'transparent',
                   border: 0,
                   padding: 0,
                   cursor: 'pointer',
                   color: 'inherit',
                   textAlign: 'start',
+                  flex: '1 1 200px',
                 }}
               >
-                {done ? <CheckCircle2 width={18} height={18} style={{ color: 'var(--ws-positive, #16a34a)', flexShrink: 0 }} /> : <Circle width={18} height={18} style={{ opacity: 0.6, flexShrink: 0 }} />}
+                {done ? <CheckCircle2 width={20} height={20} aria-hidden="true" style={{ color: 'var(--ws-positive, #16a34a)', flexShrink: 0 }} /> : <Circle width={20} height={20} aria-hidden="true" style={{ opacity: 0.65, flexShrink: 0 }} />}
                 <div>
-                  <div style={{ fontWeight: 600, textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.65 : 1 }}>
+                  <div style={{ fontWeight: 700, textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.7 : 1 }}>
                     {t.title}
                   </div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
@@ -187,7 +190,7 @@ export function DeskChecklistSection({ staff }: { staff: StaffMember[] }) {
                   </div>
                 </div>
               </button>
-              <Button size="sm" variant="danger-ghost" icon={<Trash2 width={14} height={14} />} onClick={() => void deleteTask(t.id)}>
+              <Button size="sm" variant="danger-ghost" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => void deleteTask(t.id)}>
                 {tr('Delete')}
               </Button>
             </div>

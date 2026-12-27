@@ -280,11 +280,14 @@ export default function ServicePublicPanel({
       )}
 
       {(showBooking || showClasses) && (
-      <Card
-        title={t.title}
-        subtitle={lang === 'fa' ? 'تقویم شنبه-اول و زمان ۲۴ ساعته' : 'Saturday-first calendar & 24h instant slots'}
-        action={<Calendar width={18} height={18} />}
-      >
+      <section className="sf-band sf-band--warm">
+        <div className="sf-section-head">
+          <div className="sf-section-title-group">
+            <span className="sf-section-eyebrow">{lang === 'fa' ? 'تقویم شنبه-اول · زمان ۲۴ ساعته' : 'Saturday-first · 24h instant slots'}</span>
+            <h2>{t.title}</h2>
+          </div>
+          <Calendar width={18} height={18} aria-hidden="true" />
+        </div>
         <div style={{ display: 'grid', gap: 16 }}>
           {showBooking && showClasses && classSessions.length > 0 && (
             <KitSegmented
@@ -369,7 +372,7 @@ export default function ServicePublicPanel({
                     onSelect={setSelectedDate}
                   />
 
-                  <div style={{ padding: 14, borderRadius: 16, border: '1px solid var(--chth-line)', display: 'grid', gap: 12 }}>
+                  <div className="sf-section">
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                       <strong style={{ fontSize: 14 }}>{t['service.pick_time']}</strong>
                       <Badge tone="accent">{formatDisplayDate(selectedDate, lang, timeZone)}</Badge>
@@ -378,7 +381,7 @@ export default function ServicePublicPanel({
                     {activeHold && (
                       <Notice tone="info">
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <Clock width={14} height={14} /> {t['service.hold_banner']}
+                          <Clock width={14} height={14} aria-hidden="true" /> {t['service.hold_banner']}
                         </span>
                       </Notice>
                     )}
@@ -393,8 +396,8 @@ export default function ServicePublicPanel({
                         <div style={{ display: 'grid', gap: 10 }}>
                           <KitEmptyState locale={locale} compact title={t['service.no_slots']} text={t['service.join_waitlist']} />
                           <form onSubmit={(e) => void handleWaitlist(e)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                            <Input placeholder={lang === 'fa' ? 'نام شما' : 'Your name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} required style={{ flex: '1 1 130px' }} />
-                            <Input dir="ltr" placeholder="0912..." value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required style={{ flex: '1 1 130px' }} />
+                            <Input aria-label={lang === 'fa' ? 'نام شما' : 'Your name'} autoComplete="name" placeholder={lang === 'fa' ? 'نام شما' : 'Your name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} required style={{ flex: '1 1 130px' }} />
+                            <Input aria-label={lang === 'fa' ? 'شماره تماس' : 'Phone'} dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder="0912…" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required style={{ flex: '1 1 130px' }} />
                             <Button type="submit" size="sm" variant="secondary">{t['service.join_waitlist']}</Button>
                           </form>
                         </div>
@@ -402,8 +405,8 @@ export default function ServicePublicPanel({
                     />
 
                     {selectedSlot && (
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingBlockStart: 8, borderBlockStart: '1px solid var(--chth-line)' }}>
-                        <strong style={{ fontSize: 14 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingBlockStart: 10, borderBlockStart: '1px dashed var(--sf-ink-border)' }}>
+                        <strong style={{ fontSize: 15, fontVariantNumeric: 'tabular-nums' }}>
                           {formatMoney(selectedTotal, { currency: safeCurrency, locale })}
                         </strong>
                         <Button variant="primary" size="sm" onClick={() => setSummaryOpen(true)}>
@@ -421,18 +424,18 @@ export default function ServicePublicPanel({
             <div style={{ display: 'grid', gap: 12 }}>
               {classEnrollMsg && <Notice tone="success">{classEnrollMsg}</Notice>}
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 8 }}>
-                <Input placeholder={lang === 'fa' ? 'نام شرکت‌کننده' : 'Participant name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
-                <Input dir="ltr" placeholder={lang === 'fa' ? 'شماره تماس' : 'Phone'} value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+                <Input aria-label={lang === 'fa' ? 'نام شرکت‌کننده' : 'Participant name'} autoComplete="name" placeholder={lang === 'fa' ? 'نام شرکت‌کننده' : 'Participant name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} />
+                <Input aria-label={lang === 'fa' ? 'شماره تماس' : 'Phone'} dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder={lang === 'fa' ? 'شماره تماس' : 'Phone'} value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
               </div>
               {classSessions.map((cs) => {
                 const spotsLeft = Math.max(0, Number(cs.capacity) - Number(cs.enrolled_count));
                 return (
-                  <div key={cs.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, padding: 12, borderRadius: 12, border: '1px solid var(--chth-line)' }}>
+                  <div key={cs.id} className="sf-review-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
                     <div>
                       <strong>{lang === 'fa' ? cs.title_fa : cs.title_en || cs.title_fa}</strong>
-                      <div style={{ fontSize: 12, opacity: 0.78 }}>
+                      <div style={{ fontSize: 12, color: 'var(--sf-muted)' }}>
                         {formatDisplayDate(cs.start_at, lang, timeZone)} · {formatTime24h(cs.start_at, timeZone, lang)} ·{' '}
-                        <Users width={12} height={12} style={{ display: 'inline' }} /> {formatDigits(spotsLeft, lang)}/{formatDigits(cs.capacity, lang)}
+                        <Users width={12} height={12} style={{ display: 'inline' }} aria-hidden="true" /> {formatDigits(spotsLeft, lang)}/{formatDigits(cs.capacity, lang)}
                       </div>
                     </div>
                     <Button
@@ -457,7 +460,7 @@ export default function ServicePublicPanel({
             </div>
           )}
         </div>
-      </Card>
+      </section>
       )}
 
       <BookingSummarySheet
@@ -474,10 +477,10 @@ export default function ServicePublicPanel({
       >
         <form onSubmit={(e) => void handleConfirm(e)} style={{ display: 'grid', gap: 10 }}>
           <Field label={lang === 'fa' ? 'نام و نام خانوادگی' : 'Full name'}>
-            <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
+            <Input autoComplete="name" value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
           </Field>
           <Field label={lang === 'fa' ? 'شماره تماس' : 'Phone'}>
-            <Input dir="ltr" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
+            <Input dir="ltr" type="tel" inputMode="tel" autoComplete="tel" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} />
           </Field>
           <Field label={lang === 'fa' ? 'یادداشت (اختیاری)' : 'Notes (optional)'}>
             <Input value={notes} onChange={(e) => setNotes(e.target.value)} />

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpRight, CheckCircle2, Coffee, Languages, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, RefreshCw, Sun, WifiOff, X } from 'lucide-react';
 import { IconButton, Notice, Button, PageContext } from './primitives.tsx';
 import { useSetLocale, useUiLocale, useUiTranslator } from './locale.tsx';
-import { formatNumber, LOCALES, type Locale } from '../kit/locales.js';
+import { formatNumber, type Locale } from '../kit/locales.js';
 import { B2BAdSlot } from '../B2BAdSlot.tsx';
 
 export interface NavSection {
@@ -104,16 +104,19 @@ export function LanguageSelect({ variant = 'nav', collapsed }: { variant?: 'nav'
   const locale = useUiLocale();
   const setLocale = useSetLocale();
   const tr = useUiTranslator();
-  const current = LOCALES.find(l => l.code === locale);
-  const label = tr('Language');
+  const next = locale === 'fa' ? 'en' : 'fa';
+  const label = next === 'en' ? 'English' : 'فارسی';
   return (
-    <label className={variant === 'nav' ? 'ws-nav-item ws-lang' : 'chth-btn chth-btn--ghost chth-btn--sm ws-lang'} title={collapsed ? label : undefined}>
+    <button
+      type="button"
+      className={variant === 'nav' ? 'ws-nav-item ws-lang' : 'chth-btn chth-btn--ghost chth-btn--sm ws-lang'}
+      title={collapsed ? label : undefined}
+      aria-label={label}
+      onClick={() => setLocale(next)}
+    >
       {variant === 'nav' ? <Languages /> : <span className="chth-btn__icon" aria-hidden="true"><Languages /></span>}
-      <span className={variant === 'nav' ? 'ws-nav-text' : 'chth-btn__label'} lang={locale}>{current?.native}</span>
-      <select aria-label={label} value={locale} onChange={e => setLocale(e.target.value as Locale)}>
-        {LOCALES.map(l => <option key={l.code} value={l.code} lang={l.code}>{l.native}</option>)}
-      </select>
-    </label>
+      <span className={variant === 'nav' ? 'ws-nav-text' : 'chth-btn__label'}>{next === 'en' ? 'EN' : 'فا'}</span>
+    </button>
   );
 }
 

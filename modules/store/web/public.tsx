@@ -294,7 +294,7 @@ export default function StorePublicPanel({
       />
     ) : null,
     catalog: (
-      <section key="catalog" className="sf-section" style={{ display: 'grid', gap: 16 }}>
+      <section key="catalog" className="sf-band">
         <StoreFilterBar
           search={search}
           onSearchChange={setSearch}
@@ -310,7 +310,9 @@ export default function StorePublicPanel({
         />
 
         {products.length === 0 ? (
-          <KitEmptyState locale={locale} compact title={t.title} text={lang === 'fa' ? 'کالایی یافت نشد.' : 'No matching products found.'} />
+          <section className="sf-section">
+            <KitEmptyState locale={locale} compact title={t.title} text={lang === 'fa' ? 'کالایی یافت نشد.' : 'No matching products found.'} />
+          </section>
         ) : (
           <div className="st-product-grid">
             {products.map((prod) => (
@@ -330,22 +332,28 @@ export default function StorePublicPanel({
       </section>
     ),
     tracking: (
-      <section key="tracking" className="sf-section">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBlockEnd: 10 }}>
-          <h2 style={{ margin: 0 }}>{t['store.track_order']}</h2>
-          <Search width={16} height={16} aria-hidden="true" />
+      <section key="tracking" className="sf-band sf-band--warm">
+        <div className="sf-section-head">
+          <div className="sf-section-title-group">
+            <span className="sf-section-eyebrow">{lang === 'fa' ? 'ارسال و تحویل' : 'Order lookup'}</span>
+            <h2>{t['store.track_order']}</h2>
+          </div>
+          <Search width={18} height={18} aria-hidden="true" />
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Input
             dir="ltr"
-            placeholder="TRK-..."
+            spellCheck={false}
+            autoComplete="off"
+            aria-label={t['store.track_order']}
+            placeholder="TRK-…"
             value={trackLookup}
             onChange={(e) => setTrackLookup(e.target.value)}
             style={{ flex: '1 1 200px' }}
           />
           <Button
             size="sm"
-            variant="secondary"
+            variant="primary"
             onClick={() => {
               if (trackLookup.trim()) onNavigate?.(`/store/track/${trackLookup.trim()}`);
             }}
@@ -381,7 +389,11 @@ export default function StorePublicPanel({
       {rfqItem && (
         <Card
           title={`${t['store.request_quote']} · ${rfqItem.name}`}
-          action={<Button size="sm" variant="ghost" onClick={() => setRfqItem(null)}>×</Button>}
+          action={
+            <Button size="sm" variant="ghost" aria-label={lang === 'fa' ? 'بستن' : 'Close'} onClick={() => setRfqItem(null)}>
+              ×
+            </Button>
+          }
         >
           <form
             onSubmit={(e) => {
@@ -396,8 +408,8 @@ export default function StorePublicPanel({
             style={{ display: 'grid', gap: 10 }}
           >
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
-              <Input placeholder={lang === 'fa' ? 'نام' : 'Name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
-              <Input dir="ltr" placeholder="0912..." value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required />
+              <Input aria-label={lang === 'fa' ? 'نام' : 'Name'} autoComplete="name" placeholder={lang === 'fa' ? 'نام' : 'Name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} required />
+              <Input aria-label={lang === 'fa' ? 'شماره تماس' : 'Phone'} dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder="0912…" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required />
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="primary" type="submit" size="sm">{t['store.request_quote']}</Button>

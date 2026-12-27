@@ -53,7 +53,8 @@ test('legacy hosts and /id on chth.app serve the same identity routes', async ()
   assert.match(html, /lang="fa"/);
   assert.match(html, /dir="rtl"/);
   assert.match(html, /action="\/id\/auth\/start"/);
-  assert.match(html, /\/id\/chth-flags\//);
+  assert.match(html, /chth-lang-toggle/);
+  assert.match(html, /lang=en/);
 
   const legacy = await hit(env, 'https://id.chth.wtf/authorize', { headers: { 'Accept-Language': 'en' } });
   const legacyHtml = await legacy.text();

@@ -373,7 +373,10 @@
     var navs = d.querySelectorAll('[data-chth-nav]');
     for (var i = 0; i < navs.length; i++) navs[i].classList.toggle('chth-nav--scrolled', minimized);
     var bars = d.querySelectorAll('[data-chth-tabs]');
-    for (var j = 0; j < bars.length; j++) bars[j].classList.toggle('chth-tabs--min', minimized);
+    for (var j = 0; j < bars.length; j++) {
+      bars[j].classList.toggle('chth-tabs--min', minimized);
+      if (typeof bars[j].chthTabsSettle === 'function') bars[j].chthTabsSettle();
+    }
   }
   function onScroll() {
     scrollQueued = false;
@@ -428,13 +431,23 @@
     var items = function () { return [].slice.call(bar.querySelectorAll('[data-chth-tab]')); };
     var active = function () { return bar.querySelector('[data-chth-tab][aria-current="page"], [data-chth-tab].is-active'); };
     var scrubbing = false, startX = 0, pointer = null, hovered = null, suppressClick = false;
-    // Positions come from layout (offsetLeft/offsetWidth), which minimizing and scrubbing never
-    // change (they only transform), so the highlight isn't re-measured while anything animates.
+    // Physical left/width from getBoundingClientRect, so RTL and LTR share one transform.
+    // A scaled bar reports visual pixels; divide by that scale so the glider is not scaled twice.
+    function trackScale() {
+      var r = bar.getBoundingClientRect();
+      return bar.offsetWidth && r.width ? r.width / bar.offsetWidth : 1;
+    }
+    function placeAt(left, width) {
+      var scale = trackScale() || 1;
+      glider.style.width = Math.round(width / scale) + 'px';
+      glider.style.transform = 'translate3d(' + Math.round(left / scale) + 'px, 0, 0)';
+    }
     function place(item) {
       if (!item) { glider.style.opacity = '0'; return; }
       glider.style.opacity = '1';
-      glider.style.width = item.offsetWidth + 'px';
-      glider.style.transform = 'translateX(' + shiftX(bar, item.offsetLeft, item.offsetWidth) + 'px)';
+      var track = bar.getBoundingClientRect();
+      var box = item.getBoundingClientRect();
+      placeAt(Math.round(box.left - track.left), Math.round(box.width));
     }
     // A pointer's x in the bar's own (untransformed) coordinates.
     function local(x) {
@@ -465,8 +478,8 @@
       if (!item) return;
       var w0 = item.offsetWidth * 1.08;
       var left = Math.min(Math.max(x - w0 / 2, 4), bar.offsetWidth - w0 - 4);
-      glider.style.width = w0 + 'px';
-      glider.style.transform = 'translateX(' + shiftX(bar, left, w0) + 'px)';
+      glider.style.width = Math.round(w0) + 'px';
+      glider.style.transform = 'translate3d(' + Math.round(left) + 'px, 0, 0)';
       if (item !== hovered) {
         if (hovered) hovered.classList.remove('is-scrub');
         hovered = item;
@@ -509,6 +522,9 @@
     var resized = function () { measureTrim(); settle(); measureBottomRoom(); };
     if (w.ResizeObserver) new ResizeObserver(resized).observe(bar);
     else w.addEventListener('resize', resized);
+    bar.addEventListener('transitionend', settle);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(resized);
+    bar.chthTabsSettle = settle;
     resized();
   }
 

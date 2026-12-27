@@ -4,11 +4,8 @@
 
 /** @type {readonly {code: 'en'|'fa'|'ar'|'ru'|'es', name: string, native: string, dir: 'ltr'|'rtl', flag: string}[]} */
 export const LOCALES = Object.freeze([
-  { code: 'en', name: 'English', native: 'English', dir: 'ltr', flag: '🇬🇧' },
-  { code: 'fa', name: 'Persian', native: 'فارسی', dir: 'rtl', flag: '🇮🇷' },
-  { code: 'ar', name: 'Arabic', native: 'العربية', dir: 'rtl', flag: '🇸🇦' },
-  { code: 'ru', name: 'Russian', native: 'Русский', dir: 'ltr', flag: '🇷🇺' },
-  { code: 'es', name: 'Spanish', native: 'Español', dir: 'ltr', flag: '🇪🇸' },
+  { code: 'en', name: 'English', native: 'English', dir: 'ltr', flag: '' },
+  { code: 'fa', name: 'Persian', native: 'فارسی', dir: 'rtl', flag: '' },
 ]);
 
 export const LOCALE_CODES = Object.freeze(LOCALES.map((l) => l.code));
@@ -17,8 +14,8 @@ export const DEFAULT_LOCALE = 'en';
 /** The cookie and localStorage key a visitor's choice is kept under, the same on every site. */
 export const LOCALE_KEY = 'chth_lang';
 
-/** True for a supported locale code. */
-export const isLocale = (code) => LOCALE_CODES.includes(code);
+/** True for a supported locale code. Legacy cafe/gym codes still parse so those catalogs keep working. */
+export const isLocale = (code) => LOCALE_CODES.includes(code) || code === 'ar' || code === 'ru' || code === 'es';
 
 /** 'rtl' for Persian and Arabic, 'ltr' otherwise. */
 export const dirOf = (code) => (code === 'fa' || code === 'ar' ? 'rtl' : 'ltr');

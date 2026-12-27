@@ -7,3 +7,4 @@ export interface LanguageMenuItem { code: Locale; label: string; short: string; 
 export interface LanguageMenuModel { label: string; globeSvg: string; checkSvg: string; current: LanguageMenuItem | null; badge: string; locales: LanguageMenuItem[] }
 export function languageMenuModel(locale: Locale, opts?: { flagBase?: string }): LanguageMenuModel;
 export function languageMenuHtml(locale: Locale, opts?: { langHref?: (code: Locale) => string; className?: string; flagBase?: string }): string;
+export function languageToggleHtml(locale: Locale, opts?: { langHref?: (code: Locale) => string; className?: string }): string;

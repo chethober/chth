@@ -6,7 +6,7 @@
 import { dirOf, isLocale, localeCookie, localeFromCookie } from '@chth/ui/locales';
 import type { Locale } from '@chth/ui/locales';
 import { footerHtml } from '@chth/ui/footer';
-import { languageMenuHtml } from '@chth/ui/language-menu';
+import { languageToggleHtml } from '@chth/ui/language-menu';
 import { BRAND_CSS } from '@chth/ui/brand';
 import { cookieNoticeHtml, navbarHtml, themeToggleHtml } from '@chth/ui/html-shell';
 import { SHELL_JS } from '@chth/ui/shell-script';
@@ -79,7 +79,7 @@ export function localizeHtml(html: string, locale: Locale): string {
 
 /** The navbar language menu: a globe icon opening the languages, each the current page with ?lang=. */
 export function languageSwitcher(locale: Locale): string {
-  return languageMenuHtml(locale);
+  return languageToggleHtml(locale);
 }
 
 // Markup uses logical utilities (text-start, ms-*, start-*), so LTR needs no mirror rules.

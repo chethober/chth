@@ -129,7 +129,7 @@ export function SettingsAdminSection({
             onChange={(url) => setForm((f) => ({ ...f, logo_url: url }))}
           />
 
-          <div style={{ borderTop: '1px solid var(--chth-line)', paddingTop: 12, display: 'grid', gap: 8 }}>
+          <div style={{ borderTop: 'var(--chth-border-ink) dashed var(--chth-ink-border)', paddingTop: 12, display: 'grid', gap: 8 }}>
             <strong style={{ fontSize: 14 }}>{tr('Notifications (Telegram)')}</strong>
             <ToggleRow title={tr('Notify on sales')} checked={Boolean(form.notify_sales)} onChange={(v) => setForm((f) => ({ ...f, notify_sales: v ? 1 : 0 }))} />
             <ToggleRow title={tr('Notify on shifts')} checked={Boolean(form.notify_shifts)} onChange={(v) => setForm((f) => ({ ...f, notify_shifts: v ? 1 : 0 }))} />

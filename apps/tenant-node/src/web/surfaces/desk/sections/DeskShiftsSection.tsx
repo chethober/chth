@@ -120,9 +120,9 @@ export function DeskShiftsSection({
         </form>
 
         <div style={{ fontWeight: 600, marginBottom: 8 }}>{tr('Active shifts')}</div>
-        <div style={{ display: 'grid', gap: 8 }}>
+        <div style={{ display: 'grid', gap: 10 }}>
           {activeShifts.map((sh) => (
-            <div key={sh.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, padding: '10px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap' }}>
+            <div key={sh.id} className="ws-row-card">
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                   <strong>{staffNameById.get(sh.staff_id) || sh.staff_id}</strong>
@@ -133,7 +133,7 @@ export function DeskShiftsSection({
                   {sh.notes ? ` · ${sh.notes}` : ''}
                 </div>
               </div>
-              <Button size="sm" variant="secondary" onClick={() => void clockOut(sh.id)}>
+              <Button size="sm" variant="secondary" className="ws-touch-btn" onClick={() => void clockOut(sh.id)}>
                 {tr('Clock out')}
               </Button>
             </div>

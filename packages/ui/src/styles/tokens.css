@@ -6,15 +6,18 @@
 */
 /* Generated from the CHTH kit (chth.hub/kit) by `npm run sync`. Do not edit here: edit the kit and sync. */
 :root {
+  color-scheme: dark;
   /* Layer 1 — primitive amber. Semantic --chth-accent points at this. */
   --chth-amber: #f5b83d;
   --chth-amber-ink: #7a4e00;
-  --chth-ink: #171310;
-  --chth-ink-soft: #221c18;
-  --chth-paper: #faf6f0;
-  --chth-paper-soft: #f2ebe1;
-  --chth-muted: #c8bcae;
-  --chth-line: rgba(247, 241, 232, 0.14);
+  --chth-ink: #16110e;
+  --chth-ink-soft: #221b16;
+  --chth-paper: #faf5ec;
+  --chth-paper-soft: #f1e8da;
+  --chth-muted: #c9bcac;
+  --chth-line: rgba(248, 242, 231, 0.10);
+  --chth-ink-border: rgba(248, 242, 231, 0.12);
+  --chth-ink-border-strong: rgba(248, 242, 231, 0.22);
   --chth-accent: var(--chth-amber);
   --chth-accent-hover: #f8c96a;
   --chth-on-accent: #1a1204;
@@ -38,9 +41,11 @@
   --chth-telegram-fill: #0369a1;
   --chth-on-telegram: #ffffff;
   --chth-focus: #f5b83d;
-  --chth-surface: #171310;
-  --chth-surface-raised: #221c18;
-  --chth-fg: #f7f1e8;
+  --chth-surface: #16110e;
+  --chth-surface-raised: #221b16;
+  --chth-surface-band: #1c1612;
+  --chth-surface-card: #241c17;
+  --chth-fg: #f8f2e7;
   --chth-disabled-fg: #a1a1aa;
   --chth-disabled-bg: #27272a;
   --chth-thumb: #fafafa;
@@ -127,9 +132,20 @@
   --chth-text-32: 2rem;
   --chth-text-36: 2.25rem;
   --chth-text-40: 2.5rem;
-  --chth-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.12);
-  --chth-shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.45);
-  --chth-shadow-lg: 0 24px 48px -20px rgba(0, 0, 0, 0.55);
+  --chth-shadow-sm: 0 1px 2px rgba(8, 5, 3, 0.18);
+  --chth-shadow-md: 0 10px 28px -16px rgba(8, 5, 3, 0.42);
+  --chth-shadow-lg: 0 24px 48px -20px rgba(8, 5, 3, 0.55);
+  --chth-shadow-ink: rgba(8, 5, 3, 0.28);
+  --chth-shadow-tactile: 0 1px 2px rgba(8, 5, 3, 0.16);
+  --chth-shadow-tactile-sm: 0 1px 1px rgba(8, 5, 3, 0.10);
+  --chth-shadow-card: 0 1px 2px rgba(8, 5, 3, 0.14), 0 10px 28px -18px rgba(8, 5, 3, 0.38);
+  --chth-shadow-card-hover: 0 2px 4px rgba(8, 5, 3, 0.16), 0 16px 32px -18px rgba(8, 5, 3, 0.42);
+  --chth-sticker-shadow: none;
+  --chth-border-hair: 1px;
+  --chth-border-ink: 1px;
+  --chth-border-bold: 1px;
+  --chth-leading-display: 1.08;
+  --chth-tracking-display: -0.025em;
   --chth-dur-100: 100ms;
   --chth-dur-150: 150ms;
   --chth-dur-200: 200ms;
@@ -147,8 +163,9 @@
   --chth-dur-3000: 3000ms;
   --chth-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --chth-ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --chth-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --chth-ease-glass: cubic-bezier(0.22, 1, 0.36, 1);
-  --chth-ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --chth-ease-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
   --chth-dur-fast: 150ms;
   --chth-dur-base: 200ms;
   --chth-dur-slow: 320ms;
@@ -256,17 +273,28 @@
 }
 
 :root[data-theme="light"] {
+  color-scheme: light;
   --chth-accent: #f5b83d;
   --chth-accent-hover: #e0a22a;
   --chth-on-accent: #1a1204;
-  --chth-line: rgba(82, 82, 91, 0.28);
+  --chth-line: rgba(29, 22, 16, 0.10);
+  --chth-ink-border: rgba(29, 22, 16, 0.12);
+  --chth-ink-border-strong: rgba(29, 22, 16, 0.20);
+  --chth-shadow-ink: rgba(29, 22, 16, 0.12);
+  --chth-shadow-tactile: 0 1px 2px rgba(29, 22, 16, 0.08);
+  --chth-shadow-tactile-sm: 0 1px 1px rgba(29, 22, 16, 0.05);
+  --chth-shadow-card: 0 1px 2px rgba(29, 22, 16, 0.05), 0 10px 28px -20px rgba(29, 22, 16, 0.16);
+  --chth-shadow-card-hover: 0 2px 6px rgba(29, 22, 16, 0.07), 0 16px 32px -18px rgba(29, 22, 16, 0.18);
+  --chth-sticker-shadow: none;
   --chth-accent-text: var(--chth-amber-ink);
   --chth-accent-line: #7a4e00;
   --chth-focus: #7a4e00;
-  --chth-muted: #5b4f43;
-  --chth-fg: #1e1812;
-  --chth-surface: #faf6f0;
-  --chth-surface-raised: #f2ebe1;
+  --chth-muted: #5a4d3f;
+  --chth-fg: #1d1610;
+  --chth-surface: #faf5ec;
+  --chth-surface-raised: #f1e8da;
+  --chth-surface-band: #efe5d5;
+  --chth-surface-card: #fffdf8;
   --chth-success: #047857;
   --chth-success-text: #047857;
   --chth-warning: #92400e;
@@ -287,7 +315,7 @@
   --chth-accent-v1: #27272a;
   --chth-accent-hover-v1: #3f3f46;
   --chth-on-accent-v1: #fafafa;
-  --chth-line-strong: rgba(24, 24, 27, 0.5);
+  --chth-line-strong: rgba(29, 22, 16, 0.5);
   --chth-glass-bg-solid: rgba(255, 255, 255, 0.96);
   --chth-auth-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
   --chth-nav-surface: rgba(255, 255, 255, 0.94);
@@ -315,17 +343,28 @@
 }
 @media (prefers-color-scheme: light) {
   :root:not([data-theme]) {
+    color-scheme: light;
     --chth-accent: #f5b83d;
     --chth-accent-hover: #e0a22a;
     --chth-on-accent: #1a1204;
-    --chth-line: rgba(82, 82, 91, 0.28);
+    --chth-line: rgba(29, 22, 16, 0.10);
+    --chth-ink-border: rgba(29, 22, 16, 0.12);
+    --chth-ink-border-strong: rgba(29, 22, 16, 0.20);
+    --chth-shadow-ink: rgba(29, 22, 16, 0.12);
+    --chth-shadow-tactile: 0 1px 2px rgba(29, 22, 16, 0.08);
+    --chth-shadow-tactile-sm: 0 1px 1px rgba(29, 22, 16, 0.05);
+    --chth-shadow-card: 0 1px 2px rgba(29, 22, 16, 0.05), 0 10px 28px -20px rgba(29, 22, 16, 0.16);
+    --chth-shadow-card-hover: 0 2px 6px rgba(29, 22, 16, 0.07), 0 16px 32px -18px rgba(29, 22, 16, 0.18);
+    --chth-sticker-shadow: none;
     --chth-accent-text: var(--chth-amber-ink);
     --chth-accent-line: #7a4e00;
     --chth-focus: #7a4e00;
-    --chth-muted: #5b4f43;
-    --chth-fg: #1e1812;
-    --chth-surface: #faf6f0;
-    --chth-surface-raised: #f2ebe1;
+    --chth-muted: #5a4d3f;
+    --chth-fg: #1d1610;
+    --chth-surface: #faf5ec;
+    --chth-surface-raised: #f1e8da;
+    --chth-surface-band: #efe5d5;
+    --chth-surface-card: #fffdf8;
     --chth-success: #047857;
     --chth-success-text: #047857;
     --chth-warning: #92400e;
@@ -346,7 +385,7 @@
     --chth-accent-v1: #27272a;
     --chth-accent-hover-v1: #3f3f46;
     --chth-on-accent-v1: #fafafa;
-    --chth-line-strong: rgba(24, 24, 27, 0.5);
+    --chth-line-strong: rgba(29, 22, 16, 0.5);
     --chth-glass-bg-solid: rgba(255, 255, 255, 0.96);
     --chth-auth-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.06), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
     --chth-nav-surface: rgba(255, 255, 255, 0.94);
@@ -374,6 +413,10 @@
   }
 }
 
-/* Persian and Arabic pages use the RTL font wherever the brand sans font is used. */
-:root:lang(fa), :root:lang(ar), [dir="rtl"] { --chth-font-sans: var(--chth-font-rtl); --chth-font-display: var(--chth-font-rtl); }
+/* Persian and Arabic pages use the RTL font wherever the brand sans font is used, with zero letter-spacing so connected scripts never clip. */
+:root:lang(fa), :root:lang(ar), [dir="rtl"] {
+  --chth-font-sans: var(--chth-font-rtl);
+  --chth-font-display: var(--chth-font-rtl);
+  --chth-tracking-display: 0em;
+}
 

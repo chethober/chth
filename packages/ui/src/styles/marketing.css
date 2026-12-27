@@ -32,8 +32,10 @@
   margin: 0;
   font-family: var(--chth-font-display);
   font-size: clamp(2rem, 5vw, 3.5rem);
-  line-height: 1.15;
-  letter-spacing: -0.03em;
+  line-height: var(--chth-leading-display);
+  letter-spacing: var(--chth-tracking-display);
+  font-weight: 800;
+  text-wrap: balance;
 }
 
 .chth-mkt-lede {

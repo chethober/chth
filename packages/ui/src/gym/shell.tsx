@@ -1,4 +1,5 @@
 import React from 'react';
+import { ChthTabs } from '../ChthChrome.tsx';
 import type { GymLocale, GymNavItem, GymPublicLink } from './types.ts';
 import { useGymLocale } from './useGymLocale.ts';
 
@@ -80,27 +81,18 @@ export function GymMobileBottomNav({
   const label = ariaLabel ?? (lang === 'fa' ? 'بخش‌های اصلی' : 'Primary navigation');
 
   return (
-    <nav
+    <ChthTabs
       className={`gym-bottom-nav${inline ? ' gym-bottom-nav--inline' : ''}`}
-      aria-label={label}
-    >
-      {items.map((item) => {
-        const active = item.id === activeId;
-        return (
-          <button
-            key={item.id}
-            type="button"
-            className={`gym-bottom-btn${active ? ' is-active' : ''}`}
-            aria-current={active ? 'page' : undefined}
-            onClick={() => onSelect(item.id)}
-          >
-            {item.icon}
-            <span>{item.label}</span>
-            {item.badge && <span className="gym-bottom-dot" aria-hidden="true" />}
-          </button>
-        );
-      })}
-    </nav>
+      ariaLabel={label}
+      onSelect={onSelect}
+      items={items.map((item) => ({
+        id: item.id,
+        label: item.label,
+        icon: item.icon,
+        active: item.id === activeId,
+        badge: item.badge ? <span className="gym-bottom-dot" aria-hidden="true" /> : undefined,
+      }))}
+    />
   );
 }
 

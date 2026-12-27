@@ -31,7 +31,7 @@ export default function StoreDeskPanel({ currency = 'IRT' }: { currency?: string
     <div style={{ display: 'grid', gap: 16 }}>
       {msg && <Notice tone="success">{msg}</Notice>}
 
-      <Card title={t['store.pick_pack']} action={<PackageCheck width={18} height={18} />}>
+      <Card title={t['store.pick_pack']} action={<PackageCheck width={18} height={18} aria-hidden="true" />}>
         <div style={{ display: 'grid', gap: 10 }}>
           {queue.map((ord) => {
             const addr = (() => {
@@ -97,12 +97,12 @@ export default function StoreDeskPanel({ currency = 'IRT' }: { currency?: string
 
       {labelOrder && (
         <Card title={`${lang === 'fa' ? 'برچسب ارسال' : 'Shipping Label'} · ${labelOrder.order_number}`}>
-          <div style={{ display: 'grid', gap: 6, fontSize: 13 }}>
+          <div className="ws-panel" style={{ display: 'grid', gap: 6, fontSize: 13 }}>
             <div><strong>{labelOrder.customer_name}</strong></div>
             <div><span dir="ltr">{labelOrder.tracking_code}</span> · {labelOrder.carrier || 'Post'} <span dir="ltr">{labelOrder.tracking_number}</span></div>
             <div style={{ display: 'flex', gap: 8, marginBlockStart: 8 }}>
-              <Button variant="primary" size="sm" onClick={() => window.print()}>{lang === 'fa' ? 'چاپ برچسب' : 'Print Label'}</Button>
-              <Button size="sm" variant="ghost" onClick={() => setLabelOrder(null)}>{lang === 'fa' ? 'بستن' : 'Close'}</Button>
+              <Button variant="primary" size="sm" className="ws-touch-btn" onClick={() => window.print()}>{lang === 'fa' ? 'چاپ برچسب' : 'Print Label'}</Button>
+              <Button size="sm" variant="ghost" className="ws-touch-btn" onClick={() => setLabelOrder(null)}>{lang === 'fa' ? 'بستن' : 'Close'}</Button>
             </div>
           </div>
         </Card>

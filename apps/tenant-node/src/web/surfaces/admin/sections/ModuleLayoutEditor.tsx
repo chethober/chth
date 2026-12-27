@@ -343,14 +343,13 @@ export function ModuleLayoutEditor({
               return (
                 <div
                   key={m}
+                  className="ws-row-card"
                   style={{
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: 8,
-                    paddingBlock: 6,
-                    paddingInline: 10,
-                    borderRadius: 10,
-                    border: '1px solid var(--chth-line)',
+                    paddingBlock: 8,
+                    paddingInline: 12,
                   }}
                 >
                   <Switch
@@ -367,15 +366,12 @@ export function ModuleLayoutEditor({
 
         {/* Draft / Publish Toolbar */}
         <div
+          className="ws-panel"
           style={{
             display: 'flex',
             gap: 8,
             flexWrap: 'wrap',
             alignItems: 'center',
-            paddingBlock: 10,
-            paddingInline: 12,
-            borderRadius: 12,
-            border: '1px solid var(--chth-line)',
           }}
         >
           <Button
@@ -645,14 +641,10 @@ export function ModuleLayoutEditor({
                     return (
                       <div
                         key={t.id}
+                        className="ws-row-card"
                         style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
                           paddingBlock: 8,
                           paddingInline: 10,
-                          borderRadius: 10,
-                          border: '1px solid var(--chth-line)',
                           fontSize: 13,
                         }}
                       >
@@ -672,7 +664,7 @@ export function ModuleLayoutEditor({
               <div style={{ display: 'grid', gap: 8 }}>
                 {visiblePublicPreview.length === 0 ? (
                   <p style={{ margin: 0, fontSize: 13, color: 'var(--ws-muted)' }}>
-                    <EyeOff width={14} height={14} style={{ display: 'inline' }} />{' '}
+                    <EyeOff width={14} height={14} style={{ display: 'inline' }} aria-hidden="true" />{' '}
                     {lang === 'fa' ? 'هیچ بلوک فعالی وجود ندارد.' : 'No enabled blocks.'}
                   </p>
                 ) : (
@@ -682,16 +674,10 @@ export function ModuleLayoutEditor({
                     return (
                       <div
                         key={b.id}
+                        className="ws-row-card"
                         style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          gap: 8,
                           paddingBlock: 10,
                           paddingInline: 12,
-                          borderRadius: 12,
-                          border: '1px solid var(--chth-line)',
-                          background: 'var(--ws-surface-2, var(--chth-surface))',
                           fontSize: 13,
                         }}
                       >

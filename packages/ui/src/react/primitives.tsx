@@ -158,11 +158,22 @@ interface StatProps {
   active?: boolean;
   onClick?: () => void;
 }
+function splitStatValue(value: React.ReactNode): { figure: React.ReactNode; unit: string | null } {
+  if (typeof value !== 'string') return { figure: value, unit: null };
+  const match = value.match(/^(.*\S)\s+(تومان|Toman|ریال|﷼)$/);
+  if (!match) return { figure: value, unit: null };
+  return { figure: match[1], unit: match[2] };
+}
+
 export function Stat({ label, value, hint, icon, tone = 'neutral', active, onClick }: StatProps) {
+  const parts = splitStatValue(value);
   const content = (
     <>
       <span className="ws-stat-label">{label}{icon}</span>
-      <span className="ws-stat-value">{value}</span>
+      <span className="ws-stat-value" title={typeof value === 'string' || typeof value === 'number' ? String(value) : undefined}>
+        <span className="ws-stat-figure">{parts.figure}</span>
+        {parts.unit && <span className="ws-stat-unit">{parts.unit}</span>}
+      </span>
       {hint && <span className="ws-stat-hint">{hint}</span>}
     </>
   );

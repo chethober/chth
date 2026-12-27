@@ -112,7 +112,7 @@ export default function ServiceDeskPanel({ items = [] }: { items?: CatalogItem[]
               ]}
               onChange={(v) => setView(v === 'week' ? 'week' : 'day')}
             />
-            <Input dir="ltr" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ maxInlineSize: 160 }} />
+            <Input aria-label={lang === 'fa' ? 'تاریخ' : 'Date'} dir="ltr" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ maxInlineSize: 160 }} />
           </div>
         }
       >
@@ -125,24 +125,24 @@ export default function ServiceDeskPanel({ items = [] }: { items?: CatalogItem[]
         />
       </Card>
 
-      <Card title={t['service.walk_in']} action={<CalendarDays width={18} height={18} />}>
+      <Card title={t['service.walk_in']} action={<CalendarDays width={18} height={18} aria-hidden="true" />}>
         <form onSubmit={(e) => void handleWalkIn(e)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <Select value={walkIn.catalog_item_id} onChange={(e) => setWalkIn({ ...walkIn, catalog_item_id: e.target.value })} style={{ minInlineSize: 160, flex: '1 1 160px' }}>
+          <Select aria-label={lang === 'fa' ? 'خدمت' : 'Service'} value={walkIn.catalog_item_id} onChange={(e) => setWalkIn({ ...walkIn, catalog_item_id: e.target.value })} style={{ minInlineSize: 160, flex: '1 1 160px' }}>
             {items.map((it) => (
               <option key={it.id} value={it.id}>{it.name}</option>
             ))}
           </Select>
           {staff.length > 0 && (
-            <Select value={walkIn.staff_id} onChange={(e) => setWalkIn({ ...walkIn, staff_id: e.target.value })} style={{ minInlineSize: 130, flex: '1 1 130px' }}>
+            <Select aria-label={t['service.any_staff']} value={walkIn.staff_id} onChange={(e) => setWalkIn({ ...walkIn, staff_id: e.target.value })} style={{ minInlineSize: 130, flex: '1 1 130px' }}>
               <option value="">{t['service.any_staff']}</option>
               {staff.map((s) => (
                 <option key={s.id} value={s.id}>{s.name}</option>
               ))}
             </Select>
           )}
-          <Input placeholder={lang === 'fa' ? 'نام مشتری' : 'Customer name'} value={walkIn.customer_name} onChange={(e) => setWalkIn({ ...walkIn, customer_name: e.target.value })} required style={{ flex: '1 1 140px' }} />
-          <Input dir="ltr" placeholder="HH:MM" value={walkIn.time} onChange={(e) => setWalkIn({ ...walkIn, time: e.target.value })} style={{ maxInlineSize: 100 }} />
-          <Button variant="primary" type="submit" size="sm" icon={<Plus width={14} height={14} />}>{t['service.confirm_booking']}</Button>
+          <Input aria-label={lang === 'fa' ? 'نام مشتری' : 'Customer name'} placeholder={lang === 'fa' ? 'نام مشتری' : 'Customer name'} value={walkIn.customer_name} onChange={(e) => setWalkIn({ ...walkIn, customer_name: e.target.value })} required style={{ flex: '1 1 140px' }} />
+          <Input aria-label={lang === 'fa' ? 'ساعت' : 'Time'} dir="ltr" placeholder="HH:MM" value={walkIn.time} onChange={(e) => setWalkIn({ ...walkIn, time: e.target.value })} style={{ maxInlineSize: 100 }} />
+          <Button variant="primary" type="submit" size="sm" className="ws-touch-btn" icon={<Plus width={14} height={14} aria-hidden="true" />}>{t['service.confirm_booking']}</Button>
         </form>
       </Card>
     </div>

@@ -88,6 +88,8 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
       '/contact',
       '/feedback',
       '/partnership',
+      '/journal',
+      '/login',
       '/book',
       '/menu',
       '/store',
@@ -176,7 +178,7 @@ export function createTenantApp(options: { fetchImpl?: typeof fetch } = {}) {
               return c.env.ASSETS.fetch(indexUrl.toString());
             })();
       const ctype = htmlRes.headers.get('Content-Type') || '';
-      const brandingPaths = ['/about', '/contact', '/feedback', '/partnership'];
+      const brandingPaths = ['/about', '/contact', '/feedback', '/partnership', '/journal'];
       if (ctype.includes('text/html') && c.env?.DB && brandingPaths.includes(pathname)) {
         await ensureTenantSchema(c.env.DB, c.env);
         const body = await injectBrandingSeoHtml(await htmlRes.text(), c, pathname);

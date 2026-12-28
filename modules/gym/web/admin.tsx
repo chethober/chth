@@ -9,6 +9,7 @@ import {
   Notice,
   Select,
   Switch,
+  WorkspaceTabs,
   formatMoney,
   formatNumber,
   useLocale,
@@ -134,18 +135,12 @@ export default function GymAdminPanel() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {tabs.map((item) => (
-          <Button
-            key={item.id}
-            size="sm"
-            variant={tab === item.id ? 'primary' : 'secondary'}
-            onClick={() => setTab(item.id)}
-          >
-            {item.label}
-          </Button>
-        ))}
-      </div>
+      <WorkspaceTabs
+        label={lang === 'fa' ? 'بخش‌های مدیریت باشگاه' : 'Gym admin sections'}
+        value={tab}
+        onChange={setTab}
+        tabs={tabs}
+      />
 
       {notice && <Notice tone={notice.tone}>{notice.text}</Notice>}
 

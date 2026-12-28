@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, KitEmptyState, KitSegmented, Notice, Select, useLocale } from '@chth/ui';
+import { Badge, Button, Card, Field, Input, KitEmptyState, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Calendar, Clock, DoorOpen, Users } from 'lucide-react';
 import {
   SATURDAY_FIRST_WEEKDAYS,
@@ -63,19 +63,17 @@ export default function ServiceAdminPanel() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <KitSegmented
-        locale={locale}
-        name="service_admin_tab"
+      <WorkspaceTabs
         label={t.title}
         value={subTab}
-        options={[
-          { value: 'calendar', label: t['nav.appointments'] },
-          { value: 'schedules', label: t['nav.schedule'] },
-          { value: 'resources', label: t['service.resources'] },
-          { value: 'classes', label: t['service.classes_tab'] },
-          { value: 'reports', label: t['service.reports'] },
+        onChange={setSubTab}
+        tabs={[
+          { id: 'calendar', label: t['nav.appointments'] },
+          { id: 'schedules', label: t['nav.schedule'] },
+          { id: 'resources', label: t['service.resources'] },
+          { id: 'classes', label: t['service.classes_tab'] },
+          { id: 'reports', label: t['service.reports'] },
         ]}
-        onChange={(v) => setSubTab(v as typeof subTab)}
       />
 
       {msg && <Notice tone="success">{msg}</Notice>}

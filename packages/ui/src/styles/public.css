@@ -46,6 +46,12 @@
   padding-block-start: 12px;
 }
 
+@media (min-width: 768px) {
+  .sf-inner {
+    padding-block-start: 16px;
+  }
+}
+
 .sf-main {
   display: flex;
   flex-direction: column;

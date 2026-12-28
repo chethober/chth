@@ -1,5 +1,6 @@
 import React, { useId, useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Settings } from 'lucide-react';
+import { Drawer as HeroDrawer, Tabs as HeroTabs } from '@heroui/react';
 import { Button, Card, Field, IconButton, Input, Select, Switch, Textarea, ToggleRow } from './primitives.tsx';
 import { tr } from './locale.tsx';
 
@@ -192,71 +193,22 @@ export function Drawer({
   children?: React.ReactNode;
   footer?: React.ReactNode;
 }) {
-  const titleId = useId();
-  const drawerRef = useRef<HTMLDivElement>(null);
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-
-  React.useEffect(() => {
-    if (!open) return;
-    const prevFocus = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    requestAnimationFrame(() => drawerRef.current?.focus());
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onCloseRef.current();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      document.body.style.overflow = prevOverflow;
-      if (prevFocus?.isConnected) prevFocus.focus();
-    };
-  }, [open]);
-
-  if (!open) return null;
+  const rtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 70 }}>
-      <div
-        aria-hidden="true"
-        onClick={onClose}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'var(--ws-scrim, color-mix(in srgb, #0d0a07 48%, transparent))',
-        }}
-      />
-      <div
-        ref={drawerRef}
-        tabIndex={-1}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby={titleId}
-        data-state="open"
-        className="chth-dialog chth-drawer ws-drawer chth-glass"
-        style={{
-          position: 'fixed',
-          insetBlock: 0,
-          zIndex: 71,
-          display: 'flex',
-          flexDirection: 'column',
-          background: 'var(--ws-surface, var(--chth-surface))',
-          color: 'var(--ws-ink, var(--chth-fg))',
-          outline: 'none',
-        }}
-        onClick={e => e.stopPropagation()}
-      >
-        <header className="chth-dialog__head" style={{ borderBlockEnd: '1px solid var(--chth-line)', padding: '16px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <h2 id={titleId} className="chth-dialog__title" style={{ margin: 0, fontWeight: 800 }}>{title}</h2>
-          <Button variant="ghost" size="sm" onClick={onClose}>{tr('Close')}</Button>
-        </header>
-        <div className="chth-dialog__body" style={{ padding: 20, overflowY: 'auto', overscrollBehavior: 'contain', flex: 1 }}>{children}</div>
-        {footer && <footer className="chth-dialog__actions" style={{ borderBlockStart: '1px solid var(--chth-line)', padding: '14px 20px' }}>{footer}</footer>}
-      </div>
-    </div>
+    <HeroDrawer isOpen={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <HeroDrawer.Backdrop>
+        <HeroDrawer.Content placement={rtl ? 'left' : 'right'}>
+          <HeroDrawer.Dialog>
+            <HeroDrawer.CloseTrigger />
+            <HeroDrawer.Header>
+              <HeroDrawer.Heading>{title}</HeroDrawer.Heading>
+            </HeroDrawer.Header>
+            <HeroDrawer.Body>{children}</HeroDrawer.Body>
+            {footer && <HeroDrawer.Footer>{footer}</HeroDrawer.Footer>}
+          </HeroDrawer.Dialog>
+        </HeroDrawer.Content>
+      </HeroDrawer.Backdrop>
+    </HeroDrawer>
   );
 }
 
@@ -271,33 +223,22 @@ export function Tabs<T extends string>({
   onChange: (value: T) => void;
   tabs: { id: T; label: string; panel: React.ReactNode }[];
 }) {
-  const base = useId();
   return (
-    <div className="chth-tabset" data-chth-tabset>
-      <div className="chth-tabset__list" role="tablist" aria-label={label}>
-        <span className="chth-tabset__line" aria-hidden="true" />
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            type="button"
-            className="chth-tabset__tab"
-            role="tab"
-            id={`${base}-${tab.id}`}
-            aria-selected={tab.id === value}
-            aria-controls={`${base}-${tab.id}-panel`}
-            tabIndex={tab.id === value ? 0 : -1}
-            onClick={() => onChange(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+    <HeroTabs selectedKey={value} onSelectionChange={(key) => onChange(String(key) as T)} className="ws-hero-tabs" aria-label={label}>
+      <HeroTabs.ListContainer>
+        <HeroTabs.List aria-label={label}>
+          {tabs.map(tab => (
+            <HeroTabs.Tab key={tab.id} id={tab.id}>
+              {tab.label}
+              <HeroTabs.Indicator />
+            </HeroTabs.Tab>
+          ))}
+        </HeroTabs.List>
+      </HeroTabs.ListContainer>
       {tabs.map(tab => (
-        <div key={tab.id} role="tabpanel" id={`${base}-${tab.id}-panel`} aria-labelledby={`${base}-${tab.id}`} hidden={tab.id !== value} className="chth-tabset__panel">
-          {tab.id === value ? tab.panel : null}
-        </div>
+        <HeroTabs.Panel key={tab.id} id={tab.id}>{tab.panel}</HeroTabs.Panel>
       ))}
-    </div>
+    </HeroTabs>
   );
 }
 

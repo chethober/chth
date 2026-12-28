@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, KitEmptyState, KitSegmented, Notice, Select, useLocale } from '@chth/ui';
+import { Badge, Button, Card, Field, Input, KitEmptyState, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Download, FileSpreadsheet, Layers, MessageSquare, PackageCheck, Settings, Truck } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -59,21 +59,19 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <KitSegmented
-        locale={locale}
-        name="store_admin_tab"
+      <WorkspaceTabs
         label={t.title}
         value={subTab}
-        options={[
-          { value: 'orders', label: t['store.orders_board'] },
-          { value: 'catalog', label: t['nav.catalog'] },
-          { value: 'shipping', label: t['nav.shipping'] },
-          { value: 'csv', label: t['store.csv_tools'] },
-          { value: 'rfq', label: t['store.rfq_inbox'] },
-          { value: 'reports', label: t['store.reports'] },
-          { value: 'settings', label: t['store.settings'] },
+        onChange={setSubTab}
+        tabs={[
+          { id: 'orders', label: t['store.orders_board'] },
+          { id: 'catalog', label: t['nav.catalog'] },
+          { id: 'shipping', label: t['nav.shipping'] },
+          { id: 'csv', label: t['store.csv_tools'] },
+          { id: 'rfq', label: t['store.rfq_inbox'] },
+          { id: 'reports', label: t['store.reports'] },
+          { id: 'settings', label: t['store.settings'] },
         ]}
-        onChange={(v) => setSubTab(v as SubTab)}
       />
 
       {msg && <Notice tone="success">{msg}</Notice>}

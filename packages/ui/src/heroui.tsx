@@ -4,19 +4,25 @@ import type { Locale } from './kit/locales.js';
 
 export { HeroButton, I18nProvider, isRTL };
 export {
+  Alert as HeroUiAlert,
   Badge as HeroUiBadge,
   Button as HeroUiButton,
   Card as HeroUiCard,
   Chip as HeroUiChip,
   Drawer as HeroDrawer,
+  EmptyState as HeroUiEmptyState,
   Input as HeroUiInput,
   Modal as HeroModal,
   Sheet as HeroSheet,
+  Switch as HeroUiSwitch,
+  Table as HeroUiTable,
   Tabs as HeroTabs,
   TextArea as HeroUiTextArea,
   TextField as HeroUiTextField,
+  ToastProvider as HeroToastProvider,
   ToggleButton as HeroUiToggleButton,
 } from '@heroui/react';
+export { toast as heroToast } from '@heroui/react';
 
 export function ariaLocale(locale: string): string {
   const code = locale.toLowerCase().slice(0, 2);

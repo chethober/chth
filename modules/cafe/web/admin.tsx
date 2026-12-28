@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, KitEmptyState, Notice, Select, useLocale } from '@chth/ui';
+import { Badge, Button, Card, EmptyState, Field, Input, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
 import { ArrowDown, ArrowUp, Building2, ClipboardList, Clock, MessageSquare, Package, Percent, Plus, QrCode, Trash2, Users, Utensils } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -153,13 +153,12 @@ export default function CafeAdminPanel() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-        {navButtons.map((b) => (
-          <Button key={b.id} size="sm" variant={section === b.id ? 'primary' : 'secondary'} onClick={() => setSection(b.id)}>
-            {b.label}
-          </Button>
-        ))}
-      </div>
+      <WorkspaceTabs
+        label={lang === 'fa' ? 'بخش‌های مدیریت کافه' : 'Cafe admin sections'}
+        value={section}
+        onChange={setSection}
+        tabs={navButtons}
+      />
 
       {msg && <Notice tone="success">{msg}</Notice>}
       {err && <Notice tone="danger">{err}</Notice>}
@@ -179,7 +178,7 @@ export default function CafeAdminPanel() {
           }
         >
           {menuItems.length === 0 ? (
-            <KitEmptyState title={lang === 'fa' ? 'هنوز آیتم منویی ثبت نشده' : 'No menu items yet'} />
+            <EmptyState title={lang === 'fa' ? 'هنوز آیتم منویی ثبت نشده' : 'No menu items yet'} />
           ) : (
             <div style={{ display: 'grid', gap: 12 }}>
               {menuItems.map((item, idx) => (
@@ -290,7 +289,7 @@ export default function CafeAdminPanel() {
             <Button variant="primary" type="submit">{lang === 'fa' ? 'افزودن' : 'Add'}</Button>
           </form>
           {promos.length === 0 ? (
-            <KitEmptyState title={lang === 'fa' ? 'تخفیفی ثبت نشده' : 'No promotions yet'} />
+            <EmptyState title={lang === 'fa' ? 'تخفیفی ثبت نشده' : 'No promotions yet'} />
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {promos.map((p) => (
@@ -458,7 +457,7 @@ export default function CafeAdminPanel() {
           </form>
 
           {purchaseOrders.length === 0 ? (
-            <KitEmptyState title={lang === 'fa' ? 'سفارش خریدی ثبت نشده' : 'No purchase orders yet'} />
+            <EmptyState title={lang === 'fa' ? 'سفارش خریدی ثبت نشده' : 'No purchase orders yet'} />
           ) : (
             <div style={{ display: 'grid', gap: 10 }}>
               {purchaseOrders.map((po) => {
@@ -521,7 +520,7 @@ export default function CafeAdminPanel() {
             <Button variant="primary" type="submit">{lang === 'fa' ? 'افزودن میز' : 'Add Table'}</Button>
           </form>
           {tables.length === 0 ? (
-            <KitEmptyState title={lang === 'fa' ? 'هنوز میزی تعریف نشده' : 'No tables yet'} />
+            <EmptyState title={lang === 'fa' ? 'هنوز میزی تعریف نشده' : 'No tables yet'} />
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {tables.map((tb) => (
@@ -590,7 +589,7 @@ export default function CafeAdminPanel() {
             <Button variant="primary" type="submit">{lang === 'fa' ? 'ثبت عضو' : 'Enroll Member'}</Button>
           </form>
           {members.length === 0 ? (
-            <KitEmptyState title={lang === 'fa' ? 'عضوی ثبت نشده' : 'No club members yet'} />
+            <EmptyState title={lang === 'fa' ? 'عضوی ثبت نشده' : 'No club members yet'} />
           ) : (
             members.map((m) => (
               <div key={m.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--chth-line)', flexWrap: 'wrap', gap: 8 }}>
@@ -686,7 +685,7 @@ export default function CafeAdminPanel() {
       {section === 'reviews' && (
         <Card title={t.reviews} action={<MessageSquare width={18} height={18} />}>
           {reviews.length === 0 ? (
-            <KitEmptyState title={lang === 'fa' ? 'هنوز نظری ثبت نشده' : 'No reviews yet'} />
+            <EmptyState title={lang === 'fa' ? 'هنوز نظری ثبت نشده' : 'No reviews yet'} />
           ) : (
             reviews.map((rv) => (
               <div key={rv.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--chth-line)', gap: 8, flexWrap: 'wrap' }}>

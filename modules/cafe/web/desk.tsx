@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, KitEmptyState, Notice, useLocale } from '@chth/ui';
+import { Badge, Button, Card, EmptyState, Notice, WorkspaceTabs, useLocale } from '@chth/ui';
 import { Bell, ChefHat, Printer, Slash } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -81,16 +81,15 @@ export default function CafeDeskPanel() {
       {/* KDS Station Tabs & Queue */}
       <Card title={t.kds_queue} action={<ChefHat width={18} height={18} aria-hidden="true" />}>
         <div style={{ display: 'grid', gap: 14 }}>
-          <div className="ws-filter-bar">
-            {(['all', 'bar', 'kitchen', 'pastry'] as const).map((s) => (
-              <Button key={s} size="sm" className="ws-touch-btn" aria-pressed={station === s} variant={station === s ? 'primary' : 'secondary'} onClick={() => setStation(s)}>
-                {stationLabel(s)}
-              </Button>
-            ))}
-          </div>
+          <WorkspaceTabs
+            label={lang === 'fa' ? 'ایستگاه آشپزخانه' : 'Kitchen station'}
+            value={station}
+            onChange={setStation}
+            tabs={(['all', 'bar', 'kitchen', 'pastry'] as const).map((s) => ({ id: s, label: stationLabel(s) }))}
+          />
 
           {tickets.length === 0 ? (
-            <KitEmptyState title={t.no_orders} description={lang === 'fa' ? 'همه تیکت‌های این ایستگاه تکمیل شده‌اند.' : 'All tickets for this station are cleared.'} />
+            <EmptyState title={t.no_orders} description={lang === 'fa' ? 'همه تیکت‌های این ایستگاه تکمیل شده‌اند.' : 'All tickets for this station are cleared.'} />
           ) : (
             <div style={{ display: 'grid', gap: 12 }}>
               {tickets.map((tk) => (
@@ -165,7 +164,7 @@ export default function CafeDeskPanel() {
       {/* One-Tap 86 Quick Switcher */}
       <Card title={lang === 'fa' ? 'تغییر سریع وضعیت ۸۶ (اتمام موجودی)' : 'One-Tap 86 Availability'} action={<Slash width={18} height={18} aria-hidden="true" />}>
         {menuItems.length === 0 ? (
-          <KitEmptyState title={lang === 'fa' ? 'آیتم منو موجود نیست' : 'No menu items'} />
+          <EmptyState title={lang === 'fa' ? 'آیتم منو موجود نیست' : 'No menu items'} />
         ) : (
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {menuItems.map((m) => (

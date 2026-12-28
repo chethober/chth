@@ -18,8 +18,13 @@
   --muted: var(--chth-muted);
   --default: var(--chth-surface-raised);
   --default-foreground: var(--chth-fg);
+  --default-hover: color-mix(in srgb, var(--chth-surface-raised) 82%, var(--chth-fg) 8%);
   --accent: var(--chth-accent);
-  --accent-foreground: var(--chth-on-accent);
+  --accent-foreground: #1c1208;
+  --accent-hover: var(--chth-accent-hover);
+  --accent-soft: color-mix(in srgb, var(--chth-accent) 18%, var(--chth-surface-card));
+  --accent-soft-foreground: #1c1208;
+  --accent-soft-hover: color-mix(in srgb, var(--chth-accent) 26%, var(--chth-surface-card));
   --success: var(--chth-success);
   --success-foreground: var(--chth-on-success);
   --warning: var(--chth-warning);
@@ -40,6 +45,7 @@
   --radius: 0.75rem;
   --field-radius: 0.75rem;
   --spacing: 0.25rem;
+  --z-index-overlay: 100000;
 }
 
 [data-theme="light"],
@@ -57,8 +63,13 @@
   --muted: var(--chth-muted);
   --default: var(--chth-surface-raised);
   --default-foreground: var(--chth-fg);
+  --default-hover: color-mix(in srgb, var(--chth-surface-raised) 88%, var(--chth-fg) 6%);
   --accent: var(--chth-accent);
-  --accent-foreground: var(--chth-on-accent);
+  --accent-foreground: #1c1208;
+  --accent-hover: var(--chth-accent-hover);
+  --accent-soft: color-mix(in srgb, var(--chth-accent) 22%, var(--chth-surface-card));
+  --accent-soft-foreground: #1c1208;
+  --accent-soft-hover: color-mix(in srgb, var(--chth-accent) 30%, var(--chth-surface-card));
   --border: var(--chth-ink-border-strong);
   --separator: var(--chth-line);
   --focus: var(--chth-focus);
@@ -82,4 +93,86 @@
 .sheet__heading {
   font-family: var(--chth-font-sans);
   color: var(--chth-fg);
+}
+
+/* Keep every HeroUI overlay above the public tab-bar, cart FAB, and workspace chrome. */
+.modal__backdrop,
+.drawer__backdrop,
+.sheet__backdrop,
+.alert-dialog__backdrop {
+  z-index: 100000;
+}
+
+body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__backdrop) .sf-dock,
+body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__backdrop) .sf-cart-fab {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* Active category / filter pills: solid amber with espresso ink in both themes. */
+.sf-rail .toggle-button[data-selected="true"],
+.sf-filter-bar .toggle-button[data-selected="true"],
+.sf-filter-scroll .toggle-button[data-selected="true"],
+.sf-option-row .toggle-button[data-selected="true"],
+.sf-pickup .toggle-button[data-selected="true"] {
+  background: var(--chth-accent);
+  color: #1c1208;
+  border-color: transparent;
+}
+
+.sf-rail .sf-rail-indicator {
+  background: var(--chth-accent);
+}
+
+.card,
+.ws-card {
+  border: 1px solid var(--chth-ink-border-strong);
+  background: var(--chth-surface-card);
+  box-shadow: none;
+}
+
+.ws .button,
+.ws .input,
+.ws .textarea,
+.ws .select,
+.ws-hero-tabs {
+  font-family: var(--chth-font-sans);
+}
+
+.ws-hero-tabs {
+  max-inline-size: 100%;
+}
+
+.ws-hero-tabs .tabs__list-container {
+  overflow-x: auto;
+  background: var(--chth-surface-raised);
+  border: 1px solid var(--chth-ink-border-strong);
+}
+
+.ws-hero-tabs .tabs__list {
+  display: flex;
+  flex-wrap: wrap;
+  inline-size: 100%;
+  gap: 4px;
+}
+
+.ws-hero-tabs .tabs__tab {
+  inline-size: auto;
+  flex: 0 0 auto;
+  color: var(--chth-fg);
+}
+
+.ws-hero-tabs .tabs__tab[data-selected="true"] {
+  background: var(--chth-accent);
+  color: #1c1208;
+}
+
+.ws-table-wrap {
+  overflow: auto;
+}
+
+.ws-dialog-desc {
+  margin: 6px 0 0;
+  color: var(--chth-muted);
+  font-size: 13px;
 }

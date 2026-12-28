@@ -84,6 +84,13 @@ test('HeroUI accent pills keep espresso ink on amber in both themes', () => {
   assert.ok(contrastRatio('#1c1208', '#f5b83d') >= 4.5, 'espresso ink on amber');
 });
 
+test('dark HeroUI soft buttons and badges use cream ink', () => {
+  const darkBlock = herouiCss.slice(0, herouiCss.indexOf('[data-theme="light"]'));
+  assert.match(darkBlock, /--accent-soft-foreground:\s*#f8f2e7;/);
+  assert.match(herouiCss, /\[data-theme="dark"\] \.button--secondary/);
+  assert.ok(contrastRatio('#f8f2e7', '#221b16') >= 4.5, 'cream on dark raised surface');
+});
+
 test('HeroUI overlays stack above the public dock', () => {
   assert.match(herouiCss, /\.modal__backdrop[\s\S]*z-index:\s*100000;/);
   assert.match(herouiCss, /body:has\(\.modal__backdrop/);

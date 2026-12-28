@@ -23,8 +23,9 @@
   --accent-foreground: #1c1208;
   --accent-hover: var(--chth-accent-hover);
   --accent-soft: color-mix(in srgb, var(--chth-accent) 18%, var(--chth-surface-card));
-  --accent-soft-foreground: #1c1208;
+  --accent-soft-foreground: #f8f2e7;
   --accent-soft-hover: color-mix(in srgb, var(--chth-accent) 26%, var(--chth-surface-card));
+  --default-soft-foreground: #f8f2e7;
   --success: var(--chth-success);
   --success-foreground: var(--chth-on-success);
   --warning: var(--chth-warning);
@@ -165,6 +166,24 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
 .ws-hero-tabs .tabs__tab[data-selected="true"] {
   background: var(--chth-accent);
   color: #1c1208;
+}
+
+.ws-hero-tabs .tabs__indicator {
+  background: var(--chth-accent);
+}
+
+[data-theme="dark"] .button--secondary,
+.dark .button--secondary,
+[data-theme="dark"] .chip--soft.chip--accent,
+.dark .chip--soft.chip--accent,
+[data-theme="dark"] .chip--accent:not(.chip--primary),
+.dark .chip--accent:not(.chip--primary) {
+  color: #f8f2e7;
+}
+
+[data-theme="dark"] .ws-hero-tabs .tabs__tab:not([data-selected="true"]),
+.dark .ws-hero-tabs .tabs__tab:not([data-selected="true"]) {
+  color: #f8f2e7;
 }
 
 .ws-table-wrap {

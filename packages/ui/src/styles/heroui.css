@@ -1,0 +1,85 @@
+/* HeroUI v3 on Tailwind CSS v4, mapped onto CHTH warm editorial tokens.
+   Apps import this after `tailwindcss`. Gym/ID string CSS stays on brand.css. */
+@import "@heroui/styles";
+
+:root,
+[data-theme="dark"],
+.dark {
+  --background: var(--chth-surface);
+  --foreground: var(--chth-fg);
+  --surface: var(--chth-surface-card);
+  --surface-foreground: var(--chth-fg);
+  --surface-secondary: var(--chth-surface-raised);
+  --surface-secondary-foreground: var(--chth-fg);
+  --surface-tertiary: var(--chth-surface-band);
+  --surface-tertiary-foreground: var(--chth-fg);
+  --overlay: var(--chth-surface-card);
+  --overlay-foreground: var(--chth-fg);
+  --muted: var(--chth-muted);
+  --default: var(--chth-surface-raised);
+  --default-foreground: var(--chth-fg);
+  --accent: var(--chth-accent);
+  --accent-foreground: var(--chth-on-accent);
+  --success: var(--chth-success);
+  --success-foreground: var(--chth-on-success);
+  --warning: var(--chth-warning);
+  --warning-foreground: var(--chth-on-warning);
+  --danger: var(--chth-danger);
+  --danger-foreground: var(--chth-on-danger);
+  --border: var(--chth-ink-border-strong);
+  --separator: var(--chth-line);
+  --focus: var(--chth-focus);
+  --link: var(--chth-accent-text);
+  --field-background: var(--chth-surface-raised);
+  --field-foreground: var(--chth-fg);
+  --field-placeholder: var(--chth-muted);
+  --field-border: var(--chth-ink-border-strong);
+  --backdrop: var(--chth-overlay);
+  --segment: var(--chth-surface-card);
+  --segment-foreground: var(--chth-fg);
+  --radius: 0.75rem;
+  --field-radius: 0.75rem;
+  --spacing: 0.25rem;
+}
+
+[data-theme="light"],
+.light {
+  --background: var(--chth-surface);
+  --foreground: var(--chth-fg);
+  --surface: var(--chth-surface-card);
+  --surface-foreground: var(--chth-fg);
+  --surface-secondary: var(--chth-surface-raised);
+  --surface-secondary-foreground: var(--chth-fg);
+  --surface-tertiary: var(--chth-surface-band);
+  --surface-tertiary-foreground: var(--chth-fg);
+  --overlay: var(--chth-surface-card);
+  --overlay-foreground: var(--chth-fg);
+  --muted: var(--chth-muted);
+  --default: var(--chth-surface-raised);
+  --default-foreground: var(--chth-fg);
+  --accent: var(--chth-accent);
+  --accent-foreground: var(--chth-on-accent);
+  --border: var(--chth-ink-border-strong);
+  --separator: var(--chth-line);
+  --focus: var(--chth-focus);
+  --field-background: var(--chth-surface-card);
+  --field-foreground: var(--chth-fg);
+  --field-placeholder: var(--chth-muted);
+  --field-border: var(--chth-ink-border-strong);
+  --backdrop: var(--chth-overlay);
+}
+
+.drawer__dialog,
+.modal__dialog,
+.sheet__dialog {
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  border: 1px solid var(--chth-ink-border-strong);
+}
+
+.drawer__heading,
+.modal__heading,
+.sheet__heading {
+  font-family: var(--chth-font-sans);
+  color: var(--chth-fg);
+}

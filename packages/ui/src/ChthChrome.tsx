@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, type ReactNode } from 'react';
+import { Globe } from 'lucide-react';
 import {
   cookieNoticeModel,
   navbarModel,
@@ -91,7 +92,7 @@ export function ChthNavbar({
             title={nextLocale === 'en' ? 'English' : 'فارسی'}
             onClick={() => setLocale(nextLocale)}
           >
-            {nextLocale === 'en' ? 'EN' : 'فا'}
+            <Globe width={16} height={16} aria-hidden="true" />
           </button>
 
           <button

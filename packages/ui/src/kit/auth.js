@@ -21,7 +21,7 @@ import { esc, attr } from './html.js';
 
 /** The central bot. If @BotFather refuses the handle, this is the one place to change it. */
 export const AUTH_BOT_USERNAME = 'chththcbot';
-/** Where CHTH ID lives. */
+/** Legacy identity host. New pages use the mounted `/id` path on the app origin. */
 export const AUTH_ID_ORIGIN = 'https://id.chth.wtf';
 
 /** `https://t.me/chththcbot`, with `?start=<param>` when given (login_<id>, link_<id>, ord_<token>, optin_<id>). */
@@ -517,7 +517,7 @@ export function loginPageHtml(locale, opts = {}) {
   const back = caller.kind !== 'direct' && opts.hrefs?.back
     ? `<a class="chth-nav__icon chth-auth__back" href="${esc(opts.hrefs.back)}" aria-label="${esc(t('back', { host: caller.host }))}" title="${esc(t('back', { host: caller.host }))}">${ICONS.back}</a>` : '';
   const nav = navbarHtml(locale, 'wtf', {
-    words: AUTH_WORDS[locale] ?? AUTH_WORDS.en, leadHref: AUTH_ID_ORIGIN, home: 'https://chth.wtf', account: null,
+    words: AUTH_WORDS[locale] ?? AUTH_WORDS.en, leadHref: opts.leadHref ?? opts.idOrigin ?? '/', home: 'https://chth.wtf', account: null,
     extra: back, flagBase: opts.flagBase, langHref: opts.langHref,
   });
   const footer = footerHtml(locale, 'wtf', { links: { source: 'https://github.com/chethober/chth.hub', docs: null } });

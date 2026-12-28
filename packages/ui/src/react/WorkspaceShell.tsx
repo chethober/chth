@@ -115,7 +115,6 @@ export function LanguageSelect({ variant = 'nav', collapsed }: { variant?: 'nav'
       onClick={() => setLocale(next)}
     >
       {variant === 'nav' ? <Languages /> : <span className="chth-btn__icon" aria-hidden="true"><Languages /></span>}
-      <span className={variant === 'nav' ? 'ws-nav-text' : 'chth-btn__label'}>{next === 'en' ? 'EN' : 'فا'}</span>
     </button>
   );
 }

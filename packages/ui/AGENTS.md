@@ -15,6 +15,7 @@ pnpm --filter @chth/ui test
 - React: `import { Button, WorkspaceShell } from '@chth/ui'`
 - Marketing landings: `import { MarketingShell, LandingHero } from '@chth/ui/marketing'`
 - CSS: `@import '@chth/ui/styles.css'`
+- HeroUI v3: `@import 'tailwindcss';` then `@import '@chth/ui/heroui.css';`
 - HTML builders: `@chth/ui/ui`, `@chth/ui/html-shell`, `@chth/ui/brand`
 - Old variant names: `@chth/ui/legacy`
 - Jalali, Persian digits, 24-hour time: `@chth/ui/jalali`
@@ -28,4 +29,4 @@ Variants are `solid | soft | outline | ghost`, a tone, and `sm | md | lg`. `prim
 - New module strings live in the module's `fa.json` / `en.json`.
 - Logical CSS only. See `docs/guides/i18n-rtl.md` and `docs/guides/ui.md`.
 - `/dev/ui` is the dev catalog. Do not link it from a production page.
-- Peer dependencies: React 18 or 19, `lucide-react`.
+- Peer dependencies: React 19, `lucide-react`. HeroUI v3 (`@heroui/react`, `@heroui/styles`) ships with this package.

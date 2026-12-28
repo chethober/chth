@@ -40,13 +40,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * server-rendered site turns into the chth_lang cookie. `className` is added to the <details>;
  * `flagBase` is where the site serves kit/flags (e.g. '/chth-flags'): without it, no flags.
  */
-/** A single FA/EN toggle. The visible label is the language a click switches to. */
+/** A single FA/EN toggle. The control is a globe icon; the accessible name is the language a click switches to. */
 export function languageToggleHtml(locale, opts = {}) {
   const next = locale === 'fa' ? 'en' : 'fa';
-  const label = next === 'en' ? 'EN' : 'فا';
   const href = typeof opts.langHref === 'function' ? opts.langHref(next) : `?lang=${next}`;
   const cls = `chth-nav__icon chth-lang-toggle${opts.className ? ` ${esc(opts.className)}` : ''}`;
-  return `<a class="${cls}" href="${esc(href)}" lang="${next}" aria-label="${next === 'en' ? 'English' : 'فارسی'}" title="${next === 'en' ? 'English' : 'فارسی'}">${label}</a>`;
+  const label = next === 'en' ? 'English' : 'فارسی';
+  return `<a class="${cls}" href="${esc(href)}" lang="${next}" aria-label="${label}" title="${label}">${GLOBE_SVG}</a>`;
 }
 
 export function languageMenuHtml(locale, opts = {}) {

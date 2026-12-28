@@ -3,6 +3,7 @@ import { Check, Coffee, LogOut, MapPin, Minus, Plus, ShoppingBag, Sparkles, User
 import { ChthFooter, ChthNavbar, ChthTabs, type ChthFooterTenant } from '../ChthChrome.tsx';
 import { Dialog } from '../react/Dialog.tsx';
 import { Button, Field, Input } from '../react/primitives.tsx';
+import { HeroDrawer as Drawer } from '../heroui.tsx';
 
 export interface StorefrontNavLink {
   path: string;
@@ -610,9 +611,22 @@ export function CheckoutSheet({
   children: React.ReactNode;
 }) {
   return (
-    <Dialog open={open} onClose={onClose} title={title} size="lg">
-      <div className="sf-sheet">{children}</div>
-    </Dialog>
+    <Drawer isOpen={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <Drawer.Backdrop>
+        <Drawer.Content placement="bottom">
+          <Drawer.Dialog>
+            <Drawer.Handle />
+            <Drawer.CloseTrigger />
+            <Drawer.Header>
+              <Drawer.Heading>{title}</Drawer.Heading>
+            </Drawer.Header>
+            <Drawer.Body>
+              <div className="sf-sheet">{children}</div>
+            </Drawer.Body>
+          </Drawer.Dialog>
+        </Drawer.Content>
+      </Drawer.Backdrop>
+    </Drawer>
   );
 }
 

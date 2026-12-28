@@ -10,6 +10,7 @@ import {
   StorefrontHero,
   formatMoney,
   useLocale,
+  notifyPublicCart,
 } from '@chth/ui';
 import {
   StoreCheckoutForm,
@@ -106,6 +107,7 @@ export default function StorePublicPanel({
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
     } catch { /* ignore */ }
+    notifyPublicCart();
   }, [cart]);
 
   useEffect(() => {

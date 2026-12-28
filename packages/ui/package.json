@@ -23,6 +23,7 @@
     "./store": "./src/store/index.ts",
     "./booking-store.css": "./src/styles/booking-store.css",
     "./styles.css": "./src/styles/styles.css",
+    "./heroui.css": "./src/styles/heroui.css",
     "./brand.css": "./src/styles/brand.css",
     "./tokens.css": "./src/styles/tokens.css",
     "./fonts.css": "./src/styles/fonts.css",
@@ -102,19 +103,23 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts"
   },
   "dependencies": {
-    "@chth/types": "workspace:*"
+    "@chth/types": "workspace:*",
+    "@heroui/react": "^3.2.9",
+    "@heroui/styles": "^3.2.9"
   },
   "peerDependencies": {
     "lucide-react": "^0.471.0",
-    "react": "^18.3.1 || ^19.0.0"
+    "react": "^19.0.0"
   },
   "devDependencies": {
     "@chth/tsconfig": "workspace:*",
     "@types/node": "^22.10.7",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "lucide-react": "^0.471.0",
-    "react": "^18.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "tailwindcss": "^4.3.5",
     "typescript": "^5.7.3"
   }
 }

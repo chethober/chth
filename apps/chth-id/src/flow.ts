@@ -237,7 +237,7 @@ export async function googleCallback(request: Request, env: Env): Promise<Respon
   if (!taken) return send(request, '/authorize?error=oauth_failed');
   const clear = clearCookie('__Host-chth_g');
   const link = meta.purpose === 'link';
-  const failTo = (code: string) => redirect(link ? `/link?error=${code}` : `/authorize?req=${meta.parent}&error=${code}`, 303, [clear]);
+  const failTo = (code: string) => send(request, link ? `/link?error=${code}` : `/authorize?req=${meta.parent}&error=${code}`, 303, [clear]);
 
   if (q.get('error')) return failTo(q.get('error') === 'access_denied' ? 'access_denied' : 'oauth_failed');
   const claims = q.get('code') ? await exchangeGoogleCode(env, request, q.get('code')!, meta.verifier, meta.nonce) : null;

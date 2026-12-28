@@ -36,6 +36,7 @@ export function loginCardModel(locale: Locale, opts?: LoginCardOptions): LoginCa
 export function loginCardHtml(locale: Locale, opts?: LoginCardOptions): string;
 export interface LoginPageOptions extends LoginCardOptions {
   cssHref?: string; flagBase?: string; shellJs?: string; scriptNonce?: string; langHref?: (code: Locale) => string;
+  leadHref?: string; idOrigin?: string;
   redirect?: string; title?: string; fonts?: boolean;
 }
 export function loginPageHtml(locale: Locale, opts?: LoginPageOptions): string;

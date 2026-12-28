@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { CalendarDays, Dumbbell, History, LayoutDashboard, Sparkles } from 'lucide-react';
+import { CalendarDays, Dumbbell, History, Languages, LayoutDashboard, Sparkles } from 'lucide-react';
 import {
   Badge,
   BlockCard,
@@ -196,8 +196,13 @@ export default function Catalog() {
             <Button variant={section === 'gym' ? 'primary' : 'outline'} onClick={() => setSection('gym')}>Gym UI</Button>
             <Button variant={section === 'booking' ? 'primary' : 'outline'} onClick={() => setSection('booking')}>Booking</Button>
             <Button variant={section === 'store' ? 'primary' : 'outline'} onClick={() => setSection('store')}>Store</Button>
-            <Button variant="outline" onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}>
-              {locale === 'fa' ? 'EN' : 'فا'}
+            <Button
+              variant="outline"
+              aria-label={locale === 'fa' ? 'English' : 'فارسی'}
+              title={locale === 'fa' ? 'English' : 'فارسی'}
+              onClick={() => setLocale(locale === 'fa' ? 'en' : 'fa')}
+            >
+              <Languages width={16} height={16} aria-hidden="true" />
             </Button>
             <Button variant="ghost" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme}</Button>
           </div>

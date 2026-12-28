@@ -18,6 +18,7 @@ function contrastRatio(fg: string, bg: string): number {
 
 const tokensCss = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
 const workspaceCss = readFileSync(new URL('../src/styles/workspace.css', import.meta.url), 'utf8');
+const herouiCss = readFileSync(new URL('../src/styles/heroui.css', import.meta.url), 'utf8');
 
 function extractVar(block: string, name: string): string {
   const re = new RegExp(`${name}:\\s*(#[0-9a-fA-F]{6})\\s*;`);
@@ -74,4 +75,23 @@ test('dark and light workspace token pairs meet WCAG AA contrast (>= 4.5:1)', ()
   }
   assert.ok(contrastRatio(light.onAccent, light.accentFill) >= 4.5, 'light onAccent on accentFill');
   assert.ok(contrastRatio(light.bg, light.fg) >= 4.5, 'light active nav & primary button');
+});
+
+test('HeroUI accent pills keep espresso ink on amber in both themes', () => {
+  assert.match(herouiCss, /--accent-foreground:\s*#1c1208;/);
+  assert.match(herouiCss, /\.sf-rail \.toggle-button\[data-selected="true"\]/);
+  assert.match(herouiCss, /color:\s*#1c1208;/);
+  assert.ok(contrastRatio('#1c1208', '#f5b83d') >= 4.5, 'espresso ink on amber');
+});
+
+test('dark HeroUI soft buttons and badges use cream ink', () => {
+  const darkBlock = herouiCss.slice(0, herouiCss.indexOf('[data-theme="light"]'));
+  assert.match(darkBlock, /--accent-soft-foreground:\s*#f8f2e7;/);
+  assert.match(herouiCss, /\[data-theme="dark"\] \.button--secondary/);
+  assert.ok(contrastRatio('#f8f2e7', '#221b16') >= 4.5, 'cream on dark raised surface');
+});
+
+test('HeroUI overlays stack above the public dock', () => {
+  assert.match(herouiCss, /\.modal__backdrop[\s\S]*z-index:\s*100000;/);
+  assert.match(herouiCss, /body:has\(\.modal__backdrop/);
 });

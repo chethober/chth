@@ -1,71 +1,56 @@
 import { tr, useUiLocale } from './locale.tsx';
 import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
-import { AlertCircle, CheckCircle2, Info, AlertTriangle, Search, X } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { formatTime } from '../kit/contract.js';
 import { datePickerHtml } from '../kit/datepicker.js';
 import { Avatar as KitAvatar, Checkbox as KitCheckbox, Progress as KitProgress, Stepper as KitStepper } from '../kit/react.js';
+import { stepperModel } from '../kit/ui.js';
 import {
-  buttonModel, chipModel, emptyStateModel, segmentedModel, stepperModel, switchModel,
-} from '../kit/ui.js';
+  Badge,
+  Button,
+  Card,
+  Chips,
+  DataTable,
+  EmptyState,
+  IconButton,
+  Input,
+  Notice,
+  Segmented,
+  Switch,
+  Textarea,
+  ToggleRow,
+  WorkspaceTabs,
+  type ButtonTone,
+  type ButtonVariant,
+  type Column,
+  type SegmentOption,
+} from './hero-workspace.tsx';
+
+export {
+  Badge,
+  Button,
+  Card,
+  Chips,
+  DataTable,
+  EmptyState,
+  IconButton,
+  Input,
+  Notice,
+  Segmented,
+  Switch,
+  Textarea,
+  ToggleRow,
+  WorkspaceTabs,
+  type ButtonTone,
+  type ButtonVariant,
+  type Column,
+  type SegmentOption,
+};
 
 const FieldInvalid = React.createContext(false);
 
 type Tone = 'neutral' | 'positive' | 'danger' | 'warning' | 'info' | 'accent';
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
-
-/* ----------------------------------------------------------------- Buttons */
-
-export type ButtonVariant = 'solid' | 'soft' | 'outline' | 'ghost' | 'primary' | 'secondary' | 'accent' | 'tonal' | 'danger' | 'danger-ghost';
-export type ButtonTone = 'neutral' | 'accent' | 'danger' | 'success' | 'warning' | 'info';
-interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;
-  tone?: ButtonTone;
-  size?: 'sm' | 'md' | 'lg';
-  icon?: React.ReactNode;
-  block?: boolean;
-  loading?: boolean;
-}
-
-/**
- * The kit button. `buttonModel` is the same contract as `chth-kit/react.js`'s Button.
- * That wrapper only accepts an SVG string for `icon`; café buttons pass Lucide nodes, so the
- * icon slot stays a React child on the classes the model returns (variant + tone, including
- * the café names accent, tonal and danger-ghost).
- */
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'secondary', tone, size = 'md', icon, block, loading, className, children, type = 'button', disabled, ...rest },
-  ref
-) {
-  const label = typeof children === 'string' || typeof children === 'number' ? String(children) : '';
-  const model = buttonModel({
-    label: label || (icon ? '' : ' '),
-    variant, tone, size, block, loading, disabled,
-    className: cx(!label && !!icon && 'chth-btn--icon', className),
-    type,
-  });
-  const showLabel = children !== undefined && children !== null && children !== false && children !== '';
-  return (
-    <button
-      ref={ref}
-      type={model.type as 'button' | 'submit' | 'reset'}
-      className={model.className}
-      disabled={model.disabled || undefined}
-      aria-busy={model.loading || undefined}
-      {...rest}
-    >
-      {icon && <span className="chth-btn__icon" aria-hidden="true">{icon}</span>}
-      {showLabel && <span className="chth-btn__label">{children}</span>}
-    </button>
-  );
-});
-
-interface IconButtonProps extends Omit<ButtonProps, 'icon' | 'children'> {
-  label: string;
-  children: React.ReactNode;
-}
-export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton({ label, children, variant = 'ghost', size = 'sm', className, ...rest }, ref) {
-  return <Button ref={ref} variant={variant} size={size} aria-label={label} title={label} className={cx('chth-btn--icon', className)} icon={children} {...rest} />;
-});
 
 /* -------------------------------------------------------------------- Page */
 
@@ -105,41 +90,6 @@ export function Section({ id, title, description, actions, children }: {
       </div>
       {children}
     </section>
-  );
-}
-
-/* -------------------------------------------------------------------- Card */
-
-interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
-  title?: React.ReactNode;
-  description?: React.ReactNode;
-  /** Older call sites. Shown under the title when description is absent. */
-  subtitle?: React.ReactNode;
-  actions?: React.ReactNode;
-  /** Older call sites. Same slot as actions. */
-  action?: React.ReactNode;
-  footer?: React.ReactNode;
-  flush?: boolean;
-  as?: 'section' | 'div' | 'article';
-}
-export function Card({ title, description, subtitle, actions, action, footer, flush, as = 'section', children, className, ...rest }: CardProps) {
-  description = description ?? subtitle;
-  actions = actions ?? action;
-  const Tag = as;
-  return (
-    <Tag className={cx('ws-card', className)} {...rest}>
-      {(title || actions) && (
-        <div className="ws-card-head">
-          <div style={{ minWidth: 0 }}>
-            {title && <h3>{title}</h3>}
-            {description && <p>{description}</p>}
-          </div>
-          {actions && <div className="ws-card-actions">{actions}</div>}
-        </div>
-      )}
-      <div className={cx('ws-card-body', flush && 'flush')}>{children}</div>
-      {footer && <div className="ws-card-foot">{footer}</div>}
-    </Tag>
   );
 }
 
@@ -184,51 +134,6 @@ export function Stat({ label, value, hint, icon, tone = 'neutral', active, onCli
   );
 }
 
-/* ------------------------------------------------------------------- Badge */
-
-// The kit's badge tones; 'solid' is the café's ink badge (the kit's accent, solid).
-const BADGE_TONE: Record<Tone | 'solid' | 'success', string> = { neutral: 'neutral', positive: 'success', success: 'success', danger: 'danger', warning: 'warning', info: 'info', accent: 'accent', solid: 'accent chth-badge--solid' };
-export function Badge({ tone = 'neutral', dot, icon, children }: { tone?: Tone | 'solid' | 'success'; dot?: boolean; icon?: React.ReactNode; children: React.ReactNode }) {
-  return (
-    <span className={`chth-badge chth-badge--${BADGE_TONE[tone]}`}>
-      {dot && <span className="chth-badge__dot" aria-hidden="true" />}
-      {icon}
-      {children}
-    </span>
-  );
-}
-
-/* ------------------------------------------------------------------ Notice */
-
-const NOTICE_ICONS = { neutral: Info, info: Info, positive: CheckCircle2, danger: AlertCircle, warning: AlertTriangle, accent: Info };
-const NOTICE_KIT: Record<Tone, string> = { neutral: '', positive: 'success', danger: 'danger', warning: 'warning', info: 'info', accent: 'accent' };
-export function Notice({ tone = 'info', children, action, role }: { tone?: Tone | 'success'; children: React.ReactNode; action?: React.ReactNode; role?: 'status' | 'alert' }) {
-  const mapped = tone === 'success' ? 'positive' : tone;
-  const Icon = NOTICE_ICONS[mapped];
-  const kit = NOTICE_KIT[mapped];
-  return (
-    <div className={cx('chth-notice', 'ws-notice', kit && `chth-notice--${kit}`)} data-tone={tone} role={role ?? (tone === 'danger' || tone === 'warning' ? 'alert' : 'status')}>
-      <Icon aria-hidden="true" />
-      <div className="chth-notice__body">{children}</div>
-      {action}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------- Empty */
-
-export function EmptyState({ icon, title, description, action }: { icon?: React.ReactNode; title: string; description?: React.ReactNode; action?: React.ReactNode }) {
-  const model = emptyStateModel({ title, text: typeof description === 'string' ? description : undefined });
-  return (
-    <div className={model.className}>
-      {icon && <div className="chth-empty__icon" aria-hidden="true">{icon}</div>}
-      <p className="chth-empty__title">{model.title}</p>
-      {description && <p className="chth-empty__text">{description}</p>}
-      {action}
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ Fields */
 
 interface FieldProps {
@@ -264,11 +169,7 @@ function invalidProp(explicit: React.AriaAttributes['aria-invalid'], fromField: 
   return fromField ? true : undefined;
 }
 
-// The kit's fields. Date and time use the kit pickers (Jalali on fa, locale week start, 24h digits).
-export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function Input({ className, 'aria-invalid': ariaInvalid, ...rest }, ref) {
-  const invalid = React.useContext(FieldInvalid);
-  return <input ref={ref} className={cx('chth-input', className)} aria-invalid={invalidProp(ariaInvalid, invalid)} {...rest} />;
-});
+// Date and time use the kit pickers (Jalali on fa, locale week start, 24h digits).
 
 export const DatePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function DatePickerInput({ className, value, onChange, id, min, max, required, disabled, name, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': ariaInvalid }, ref) {
   const locale = useUiLocale();
@@ -355,10 +256,6 @@ export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttrib
   const invalid = React.useContext(FieldInvalid);
   return <span className="chth-select-wrap"><select ref={ref} className={cx('chth-select', className)} aria-invalid={invalidProp(ariaInvalid, invalid)} {...rest} /></span>;
 });
-export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, 'aria-invalid': ariaInvalid, ...rest }, ref) {
-  const invalid = React.useContext(FieldInvalid);
-  return <textarea ref={ref} className={cx('chth-textarea', className)} aria-invalid={invalidProp(ariaInvalid, invalid)} {...rest} />;
-});
 
 /** Text field with a leading symbol (e.g. currency). */
 export function AffixInput({ affix, ...rest }: React.InputHTMLAttributes<HTMLInputElement> & { affix: React.ReactNode }) {
@@ -386,35 +283,6 @@ export function SearchInput({ value, onChange, placeholder = 'Search', label = '
   );
 }
 
-/** The kit's switch, without a visible label (the row around it says what it is). */
-export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
-  const model = switchModel({ label, checked, disabled });
-  return (
-    <label className={model.className}>
-      <input type="checkbox" role="switch" className="chth-switch__input" id={model.id} aria-label={label} checked={checked} disabled={disabled} onChange={e => onChange(e.target.checked)} />
-      <span className="chth-switch__track" aria-hidden="true"><span className="chth-switch__thumb" /></span>
-    </label>
-  );
-}
-
-export function ToggleRow({ title, description, icon, checked, onChange, disabled }: {
-  title: string; description?: string; icon?: React.ReactNode; checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean;
-}) {
-  const model = switchModel({ label: title, hint: description, checked, disabled, className: 'ws-toggle-row' });
-  return (
-    <label className={model.className} htmlFor={model.id}>
-      <span style={{ display: 'flex', gap: 12, alignItems: 'flex-start', minWidth: 0 }}>
-        {icon && <span style={{ color: 'var(--ws-muted)', marginTop: 2 }}>{icon}</span>}
-        <span className="chth-switch__text">
-          <span className="chth-switch__label">{model.label}</span>
-          {model.hint && <span className="chth-switch__hint" id={model.hint.id}>{model.hint.text}</span>}
-        </span>
-      </span>
-      <input type="checkbox" role="switch" className="chth-switch__input" id={model.id} checked={checked} disabled={disabled} aria-describedby={model.hint?.id} onChange={e => onChange(e.target.checked)} />
-      <span className="chth-switch__track" aria-hidden="true"><span className="chth-switch__thumb" /></span>
-    </label>
-  );
-}
 
 export function Checkbox({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: React.ReactNode }) {
   const locale = useUiLocale();
@@ -428,65 +296,6 @@ export function Checkbox({ checked, onChange, children }: { checked: boolean; on
       <span className="chth-check__box" aria-hidden="true" />
       <span className="chth-check__text"><span className="chth-check__label">{children}</span></span>
     </label>
-  );
-}
-
-/* --------------------------------------------------------------- Segmented */
-
-export interface SegmentOption<T extends string> { value: T; label: React.ReactNode; count?: number; icon?: React.ReactNode }
-/** The kit's segmented control. Counts and icons are café extras on the same markup the kit's React wrapper renders. */
-export function Segmented<T extends string>({ options, value, onChange, label, block }: {
-  options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string; block?: boolean;
-}) {
-  const locale = useUiLocale();
-  const name = useId();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const model = segmentedModel({
-    name, label, value, block,
-    options: options.map(option => ({ value: option.value, label: typeof option.label === 'string' ? option.label : option.value })),
-  });
-  useLayoutEffect(() => { if (rootRef.current) window.chthUi?.scan(rootRef.current); }, [value, options.length, locale, label]);
-  return (
-    <div ref={rootRef} className={model.className} role="radiogroup" aria-label={model.label} data-chth-seg>
-      <span className="chth-seg__thumb" aria-hidden="true" />
-      {options.map(option => (
-        <label key={option.value} className="chth-seg__item">
-          <input type="radio" name={model.name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} />
-          <span>
-            {option.icon && <span className="chth-seg__icon" aria-hidden="true">{option.icon}</span>}
-            {option.label}
-            {option.count !== undefined && <span className="chth-chip__count">{option.count}</span>}
-          </span>
-        </label>
-      ))}
-    </div>
-  );
-}
-
-/* ------------------------------------------------------------------- Chips */
-
-export function Chips<T extends string>({ options, value, onChange, label }: {
-  options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string;
-}) {
-  const locale = useUiLocale();
-  const name = useId();
-  return (
-    <div className="ws-chips" role="radiogroup" aria-label={label}>
-      {options.map(option => {
-        const chip = chipModel(locale, {
-          label: typeof option.label === 'string' ? option.label : option.value,
-          value: option.value, selected: option.value === value, count: option.count,
-        });
-        return (
-          <label key={option.value} className={chip.className}>
-            <input type="radio" className="chth-sr-only" name={name} value={option.value} checked={option.value === value} onChange={() => onChange(option.value)} />
-            {option.icon && <span className="chth-chip__icon" aria-hidden="true">{option.icon}</span>}
-            <span className="chth-chip__label">{option.label}</span>
-            {option.count !== undefined && <span className="chth-chip__count">{option.count}</span>}
-          </label>
-        );
-      })}
-    </div>
   );
 }
 
@@ -531,36 +340,6 @@ export function ListItem({ lead, title, subtitle, trail, actions, onClick, dim, 
       {trail && <div className="ws-list-trail">{trail}</div>}
       {actions && <div className="ws-list-actions" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>{actions}</div>}
     </li>
-  );
-}
-
-/* ------------------------------------------------------------------- Table */
-
-export interface Column<T> {
-  key: string;
-  header: React.ReactNode;
-  align?: 'left' | 'right' | 'center';
-  render: (row: T) => React.ReactNode;
-}
-export function DataTable<T>({ columns, rows, rowKey, caption, maxHeight, empty, note }: {
-  columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string; caption?: string; maxHeight?: number; empty?: React.ReactNode; note?: React.ReactNode;
-}) {
-  if (rows.length === 0 && empty) return <>{empty}</>;
-  return (
-    <>
-      <div className="ws-table-wrap" style={maxHeight ? ({ '--max-h': `${maxHeight}px` } as React.CSSProperties) : undefined}>
-        <table className="ws-table">
-          {caption && <caption className="sr-only">{caption}</caption>}
-          <thead><tr>{columns.map(c => <th key={c.key} scope="col" data-align={c.align}>{c.header}</th>)}</tr></thead>
-          <tbody>
-            {rows.map(row => (
-              <tr key={rowKey(row)}>{columns.map(c => <td key={c.key} data-align={c.align}>{c.render(row)}</td>)}</tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {note && <div className="ws-table-note">{note}</div>}
-    </>
   );
 }
 

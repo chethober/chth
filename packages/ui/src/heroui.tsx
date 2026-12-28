@@ -4,11 +4,18 @@ import type { Locale } from './kit/locales.js';
 
 export { HeroButton, I18nProvider, isRTL };
 export {
+  Badge as HeroUiBadge,
   Button as HeroUiButton,
+  Card as HeroUiCard,
+  Chip as HeroUiChip,
   Drawer as HeroDrawer,
+  Input as HeroUiInput,
   Modal as HeroModal,
   Sheet as HeroSheet,
   Tabs as HeroTabs,
+  TextArea as HeroUiTextArea,
+  TextField as HeroUiTextField,
+  ToggleButton as HeroUiToggleButton,
 } from '@heroui/react';
 
 export function ariaLocale(locale: string): string {

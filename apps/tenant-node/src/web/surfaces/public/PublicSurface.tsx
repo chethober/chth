@@ -25,9 +25,22 @@ import {
   readStoredJson,
   subscribePublicCart,
   writeStoredJson,
+  HeroUiButton,
+  PickupTimeSelector,
+  PublicEventsSection,
+  PublicFilterChips,
+  SpinReelCard,
+  buildPickupSlots,
+  matchesPublicMenuFilters,
+  parseItemAttributes,
+  pickupAtIso,
+  publicCopyFor,
+  localizePublicTag,
+  useSavedItems,
+  type PublicMenuFilters,
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
-import { BookOpen, Calendar, Clock, Home, Info, MapPin, Phone, Search, Star, Store } from 'lucide-react';
+import { BookOpen, Clock, Home, Info, MapPin, Phone, Search, Star, Store } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 import {
   parseEnabledModules,
@@ -120,6 +133,9 @@ export default function PublicSurface({
   const [activeHomeItem, setActiveHomeItem] = useState<CatalogItem | null>(null);
   const [homeDetailQty, setHomeDetailQty] = useState(1);
   const [homeDetailNote, setHomeDetailNote] = useState('');
+  const savedItems = useSavedItems();
+  const [menuFilters, setMenuFilters] = useState<PublicMenuFilters>({});
+  const [pickupSlot, setPickupSlot] = useState('');
 
   // Unified /track lookup state
   const [trackCodeInput, setTrackCodeInput] = useState('');
@@ -323,6 +339,7 @@ export default function PublicSurface({
         table_id: tableParam,
         guest_note: combinedNote,
         order_type: isCafe ? (tableParam ? 'dine_in' : 'pickup') : 'shipping',
+        pickup_at: isCafe && pickupSlot ? pickupAtIso(pickupSlot) : null,
         items: cart.map((c) => ({ catalog_item_id: c.item.id, quantity: c.quantity })),
       }),
     });
@@ -360,7 +377,22 @@ export default function PublicSurface({
 
   const cafeCatIds = new Set(menuItems.map((i) => i.category_id));
   const cafeCategories = categories.filter((c) => c.is_private === 0 && cafeCatIds.has(c.id));
-  const visibleCafeItems = selectedCafeCat === 'all' ? menuItems : menuItems.filter((i) => i.category_id === selectedCafeCat);
+  const visibleCafeItems = (selectedCafeCat === 'all' ? menuItems : menuItems.filter((i) => i.category_id === selectedCafeCat)).filter((item) =>
+    matchesPublicMenuFilters(
+      {
+        id: item.id,
+        name: item.name,
+        description: item.description,
+        badge: item.badge,
+        isInStock: Boolean(item.is_in_stock),
+        attributesJson: item.attributes_json,
+        categoryIcon: categories.find((c) => c.id === item.category_id)?.icon,
+      },
+      { ...menuFilters, savedIds: savedItems.ids },
+    ),
+  );
+  const copy = publicCopyFor(lang);
+  const pickupSlots = buildPickupSlots(branding?.hours);
 
   const enabledModules = draftPreview?.enabledModules ?? parseEnabledModules(settings?.enabled_modules_json);
   const layout = draftPreview?.layout ?? parseTenantModuleLayout(settings?.module_configs_json);
@@ -487,14 +519,14 @@ export default function PublicSurface({
           actions={
             <>
               {ctas.map((cta, idx) => (
-                <button
+                <HeroUiButton
                   key={cta.path}
-                  type="button"
-                  className={idx === 0 ? 'sf-pill-btn sf-pill-btn--primary' : 'sf-pill-btn'}
-                  onClick={() => navigate(cta.path)}
+                  size="sm"
+                  variant={idx === 0 ? 'primary' : 'secondary'}
+                  onPress={() => navigate(cta.path)}
                 >
                   {idx === 0 ? firstCtaLabel : cta.label}
-                </button>
+                </HeroUiButton>
               ))}
             </>
           }
@@ -541,10 +573,28 @@ export default function PublicSurface({
           {renderSectionHead(
             heading || (lang === 'fa' ? 'منوی کافه' : 'Cafe menu'),
             lang === 'fa' ? 'تازه‌دم و دست‌ساز' : 'Fresh daily',
-            <button type="button" className="sf-pill-btn" onClick={() => navigate('/menu')}>
+            <HeroUiButton size="sm" variant="secondary" onPress={() => navigate('/menu')}>
               {lang === 'fa' ? 'مشاهده همه' : 'View all'}
-            </button>,
+            </HeroUiButton>,
           )}
+          <SpinReelCard
+            locale={lang}
+            items={visibleCafeItems.map((item) => ({
+              id: item.id,
+              name: item.name,
+              priceLabel: money(item.base_price),
+              soldOut: !item.is_in_stock,
+            }))}
+            onOpenItem={(id) => {
+              const item = menuItems.find((row) => row.id === id);
+              if (item) openHomeDetail(item);
+            }}
+            onAddItem={(id) => {
+              const item = menuItems.find((row) => row.id === id);
+              if (item) addToCart(item);
+            }}
+          />
+          <PublicFilterChips locale={lang} filters={menuFilters} onChange={setMenuFilters} />
           {showCategories && cafeCategories.length > 0 && (
             <CategoryRail
               categories={cafeCategories.map((c) => ({ id: c.id, name: c.name }))}
@@ -569,6 +619,10 @@ export default function PublicSurface({
                 quantityLabel={formatNumber(cartQty(item.id), locale)}
                 decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
                 increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
+                saved={savedItems.has(item.id)}
+                saveLabel={copy.save}
+                unsaveLabel={copy.unsave}
+                onToggleSaved={() => savedItems.toggle(item.id)}
                 onOpen={() => openHomeDetail(item)}
                 onAdd={() => addToCart(item)}
                 onQuantityChange={(next) => setCartQty(item, next)}
@@ -626,6 +680,10 @@ export default function PublicSurface({
                 quantityLabel={formatNumber(cartQty(item.id), locale)}
                 decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
                 increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
+                saved={savedItems.has(item.id)}
+                saveLabel={copy.save}
+                unsaveLabel={copy.unsave}
+                onToggleSaved={() => savedItems.toggle(item.id)}
                 onOpen={() => openHomeDetail(item)}
                 onAdd={() => addToCart(item)}
                 onQuantityChange={(next) => setCartQty(item, next)}
@@ -778,28 +836,20 @@ export default function PublicSurface({
       );
     }
 
-    if (id === 'events' && classSessions.length > 0) {
+    if (id === 'events') {
       const maxItems = numSetting(block, 'maxItems', 6);
       return wrapBand(
-        <>
-          {renderSectionHead(
-            heading || (lang === 'fa' ? 'رویدادها و کلاس‌ها' : 'Events & sessions'),
-            lang === 'fa' ? 'دورهمی و کارگاه' : 'On the board',
-            <Calendar width={18} height={18} aria-hidden="true" />,
-          )}
-          <div style={{ display: 'grid', gap: 10 }}>
-            {classSessions.slice(0, maxItems).map((cs) => (
-              <div key={String(cs.id)} className="sf-review-card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <strong>{lang === 'fa' ? cs.title_fa : cs.title_en || cs.title_fa}</strong>
-                {enabledModules.includes('service') && (
-                  <button type="button" className="sf-pill-btn" onClick={() => navigate('/book')}>
-                    {lang === 'fa' ? 'رزرو' : 'Book'}
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </>,
+        <PublicEventsSection
+          locale={lang}
+          heading={heading || (lang === 'fa' ? 'رویدادها' : 'Events')}
+          events={classSessions.slice(0, maxItems).map((cs) => ({
+            id: String(cs.id),
+            title: String(lang === 'fa' ? cs.title_fa : cs.title_en || cs.title_fa),
+            when: cs.starts_at ? String(cs.starts_at).slice(0, 16).replace('T', ' ') : undefined,
+            actionLabel: lang === 'fa' ? 'رزرو' : 'Book',
+            onAction: enabledModules.includes('service') ? () => navigate('/book') : undefined,
+          }))}
+        />,
       );
     }
 
@@ -1155,6 +1205,14 @@ export default function PublicSurface({
               description={activeHomeItem.description || undefined}
               imageUrl={activeHomeItem.image_url || undefined}
               priceLabel={money(activeHomeItem.base_price * homeDetailQty)}
+              badge={activeHomeItem.badge || undefined}
+              tags={[
+                parseItemAttributes(activeHomeItem.attributes_json).dietaryLabels,
+                parseItemAttributes(activeHomeItem.attributes_json).allergens,
+              ].flatMap((value) => value.split(',').map((part) => part.trim()).filter(Boolean).map((tag) => localizePublicTag(tag, lang)))}
+              saved={savedItems.has(activeHomeItem.id)}
+              saveLabel={savedItems.has(activeHomeItem.id) ? copy.unsave : copy.save}
+              onToggleSaved={() => savedItems.toggle(activeHomeItem.id)}
               forPerson={homeDetailNote}
               forPersonLabel={lang === 'fa' ? 'یادداشت سفارش (اختیاری)' : 'Order note (optional)'}
               onForPersonChange={setHomeDetailNote}
@@ -1247,6 +1305,15 @@ export default function PublicSurface({
                   />
                 )}
               </Field>
+              {cart.some((c) => c.item.item_type === 'menu_item') && !tableParam && (
+                <PickupTimeSelector
+                  locale={lang}
+                  slots={pickupSlots}
+                  value={pickupSlot}
+                  onChange={setPickupSlot}
+                  formatSlot={(slot) => formatDigits(slot, lang)}
+                />
+              )}
               {needsShipping && shippingZones.length > 0 && (
                 <Field label={lang === 'fa' ? 'محدوده ارسال' : 'Shipping Zone'}>
                   {(id) => (

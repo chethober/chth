@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Field, Input, Notice, useLocale } from '@chth/ui';
+import { HeroUiButton, HeroUiCard, HeroUiInput, Notice, useLocale } from '@chth/ui';
 
 export function TenantLogin({
   businessName,
@@ -54,18 +54,18 @@ export function TenantLogin({
             <p className="chth-auth__sub">{subtitle}</p>
           </header>
 
-          <div className="chth-auth__card">
+          <HeroUiCard className="chth-auth__card sf-login-card">
             {error && <Notice tone="danger">{error}</Notice>}
-            <Button
+            <HeroUiButton
               variant="primary"
               size="lg"
-              type="button"
-              onClick={() => {
+              fullWidth
+              onPress={() => {
                 window.location.href = startHref;
               }}
             >
               {fa ? 'ورود با CHTH ID' : 'Continue with CHTH ID'}
-            </Button>
+            </HeroUiButton>
             <p className="chth-auth__hint">
               {fa
                 ? 'با Google یا Telegram وارد شوید. حساب CHTH همان ورود امن این کسب‌وکار است.'
@@ -74,49 +74,47 @@ export function TenantLogin({
 
             {staff && onPasswordSubmit && (
               <form onSubmit={onPasswordSubmit} className="tn-login__staff">
-                <Field label={staff === 'admin' ? (fa ? 'یا رمز مدیر' : 'Or admin password') : (fa ? 'یا رمز روزانه' : 'Or Daily password')}>
-                  {(id) => (
-                    <Input
-                      id={id}
-                      type="password"
-                      autoComplete="current-password"
-                      required
-                      value={password || ''}
-                      onChange={(e) => onPasswordChange?.(e.target.value)}
-                    />
-                  )}
-                </Field>
-                <Button type="submit" variant="secondary">
+                <label className="sf-item-note">
+                  <span>{staff === 'admin' ? (fa ? 'یا رمز مدیر' : 'Or admin password') : (fa ? 'یا رمز روزانه' : 'Or Daily password')}</span>
+                  <HeroUiInput
+                    fullWidth
+                    type="password"
+                    autoComplete="current-password"
+                    required
+                    value={password || ''}
+                    onChange={(e) => onPasswordChange?.(e.target.value)}
+                  />
+                </label>
+                <HeroUiButton type="submit" variant="secondary" fullWidth>
                   {fa ? 'ورود با رمز' : 'Sign in with password'}
-                </Button>
+                </HeroUiButton>
               </form>
             )}
 
             {staff === 'desk' && onPinSubmit && (
               <form onSubmit={onPinSubmit} className="tn-login__staff">
-                <Field label={fa ? 'یا پین سریع کارکنان' : 'Or staff quick PIN'}>
-                  {(id) => (
-                    <Input
-                      id={id}
-                      className="ws-pin"
-                      dir="ltr"
-                      type="password"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      value={pin || ''}
-                      onChange={(e) => onPinChange?.(e.target.value)}
-                      placeholder={fa ? 'پین ۴ رقمی' : '4-digit PIN'}
-                    />
-                  )}
-                </Field>
-                <Button type="submit" variant="outline">
+                <label className="sf-item-note">
+                  <span>{fa ? 'یا پین سریع کارکنان' : 'Or staff quick PIN'}</span>
+                  <HeroUiInput
+                    fullWidth
+                    className="ws-pin"
+                    dir="ltr"
+                    type="password"
+                    inputMode="numeric"
+                    autoComplete="off"
+                    value={pin || ''}
+                    onChange={(e) => onPinChange?.(e.target.value)}
+                    placeholder={fa ? 'پین ۴ رقمی' : '4-digit PIN'}
+                  />
+                </label>
+                <HeroUiButton type="submit" variant="outline" fullWidth>
                   {fa ? 'ورود با پین' : 'Sign in with PIN'}
-                </Button>
+                </HeroUiButton>
               </form>
             )}
 
             {setup}
-          </div>
+          </HeroUiCard>
         </div>
       </div>
     </div>

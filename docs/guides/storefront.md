@@ -1,6 +1,6 @@
 # Public Storefront Layer (`@chth/ui/public`)
 
-Extracted from `apps/cafe` (`PublicMenu.tsx` and `public-menu.css`) under issue #30 so every tenant public page shares one warm, playful, photo-first, mobile-first design system with strict RTL/Persian-first support and WCAG AA contrast in both light and dark themes.
+Public storefront chrome on HeroUI v3 (`Card`, `Button`, `Chip`, `Drawer`, `Modal`, `Input`) with CHTH tokens. Cafe public features — spin reel, saved items, quick filters, item drawer, pickup slots, and events — live in `@chth/ui/public`. Strict RTL/Persian-first support and WCAG AA contrast in both light and dark themes.
 
 ## Imports
 
@@ -29,10 +29,14 @@ Styles are bundled inside `@chth/ui/styles.css` and also exported standalone at 
 | `PromotionsStrip` | Horizontal scrollable strip of active promotion cards. |
 | `CategoryRail` | Sticky blurred category filter chips. |
 | `StorefrontItemCard` | Photo-first 4:3 card with badge, sold-out overlay, formatted price (`تومان`), and Add button. |
-| `ItemDetailSheet` | Bottom-sheet dialog on mobile (centered on desktop) for options/variants, `for_person` note, and quantity. |
+| `ItemDetailSheet` | HeroUI Drawer for description, tags, quantity, optional note, and Add to cart. |
 | `StickyCartBar` | Floating bottom cart bar showing count and total. |
-| `CheckoutSheet` | Responsive checkout dialog wrapping any vertical's checkout form. |
+| `CheckoutSheet` | HeroUI checkout Drawer wrapping any vertical's checkout form. |
 | `OrderTrackingView` | Tracking code, progress step pills, item list, and optional review slot. |
+| `SpinReelCard` | “Can’t decide?” picker that opens a HeroUI Modal reel and lands on an available item. |
+| `PublicFilterChips` | Compact chips for available-now, saved items, and dietary/allergen filters. |
+| `PickupTimeSelector` | ASAP plus 15-minute pickup slots inside opening hours. |
+| `PublicEventsSection` | Compact upcoming events strip; hidden when the tenant has none. |
 
 ## Design Rules
 

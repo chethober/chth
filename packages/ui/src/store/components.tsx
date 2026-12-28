@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { CheckCircle2, Minus, Package, Plus, Printer, Search, Sparkles, Truck } from 'lucide-react';
 import { formatDigits, formatDisplayDate, formatTime24h } from '../jalali.ts';
 import { formatMoney } from '../money.ts';
-import { CategoryRail, OrderTrackingView } from '../public/index.tsx';
-import { Dialog } from '../react/Dialog.tsx';
+import { CategoryRail, FavoriteButton, OrderTrackingView } from '../public/index.tsx';
+import { Drawer as HeroDrawer } from '@heroui/react';
 import { Button, Field, Input, Progress, Select } from '../react/primitives.tsx';
 import {
   deriveStockBadge,
@@ -77,6 +77,9 @@ export function StoreProductCard({
   currency = 'IRT',
   locale = 'fa',
   selectedVariantId,
+  saved,
+  saveLabel,
+  onToggleSaved,
   onOpen,
   onAdd,
   onRequestQuote,
@@ -85,6 +88,9 @@ export function StoreProductCard({
   currency?: string;
   locale?: StoreLocale;
   selectedVariantId?: string;
+  saved?: boolean;
+  saveLabel?: string;
+  onToggleSaved?: () => void;
   onOpen?: () => void;
   onAdd: () => void;
   onRequestQuote?: () => void;
@@ -125,6 +131,11 @@ export function StoreProductCard({
         <span className={`st-card-overlay-pill bs-pill bs-pill--${stock.tone}`}>
           {stock.label}
         </span>
+        {onToggleSaved && (
+          <span className="sf-card-heart">
+            <FavoriteButton saved={Boolean(saved)} label={saveLabel || product.name} onToggle={onToggleSaved} />
+          </span>
+        )}
       </div>
       <div className="st-card-body">
         <h3 className="st-card-title">
@@ -215,44 +226,16 @@ export function StoreProductDetailSheet({
   const attrs = Object.entries(product.attributes ?? {});
 
   return (
-    <Dialog
-      open={open}
-      onClose={onClose}
-      title={product.name}
-      size="md"
-      footer={
-        <div className="st" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, inlineSize: '100%', flexWrap: 'wrap' }}>
-          {!product.priceOnRequest && (
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-              <Button size="sm" variant="secondary" aria-label="-" onClick={() => setQty((n) => Math.max(1, n - 1))}>
-                <Minus width={14} height={14} />
-              </Button>
-              <strong style={{ minInlineSize: 24, textAlign: 'center' }}>{formatDigits(qty, locale)}</strong>
-              <Button size="sm" variant="secondary" aria-label="+" onClick={() => setQty((n) => n + 1)}>
-                <Plus width={14} height={14} />
-              </Button>
-            </div>
-          )}
-          {product.priceOnRequest ? (
-            <Button variant="primary" onClick={onRequestQuote}>
-              <Sparkles width={14} height={14} /> {locale === 'fa' ? 'درخواست استعلام قیمت' : 'Request quote'}
-            </Button>
-          ) : (
-            <Button
-              variant="primary"
-              disabled={stock.state === 'sold_out'}
-              onClick={() => {
-                onAddToCart(qty);
-                setQty(1);
-              }}
-            >
-              {locale === 'fa' ? 'افزودن به سبد' : 'Add to cart'} ·{' '}
-              {formatMoney(price * qty, { currency: currency || 'IRT', locale })}
-            </Button>
-          )}
-        </div>
-      }
-    >
+    <HeroDrawer isOpen={open} onOpenChange={(next) => { if (!next) onClose(); }}>
+      <HeroDrawer.Backdrop>
+        <HeroDrawer.Content placement="bottom">
+          <HeroDrawer.Dialog>
+            <HeroDrawer.Handle />
+            <HeroDrawer.CloseTrigger />
+            <HeroDrawer.Header>
+              <HeroDrawer.Heading>{product.name}</HeroDrawer.Heading>
+            </HeroDrawer.Header>
+            <HeroDrawer.Body>
       <div className="st" style={{ display: 'grid', gap: 14 }}>
         {product.imageUrl && (
           <img
@@ -311,7 +294,43 @@ export function StoreProductDetailSheet({
           </div>
         )}
       </div>
-    </Dialog>
+            </HeroDrawer.Body>
+            <HeroDrawer.Footer>
+              <div className="st" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, inlineSize: '100%', flexWrap: 'wrap' }}>
+                {!product.priceOnRequest && (
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                    <Button size="sm" variant="secondary" aria-label="-" onClick={() => setQty((n) => Math.max(1, n - 1))}>
+                      <Minus width={14} height={14} />
+                    </Button>
+                    <strong style={{ minInlineSize: 24, textAlign: 'center' }}>{formatDigits(qty, locale)}</strong>
+                    <Button size="sm" variant="secondary" aria-label="+" onClick={() => setQty((n) => n + 1)}>
+                      <Plus width={14} height={14} />
+                    </Button>
+                  </div>
+                )}
+                {product.priceOnRequest ? (
+                  <Button variant="primary" onClick={onRequestQuote}>
+                    <Sparkles width={14} height={14} /> {locale === 'fa' ? 'درخواست استعلام قیمت' : 'Request quote'}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="primary"
+                    disabled={stock.state === 'sold_out'}
+                    onClick={() => {
+                      onAddToCart(qty);
+                      setQty(1);
+                    }}
+                  >
+                    {locale === 'fa' ? 'افزودن به سبد' : 'Add to cart'} ·{' '}
+                    {formatMoney(price * qty, { currency: currency || 'IRT', locale })}
+                  </Button>
+                )}
+              </div>
+            </HeroDrawer.Footer>
+          </HeroDrawer.Dialog>
+        </HeroDrawer.Content>
+      </HeroDrawer.Backdrop>
+    </HeroDrawer>
   );
 }
 

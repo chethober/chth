@@ -21,6 +21,7 @@ export {
   TextField as HeroUiTextField,
   ToastProvider as HeroToastProvider,
   ToggleButton as HeroUiToggleButton,
+  Tooltip as HeroTooltip,
 } from '@heroui/react';
 export { toast as heroToast } from '@heroui/react';
 

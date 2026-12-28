@@ -1,5 +1,5 @@
 import React, { useLayoutEffect, useRef } from 'react';
-import { Check, Coffee, LogOut, MapPin, Minus, Plus, ShoppingBag, Sparkles, User } from 'lucide-react';
+import { BookOpen, Check, Coffee, Home, Info, MapPin, Minus, Plus, ShoppingBag, Sparkles, Store } from 'lucide-react';
 import {
   Badge as HeroBadge,
   Button as HeroButton,
@@ -9,7 +9,15 @@ import {
   Input as HeroInput,
   ToggleButton as HeroToggle,
 } from '@heroui/react';
-import { ChthFooter, ChthNavbar, ChthTabs, type ChthFooterTenant } from '../ChthChrome.tsx';
+import {
+  ChthFooter,
+  ChthNavbar,
+  ChthTabs,
+  type ChthFooterTenant,
+  type ChthNavbarPanelLink,
+} from '../ChthChrome.tsx';
+import { useLocale } from '../i18n.tsx';
+import { PUBLIC_COPY, publicLang } from './copy.ts';
 import { FavoriteButton } from './experience.tsx';
 
 export interface StorefrontNavLink {
@@ -17,6 +25,36 @@ export interface StorefrontNavLink {
   label: string;
   active?: boolean;
   icon?: React.ReactNode;
+}
+
+function isShopPath(path: string): boolean {
+  return (
+    path === '/store' || path.startsWith('/store/') ||
+    path === '/menu' || path.startsWith('/menu/') ||
+    path === '/gym' || path.startsWith('/gym/') ||
+    path === '/book' || path.startsWith('/book/')
+  );
+}
+
+function isAboutPath(path: string): boolean {
+  return (
+    path === '/about' ||
+    path === '/contact' ||
+    path === '/feedback' ||
+    path === '/partnership'
+  );
+}
+
+/** Single shared source of public navigation items for all verticals (cafe, gym, store, service). */
+export function buildPublicNavItems(locale: string, activePath: string): StorefrontNavLink[] {
+  const copy = PUBLIC_COPY[publicLang(locale)];
+  const path = activePath || '/';
+  return [
+    { path: '/', label: copy.navHome, active: path === '/', icon: <Home width={18} height={18} /> },
+    { path: '/store', label: copy.navStore, active: isShopPath(path), icon: <Store width={18} height={18} /> },
+    { path: '/journal', label: copy.navJournal, active: path === '/journal' || path.startsWith('/journal/'), icon: <BookOpen width={18} height={18} /> },
+    { path: '/about', label: copy.navAbout, active: isAboutPath(path), icon: <Info width={18} height={18} /> },
+  ];
 }
 
 export interface StorefrontFooterModel {
@@ -52,7 +90,7 @@ function tenantFooter(model: StorefrontFooterModel): ChthFooterTenant {
 export function StorefrontShell({
   businessName,
   logoUrl,
-  nav = [],
+  nav,
   tabs,
   onNavigate,
   skipLabel = 'Skip to content',
@@ -61,7 +99,7 @@ export function StorefrontShell({
   closedLabel,
   cartCount = 0,
   cartCountLabel,
-  cartLabel = 'Cart',
+  cartLabel,
   onCartClick,
   account,
   footer,
@@ -82,19 +120,24 @@ export function StorefrontShell({
   onCartClick?: () => void;
   account?: {
     signedIn?: boolean;
-    name?: string;
     loginHref: string;
-    loginLabel: string;
-    logoutLabel: string;
-    ordersHref?: string;
-    ordersLabel?: string;
+    loginLabel?: string;
+    logoutLabel?: string;
     onLogout?: () => void;
+    daily?: ChthNavbarPanelLink | null;
+    admin?: ChthNavbarPanelLink | null;
   };
   footer?: StorefrontFooterModel;
   children: React.ReactNode;
 }) {
-  const tabItems = tabs && tabs.length > 0 ? tabs : nav.slice(0, 4);
+  const { locale } = useLocale();
+  const copy = PUBLIC_COPY[publicLang(locale)];
+  const defaultNav = buildPublicNavItems(locale, '/');
+  const resolvedNav = nav && nav.length > 0 ? nav : defaultNav;
+  const tabItems = tabs && tabs.length > 0 ? tabs : resolvedNav.slice(0, 4);
+  const resolvedCartLabel = cartLabel ?? copy.cart;
   const status = isOpen === undefined ? undefined : (isOpen ? openLabel : closedLabel);
+  const countBadge = cartCount > 0 ? (cartCountLabel ?? String(cartCount)) : undefined;
 
   return (
     <div className={`sf${cartCount > 0 ? ' has-cart' : ''}`}>
@@ -104,54 +147,19 @@ export function StorefrontShell({
         flagBase=""
         home="/"
         brand={{ name: businessName, logoUrl, status, statusOpen: isOpen }}
-        links={nav.map((item) => ({ href: item.path, label: item.label, active: item.active, icon: item.icon }))}
         onNavigate={onNavigate}
-        account={null}
-        startExtra={
-          account ? (
-            account.signedIn ? (
-              <>
-                {account.ordersHref && (
-                  <a
-                    className="chth-nav__icon"
-                    href={account.ordersHref}
-                    aria-label={account.ordersLabel || account.name || account.loginLabel}
-                    title={account.ordersLabel || account.name || account.loginLabel}
-                    onClick={(e) => {
-                      if (!onNavigate) return;
-                      e.preventDefault();
-                      onNavigate(account.ordersHref!);
-                    }}
-                  >
-                    <span className="chth-nav__account">{account.name?.trim().slice(0, 1) || <User width={16} height={16} aria-hidden="true" />}</span>
-                  </a>
-                )}
-                <button
-                  type="button"
-                  className="chth-nav__icon"
-                  aria-label={account.logoutLabel}
-                  title={account.logoutLabel}
-                  onClick={account.onLogout}
-                >
-                  <LogOut width={16} height={16} aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <a
-                className="chth-nav__icon"
-                href={account.loginHref}
-                aria-label={account.loginLabel}
-                title={account.loginLabel}
-                onClick={(e) => {
-                  if (!onNavigate || account.loginHref.startsWith('/api/')) return;
-                  e.preventDefault();
-                  onNavigate(account.loginHref);
-                }}
-              >
-                <User width={16} height={16} aria-hidden="true" />
-              </a>
-            )
-          ) : null
+        account={
+          account
+            ? {
+                signedIn: Boolean(account.signedIn),
+                loginHref: account.loginHref,
+                loginLabel: account.loginLabel,
+                logoutLabel: account.logoutLabel,
+                onLogout: account.onLogout,
+                daily: account.daily,
+                admin: account.admin,
+              }
+            : null
         }
       />
 
@@ -175,26 +183,41 @@ export function StorefrontShell({
           {tabItems.length > 0 && (
             <ChthTabs
               className="sf-tabs"
-              ariaLabel="Primary"
+              ariaLabel={copy.primaryNav}
               onSelect={(id) => onNavigate?.(id)}
-              items={tabItems.map((item) => ({
-                id: item.path,
-                label: item.label,
-                icon: item.icon,
-                active: item.active,
-              }))}
+              items={[
+                ...tabItems.map((item) => ({
+                  id: item.path,
+                  label: item.label,
+                  icon: item.icon,
+                  active: item.active,
+                })),
+                ...(onCartClick
+                  ? [
+                      {
+                        id: '__cart__',
+                        label: resolvedCartLabel,
+                        icon: <ShoppingBag width={18} height={18} />,
+                        className: 'sf-tab--cart',
+                        ariaLabel: resolvedCartLabel,
+                        onClick: onCartClick,
+                        badge: countBadge ? <span className="sf-tab-badge">{countBadge}</span> : undefined,
+                      },
+                    ]
+                  : []),
+              ]}
             />
           )}
           {onCartClick && (
             <button
               type="button"
               className="sf-cart-fab"
-              aria-label={cartLabel}
-              title={cartLabel}
+              aria-label={resolvedCartLabel}
+              title={resolvedCartLabel}
               onClick={onCartClick}
             >
               <ShoppingBag width={20} height={20} aria-hidden="true" />
-              {cartCount > 0 && <span className="chth-nav__badge">{cartCountLabel ?? String(cartCount)}</span>}
+              {countBadge && <span className="chth-nav__badge">{countBadge}</span>}
             </button>
           )}
         </div>

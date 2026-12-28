@@ -36,6 +36,8 @@ export interface TenantVariables {
   chthUserId?: string;
   role?: 'owner' | 'admin' | 'manager' | 'staff' | 'customer';
   permissions?: string[];
+  surfaces?: string[];
+  surfaceAccess?: { daily: boolean; admin: boolean };
 }
 
 export type TenantEnv = {

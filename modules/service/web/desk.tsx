@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Card, Input, KitEmptyState, KitSegmented, Notice, Select, useLocale } from '@chth/ui';
+import { Button, Card, EmptyState, Input, Notice, Segmented, Select, useLocale } from '@chth/ui';
 import { BookingAgendaTimeline, type BookingTimelineItem } from '@chth/ui/booking';
 import type { GymWeeklySlot } from '@chth/ui/gym';
 import type { CatalogItem } from '@chth/types';
@@ -101,9 +101,7 @@ export default function ServiceDeskPanel({ items = [] }: { items?: CatalogItem[]
         subtitle={formatDisplayDate(date, lang)}
         action={
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <KitSegmented
-              locale={locale}
-              name="service_desk_view"
+            <Segmented
               label={t['nav.appointments']}
               value={view}
               options={[
@@ -121,7 +119,7 @@ export default function ServiceDeskPanel({ items = [] }: { items?: CatalogItem[]
           weeklySlots={view === 'week' && weeklySlots.length > 0 ? weeklySlots : undefined}
           locale={lang}
           onStatusChange={(id, next) => void updateStatus(id, next)}
-          empty={<KitEmptyState locale={locale} compact title={t['service.no_slots']} text={formatDisplayDate(date, lang)} />}
+          empty={<EmptyState compact title={t['service.no_slots']} description={formatDisplayDate(date, lang)} />}
         />
       </Card>
 

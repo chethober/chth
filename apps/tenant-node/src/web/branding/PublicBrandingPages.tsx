@@ -3,11 +3,10 @@ import {
   Badge,
   Button,
   Card,
+  Checkbox,
+  EmptyState,
   Field,
   Input,
-  KitButton,
-  KitCheckbox,
-  KitEmptyState,
   Notice,
   Select,
   useLocale,
@@ -226,7 +225,7 @@ export function PublicBrandingPages({
           {aboutText ? (
             <div>{renderSafeMarkdownBlocks(aboutText)}</div>
           ) : (
-            <KitEmptyState locale={locale} compact title={t.aboutTitle} text={settings?.business_name || 'CHTH Business'} />
+            <EmptyState compact title={t.aboutTitle} description={settings?.business_name || 'CHTH Business'} />
           )}
           {storyText && (
             <div style={{ marginTop: 16, paddingTop: 16, borderTop: 'var(--chth-border-ink) dashed var(--chth-ink-border)' }}>
@@ -235,9 +234,9 @@ export function PublicBrandingPages({
             </div>
           )}
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
-            <KitButton locale={locale} variant="soft" tone="accent" size="sm" label={t.navContact} onClick={() => onNavigate?.('/contact')} />
-            <KitButton locale={locale} variant="outline" size="sm" label={t.navFeedback} onClick={() => onNavigate?.('/feedback')} />
-            <KitButton locale={locale} variant="outline" size="sm" label={t.navPartnership} onClick={() => onNavigate?.('/partnership')} />
+            <Button variant="soft" tone="accent" size="sm" onClick={() => onNavigate?.('/contact')}>{t.navContact}</Button>
+            <Button variant="outline" size="sm" onClick={() => onNavigate?.('/feedback')}>{t.navFeedback}</Button>
+            <Button variant="outline" size="sm" onClick={() => onNavigate?.('/partnership')}>{t.navPartnership}</Button>
           </div>
         </Card>
 
@@ -346,18 +345,18 @@ export function PublicBrandingPages({
               </div>
             )}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              <a href={deepLinks.neshan} target="_blank" rel="noopener noreferrer" className="chth-btn chth-btn--soft chth-btn--accent chth-btn--sm" style={{ textDecoration: 'none' }}>
-                <Compass width={14} height={14} aria-hidden="true" /> {t.openNeshan}
-              </a>
-              <a href={deepLinks.balad} target="_blank" rel="noopener noreferrer" className="chth-btn chth-btn--outline chth-btn--sm" style={{ textDecoration: 'none' }}>
-                <MapPin width={14} height={14} aria-hidden="true" /> {t.openBalad}
-              </a>
-              <a href={deepLinks.google} target="_blank" rel="noopener noreferrer" className="chth-btn chth-btn--outline chth-btn--sm" style={{ textDecoration: 'none' }}>
+              <Button href={deepLinks.neshan} target="_blank" rel="noopener noreferrer" variant="soft" tone="accent" size="sm" icon={<Compass width={14} height={14} aria-hidden="true" />}>
+                {t.openNeshan}
+              </Button>
+              <Button href={deepLinks.balad} target="_blank" rel="noopener noreferrer" variant="outline" size="sm" icon={<MapPin width={14} height={14} aria-hidden="true" />}>
+                {t.openBalad}
+              </Button>
+              <Button href={deepLinks.google} target="_blank" rel="noopener noreferrer" variant="outline" size="sm">
                 {t.openGoogleMaps}
-              </a>
-              <a href={deepLinks.osm} target="_blank" rel="noopener noreferrer" className="chth-btn chth-btn--ghost chth-btn--sm" style={{ textDecoration: 'none' }}>
+              </Button>
+              <Button href={deepLinks.osm} target="_blank" rel="noopener noreferrer" variant="ghost" size="sm">
                 {t.openOsm}
-              </a>
+              </Button>
             </div>
           </div>
         </Card>
@@ -664,7 +663,7 @@ function PublicSubmissionForm({
           </Field>
         )}
 
-        <KitCheckbox locale={locale} label={consentText} checked={consent} onChange={setConsent} />
+        <Checkbox checked={consent} onChange={setConsent}>{consentText}</Checkbox>
 
         {bundle?.turnstile?.enabled && (
           <TurnstileWidget

@@ -44,19 +44,3 @@ export {
   PERSIAN_MONTHS,
   SATURDAY_FIRST_WEEKDAYS,
 } from './jalali.ts';
-export {
-  Button as KitButton,
-  Stepper as KitStepper,
-  Switch as KitSwitch,
-  Segmented as KitSegmented,
-  Chip as KitChip,
-  EmptyState as KitEmptyState,
-  Avatar as KitAvatar,
-  AvatarGroup as KitAvatarGroup,
-  Field as KitField,
-  Checkbox as KitCheckbox,
-  RadioGroup as KitRadioGroup,
-  Slider as KitSlider,
-  Progress as KitProgress,
-  Notice as KitNotice,
-} from './kit/react.js';

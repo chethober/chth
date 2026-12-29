@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import type { BusinessVertical, ModuleId, ModuleMetadata } from '@chth/types';
 import {
+  Button,
+  Checkbox,
   CtaBand,
   FeatureGrid,
   formatNumber,
-  KitButton,
-  KitCheckbox,
-  KitProgress,
-  KitSegmented,
   MarketingShell,
   MetricStrip,
+  Progress,
+  Segmented,
   useLocale,
   useTranslator,
 } from '@chth/ui';
@@ -342,9 +342,7 @@ export function Landing({
                   {t('Business preset')}
                 </span>
                 <div className="seg-scroll">
-                  <KitSegmented
-                    locale={locale}
-                    name="wb-vertical"
+                  <Segmented
                     label={t('Business preset')}
                     size="sm"
                     value={activeVertical}
@@ -469,7 +467,7 @@ export function Landing({
                         <span>{t('Espresso beans')}</span>
                         <span className="tabular">{formatNumber(4.1, locale)} kg</span>
                       </div>
-                      <KitProgress locale={locale} value={72} max={100} label={t('Espresso beans')} />
+                      <Progress value={72} max={100} label={t('Espresso beans')} />
                     </div>
                   </div>
                   <div className="ld-wp-partner">
@@ -508,16 +506,14 @@ export function Landing({
                     <div className="module-row__lead">
                       <ModuleIcon moduleId={m.id} />
                       <div style={{ minWidth: 0, flex: 1 }}>
-                        <KitCheckbox
-                          locale={locale}
+                        <Checkbox
                           name={`mod-${m.id}`}
-                          label={t(m.name)}
                           checked={pickedModules.includes(m.id)}
                           onChange={(next) => toggleModule(m.id, next)}
-                        />
-                        <div className="bento-tile__desc" style={{ paddingInlineStart: '1.75rem', marginTop: 2 }}>
-                          {t(m.description)}
-                        </div>
+                          description={t(m.description)}
+                        >
+                          {t(m.name)}
+                        </Checkbox>
                       </div>
                     </div>
                   </div>
@@ -535,13 +531,13 @@ export function Landing({
               </div>
 
               <div className="chth-cta-row">
-                <KitButton
-                  locale={locale}
-                  variant="solid"
+                <Button
+                  variant="primary"
                   tone="accent"
-                  label={t('Continue with selected modules')}
                   onClick={() => onLaunch(activeVertical, pickedModules)}
-                />
+                >
+                  {t('Continue with selected modules')}
+                </Button>
                 <a className="ld-ghost-btn" href="https://ad.chth.xyz" target="_blank" rel="noreferrer">
                   {t('Explore ad.chth.xyz')}
                 </a>
@@ -713,7 +709,7 @@ export function Landing({
       <CtaBand
         title={t('Launch your node')}
         body={t('Core Engine plus all six modules—menus, coaching, bookings, storefront, recipe stock, and accounting—deploy to your Cloudflare account for $0/mo.')}
-        actions={<KitButton locale={locale} variant="solid" tone="accent" label={t('Launch your node')} onClick={() => onLaunch(activeVertical, pickedModules)} />}
+        actions={<Button variant="primary" tone="accent" onClick={() => onLaunch(activeVertical, pickedModules)}>{t('Launch your node')}</Button>}
       />
     </MarketingShell>
   );

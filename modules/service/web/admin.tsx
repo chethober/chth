@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, KitEmptyState, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, Button, Card, EmptyState, Field, Input, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Calendar, Clock, DoorOpen, Users } from 'lucide-react';
 import {
   SATURDAY_FIRST_WEEKDAYS,
@@ -110,7 +110,7 @@ export default function ServiceAdminPanel() {
                 </div>
               ))}
               {appointments.length === 0 && (
-                <KitEmptyState locale={locale} compact title={t['service.no_slots']} text={t['nav.appointments']} />
+                <EmptyState compact title={t['service.no_slots']} description={t['nav.appointments']} />
               )}
             </div>
           </Card>

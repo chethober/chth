@@ -29,4 +29,5 @@ Variants are `solid | soft | outline | ghost`, a tone, and `sm | md | lg`. `prim
 - New module strings live in the module's `fa.json` / `en.json`.
 - Logical CSS only. See `docs/guides/i18n-rtl.md` and `docs/guides/ui.md`.
 - `/dev/ui` is the dev catalog. Do not link it from a production page.
+- Component reference (props + usage): see `COMPONENTS.md`.
 - Peer dependencies: React 19, `lucide-react`. HeroUI v3 (`@heroui/react`, `@heroui/styles`) ships with this package.

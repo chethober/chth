@@ -3,8 +3,8 @@ import {
   Button,
   Card,
   CheckoutSheet,
+  EmptyState,
   Input,
-  KitEmptyState,
   Notice,
   StickyCartBar,
   StorefrontHero,
@@ -330,7 +330,7 @@ export default function StorePublicPanel({
 
         {visibleProducts.length === 0 ? (
           <section className="sf-section">
-            <KitEmptyState locale={locale} compact title={t.title} text={lang === 'fa' ? 'کالایی یافت نشد.' : 'No matching products found.'} />
+            <EmptyState compact title={t.title} description={lang === 'fa' ? 'کالایی یافت نشد.' : 'No matching products found.'} />
           </section>
         ) : (
           <div className="st-product-grid">
@@ -436,26 +436,27 @@ export default function StorePublicPanel({
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="primary" type="submit" size="sm">{t['store.request_quote']}</Button>
               {waNum && (
-                <a
+                <Button
                   href={`https://wa.me/${waNum}?text=${encodeURIComponent(`سلام، استعلام قیمت ${rfqItem.name}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="chth-btn chth-btn--outline chth-btn--sm"
-                  style={{ textDecoration: 'none' }}
+                  variant="outline"
+                  size="sm"
+                  icon={<MessageCircle width={14} height={14} aria-hidden="true" />}
                 >
-                  <MessageCircle width={14} height={14} /> WhatsApp
-                </a>
+                  WhatsApp
+                </Button>
               )}
               {tgUser && (
-                <a
+                <Button
                   href={`https://t.me/${tgUser}?text=${encodeURIComponent(`استعلام قیمت ${rfqItem.name}`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="chth-btn chth-btn--outline chth-btn--sm"
-                  style={{ textDecoration: 'none' }}
+                  variant="outline"
+                  size="sm"
                 >
                   Telegram
-                </a>
+                </Button>
               )}
             </div>
           </form>

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, Field, Input, KitEmptyState, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, Button, Card, EmptyState, Field, Input, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Download, FileSpreadsheet, Layers, MessageSquare, PackageCheck, Settings, Truck } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -148,7 +148,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
               </div>
             ))}
             {orders.length === 0 && (
-              <KitEmptyState locale={locale} compact title={t['store.orders_board']} text={lang === 'fa' ? 'هنوز سفارشی ثبت نشده است.' : 'No orders yet.'} />
+              <EmptyState compact title={t['store.orders_board']} description={lang === 'fa' ? 'هنوز سفارشی ثبت نشده است.' : 'No orders yet.'} />
             )}
           </div>
         </Card>
@@ -342,7 +342,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
               </div>
             ))}
             {rfqs.length === 0 && (
-              <KitEmptyState locale={locale} compact title={t['store.rfq_inbox']} text={lang === 'fa' ? 'درخواست قیمتی وجود ندارد.' : 'No RFQs yet.'} />
+              <EmptyState compact title={t['store.rfq_inbox']} description={lang === 'fa' ? 'درخواست قیمتی وجود ندارد.' : 'No RFQs yet.'} />
             )}
           </div>
         </Card>
@@ -358,7 +358,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
               </div>
             ))}
             {(reports?.top_products ?? []).length === 0 && (
-              <KitEmptyState locale={locale} compact title={t['store.reports']} text={lang === 'fa' ? 'داده فروشی هنوز ثبت نشده.' : 'No sales recorded yet.'} />
+              <EmptyState compact title={t['store.reports']} description={lang === 'fa' ? 'داده فروشی هنوز ثبت نشده.' : 'No sales recorded yet.'} />
             )}
           </div>
         </Card>

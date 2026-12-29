@@ -1,20 +1,30 @@
 import React from 'react';
 import {
   Alert,
+  Avatar as HeroAvatar,
   Button as HeroButton,
   Card as HeroCard,
+  Checkbox as HeroCheckbox,
   Chip,
   EmptyState as HeroEmptyState,
   Input as HeroInput,
+  Label as HeroLabel,
+  ProgressBar as HeroProgressBar,
   Switch as HeroSwitch,
   Table,
   Tabs,
   TextArea as HeroTextArea,
   ToggleButton,
 } from '@heroui/react';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
+import { buttonVariants } from '@heroui/react/button';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info, Minus, Plus, X } from 'lucide-react';
+import { formatNumber } from '../kit/locales.js';
+import { tr, useUiLocale } from './locale.tsx';
 
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
+
+/** Shared validation state context populated by Field and read by child controls. */
+export const FieldInvalid = React.createContext(false);
 
 export type ButtonVariant = 'solid' | 'soft' | 'outline' | 'ghost' | 'primary' | 'secondary' | 'accent' | 'tonal' | 'danger' | 'danger-ghost';
 export type ButtonTone = 'neutral' | 'accent' | 'danger' | 'success' | 'warning' | 'info';
@@ -22,55 +32,125 @@ export type ButtonTone = 'neutral' | 'accent' | 'danger' | 'success' | 'warning'
 type HeroButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'outline' | 'ghost' | 'danger' | 'danger-soft';
 
 function mapButtonVariant(variant: ButtonVariant = 'secondary', tone?: ButtonTone): HeroButtonVariant {
-  if (variant === 'danger' || tone === 'danger' && (variant === 'solid' || variant === 'primary')) return 'danger';
-  if (variant === 'danger-ghost') return 'ghost';
+  if (variant === 'danger' || (tone === 'danger' && (variant === 'solid' || variant === 'primary'))) return 'danger';
+  if (variant === 'soft' && tone === 'danger') return 'danger-soft';
+  if (variant === 'danger-ghost' || (variant === 'ghost' && tone === 'danger')) return 'ghost';
   if (variant === 'primary' || variant === 'solid' || variant === 'accent') return 'primary';
   if (variant === 'outline') return 'outline';
   if (variant === 'ghost') return 'ghost';
-  if (variant === 'soft' || variant === 'tonal') return 'secondary';
+  if (variant === 'soft' || variant === 'tonal' || variant === 'secondary') return 'secondary';
   return 'secondary';
 }
 
-interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
+function resolveButtonToneAttr(variant: ButtonVariant = 'secondary', tone?: ButtonTone): ButtonTone | undefined {
+  if (variant === 'danger-ghost' || (variant === 'ghost' && tone === 'danger')) return 'danger';
+  if (tone) return tone;
+  if (variant === 'tonal') return 'accent';
+  return undefined;
+}
+
+export interface ButtonProps extends Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'disabled'> {
   variant?: ButtonVariant;
   tone?: ButtonTone;
   size?: 'sm' | 'md' | 'lg';
   icon?: React.ReactNode;
+  iconEnd?: React.ReactNode;
+  label?: React.ReactNode;
   block?: boolean;
   loading?: boolean;
   disabled?: boolean;
+  href?: string;
+  target?: string;
+  rel?: string;
+  download?: string | boolean;
 }
 
-export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = 'secondary', tone, size = 'md', icon, block, loading, className, children, type = 'button', disabled, onClick, ...rest },
+export const Button = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, ButtonProps>(function Button(
+  {
+    variant = 'secondary',
+    tone,
+    size = 'md',
+    icon,
+    iconEnd,
+    label,
+    block,
+    loading,
+    className,
+    children,
+    type = 'button',
+    disabled,
+    onClick,
+    href,
+    target,
+    rel,
+    download,
+    style,
+    ...rest
+  },
   ref,
 ) {
-  const iconOnly = Boolean(icon) && (children === undefined || children === null || children === false || children === '');
+  const content = children ?? label;
+  const hasContent = content !== undefined && content !== null && content !== false && content !== '';
+  const iconOnly = Boolean(icon) && !hasContent && !iconEnd;
+  const heroVariant = mapButtonVariant(variant, tone);
+  const dataTone = resolveButtonToneAttr(variant, tone);
+
+  if (href) {
+    const classes = cx(
+      buttonVariants({ variant: heroVariant, size, fullWidth: block, isIconOnly: iconOnly || undefined }),
+      className,
+    );
+    return (
+      <a
+        ref={ref as React.Ref<HTMLAnchorElement>}
+        href={disabled ? undefined : href}
+        target={target}
+        rel={rel}
+        download={download}
+        data-tone={dataTone}
+        aria-disabled={disabled || undefined}
+        aria-busy={loading || undefined}
+        tabIndex={disabled ? -1 : rest.tabIndex}
+        className={classes}
+        style={{ textDecoration: 'none', ...style }}
+        onClick={disabled ? (e) => e.preventDefault() : (onClick as unknown as React.MouseEventHandler<HTMLAnchorElement>)}
+        {...(rest as React.AnchorHTMLAttributes<HTMLAnchorElement>)}
+      >
+        {icon}
+        {hasContent && content}
+        {iconEnd}
+      </a>
+    );
+  }
+
   return (
     <HeroButton
-      ref={ref}
+      ref={ref as React.Ref<HTMLButtonElement>}
       type={type}
-      variant={mapButtonVariant(variant, tone)}
+      variant={heroVariant}
       size={size}
       fullWidth={block}
       isIconOnly={iconOnly}
       isDisabled={disabled}
       isPending={loading}
+      data-tone={dataTone}
       className={className}
+      style={style}
       onPress={onClick ? (event) => onClick(event as unknown as React.MouseEvent<HTMLButtonElement>) : undefined}
       {...(rest as Record<string, unknown>)}
     >
       {icon}
-      {!iconOnly && children}
+      {!iconOnly && content}
+      {!iconOnly && iconEnd}
     </HeroButton>
   );
 });
 
-interface IconButtonProps extends Omit<ButtonProps, 'icon' | 'children'> {
+export interface IconButtonProps extends Omit<ButtonProps, 'icon' | 'children'> {
   label: string;
   children: React.ReactNode;
 }
-export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+export const IconButton = React.forwardRef<HTMLButtonElement | HTMLAnchorElement, IconButtonProps>(function IconButton(
   { label, children, variant = 'ghost', size = 'sm', className, ...rest },
   ref,
 ) {
@@ -88,7 +168,7 @@ export const IconButton = React.forwardRef<HTMLButtonElement, IconButtonProps>(f
   );
 });
 
-interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
+export interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
   title?: React.ReactNode;
   description?: React.ReactNode;
   subtitle?: React.ReactNode;
@@ -96,13 +176,33 @@ interface CardProps extends Omit<React.HTMLAttributes<HTMLElement>, 'title'> {
   action?: React.ReactNode;
   footer?: React.ReactNode;
   flush?: boolean;
+  compact?: boolean;
+  variant?: 'default' | 'secondary' | 'tertiary' | 'transparent';
   as?: 'section' | 'div' | 'article';
 }
-export function Card({ title, description, subtitle, actions, action, footer, flush, as: _as = 'section', children, className, ...rest }: CardProps) {
+export function Card({
+  title,
+  description,
+  subtitle,
+  actions,
+  action,
+  footer,
+  flush,
+  compact,
+  variant = 'default',
+  as: _as = 'section',
+  children,
+  className,
+  ...rest
+}: CardProps) {
   description = description ?? subtitle;
   actions = actions ?? action;
   return (
-    <HeroCard className={cx('ws-card', className)} {...(rest as Record<string, unknown>)}>
+    <HeroCard
+      variant={variant}
+      className={cx('ws-card', variant !== 'default' && `ws-card--${variant}`, compact && 'ws-card--compact', className)}
+      {...(rest as Record<string, unknown>)}
+    >
       {(title || actions) && (
         <HeroCard.Header className="ws-card-head">
           <div style={{ minWidth: 0 }}>
@@ -130,9 +230,20 @@ const CHIP_COLOR: Record<Tone | 'solid' | 'success', 'default' | 'accent' | 'suc
   solid: 'accent',
 };
 
-export function Badge({ tone = 'neutral', dot, icon, children }: { tone?: Tone | 'solid' | 'success'; dot?: boolean; icon?: React.ReactNode; children: React.ReactNode }) {
+export interface BadgeProps {
+  tone?: Tone | 'solid' | 'success';
+  variant?: 'soft' | 'primary' | 'secondary' | 'tertiary';
+  size?: 'sm' | 'md' | 'lg';
+  dot?: boolean;
+  icon?: React.ReactNode;
+  className?: string;
+  dir?: 'ltr' | 'rtl';
+  children: React.ReactNode;
+}
+export function Badge({ tone = 'neutral', variant, size = 'sm', dot, icon, className, dir, children }: BadgeProps) {
+  const resolvedVariant = variant ?? (tone === 'solid' ? 'primary' : 'soft');
   return (
-    <Chip size="sm" color={CHIP_COLOR[tone]} variant={tone === 'solid' ? 'primary' : 'soft'}>
+    <Chip size={size} color={CHIP_COLOR[tone]} variant={resolvedVariant} className={className} dir={dir}>
       {dot && <span className="chth-badge__dot" aria-hidden="true" />}
       {icon}
       <Chip.Label>{children}</Chip.Label>
@@ -151,28 +262,58 @@ const NOTICE_STATUS: Record<Tone | 'success', 'default' | 'accent' | 'success' |
 };
 const NOTICE_ICONS = { neutral: Info, info: Info, positive: CheckCircle2, success: CheckCircle2, danger: AlertCircle, warning: AlertTriangle, accent: Info };
 
-export function Notice({ tone = 'info', children, action, role }: { tone?: Tone | 'success'; children: React.ReactNode; action?: React.ReactNode; role?: 'status' | 'alert' }) {
+export interface NoticeProps {
+  tone?: Tone | 'success';
+  title?: React.ReactNode;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+  role?: 'status' | 'alert';
+  className?: string;
+  onDismiss?: () => void;
+  dismissLabel?: string;
+}
+export function Notice({ tone = 'info', title, children, action, role, className, onDismiss, dismissLabel }: NoticeProps) {
   const Icon = NOTICE_ICONS[tone];
   return (
-    <Alert status={NOTICE_STATUS[tone]} className="ws-notice" role={role ?? (tone === 'danger' || tone === 'warning' ? 'alert' : 'status')}>
+    <Alert status={NOTICE_STATUS[tone]} className={cx('ws-notice', className)} role={role ?? (tone === 'danger' || tone === 'warning' ? 'alert' : 'status')}>
       <Alert.Indicator>
         <Icon aria-hidden="true" />
       </Alert.Indicator>
       <Alert.Content>
+        {title && <Alert.Title>{title}</Alert.Title>}
         <Alert.Description>{children}</Alert.Description>
       </Alert.Content>
-      {action}
+      {action && <div className="ws-notice-action">{action}</div>}
+      {onDismiss && (
+        <IconButton
+          label={dismissLabel ?? tr('Close')}
+          variant="ghost"
+          size="sm"
+          className="ws-notice-dismiss"
+          onClick={onDismiss}
+        >
+          <X width={16} height={16} aria-hidden="true" />
+        </IconButton>
+      )}
     </Alert>
   );
 }
 
-export function EmptyState({ icon, title, description, action }: { icon?: React.ReactNode; title: string; description?: React.ReactNode; action?: React.ReactNode }) {
+export interface EmptyStateProps {
+  icon?: React.ReactNode;
+  title: string;
+  description?: React.ReactNode;
+  action?: React.ReactNode;
+  compact?: boolean;
+  className?: string;
+}
+export function EmptyState({ icon, title, description, action, compact, className }: EmptyStateProps) {
   return (
-    <HeroEmptyState className="chth-empty">
+    <HeroEmptyState className={cx('chth-empty', compact && 'chth-empty--compact', className)}>
       {icon && <div className="chth-empty__icon" aria-hidden="true">{icon}</div>}
       <p className="chth-empty__title">{title}</p>
       {description && <p className="chth-empty__text">{description}</p>}
-      {action}
+      {action && <div className="chth-empty__actions">{action}</div>}
     </HeroEmptyState>
   );
 }
@@ -184,6 +325,59 @@ export const Input = React.forwardRef<HTMLInputElement, React.InputHTMLAttribute
 export const Textarea = React.forwardRef<HTMLTextAreaElement, React.TextareaHTMLAttributes<HTMLTextAreaElement>>(function Textarea({ className, ...rest }, ref) {
   return <HeroTextArea ref={ref} fullWidth className={cx('chth-textarea', className)} {...(rest as Record<string, unknown>)} />;
 });
+
+export interface CheckboxProps {
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  children?: React.ReactNode;
+  label?: React.ReactNode;
+  description?: React.ReactNode;
+  name?: string;
+  id?: string;
+  disabled?: boolean;
+  invalid?: boolean;
+  indeterminate?: boolean;
+  className?: string;
+}
+export function Checkbox({
+  checked,
+  onChange,
+  children,
+  label,
+  description,
+  name,
+  id,
+  disabled,
+  invalid,
+  indeterminate,
+  className,
+}: CheckboxProps) {
+  const ctxInvalid = React.useContext(FieldInvalid);
+  const isInvalid = invalid ?? ctxInvalid;
+  const text = children ?? label;
+  return (
+    <HeroCheckbox
+      id={id}
+      name={name}
+      isSelected={checked}
+      onChange={onChange}
+      isDisabled={disabled}
+      isInvalid={isInvalid || undefined}
+      isIndeterminate={indeterminate}
+      className={cx('chth-checkbox', className)}
+    >
+      <HeroCheckbox.Control>
+        <HeroCheckbox.Indicator />
+      </HeroCheckbox.Control>
+      {(text !== undefined && text !== null) || description ? (
+        <HeroCheckbox.Content>
+          {text !== undefined && text !== null && <HeroLabel>{text}</HeroLabel>}
+          {description && <span className="chth-field__hint">{description}</span>}
+        </HeroCheckbox.Content>
+      ) : null}
+    </HeroCheckbox>
+  );
+}
 
 export function Switch({ checked, onChange, label, disabled }: { checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
   return (
@@ -216,16 +410,154 @@ export function ToggleRow({ title, description, icon, checked, onChange, disable
   );
 }
 
+const PROGRESS_COLOR: Record<Tone | 'muted' | 'ink', 'default' | 'accent' | 'success' | 'warning' | 'danger'> = {
+  neutral: 'default',
+  muted: 'default',
+  ink: 'default',
+  info: 'accent',
+  accent: 'accent',
+  positive: 'success',
+  danger: 'danger',
+  warning: 'warning',
+};
+
+/** Accessible progress bar on HeroUI v3 ProgressBar. If `max` is omitted, `value` is normalized as 0–1. */
+export function Progress({
+  value,
+  max,
+  tone = 'accent',
+  label,
+  className,
+}: {
+  value: number;
+  max?: number;
+  tone?: Tone | 'muted' | 'ink';
+  label: string;
+  className?: string;
+}) {
+  const pct = max !== undefined
+    ? (max > 0 ? Math.max(0, Math.min(100, (value / max) * 100)) : 0)
+    : Math.max(0, Math.min(1, value)) * 100;
+  return (
+    <HeroProgressBar
+      aria-label={label}
+      value={Math.round(pct)}
+      minValue={0}
+      maxValue={100}
+      color={PROGRESS_COLOR[tone]}
+      className={cx('ws-bar', `ws-bar--${tone}`, className)}
+    >
+      <HeroProgressBar.Track>
+        <HeroProgressBar.Fill />
+      </HeroProgressBar.Track>
+    </HeroProgressBar>
+  );
+}
+
+function avatarInitials(name: string): string {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ''}${parts[parts.length - 1]![0] ?? ''}`.toUpperCase();
+}
+
+/** Accessible avatar on HeroUI v3 Avatar with initials fallback (supports Persian & Latin). */
+export function Avatar({
+  name,
+  src,
+  tone,
+  size = 'md',
+  className,
+}: {
+  name: string;
+  src?: string;
+  tone?: 'positive' | 'accent';
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}) {
+  const color = tone === 'positive' ? 'success' : tone === 'accent' ? 'accent' : 'default';
+  return (
+    <HeroAvatar
+      size={size}
+      color={color}
+      className={cx(tone === 'positive' && 'chth-avatar--positive', className)}
+      aria-label={name}
+    >
+      {src && <HeroAvatar.Image src={src} alt={name} />}
+      <HeroAvatar.Fallback>{avatarInitials(name)}</HeroAvatar.Fallback>
+    </HeroAvatar>
+  );
+}
+
+/** Touch-friendly quantity stepper (>= 44px targets) on HeroUI v3 Buttons with localized digits. */
+export function Stepper({
+  value,
+  onDecrement,
+  onIncrement,
+  label,
+  min,
+  max,
+  disabled,
+  className,
+}: {
+  value: React.ReactNode;
+  onDecrement: () => void;
+  onIncrement: () => void;
+  label: string;
+  min?: number;
+  max?: number;
+  disabled?: boolean;
+  className?: string;
+}) {
+  const locale = useUiLocale();
+  const isNumeric = typeof value === 'number';
+  const decDisabled = disabled || (isNumeric && min !== undefined && value <= min);
+  const incDisabled = disabled || (isNumeric && max !== undefined && value >= max);
+  const display = isNumeric ? formatNumber(value, locale) : value;
+  return (
+    <div className={cx('ws-stepper', className)} role="group" aria-label={label}>
+      <IconButton
+        label={tr('Decrease')}
+        variant="outline"
+        size="sm"
+        disabled={decDisabled}
+        onClick={onDecrement}
+        className="ws-stepper__btn"
+      >
+        <Minus width={16} height={16} aria-hidden="true" />
+      </IconButton>
+      <span className="ws-stepper__value tabular" aria-live="polite">{display}</span>
+      <IconButton
+        label={tr('Increase')}
+        variant="outline"
+        size="sm"
+        disabled={incDisabled}
+        onClick={onIncrement}
+        className="ws-stepper__btn"
+      >
+        <Plus width={16} height={16} aria-hidden="true" />
+      </IconButton>
+    </div>
+  );
+}
+
 export interface SegmentOption<T extends string> { value: T; label: React.ReactNode; count?: number; icon?: React.ReactNode }
 
-export function Segmented<T extends string>({ options, value, onChange, label, block }: {
-  options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string; block?: boolean;
+export function Segmented<T extends string>({ options, value, onChange, label, block, size, className }: {
+  options: SegmentOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+  block?: boolean;
+  size?: 'sm' | 'md';
+  className?: string;
 }) {
+  const locale = useUiLocale();
   return (
     <Tabs
       selectedKey={value}
       onSelectionChange={(key) => onChange(String(key) as T)}
-      className={cx('ws-hero-tabs', block && 'is-block')}
+      className={cx('ws-hero-tabs', block && 'is-block', size === 'sm' && 'is-sm', className)}
       aria-label={label}
     >
       <Tabs.ListContainer>
@@ -234,7 +566,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, b
             <Tabs.Tab key={option.value} id={option.value}>
               {option.icon}
               {option.label}
-              {option.count !== undefined && <span className="chth-chip__count">{option.count}</span>}
+              {option.count !== undefined && <span className="chth-chip__count tabular">{formatNumber(option.count, locale)}</span>}
               <Tabs.Indicator />
             </Tabs.Tab>
           ))}
@@ -247,6 +579,7 @@ export function Segmented<T extends string>({ options, value, onChange, label, b
 export function Chips<T extends string>({ options, value, onChange, label }: {
   options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string;
 }) {
+  const locale = useUiLocale();
   return (
     <div className="ws-chips" role="radiogroup" aria-label={label}>
       {options.map((option) => (
@@ -258,7 +591,7 @@ export function Chips<T extends string>({ options, value, onChange, label }: {
         >
           {option.icon}
           {option.label}
-          {option.count !== undefined && <span className="chth-chip__count">{option.count}</span>}
+          {option.count !== undefined && <span className="chth-chip__count tabular">{formatNumber(option.count, locale)}</span>}
         </ToggleButton>
       ))}
     </div>
@@ -289,6 +622,50 @@ export function WorkspaceTabs<T extends string>({
         </Tabs.List>
       </Tabs.ListContainer>
     </Tabs>
+  );
+}
+
+/** Shared CHTH ID sign-in gate card for chth-app dashboard/onboarding and chth-ad console. */
+export function ChthIdGate({
+  title,
+  description,
+  signInLabel,
+  signInHref = '/api/auth/chth/start',
+  onSignIn,
+  backLabel,
+  onBack,
+  className,
+}: {
+  title: React.ReactNode;
+  description: React.ReactNode;
+  signInLabel: React.ReactNode;
+  signInHref?: string;
+  onSignIn?: () => void;
+  backLabel?: React.ReactNode;
+  onBack?: () => void;
+  className?: string;
+}) {
+  return (
+    <div className={cx('chth-id-gate', className)}>
+      <Card title={title} description={description}>
+        <div className="chth-id-gate__actions">
+          {onSignIn ? (
+            <Button variant="primary" tone="accent" onClick={onSignIn}>
+              {signInLabel}
+            </Button>
+          ) : (
+            <Button variant="primary" tone="accent" href={signInHref}>
+              {signInLabel}
+            </Button>
+          )}
+          {backLabel && onBack && (
+            <Button variant="ghost" onClick={onBack}>
+              {backLabel}
+            </Button>
+          )}
+        </div>
+      </Card>
+    </div>
   );
 }
 

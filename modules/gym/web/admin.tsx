@@ -3,11 +3,12 @@ import {
   Badge,
   Button,
   Card,
+  ChthCombobox,
+  ChthSelect,
   EmptyState,
   Field,
   Input,
   Notice,
-  Select,
   Switch,
   WorkspaceTabs,
   formatMoney,
@@ -247,20 +248,26 @@ export default function GymAdminPanel() {
               style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14 }}
             >
               <Field label={t('memberships.customer')}>
-                <Select value={assignCust} onChange={(e) => setAssignCust(e.target.value)} required>
-                  <option value="">—</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name || c.phone || c.id}</option>
-                  ))}
-                </Select>
+                <ChthCombobox
+                  value={assignCust}
+                  onChange={setAssignCust}
+                  required
+                  options={[
+                    { value: '', label: '—' },
+                    ...customers.map((c) => ({ value: c.id, label: c.name || c.phone || c.id })),
+                  ]}
+                />
               </Field>
               <Field label={t('memberships.plan')}>
-                <Select value={assignPlan} onChange={(e) => setAssignPlan(e.target.value)} required>
-                  <option value="">—</option>
-                  {plans.map((p) => (
-                    <option key={p.id} value={p.id}>{p.name} ({money(Number(p.price_toman || 0))})</option>
-                  ))}
-                </Select>
+                <ChthCombobox
+                  value={assignPlan}
+                  onChange={setAssignPlan}
+                  required
+                  options={[
+                    { value: '', label: '—' },
+                    ...plans.map((p) => ({ value: p.id, label: `${p.name} (${money(Number(p.price_toman || 0))})` })),
+                  ]}
+                />
               </Field>
               <Field label={t('memberships.payment_ref')}>
                 <Input value={payRef} onChange={(e) => setPayRef(e.target.value)} />
@@ -341,14 +348,18 @@ export default function GymAdminPanel() {
                 <Input value={exName} onChange={(e) => setExName(e.target.value)} required />
               </Field>
               <Field label={t('exercises.muscle')}>
-                <Select value={exMuscle} onChange={(e) => setExMuscle(e.target.value)}>
-                  <option value="chest">{lang === 'fa' ? 'سینه' : 'Chest'}</option>
-                  <option value="upper-back">{lang === 'fa' ? 'بالای کمر' : 'Upper Back'}</option>
-                  <option value="quadriceps">{lang === 'fa' ? 'پا' : 'Legs'}</option>
-                  <option value="deltoids">{lang === 'fa' ? 'سرشانه' : 'Shoulders'}</option>
-                  <option value="biceps">{lang === 'fa' ? 'جلوبازو' : 'Biceps'}</option>
-                  <option value="abs">{lang === 'fa' ? 'شکم' : 'Abs'}</option>
-                </Select>
+                <ChthSelect
+                  value={exMuscle}
+                  onChange={setExMuscle}
+                  options={[
+                    { value: 'chest', label: lang === 'fa' ? 'سینه' : 'Chest' },
+                    { value: 'upper-back', label: lang === 'fa' ? 'بالای کمر' : 'Upper Back' },
+                    { value: 'quadriceps', label: lang === 'fa' ? 'پا' : 'Legs' },
+                    { value: 'deltoids', label: lang === 'fa' ? 'سرشانه' : 'Shoulders' },
+                    { value: 'biceps', label: lang === 'fa' ? 'جلوبازو' : 'Biceps' },
+                    { value: 'abs', label: lang === 'fa' ? 'شکم' : 'Abs' },
+                  ]}
+                />
               </Field>
               <Field label={t('exercises.equipment')}>
                 <Input value={exEquip} onChange={(e) => setExEquip(e.target.value)} />
@@ -399,11 +410,15 @@ export default function GymAdminPanel() {
                 <Input value={prgGoal} onChange={(e) => setPrgGoal(e.target.value)} />
               </Field>
               <Field label={lang === 'fa' ? 'سطح' : 'Level'}>
-                <Select value={prgDiff} onChange={(e) => setPrgDiff(e.target.value)}>
-                  <option value="beginner">{lang === 'fa' ? 'مبتدی' : 'Beginner'}</option>
-                  <option value="intermediate">{lang === 'fa' ? 'متوسط' : 'Intermediate'}</option>
-                  <option value="advanced">{lang === 'fa' ? 'پیشرفته' : 'Advanced'}</option>
-                </Select>
+                <ChthSelect
+                  value={prgDiff}
+                  onChange={setPrgDiff}
+                  options={[
+                    { value: 'beginner', label: lang === 'fa' ? 'مبتدی' : 'Beginner' },
+                    { value: 'intermediate', label: lang === 'fa' ? 'متوسط' : 'Intermediate' },
+                    { value: 'advanced', label: lang === 'fa' ? 'پیشرفته' : 'Advanced' },
+                  ]}
+                />
               </Field>
               <Field label={lang === 'fa' ? 'تعداد هفته' : 'Weeks'}>
                 <Input type="number" min="1" value={prgWeeks} onChange={(e) => setPrgWeeks(e.target.value)} />
@@ -455,20 +470,26 @@ export default function GymAdminPanel() {
               style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10, marginBottom: 14 }}
             >
               <Field label={t('memberships.customer')}>
-                <Select value={coachCust} onChange={(e) => setCoachCust(e.target.value)} required>
-                  <option value="">—</option>
-                  {customers.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name || c.phone || c.id}</option>
-                  ))}
-                </Select>
+                <ChthCombobox
+                  value={coachCust}
+                  onChange={setCoachCust}
+                  required
+                  options={[
+                    { value: '', label: '—' },
+                    ...customers.map((c) => ({ value: c.id, label: c.name || c.phone || c.id })),
+                  ]}
+                />
               </Field>
               <Field label={t('programs.title')}>
-                <Select value={coachPrg} onChange={(e) => setCoachPrg(e.target.value)} required>
-                  <option value="">—</option>
-                  {programs.map((p) => (
-                    <option key={p.id} value={p.id}>{p.title}</option>
-                  ))}
-                </Select>
+                <ChthCombobox
+                  value={coachPrg}
+                  onChange={setCoachPrg}
+                  required
+                  options={[
+                    { value: '', label: '—' },
+                    ...programs.map((p) => ({ value: p.id, label: p.title })),
+                  ]}
+                />
               </Field>
               <div style={{ display: 'flex', alignItems: 'flex-end' }}>
                 <Button variant="primary" type="submit">{t('coach.assign')}</Button>
@@ -638,12 +659,15 @@ export default function GymAdminPanel() {
             }}
             style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}
           >
-            <Select value={mntEqId} onChange={(e) => setMntEqId(e.target.value)}>
-              <option value="">—</option>
-              {equipment.map((eq) => (
-                <option key={eq.id} value={eq.id}>{eq.name}</option>
-              ))}
-            </Select>
+            <ChthCombobox
+              value={mntEqId}
+              onChange={setMntEqId}
+              options={[
+                { value: '', label: '—' },
+                ...equipment.map((eq) => ({ value: eq.id, label: eq.name })),
+              ]}
+              style={{ minInlineSize: 180 }}
+            />
             <Input
               style={{ flex: '1 1 200px' }}
               placeholder={t('equipment.report')}

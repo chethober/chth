@@ -7,7 +7,7 @@ import {
   type NavbarOptions,
 } from './kit/shell.js';
 import { footerModel, type FooterOptions } from './kit/footer.js';
-import { useLocale } from './i18n.tsx';
+import { useSetLocale, useUiLocale } from './react/locale.tsx';
 import { PUBLIC_COPY, publicLang } from './public/copy.ts';
 import { toast } from './heroui.tsx';
 
@@ -55,6 +55,9 @@ export interface ChthNavbarProps extends Omit<NavbarOptions, 'account'> {
   extra?: ReactNode;
   startExtra?: ReactNode;
   onNavigate?: (href: string) => void;
+  onLogoClick?: () => void;
+  theme?: 'dark' | 'light';
+  onToggleTheme?: (origin: HTMLElement) => void;
   brand?: ChthNavbarBrand;
   account?: ChthNavbarAccount;
 }
@@ -84,9 +87,13 @@ export function ChthNavbar({
   extra,
   startExtra,
   onNavigate,
+  onLogoClick,
+  theme,
+  onToggleTheme,
   brand,
 }: ChthNavbarProps) {
-  const { locale, setLocale } = useLocale();
+  const locale = useUiLocale();
+  const setLocale = useSetLocale();
   const navRef = useRef<HTMLElement>(null);
   const copy = PUBLIC_COPY[publicLang(locale)];
   const sessionAccount = isSessionAccount(account) ? account : null;
@@ -114,6 +121,15 @@ export function ChthNavbar({
     onNavigate(href);
   };
 
+  const handleLogoClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    if (onLogoClick) {
+      e.preventDefault();
+      onLogoClick();
+      return;
+    }
+    handleLinkClick(e, href);
+  };
+
   return (
     <header
       key={locale}
@@ -138,9 +154,10 @@ export function ChthNavbar({
             <button
               type="button"
               className="chth-theme chth-nav__icon"
-              data-chth-theme-toggle=""
+              data-chth-theme-toggle={onToggleTheme ? undefined : ''}
               aria-label={themeLabel}
-              aria-pressed="false"
+              aria-pressed={onToggleTheme && theme ? theme === 'dark' : false}
+              onClick={onToggleTheme ? (e) => onToggleTheme(e.currentTarget) : undefined}
               dangerouslySetInnerHTML={{
                 __html:
                   '<svg class="chth-theme__sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
@@ -154,7 +171,7 @@ export function ChthNavbar({
             className="chth-nav__lead"
             href={nav.leadHref}
             data-chth-type={brand ? undefined : JSON.stringify(nav.words)}
-            onClick={(e) => handleLinkClick(e, nav.leadHref)}
+            onClick={(e) => handleLogoClick(e, nav.leadHref)}
           >
             <span className="chth-nav__type">{nav.words[0] ?? 'CHTH'}</span>
             {!brand && <span className="chth-nav__caret" aria-hidden="true" />}
@@ -172,7 +189,7 @@ export function ChthNavbar({
             className="chth-nav__logo"
             href={nav.home}
             aria-label={brand.name}
-            onClick={(e) => handleLinkClick(e, nav.home)}
+            onClick={(e) => handleLogoClick(e, nav.home)}
           >
             {brand.logoUrl ? (
               <img src={brand.logoUrl} alt="" width={28} height={28} />
@@ -185,7 +202,7 @@ export function ChthNavbar({
             className="chth-nav__logo"
             href={nav.home}
             aria-label={nav.homeLabel}
-            onClick={(e) => handleLinkClick(e, nav.home)}
+            onClick={(e) => handleLogoClick(e, nav.home)}
             dangerouslySetInnerHTML={{ __html: nav.logoSvg }}
           />
         )}
@@ -280,7 +297,7 @@ export function ChthFooter({
   tenant,
   onNavigate,
 }: FooterOptions & { product: string; tenant?: ChthFooterTenant; onNavigate?: (href: string) => void }) {
-  const { locale } = useLocale();
+  const locale = useUiLocale();
   const model = footerModel(locale, product, { links, legal });
 
   const handleTenantLink = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
@@ -436,7 +453,7 @@ export function ChthCookieNotice({
   privacyHref?: string;
   version?: string;
 }) {
-  const { locale } = useLocale();
+  const locale = useUiLocale();
   const model = cookieNoticeModel(locale);
 
   useEffect(() => {

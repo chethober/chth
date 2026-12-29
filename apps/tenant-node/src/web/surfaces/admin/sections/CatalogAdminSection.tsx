@@ -8,8 +8,10 @@ import {
   FormDialog,
   ImageUpload,
   Input,
+  List,
+  ListItem,
   Notice,
-  Select,
+  ChthSelect,
   Switch,
   Textarea,
   formatMoney,
@@ -197,53 +199,64 @@ export function CatalogAdminSection({
           </form>
 
           <Field label={tr('Category')}>
-            <Select value={filterCat} onChange={(e) => setFilterCat(e.target.value)}>
-              <option value="">{tr('All categories')}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </Select>
+            <ChthSelect
+              value={filterCat}
+              onChange={setFilterCat}
+              options={[
+                { value: '', label: tr('All categories') },
+                ...categories.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
           </Field>
         </div>
 
-        <div style={{ display: 'grid', gap: 10 }}>
-          {visibleItems.map((item) => (
-            <div key={item.id} className="ws-row-card">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                {item.image_url ? (
-                  <img src={item.image_url} alt={item.name} style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', flexShrink: 0, border: 'var(--chth-border-ink) solid var(--chth-ink-border)' }} />
-                ) : (
-                  <div style={{ width: 48, height: 48, borderRadius: 10, border: 'var(--chth-border-ink) dashed var(--chth-ink-border)', background: 'var(--ws-sunken)', flexShrink: 0 }} aria-hidden="true" />
-                )}
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <strong>{item.name}</strong>
+        {visibleItems.length === 0 ? (
+          <p style={{ opacity: 0.75, margin: 0 }}>{tr('No catalog items yet.')}</p>
+        ) : (
+          <List label={tr('Universal Catalog')}>
+            {visibleItems.map((item) => (
+              <ListItem
+                key={item.id}
+                lead={
+                  item.image_url ? (
+                    <img src={item.image_url} alt={item.name} style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', flexShrink: 0, border: 'var(--chth-border-ink) solid var(--chth-ink-border)' }} />
+                  ) : (
+                    <div style={{ width: 48, height: 48, borderRadius: 10, border: 'var(--chth-border-ink) dashed var(--chth-ink-border)', background: 'var(--ws-sunken)', flexShrink: 0 }} aria-hidden="true" />
+                  )
+                }
+                title={item.name}
+                badges={
+                  <>
                     <Badge tone="accent">{tr(`Item type: ${item.item_type}`)}</Badge>
                     {!item.is_in_stock && <Badge tone="danger">{tr('Out of stock')}</Badge>}
                     {item.is_active === 0 && <Badge>{tr('Hidden')}</Badge>}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--ws-muted)' }}>
+                  </>
+                }
+                subtitle={
+                  <span>
                     {categoryNameById.get(item.category_id) || item.category_id}
                     {item.description ? ` · ${item.description}` : ''}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span className="tabular" style={{ fontWeight: 700 }}>
-                  {formatMoney(item.base_price, { currency, locale })}
-                </span>
-                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(item)}>
-                  {tr('Edit')}
-                </Button>
-                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(item)}>
-                  {tr('Delete')}
-                </Button>
-              </div>
-            </div>
-          ))}
-          {visibleItems.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No catalog items yet.')}</p>}
-        </div>
+                  </span>
+                }
+                trail={
+                  <span className="tabular" style={{ fontWeight: 700 }}>
+                    {formatMoney(item.base_price, { currency, locale })}
+                  </span>
+                }
+                actions={
+                  <>
+                    <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(item)}>
+                      {tr('Edit')}
+                    </Button>
+                    <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(item)}>
+                      {tr('Delete')}
+                    </Button>
+                  </>
+                }
+              />
+            ))}
+          </List>
+        )}
       </Card>
 
       <Suspense fallback={<Notice>{tr('Loading inventory…')}</Notice>}>
@@ -265,20 +278,26 @@ export function CatalogAdminSection({
             <Input value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} required />
           </Field>
           <Field label={tr('Category')}>
-            <Select value={draft.category_id} onChange={(e) => setDraft((d) => ({ ...d, category_id: e.target.value }))}>
-              <option value="">{tr('General')}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </Select>
+            <ChthSelect
+              value={draft.category_id}
+              onChange={(v) => setDraft((d) => ({ ...d, category_id: v }))}
+              options={[
+                { value: '', label: tr('General') },
+                ...categories.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
           </Field>
           <Field label={tr('Type')}>
-            <Select value={draft.item_type} onChange={(e) => setDraft((d) => ({ ...d, item_type: e.target.value as CatalogItemType }))}>
-              <option value="menu_item">{tr('Item type: menu_item')}</option>
-              <option value="physical">{tr('Item type: physical')}</option>
-              <option value="service">{tr('Item type: service')}</option>
-              <option value="bookable">{tr('Item type: bookable')}</option>
-            </Select>
+            <ChthSelect
+              value={draft.item_type}
+              onChange={(v) => setDraft((d) => ({ ...d, item_type: v as CatalogItemType }))}
+              options={[
+                { value: 'menu_item', label: tr('Item type: menu_item') },
+                { value: 'physical', label: tr('Item type: physical') },
+                { value: 'service', label: tr('Item type: service') },
+                { value: 'bookable', label: tr('Item type: bookable') },
+              ]}
+            />
           </Field>
           <Field label={tr('Price')}>
             <Input type="number" step="1" min="0" value={draft.base_price} onChange={(e) => setDraft((d) => ({ ...d, base_price: e.target.value }))} required />

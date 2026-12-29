@@ -2,18 +2,21 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
 import {
   Badge,
   Button,
+  CartLineItem,
+  CartSummary,
+  CatalogItemCard,
+  CatalogItemDrawer,
   CategoryRail,
   CheckoutSheet,
   Dialog,
+  EmptyState,
   Field,
   Input,
-  ItemDetailSheet,
   Notice,
   OrderTrackingView,
   PromotionsStrip,
-  Select,
+  ChthSelect,
   StorefrontHero,
-  StorefrontItemCard,
   StorefrontShell,
   StickyCartBar,
   formatMoney,
@@ -136,7 +139,7 @@ export default function PublicSurface({
   const [guestNote, setGuestNote] = useState('');
   const [orderDone, setOrderDone] = useState<string | null>(null);
 
-  // Interactive ItemDetailSheet state for home cards
+  // Interactive CatalogItemDrawer state for home cards
   const [activeHomeItem, setActiveHomeItem] = useState<CatalogItem | null>(null);
   const [homeDetailQty, setHomeDetailQty] = useState(1);
   const [homeDetailNote, setHomeDetailNote] = useState('');
@@ -614,7 +617,7 @@ export default function PublicSurface({
           )}
           <div className="sf-grid">
             {slice.map((item) => (
-              <StorefrontItemCard
+              <CatalogItemCard
                 key={item.id}
                 name={item.name}
                 description={item.description || undefined}
@@ -675,13 +678,14 @@ export default function PublicSurface({
           )}
           <div className="sf-grid">
             {storeItems.slice(0, maxItems).map((item) => (
-              <StorefrontItemCard
+              <CatalogItemCard
                 key={item.id}
                 name={item.name}
                 description={item.description || undefined}
                 imageUrl={item.image_url || undefined}
                 priceLabel={money(item.base_price)}
                 badge={item.badge || undefined}
+                fallbackKind="store"
                 soldOut={!item.is_in_stock}
                 soldOutLabel={lang === 'fa' ? 'ناموجود' : 'Sold out'}
                 addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
@@ -1210,7 +1214,7 @@ export default function PublicSurface({
           )}
 
           {activeHomeItem && (
-            <ItemDetailSheet
+            <CatalogItemDrawer
               open={Boolean(activeHomeItem)}
               onClose={() => setActiveHomeItem(null)}
               name={activeHomeItem.name}
@@ -1230,6 +1234,8 @@ export default function PublicSurface({
               onForPersonChange={setHomeDetailNote}
               quantity={homeDetailQty}
               quantityLabel={formatNumber(homeDetailQty, locale)}
+              decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+              increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
               onQuantityChange={setHomeDetailQty}
               addLabel={lang === 'fa' ? 'افزودن به سبد' : 'Add to cart'}
               disabled={!activeHomeItem.is_in_stock}
@@ -1256,28 +1262,52 @@ export default function PublicSurface({
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
         title={lang === 'fa' ? 'سبد خرید و ثبت سفارش' : 'Your Cart'}
+        footer={
+          homeCartCount > 0 ? (
+            <div className="sf-checkout-footer-bar">
+              <div className="sf-checkout-footer-total">
+                <span>{lang === 'fa' ? 'جمع کل' : 'Total'}</span>
+                <strong className="tabular">{money(grandTotal)}</strong>
+              </div>
+              <Button variant="primary" type="submit" form="public-home-checkout-form" disabled={!cart.length}>
+                {lang === 'fa' ? 'ثبت سفارش' : 'Place Order'}
+              </Button>
+            </div>
+          ) : undefined
+        }
       >
         <div style={{ display: 'grid', gap: 12 }}>
           {cartCount === 0 && (
-            <p style={{ margin: 0, color: 'var(--sf-muted)' }}>
-              {lang === 'fa' ? 'سبد خرید خالی است.' : 'Your cart is empty.'}
-            </p>
+            <EmptyState
+              compact
+              title={lang === 'fa' ? 'سبد خرید خالی است' : 'Your cart is empty'}
+              description={lang === 'fa' ? 'از منو یا فروشگاه آیتم انتخاب کنید.' : 'Browse the menu or store to add items.'}
+              action={
+                <Button variant="primary" size="sm" onClick={() => setCheckoutOpen(false)}>
+                  {lang === 'fa' ? 'مشاهده محصولات' : 'Browse items'}
+                </Button>
+              }
+            />
           )}
           {storeCart.map((c, idx) => (
-            <div key={`store-${c.product?.id ?? idx}-${c.variant?.id ?? 'base'}`} className="sf-receipt-row">
-              <span>{formatNumber(Number(c.quantity || 0), locale)}× {c.product?.name ?? (lang === 'fa' ? 'کالا' : 'Item')}</span>
-              <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
-                {money(Number(c.variant?.price ?? c.product?.base_price ?? 0) * Number(c.quantity || 0))}
-              </span>
-            </div>
+            <CartLineItem
+              key={`store-${c.product?.id ?? idx}-${c.variant?.id ?? 'base'}`}
+              name={c.product?.name ?? (lang === 'fa' ? 'کالا' : 'Item')}
+              subtitle={c.variant ? String(lang === 'fa' ? c.variant.title_fa : c.variant.title_en || c.variant.title_fa) : undefined}
+              quantity={Number(c.quantity || 0)}
+              quantityLabel={formatNumber(Number(c.quantity || 0), locale)}
+              lineTotalLabel={money(Number(c.variant?.price ?? c.product?.base_price ?? 0) * Number(c.quantity || 0))}
+            />
           ))}
           {cafeCart.map((c, idx) => (
-            <div key={`cafe-${c.key ?? idx}`} className="sf-receipt-row">
-              <span>{formatNumber(Number(c.quantity || 0), locale)}× {c.item?.name ?? (lang === 'fa' ? 'آیتم منو' : 'Menu item')}</span>
-              <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>
-                {money(Number(c.unitPrice || 0) * Number(c.quantity || 0))}
-              </span>
-            </div>
+            <CartLineItem
+              key={`cafe-${c.key ?? idx}`}
+              name={c.item?.name ?? (lang === 'fa' ? 'آیتم منو' : 'Menu item')}
+              subtitle={Array.isArray(c.variantLabels) && c.variantLabels.length > 0 ? c.variantLabels.join(' · ') : undefined}
+              quantity={Number(c.quantity || 0)}
+              quantityLabel={formatNumber(Number(c.quantity || 0), locale)}
+              lineTotalLabel={money(Number(c.unitPrice || 0) * Number(c.quantity || 0))}
+            />
           ))}
           {storeCartCount > 0 && (
             <Button variant="outline" type="button" onClick={() => { setCheckoutOpen(false); navigate('/store'); }}>
@@ -1285,18 +1315,30 @@ export default function PublicSurface({
             </Button>
           )}
           {cafeCartCount > 0 && (
-            <Button variant="outline" type="button" onClick={() => { setCheckoutOpen(false); navigate('/store'); }}>
+            <Button variant="outline" type="button" onClick={() => { setCheckoutOpen(false); navigate('/menu'); }}>
               {lang === 'fa' ? 'تسویه منو' : 'Menu checkout'}
             </Button>
           )}
           {homeCartCount > 0 && (
-            <form onSubmit={(e) => void submitOrder(e)} style={{ display: 'grid', gap: 12 }}>
-              {cart.map((c) => (
-                <div key={c.item.id} className="sf-receipt-row">
-                  <span>{formatNumber(c.quantity, locale)}× {c.item.name}</span>
-                  <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{money(c.item.base_price * c.quantity)}</span>
-                </div>
-              ))}
+            <form id="public-home-checkout-form" onSubmit={(e) => void submitOrder(e)} style={{ display: 'grid', gap: 12 }}>
+              <div className="sf-cart-list">
+                {cart.map((c) => (
+                  <CartLineItem
+                    key={c.item.id}
+                    name={c.item.name}
+                    subtitle={c.note || undefined}
+                    quantity={c.quantity}
+                    quantityLabel={formatNumber(c.quantity, locale)}
+                    lineTotalLabel={money(c.item.base_price * c.quantity)}
+                    decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+                    increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
+                    removeLabel={lang === 'fa' ? `حذف ${c.item.name}` : `Remove ${c.item.name}`}
+                    onDecrement={() => setCartQty(c.item, c.quantity - 1)}
+                    onIncrement={() => setCartQty(c.item, c.quantity + 1)}
+                    onRemove={() => setCartQty(c.item, 0)}
+                  />
+                ))}
+              </div>
               <Field label={lang === 'fa' ? 'نام شما' : 'Your Name'}>
                 {(id) => (
                   <Input
@@ -1329,31 +1371,34 @@ export default function PublicSurface({
               {needsShipping && shippingZones.length > 0 && (
                 <Field label={lang === 'fa' ? 'محدوده ارسال' : 'Shipping Zone'}>
                   {(id) => (
-                    <Select id={id} value={selectedZoneId} onChange={(e) => setSelectedZoneId(e.target.value)}>
-                      {shippingZones.map((z) => (
-                        <option key={z.id} value={z.id}>{z.name} ({money(Number(z.flat_rate || 0))})</option>
-                      ))}
-                    </Select>
+                    <ChthSelect
+                      id={id}
+                      value={selectedZoneId}
+                      onChange={setSelectedZoneId}
+                      options={shippingZones.map((z) => ({ value: z.id, label: `${z.name} (${money(Number(z.flat_rate || 0))})` }))}
+                    />
                   )}
                 </Field>
               )}
               {needsShipping && (
                 <Field label={lang === 'fa' ? 'درگاه پرداخت' : 'Payment Gateway'}>
                   {(id) => (
-                    <Select id={id} value={paymentProvider} onChange={(e) => setPaymentProvider(e.target.value as PaymentProviderId)}>
-                      <option value="zarinpal">Zarinpal</option>
-                      <option value="stripe">Stripe</option>
-                    </Select>
+                    <ChthSelect
+                      id={id}
+                      value={paymentProvider}
+                      onChange={(v) => setPaymentProvider(v as PaymentProviderId)}
+                      options={[
+                        { value: 'zarinpal', label: 'Zarinpal' },
+                        { value: 'stripe', label: 'Stripe' },
+                      ]}
+                    />
                   )}
                 </Field>
               )}
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 16 }}>
-                <span>{lang === 'fa' ? 'جمع کل' : 'Total'}</span>
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{money(grandTotal)}</span>
-              </div>
-              <Button variant="primary" type="submit" disabled={!cart.length}>
-                {lang === 'fa' ? 'ثبت سفارش' : 'Place Order'}
-              </Button>
+              <CartSummary
+                totalLabel={lang === 'fa' ? 'جمع کل' : 'Total'}
+                totalValue={money(grandTotal)}
+              />
             </form>
           )}
         </div>

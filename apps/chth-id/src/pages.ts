@@ -44,7 +44,7 @@ export function securityHeaders(nonce?: string): Record<string, string> {
   return {
     'Content-Security-Policy': [
       "default-src 'none'", nonce ? `script-src 'nonce-${nonce}'` : "script-src 'none'",
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", 'font-src https://fonts.gstatic.com',
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' https: data:", "connect-src 'self'", "base-uri 'none'", "frame-ancestors 'none'",
     ].join('; '),
     'Cache-Control': 'no-store',

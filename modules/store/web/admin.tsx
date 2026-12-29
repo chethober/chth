@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, EmptyState, Field, Input, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, BarList, Button, Card, ChthCombobox, DataTable, EmptyState, Field, Input, List, ListItem, Notice, OrderCard, Stat, StatGrid, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Download, FileSpreadsheet, Layers, MessageSquare, PackageCheck, Settings, Truck } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -81,23 +81,52 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
         <Card title={t['store.orders_board']} action={<PackageCheck width={18} height={18} />}>
           <div style={{ display: 'grid', gap: 10 }}>
             {orders.map((ord) => (
-              <div key={ord.id} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 8 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                  <div>
-                    <strong>{ord.order_number}</strong> · {ord.customer_name} · <code>{ord.tracking_code}</code>
-                    <div style={{ fontSize: 12, opacity: 0.75 }}>
-                      {formatToman(ord.total_amount, lang, ord.currency || currency)} · {ord.store_payment_method || ord.payment_method} · {formatJalaliDateTime(ord.created_at, lang)}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <OrderCard
+                key={ord.id}
+                status={ord.fulfillment_status || ord.status || 'open'}
+                headerLead={
+                  <>
+                    <strong>{ord.order_number}</strong>
+                    <span>· {ord.customer_name}</span>
+                    <code dir="ltr">{ord.tracking_code}</code>
+                  </>
+                }
+                badges={
+                  <>
                     <Badge tone={ord.payment_status === 'paid' ? 'success' : 'accent'}>{ord.payment_status}</Badge>
                     <Badge>{ord.fulfillment_status || ord.status}</Badge>
-                  </div>
-                </div>
-
+                  </>
+                }
+                meta={
+                  <span className="tabular">
+                    {formatToman(ord.total_amount, lang, ord.currency || currency)} · {ord.store_payment_method || ord.payment_method} · {formatJalaliDateTime(ord.created_at, lang)}
+                  </span>
+                }
+                actions={
+                  <>
+                    {(['packing', 'shipped', 'delivered', 'cancelled'] as const).map((st) => (
+                      <Button
+                        key={st}
+                        size="sm"
+                        variant={st === 'cancelled' ? 'danger' : 'ghost'}
+                        onClick={() => void storeRepo.updateOrderStatus(ord.id, { fulfillment_status: st }).then(() => { setMsg(`${ord.order_number} → ${st}`); void loadAll(); })}
+                      >
+                        {st}
+                      </Button>
+                    ))}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setRefundDraft({ orderId: ord.id, amount: String(Math.round(Number(ord.total_amount || 0) / 2)) })}
+                    >
+                      {lang === 'fa' ? 'استرداد جزئی' : 'Partial refund'}
+                    </Button>
+                  </>
+                }
+              >
                 {ord.receipt_url && (
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
-                    <span>{lang === 'fa' ? 'فیش واریزی:' : 'Receipt:'} <code>{ord.receipt_url}</code> ({ord.receipt_status})</span>
+                    <span>{lang === 'fa' ? 'فیش واریزی:' : 'Receipt:'} <code dir="ltr">{ord.receipt_url}</code> ({ord.receipt_status})</span>
                     {ord.receipt_status !== 'approved' && (
                       <Button size="sm" variant="secondary" onClick={() => void storeRepo.reviewReceipt(ord.id, 'approved').then(() => { setMsg(lang === 'fa' ? 'فیش تایید شد.' : 'Receipt approved.'); void loadAll(); })}>
                         {lang === 'fa' ? 'تایید فیش' : 'Approve receipt'}
@@ -105,26 +134,6 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
                     )}
                   </div>
                 )}
-
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  {(['packing', 'shipped', 'delivered', 'cancelled'] as const).map((st) => (
-                    <Button
-                      key={st}
-                      size="sm"
-                      variant={st === 'cancelled' ? 'danger' : 'ghost'}
-                      onClick={() => void storeRepo.updateOrderStatus(ord.id, { fulfillment_status: st }).then(() => { setMsg(`${ord.order_number} → ${st}`); void loadAll(); })}
-                    >
-                      {st}
-                    </Button>
-                  ))}
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setRefundDraft({ orderId: ord.id, amount: String(Math.round(Number(ord.total_amount || 0) / 2)) })}
-                  >
-                    {lang === 'fa' ? 'استرداد جزئی' : 'Partial refund'}
-                  </Button>
-                </div>
 
                 {refundDraft.orderId === ord.id && (
                   <form
@@ -145,7 +154,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
                     <Button variant="primary" type="submit" size="sm">{lang === 'fa' ? 'ثبت استرداد' : 'Post refund'}</Button>
                   </form>
                 )}
-              </div>
+              </OrderCard>
             ))}
             {orders.length === 0 && (
               <EmptyState compact title={t['store.orders_board']} description={lang === 'fa' ? 'هنوز سفارشی ثبت نشده است.' : 'No orders yet.'} />
@@ -174,9 +183,12 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
               }}
               style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}
             >
-              <Select value={variantDraft.catalog_item_id} onChange={(e) => setVariantDraft({ ...variantDraft, catalog_item_id: e.target.value })} style={{ maxWidth: 200 }}>
-                {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </Select>
+              <ChthCombobox
+                value={variantDraft.catalog_item_id}
+                onChange={(v) => setVariantDraft({ ...variantDraft, catalog_item_id: v })}
+                options={products.map((p) => ({ value: p.id, label: p.name }))}
+                style={{ minInlineSize: 200 }}
+              />
               <Input placeholder={lang === 'fa' ? 'عنوان تنوع (مثلاً مشکی L)' : 'Variant title'} value={variantDraft.title_fa} onChange={(e) => setVariantDraft({ ...variantDraft, title_fa: e.target.value })} required style={{ maxWidth: 160 }} />
               <Input dir="ltr" placeholder="SKU" value={variantDraft.sku} onChange={(e) => setVariantDraft({ ...variantDraft, sku: e.target.value })} style={{ maxWidth: 110 }} />
               <Input dir="ltr" placeholder={lang === 'fa' ? 'قیمت' : 'Price'} value={variantDraft.price} onChange={(e) => setVariantDraft({ ...variantDraft, price: e.target.value })} required style={{ maxWidth: 110 }} />
@@ -186,12 +198,12 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
           </Card>
 
           <Card title={t['nav.catalog']}>
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div style={{ display: 'grid', gap: 14 }}>
               {products.map((p) => (
-                <div key={p.id} style={{ padding: 10, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 6 }}>
+                <div key={p.id} style={{ padding: 10, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                     <strong>{p.name}</strong>
-                    <div style={{ display: 'flex', gap: 6 }}>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <Button
                         size="sm"
                         variant={p.price_on_request ? 'primary' : 'secondary'}
@@ -208,12 +220,45 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
                       </Button>
                     </div>
                   </div>
-                  {(p.variants ?? []).map((v: Record<string, any>) => (
-                    <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, paddingInlineStart: 12, opacity: 0.85 }}>
-                      <span>{v.title_fa} {v.sku ? `(${v.sku})` : ''}</span>
-                      <span>{formatToman(v.price, lang, currency)} · {lang === 'fa' ? 'موجودی' : 'Stock'}: {formatDigits(v.stock_qty, lang)}</span>
-                    </div>
-                  ))}
+                  {(p.variants ?? []).length > 0 && (
+                    <DataTable<Record<string, any>>
+                      caption={p.name}
+                      rowKey={(v) => String(v.id)}
+                      rows={p.variants ?? []}
+                      columns={[
+                        {
+                          key: 'title',
+                          header: lang === 'fa' ? 'تنوع' : 'Variant',
+                          sortable: true,
+                          sortValue: (v) => String(v.title_fa || v.title_en || ''),
+                          render: (v) => <span>{lang === 'fa' ? v.title_fa : v.title_en || v.title_fa}</span>,
+                        },
+                        {
+                          key: 'sku',
+                          header: 'SKU',
+                          sortable: true,
+                          sortValue: (v) => String(v.sku || ''),
+                          render: (v) => <code dir="ltr">{v.sku || '—'}</code>,
+                        },
+                        {
+                          key: 'price',
+                          header: lang === 'fa' ? 'قیمت' : 'Price',
+                          numeric: true,
+                          sortable: true,
+                          sortValue: (v) => Number(v.price || 0),
+                          render: (v) => <span className="tabular">{formatToman(v.price, lang, currency)}</span>,
+                        },
+                        {
+                          key: 'stock',
+                          header: lang === 'fa' ? 'موجودی' : 'Stock',
+                          numeric: true,
+                          sortable: true,
+                          sortValue: (v) => Number(v.stock_qty || 0),
+                          render: (v) => <span className="tabular">{formatDigits(v.stock_qty, lang)}</span>,
+                        },
+                      ]}
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -245,17 +290,25 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
             <Input dir="ltr" placeholder={lang === 'fa' ? 'آستانه رایگان' : 'Free over'} value={zoneDraft.free_over_subtotal} onChange={(e) => setZoneDraft({ ...zoneDraft, free_over_subtotal: e.target.value })} style={{ maxWidth: 140 }} />
             <Button variant="primary" type="submit" size="sm">+ {lang === 'fa' ? 'افزودن' : 'Add Zone'}</Button>
           </form>
-          <div style={{ display: 'grid', gap: 6 }}>
+          <List label={t['store.shipping_zone']}>
             {zones.map((z) => (
-              <div key={z.id} style={{ display: 'flex', justifyContent: 'space-between', paddingBlock: 6, borderBottom: '1px solid var(--chth-line)', fontSize: 13 }}>
-                <span><strong>{z.name}</strong></span>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <span>{formatToman(z.flat_rate, lang, currency)} {z.free_over_subtotal ? `(${lang === 'fa' ? 'رایگان بالای' : 'free >='} ${formatToman(z.free_over_subtotal, lang, currency)})` : ''}</span>
-                  <Button size="sm" variant="ghost" onClick={() => void storeRepo.deleteZone(z.id).then(() => loadAll())}>×</Button>
-                </div>
-              </div>
+              <ListItem
+                key={z.id}
+                title={z.name}
+                subtitle={
+                  <span className="tabular">
+                    {formatToman(z.flat_rate, lang, currency)}{' '}
+                    {z.free_over_subtotal ? `(${lang === 'fa' ? 'رایگان بالای' : 'free >='} ${formatToman(z.free_over_subtotal, lang, currency)})` : ''}
+                  </span>
+                }
+                actions={
+                  <Button size="sm" variant="ghost" aria-label={lang === 'fa' ? `حذف ${z.name}` : `Remove ${z.name}`} onClick={() => void storeRepo.deleteZone(z.id).then(() => loadAll())}>
+                    ×
+                  </Button>
+                }
+              />
             ))}
-          </div>
+          </List>
         </Card>
       )}
 
@@ -350,17 +403,33 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
 
       {subTab === 'reports' && (
         <Card title={t['store.reports']} action={<BarChart3 width={18} height={18} />}>
-          <div style={{ display: 'grid', gap: 12 }}>
-            {(reports?.top_products ?? []).map((p) => (
-              <div key={p.catalog_item_id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--chth-line)', paddingBlock: 6, fontSize: 13 }}>
-                <span>{p.item_name} ({formatDigits(p.units_sold, lang)})</span>
-                <strong>{formatToman(p.gross_revenue, lang, currency)}</strong>
+          {(() => {
+            const top = reports?.top_products ?? [];
+            const totalUnits = top.reduce((s, p) => s + Number(p.units_sold || 0), 0);
+            const totalRev = top.reduce((s, p) => s + Number(p.gross_revenue || 0), 0);
+            const topName = top[0]?.item_name ? String(top[0].item_name) : '—';
+            return (
+              <div style={{ display: 'grid', gap: 16 }}>
+                <StatGrid columns={4}>
+                  <Stat label={lang === 'fa' ? 'درآمد ناخالص' : 'Gross revenue'} value={formatToman(totalRev, lang, currency)} />
+                  <Stat label={lang === 'fa' ? 'تعداد فروش' : 'Units sold'} value={formatDigits(totalUnits, lang)} tone="positive" />
+                  <Stat label={lang === 'fa' ? 'محصولات پرفروش' : 'Top products'} value={formatDigits(top.length, lang)} />
+                  <Stat label={lang === 'fa' ? 'رتبه اول' : 'Top seller'} value={topName} />
+                </StatGrid>
+                <BarList
+                  ariaLabel={t['store.reports']}
+                  rows={top.map((p) => ({ label: String(p.item_name), value: Number(p.gross_revenue || 0) }))}
+                  color="var(--ws-accent-fill)"
+                  format={(v) => formatToman(v, lang, currency)}
+                  detail={(idx) => {
+                    const p = top[idx];
+                    return p ? [{ label: lang === 'fa' ? 'تعداد فروش' : 'Units sold', value: formatDigits(p.units_sold || 0, lang) }] : [];
+                  }}
+                  empty={lang === 'fa' ? 'داده فروشی هنوز ثبت نشده.' : 'No sales recorded yet.'}
+                />
               </div>
-            ))}
-            {(reports?.top_products ?? []).length === 0 && (
-              <EmptyState compact title={t['store.reports']} description={lang === 'fa' ? 'داده فروشی هنوز ثبت نشده.' : 'No sales recorded yet.'} />
-            )}
-          </div>
+            );
+          })()}
         </Card>
       )}
 

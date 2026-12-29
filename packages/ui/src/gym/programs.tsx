@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { Info, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 import { formatDigits } from '../jalali.ts';
-import { Button, Field, Select } from '../react/primitives.tsx';
+import { Button, Field } from '../react/primitives.tsx';
+import { ChthSelect } from '../react/hero-forms.tsx';
 import type { GymLocale, GymProgramSummary } from './types.ts';
 import { useGymLocale } from './useGymLocale.ts';
 
@@ -302,11 +303,11 @@ export function GymSmartSuggestions({
               />
             </label>
             <Field label={lang === 'fa' ? 'هدف ورزشی' : 'Training goal'}>
-              <Select value={goal} onChange={(e) => setGoal(e.target.value as GymFitnessGoal)}>
-                {Object.entries(goalLabels).map(([k, v]) => (
-                  <option key={k} value={k}>{v[lang]}</option>
-                ))}
-              </Select>
+              <ChthSelect
+                value={goal}
+                onChange={(v) => setGoal(v as GymFitnessGoal)}
+                options={Object.entries(goalLabels).map(([k, v]) => ({ value: k, label: v[lang] }))}
+              />
             </Field>
           </div>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8 }}>

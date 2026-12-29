@@ -1,7 +1,7 @@
 import { tr, useUiLocale } from './locale.tsx';
 import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { Search, X } from 'lucide-react';
-import { formatTime } from '../kit/contract.js';
+import { ChthTimePicker } from './hero-forms.tsx';
 import { datePickerHtml } from '../kit/datepicker.js';
 import {
   Avatar,
@@ -250,37 +250,25 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, React.InputHTM
   return <div ref={hostRef} style={{ display: 'contents' }} />;
 });
 
-export const TimePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function TimePickerInput({ className, value, onChange, id, required, disabled, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': ariaInvalid, ...rest }, ref) {
-  const locale = useUiLocale();
+export const TimePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function TimePickerInput({ className, value, onChange, id, required, disabled, name, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': ariaInvalid }, _ref) {
   const invalid = React.useContext(FieldInvalid);
   const valueStr = typeof value === 'string' ? value.slice(0, 5) : '';
-  const text = formatTime(valueStr, locale);
-  const label = typeof ariaLabel === 'string' ? ariaLabel : tr('Time');
-  const open = (input: HTMLInputElement | null) => {
-    if (!input || input.disabled) return;
-    try { input.showPicker(); } catch { input.focus(); }
-  };
   return (
-    <div className={cx('chth-date', 'chth-time', 'is-enhanced', className)}>
-      <input
-        ref={ref}
-        type="time"
-        className="chth-input chth-date__time"
-        id={id}
-        value={valueStr}
-        required={required}
-        disabled={disabled}
-        aria-label={label}
-        aria-describedby={describedBy}
-        aria-invalid={invalidProp(ariaInvalid, invalid)}
-        onChange={onChange}
-        onFocus={event => open(event.currentTarget)}
-        {...rest}
-      />
-      <button type="button" className={cx('chth-input', 'chth-date__time-face', !text && 'is-empty')} dir="ltr" disabled={disabled} onClick={event => open(event.currentTarget.parentElement?.querySelector('input') ?? null)}>
-        <span className="chth-date__time-text">{text || label}</span>
-      </button>
-    </div>
+    <ChthTimePicker
+      id={id}
+      name={typeof name === 'string' ? name : undefined}
+      value={valueStr}
+      required={required}
+      disabled={disabled}
+      invalid={Boolean(invalidProp(ariaInvalid, invalid)) || undefined}
+      aria-label={typeof ariaLabel === 'string' ? ariaLabel : tr('Time')}
+      aria-describedby={describedBy}
+      className={className}
+      onChange={(next) => {
+        const fakeTarget = { value: next } as HTMLInputElement;
+        onChange?.({ target: fakeTarget, currentTarget: fakeTarget } as React.ChangeEvent<HTMLInputElement>);
+      }}
+    />
   );
 });
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, 'aria-invalid': ariaInvalid, ...rest }, ref) {
@@ -329,19 +317,23 @@ interface ListItemProps {
   lead?: React.ReactNode;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
+  badges?: React.ReactNode;
+  meta?: React.ReactNode;
   trail?: React.ReactNode;
   actions?: React.ReactNode;
   onClick?: () => void;
   dim?: boolean;
+  done?: boolean;
+  className?: string;
   label?: string;
 }
-/** A row: lead visual, title + meta, trailing value, row actions. Clickable rows are keyboard reachable. */
-export function ListItem({ lead, title, subtitle, trail, actions, onClick, dim, label }: ListItemProps) {
+/** A row: lead visual, title + badges + meta, trailing value, row actions. Clickable rows are keyboard reachable. */
+export function ListItem({ lead, title, subtitle, badges, meta, trail, actions, onClick, dim, done, className, label }: ListItemProps) {
   return (
     <li
-      className="ws-list-item"
+      className={cx('ws-list-item', done && 'ws-list-item--done', className)}
       data-interactive={onClick ? '' : undefined}
-      data-dim={dim || undefined}
+      data-dim={dim || done || undefined}
       onClick={onClick}
       onKeyDown={onClick ? e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); onClick(); } } : undefined}
       tabIndex={onClick ? 0 : undefined}
@@ -350,12 +342,72 @@ export function ListItem({ lead, title, subtitle, trail, actions, onClick, dim, 
     >
       {lead && <div className="ws-list-lead">{lead}</div>}
       <div className="ws-list-main">
-        <div className="ws-list-title">{title}</div>
+        <div className="ws-list-title">
+          {title}
+          {badges && <span className="ws-list-badges">{badges}</span>}
+        </div>
         {subtitle && <div className="ws-list-sub">{subtitle}</div>}
+        {meta && <div className="ws-list-meta">{meta}</div>}
       </div>
       {trail && <div className="ws-list-trail">{trail}</div>}
       {actions && <div className="ws-list-actions" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()}>{actions}</div>}
     </li>
+  );
+}
+
+export interface OrderCardProps {
+  status?: string;
+  headerLead: React.ReactNode;
+  headerTrail?: React.ReactNode;
+  badges?: React.ReactNode;
+  lines?: React.ReactNode;
+  meta?: React.ReactNode;
+  actions?: React.ReactNode;
+  late?: boolean;
+  lateLabel?: React.ReactNode;
+  className?: string;
+  children?: React.ReactNode;
+}
+
+/** Shared high-contrast order / KDS ticket card built on HeroUI Card for Daily and Admin workspaces. */
+export function OrderCard({
+  status,
+  headerLead,
+  headerTrail,
+  badges,
+  lines,
+  meta,
+  actions,
+  late,
+  lateLabel,
+  className,
+  children,
+}: OrderCardProps) {
+  return (
+    <Card
+      as="article"
+      compact
+      className={cx('ws-order-card', late && 'ws-order-card--late', className)}
+      data-status={status}
+      data-late={late ? 'true' : undefined}
+    >
+      <div className="ws-order-head">
+        <div className="ws-order-head-lead">
+          {headerLead}
+          {badges}
+          {late && lateLabel && <span className="ws-kds-late-badge">{lateLabel}</span>}
+        </div>
+        {headerTrail && <div className="ws-order-head-trail">{headerTrail}</div>}
+      </div>
+      {lines && <div className="ws-order-lines">{lines}</div>}
+      {children}
+      {(meta || actions) && (
+        <div className="ws-order-foot">
+          {meta ? <div className="ws-order-meta">{meta}</div> : <span />}
+          {actions && <div className="ws-order-actions">{actions}</div>}
+        </div>
+      )}
+    </Card>
   );
 }
 

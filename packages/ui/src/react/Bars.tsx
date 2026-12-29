@@ -8,19 +8,21 @@ export function BarList({
   color,
   format,
   detail,
-  empty
+  empty,
+  ariaLabel,
 }: {
   rows: Array<{ label: string; value: number }>;
   color: string;
   format: (value: number) => string;
   detail?: (index: number) => Array<{ label: string; value: string }>;
   empty: string;
+  ariaLabel?: string;
 }) {
   const [active, setActive] = useState<number | null>(null);
   if (rows.length === 0) return <EmptyChart>{empty}</EmptyChart>;
   const max = Math.max(...rows.map((r) => r.value), 1);
   return (
-    <ol className="viz-barlist">
+    <ol className="viz-barlist" aria-label={ariaLabel}>
       {rows.map((row, i) => {
         const pct = (row.value / max) * 100;
         return (

@@ -3,11 +3,11 @@ import {
   Badge,
   Button,
   Card,
+  ChthAffixGroup,
   ChthIdGate,
   EmptyState,
   Field,
   Input,
-  Segmented,
   WorkspaceShell,
   toast,
   useLocale,
@@ -55,6 +55,7 @@ export function Dashboard({
   return (
     <WorkspaceShell
       kind={t('Control Plane')}
+      product="app"
       businessName={me?.account?.name || 'CHTH'}
       nav={[
         { id: 'tenants', label: t('My Nodes & Modules'), icon: LayoutDashboard },
@@ -81,28 +82,8 @@ export function Dashboard({
         </div>
         <div className="chth-cta-row">
           <Button variant="primary" tone="accent" size="sm" onClick={onStartNew}>{t('Launch your node')}</Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              void fetch('/api/auth/logout', { method: 'POST' }).then(() => onBackLanding());
-            }}
-          >
-            {t('Sign out')}
-          </Button>
         </div>
       </div>
-
-      <Segmented
-        label={t('Control Plane')}
-        value={tab}
-        options={[
-          { value: 'tenants', label: t('My Nodes & Modules') },
-          { value: 'domains', label: t('Custom Domains') },
-          { value: 'links', label: t('Smart QR Links') },
-        ]}
-        onChange={(v) => setTab(v as 'tenants' | 'domains' | 'links')}
-      />
 
       {tab === 'tenants' && (
         tenants.length === 0 ? (
@@ -142,16 +123,17 @@ export function Dashboard({
           <div style={{ display: 'grid', gap: 'var(--chth-space-12)' }}>
             <Field label={t('Custom Domain (optional)')}>
               {(id, describedBy) => (
-                <Input
+                <ChthAffixGroup
                   id={id}
                   aria-describedby={describedBy}
                   name="attach_domain"
                   dir="ltr"
                   spellCheck={false}
                   autoComplete="off"
-                  placeholder="store.example.com"
+                  placeholder={locale === 'fa' ? 'مثلاً store.example.com' : 'store.example.com'}
                   value={domainInput}
                   onChange={(e) => setDomainInput(e.target.value)}
+                  prefix="https://"
                 />
               )}
             </Field>

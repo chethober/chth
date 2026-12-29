@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Card, EmptyState, Input, Notice, Segmented, Select, useLocale } from '@chth/ui';
+import { Button, Card, ChthCombobox, ChthDatePicker, ChthTimePicker, EmptyState, Input, Notice, Segmented, useLocale } from '@chth/ui';
 import { BookingAgendaTimeline, type BookingTimelineItem } from '@chth/ui/booking';
 import type { GymWeeklySlot } from '@chth/ui/gym';
 import type { CatalogItem } from '@chth/types';
@@ -110,7 +110,7 @@ export default function ServiceDeskPanel({ items = [] }: { items?: CatalogItem[]
               ]}
               onChange={(v) => setView(v === 'week' ? 'week' : 'day')}
             />
-            <Input aria-label={lang === 'fa' ? 'تاریخ' : 'Date'} dir="ltr" type="date" value={date} onChange={(e) => setDate(e.target.value)} style={{ maxInlineSize: 160 }} />
+            <ChthDatePicker aria-label={lang === 'fa' ? 'تاریخ' : 'Date'} value={date} onChange={setDate} locale={lang} style={{ maxInlineSize: 190 }} />
           </div>
         }
       >
@@ -125,21 +125,27 @@ export default function ServiceDeskPanel({ items = [] }: { items?: CatalogItem[]
 
       <Card title={t['service.walk_in']} action={<CalendarDays width={18} height={18} aria-hidden="true" />}>
         <form onSubmit={(e) => void handleWalkIn(e)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}>
-          <Select aria-label={lang === 'fa' ? 'خدمت' : 'Service'} value={walkIn.catalog_item_id} onChange={(e) => setWalkIn({ ...walkIn, catalog_item_id: e.target.value })} style={{ minInlineSize: 160, flex: '1 1 160px' }}>
-            {items.map((it) => (
-              <option key={it.id} value={it.id}>{it.name}</option>
-            ))}
-          </Select>
+          <ChthCombobox
+            aria-label={lang === 'fa' ? 'خدمت' : 'Service'}
+            value={walkIn.catalog_item_id}
+            onChange={(v) => setWalkIn({ ...walkIn, catalog_item_id: v })}
+            options={items.map((it) => ({ value: it.id, label: it.name }))}
+            style={{ minInlineSize: 180, flex: '1 1 180px' }}
+          />
           {staff.length > 0 && (
-            <Select aria-label={t['service.any_staff']} value={walkIn.staff_id} onChange={(e) => setWalkIn({ ...walkIn, staff_id: e.target.value })} style={{ minInlineSize: 130, flex: '1 1 130px' }}>
-              <option value="">{t['service.any_staff']}</option>
-              {staff.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </Select>
+            <ChthCombobox
+              aria-label={t['service.any_staff']}
+              value={walkIn.staff_id}
+              onChange={(v) => setWalkIn({ ...walkIn, staff_id: v })}
+              options={[
+                { value: '', label: t['service.any_staff'] },
+                ...staff.map((s) => ({ value: s.id, label: s.name })),
+              ]}
+              style={{ minInlineSize: 160, flex: '1 1 160px' }}
+            />
           )}
           <Input aria-label={lang === 'fa' ? 'نام مشتری' : 'Customer name'} placeholder={lang === 'fa' ? 'نام مشتری' : 'Customer name'} value={walkIn.customer_name} onChange={(e) => setWalkIn({ ...walkIn, customer_name: e.target.value })} required style={{ flex: '1 1 140px' }} />
-          <Input aria-label={lang === 'fa' ? 'ساعت' : 'Time'} dir="ltr" placeholder="HH:MM" value={walkIn.time} onChange={(e) => setWalkIn({ ...walkIn, time: e.target.value })} style={{ maxInlineSize: 100 }} />
+          <ChthTimePicker aria-label={lang === 'fa' ? 'ساعت' : 'Time'} value={walkIn.time} onChange={(v) => setWalkIn({ ...walkIn, time: v })} locale={lang} style={{ maxInlineSize: 110 }} />
           <Button variant="primary" type="submit" size="sm" className="ws-touch-btn" icon={<Plus width={14} height={14} aria-hidden="true" />}>{t['service.confirm_booking']}</Button>
         </form>
       </Card>

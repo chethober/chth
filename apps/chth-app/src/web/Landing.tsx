@@ -6,15 +6,23 @@ import {
   CtaBand,
   FeatureGrid,
   formatNumber,
+  LandingCard,
+  LandingCardGrid,
+  LandingCheckIcon,
+  LandingCodeBlock,
+  LandingHeroSection,
+  LandingPreviewWindow,
+  LandingTabbedDemo,
   MarketingShell,
   MetricStrip,
+  ModuleIcon,
   Progress,
   Segmented,
   useLocale,
   useTranslator,
+  VerticalIcon,
 } from '@chth/ui';
 import { APP_STRINGS } from './i18n.ts';
-import { ModuleIcon, VerticalIcon } from './Graphics.tsx';
 
 export interface VerticalPresetView {
   id: BusinessVertical;
@@ -139,15 +147,6 @@ const WORKBENCH_DATA: Record<BusinessVertical, WorkbenchPreset> = {
   },
 };
 
-function CheckIcon() {
-  return (
-    <svg className="ld-check-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.5" />
-      <path d="m6.5 10.2 2.3 2.3 4.8-5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function Landing({
   verticals,
   modules,
@@ -167,7 +166,6 @@ export function Landing({
   const [pickedModules, setPickedModules] = useState<ModuleId[]>(['cafe']);
   const [surfaceTab, setSurfaceTab] = useState<'/' | '/desk' | '/admin'>('/');
   const [codeTab, setCodeTab] = useState<'wrangler' | 'jwt' | 'deploy'>('wrangler');
-  const [copied, setCopied] = useState(false);
   const [bagCount, setBagCount] = useState(1);
   const [ticketStages, setTicketStages] = useState<[number, number]>([0, 1]);
 
@@ -207,29 +205,13 @@ export function Landing({
         ? `{\n  "iss": "/id",\n  "vertical": "${activeVertical}",\n  "modules": ${JSON.stringify(pickedModules)}\n}`
         : `await chth.deployNode({\n  vertical: "${activeVertical}",\n  domain: "${domainInput.trim() || wb.domain}",\n  modules: ${JSON.stringify(pickedModules)}\n});`;
 
-  const copySnippet = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      void navigator.clipboard.writeText(plainSnippet).catch(() => {});
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
-
   return (
     <MarketingShell product="app">
-      {/* Neon Control Room Hero */}
-      <section className="ld-hero">
-        <div className="ld-hero__wash" aria-hidden="true" />
-        <div className="chth-wrap ld-hero__inner">
-          <h1 className="ld-hero__title">
-            <span className="ld-hero__line1">{t('Run your business.')}</span>
-            <span className="ld-hero__line2">{t('Own your cloud.')}</span>
-          </h1>
-
-          <p className="ld-hero__lede">
-            {t('Core Engine plus all six modules—menus, coaching, bookings, storefront, recipe stock, and accounting—deploy to your Cloudflare account for $0/mo.')}
-          </p>
-
+      <LandingHeroSection
+        line1={t('Run your business.')}
+        line2={t('Own your cloud.')}
+        lede={t('Core Engine plus all six modules—menus, coaching, bookings, storefront, recipe stock, and accounting—deploy to your Cloudflare account for $0/mo.')}
+        control={
           <form
             className="ld-console-form"
             onSubmit={(e) => {
@@ -243,32 +225,34 @@ export function Landing({
               onChange={(e) => setDomainInput(e.target.value)}
               placeholder={t('Your domain (e.g. mycafe.com)')}
               aria-label={t('Custom Domain (optional)')}
-              dir="ltr"
+              dir={domainInput.length > 0 ? 'ltr' : undefined}
+              data-has-value={domainInput.length > 0 ? 'true' : undefined}
+              spellCheck={false}
+              autoComplete="off"
             />
             <button type="submit" className="ld-console-cta">
               {t('Launch your node')}
             </button>
           </form>
-
-          <div className="ld-hero__actions">
+        }
+        actions={
+          <>
             <button type="button" className="ld-ghost-btn" onClick={onOpenDashboard}>
               {t('Control Plane')}
             </button>
             <span className="ld-tag">{t('All 6 modules $0 forever')}</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Grayscale Ecosystem & Stack Strip */}
-      <div className="ld-logo-strip">
-        <div className="chth-wrap ld-logo-strip__row" dir="ltr">
-          <a href="/id">/id</a>
-          <a href="https://ad.chth.xyz" target="_blank" rel="noreferrer">ad.chth.xyz</a>
-          <span>Cloudflare Workers</span>
-          <span>D1 &amp; KV</span>
-          <span>Ed25519 PKCE</span>
-        </div>
-      </div>
+          </>
+        }
+        logoStrip={
+          <>
+            <a href="/id">/id</a>
+            <a href="https://ad.chth.xyz" target="_blank" rel="noreferrer">ad.chth.xyz</a>
+            <span>Cloudflare Workers</span>
+            <span>D1 &amp; KV</span>
+            <span>Ed25519 PKCE</span>
+          </>
+        }
+      />
 
       <MetricStrip
         metrics={[
@@ -285,207 +269,182 @@ export function Landing({
         ]}
       />
 
-      {/* Tabbed 2-Column Live Workspace Showcase */}
-      <section className="ld-section" id="inside">
-        <div className="chth-wrap">
-          <div className="ld-tabs-wrap">
-            <div className="seg-scroll">
-              <div className="ld-tabs" role="tablist" aria-label={t('Single domain')}>
-                {([
-                  ['/', t('Customer')],
-                  ['/desk', t('Daily Ops')],
-                  ['/admin', t('Owner Admin')],
-                ] as const).map(([route, label]) => {
-                  const active = surfaceTab === route;
-                  return (
-                    <button
-                      key={route}
-                      type="button"
-                      role="tab"
-                      aria-selected={active}
-                      className={`ld-tab ${active ? 'ld-tab--active' : ''}`}
-                      onClick={() => setSurfaceTab(route)}
-                    >
-                      {active && <span className="ld-tab__dot" aria-hidden="true" />}
-                      <span>{label}</span>
-                    </button>
-                  );
-                })}
+      <LandingTabbedDemo
+        id="inside"
+        ariaLabel={t('Single domain')}
+        tabs={[
+          { id: '/', label: t('Customer') },
+          { id: '/desk', label: t('Daily Ops') },
+          { id: '/admin', label: t('Owner Admin') },
+        ]}
+        activeTab={surfaceTab}
+        onTabChange={setSurfaceTab}
+        copy={
+          <>
+            <h2 className="ld-heading">{t('One Worker. Three live workspaces.')}</h2>
+            <p className="ld-body-muted">
+              {t('Serve guests on /, run shift operations on /desk, and reconcile accounting on /admin from a single deployment.')}
+            </p>
+
+            <ul className="ld-checklist">
+              <li>
+                <LandingCheckIcon />
+                <span>{t('Zero admin bundle shipped to public guests')}</span>
+              </li>
+              <li>
+                <LandingCheckIcon />
+                <span>{t('Live KDS and shift queue synchronized at the edge')}</span>
+              </li>
+              <li>
+                <LandingCheckIcon />
+                <span>{t('Single domain on your own Cloudflare account')}</span>
+              </li>
+            </ul>
+
+            <div className="ld-subcard">
+              <span style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>
+                {t('Business preset')}
+              </span>
+              <div className="seg-scroll">
+                <Segmented
+                  label={t('Business preset')}
+                  size="sm"
+                  value={activeVertical}
+                  options={[
+                    { value: 'cafe', label: t('Café') },
+                    { value: 'gym', label: t('Gym') },
+                    { value: 'salon', label: t('Salon') },
+                    { value: 'retail', label: t('Retail') },
+                    { value: 'clinic', label: t('Clinic') },
+                    { value: 'general', label: t('Custom') },
+                  ]}
+                  onChange={(v) => selectVertical(v as BusinessVertical)}
+                />
               </div>
             </div>
-          </div>
-
-          <div className="ld-split">
-            <div className="ld-split__copy">
-              <h2 className="ld-heading">{t('One Worker. Three live workspaces.')}</h2>
-              <p className="ld-body-muted">
-                {t('Serve guests on /, run shift operations on /desk, and reconcile accounting on /admin from a single deployment.')}
-              </p>
-
-              <ul className="ld-checklist">
-                <li>
-                  <CheckIcon />
-                  <span>{t('Zero admin bundle shipped to public guests')}</span>
-                </li>
-                <li>
-                  <CheckIcon />
-                  <span>{t('Live KDS and shift queue synchronized at the edge')}</span>
-                </li>
-                <li>
-                  <CheckIcon />
-                  <span>{t('Single domain on your own Cloudflare account')}</span>
-                </li>
-              </ul>
-
-              <div className="ld-subcard">
-                <span style={{ fontSize: '0.8125rem', color: 'var(--muted)' }}>
-                  {t('Business preset')}
-                </span>
-                <div className="seg-scroll">
-                  <Segmented
-                    label={t('Business preset')}
-                    size="sm"
-                    value={activeVertical}
-                    options={[
-                      { value: 'cafe', label: t('Café') },
-                      { value: 'gym', label: t('Gym') },
-                      { value: 'salon', label: t('Salon') },
-                      { value: 'retail', label: t('Retail') },
-                      { value: 'clinic', label: t('Clinic') },
-                      { value: 'general', label: t('Custom') },
-                    ]}
-                    onChange={(v) => selectVertical(v as BusinessVertical)}
-                  />
+          </>
+        }
+        preview={
+          <LandingPreviewWindow
+            ariaLabel={t('Deploying node')}
+            domain={`${wb.domain}${surfaceTab}`}
+            badge={wb.script}
+          >
+            {surfaceTab === '/' && (
+              <div key={`${activeVertical}-root`} className="chth-step-enter" style={{ display: 'grid', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
+                  <strong>{wb.venue}</strong>
+                  <span className="ld-wp-partner-note">{t(wb.subtitleKey)}</span>
                 </div>
-              </div>
-            </div>
-
-            {/* Pure White Product UI Panel contrasting Midnight Ink */}
-            <figure className="ld-white-panel" aria-label={t('Deploying node')}>
-              <div className="ld-wp-head">
-                <div className="ld-wp-domain">
-                  <span className="ld-wp-live" aria-hidden="true" />
-                  <span dir="ltr">{wb.domain}{surfaceTab}</span>
-                </div>
-                <span className="ld-wp-badge" dir="ltr">{wb.script}</span>
-              </div>
-
-              {surfaceTab === '/' && (
-                <div key={`${activeVertical}-root`} className="chth-step-enter" style={{ display: 'grid', gap: '0.75rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
-                    <strong>{wb.venue}</strong>
-                    <span style={{ color: '#58595b' }}>{t(wb.subtitleKey)}</span>
-                  </div>
-                  <div className="ld-wp-rows">
-                    {wb.items.map((item) => (
-                      <div className="ld-wp-row" key={item.nameKey}>
-                        <div style={{ minWidth: 0 }}>
-                          <strong>{t(item.nameKey)}</strong>
-                          <span className="ld-wp-meta">{item.meta}</span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                          {item.price > 0 && (
-                            <span className="tabular" style={{ fontFamily: 'var(--mono)', fontSize: '0.8125rem' }} dir="ltr">
-                              ${formatNumber(item.price, locale)}
-                            </span>
-                          )}
-                          <button type="button" className="ld-wp-btn" onClick={() => setBagCount((c) => c + 1)}>
-                            + {t('Add')}
-                          </button>
-                        </div>
+                <div className="ld-wp-rows">
+                  {wb.items.map((item) => (
+                    <div className="ld-wp-row" key={item.nameKey}>
+                      <div style={{ minWidth: 0 }}>
+                        <strong>{t(item.nameKey)}</strong>
+                        <span className="ld-wp-meta">{item.meta}</span>
                       </div>
-                    ))}
-                  </div>
-                  <div className="ld-wp-foot">
-                    <span>
-                      {t('Selected items')}: <strong className="tabular">{formatNumber(bagCount, locale)}</strong>
-                    </span>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      {bagCount > 0 && (
-                        <button type="button" className="ld-wp-btn" onClick={() => setBagCount(0)}>
-                          {t('Clear')}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        {item.price > 0 && (
+                          <span className="tabular" style={{ fontFamily: 'var(--mono)', fontSize: '0.8125rem' }} dir="ltr">
+                            ${formatNumber(item.price, locale)}
+                          </span>
+                        )}
+                        <button type="button" className="ld-wp-btn" onClick={() => setBagCount((c) => c + 1)}>
+                          + {t('Add')}
                         </button>
-                      )}
-                      <button
-                        type="button"
-                        className="ld-wp-btn"
-                        style={{ background: 'var(--chth-product-accent)', color: 'var(--chth-product-on-accent)', borderColor: 'var(--chth-product-accent)' }}
-                        onClick={() => onLaunch(activeVertical, pickedModules)}
-                      >
-                        {t('Deploy this preset')}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {surfaceTab === '/desk' && (
-                <div key={`${activeVertical}-desk`} className="chth-step-enter" style={{ display: 'grid', gap: '0.75rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
-                    <strong>{t('Live order queue')}</strong>
-                    <span style={{ color: 'var(--chth-product-accent)', fontWeight: 600 }}>● {t('Active')}</span>
-                  </div>
-                  <div className="ld-wp-rows">
-                    {wb.tickets.map((ticket, i) => {
-                      const idx = i as 0 | 1;
-                      const stage = stageNames[ticketStages[idx]];
-                      return (
-                        <div className="ld-wp-row" key={ticket.code}>
-                          <div style={{ minWidth: 0 }}>
-                            <strong>{t(ticket.descKey)}</strong>
-                            <span className="ld-wp-meta" dir="ltr">
-                              {ticket.code} · {t(stage)}
-                            </span>
-                          </div>
-                          <button type="button" className="ld-wp-btn" onClick={() => advanceTicket(idx)}>
-                            {t('Advance stage')}
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {surfaceTab === '/admin' && (
-                <div key={`${activeVertical}-admin`} className="chth-step-enter" style={{ display: 'grid', gap: '0.75rem' }}>
-                  <div className="ld-wp-rows">
-                    <div className="ld-wp-row">
-                      <span>{t('Cash / Clearing DR')}</span>
-                      <strong className="tabular" style={{ fontFamily: 'var(--mono)', color: 'var(--chth-product-accent)' }} dir="ltr">
-                        +{currencyLabel(128400)}
-                      </strong>
-                    </div>
-                    <div className="ld-wp-row">
-                      <span>{t('Sales Revenue CR')}</span>
-                      <strong className="tabular" style={{ fontFamily: 'var(--mono)' }} dir="ltr">
-                        +{currencyLabel(128400)}
-                      </strong>
-                    </div>
-                    <div className="ld-wp-row" style={{ display: 'grid', gap: '0.35rem' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
-                        <span>{t('Espresso beans')}</span>
-                        <span className="tabular">{formatNumber(4.1, locale)} kg</span>
                       </div>
-                      <Progress value={72} max={100} label={t('Espresso beans')} />
                     </div>
-                  </div>
-                  <div className="ld-wp-partner">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--chth-product-accent)', fontWeight: 600 }}>
-                      <span>{t('Quiet partner card (ad.chth.xyz)')}</span>
-                      <span dir="ltr">{wb.adNote}</span>
-                    </div>
-                    <strong style={{ fontSize: '0.875rem', color: '#0e0e0e' }}>{wb.adTitle}</strong>
-                    <span style={{ fontSize: '0.75rem', color: '#58595b' }}>
-                      {t('Shown only here inside /admin. Never shown to guests on / or staff on /desk.')}
-                    </span>
+                  ))}
+                </div>
+                <div className="ld-wp-foot">
+                  <span>
+                    {t('Selected items')}: <strong className="tabular">{formatNumber(bagCount, locale)}</strong>
+                  </span>
+                  <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                    {bagCount > 0 && (
+                      <button type="button" className="ld-wp-btn" onClick={() => setBagCount(0)}>
+                        {t('Clear')}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="ld-wp-btn"
+                      style={{ background: 'var(--chth-product-accent)', color: 'var(--chth-product-on-accent)', borderColor: 'var(--chth-product-accent)' }}
+                      onClick={() => onLaunch(activeVertical, pickedModules)}
+                    >
+                      {t('Deploy this preset')}
+                    </button>
                   </div>
                 </div>
-              )}
-            </figure>
-          </div>
-        </div>
-      </section>
+              </div>
+            )}
+
+            {surfaceTab === '/desk' && (
+              <div key={`${activeVertical}-desk`} className="chth-step-enter" style={{ display: 'grid', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
+                  <strong>{t('Live order queue')}</strong>
+                  <span style={{ color: 'var(--chth-accent-text)', fontWeight: 600 }}>● {t('Active')}</span>
+                </div>
+                <div className="ld-wp-rows">
+                  {wb.tickets.map((ticket, i) => {
+                    const idx = i as 0 | 1;
+                    const stage = stageNames[ticketStages[idx]];
+                    return (
+                      <div className="ld-wp-row" key={ticket.code}>
+                        <div style={{ minWidth: 0 }}>
+                          <strong>{t(ticket.descKey)}</strong>
+                          <span className="ld-wp-meta" dir="ltr">
+                            {ticket.code} · {t(stage)}
+                          </span>
+                        </div>
+                        <button type="button" className="ld-wp-btn" onClick={() => advanceTicket(idx)}>
+                          {t('Advance stage')}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {surfaceTab === '/admin' && (
+              <div key={`${activeVertical}-admin`} className="chth-step-enter" style={{ display: 'grid', gap: '0.75rem' }}>
+                <div className="ld-wp-rows">
+                  <div className="ld-wp-row">
+                    <span>{t('Cash / Clearing DR')}</span>
+                    <strong className="tabular" style={{ fontFamily: 'var(--mono)', color: 'var(--chth-accent-text)' }} dir="ltr">
+                      +{currencyLabel(128400)}
+                    </strong>
+                  </div>
+                  <div className="ld-wp-row">
+                    <span>{t('Sales Revenue CR')}</span>
+                    <strong className="tabular" style={{ fontFamily: 'var(--mono)' }} dir="ltr">
+                      +{currencyLabel(128400)}
+                    </strong>
+                  </div>
+                  <div className="ld-wp-row" style={{ display: 'grid', gap: '0.35rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8125rem' }}>
+                      <span>{t('Espresso beans')}</span>
+                      <span className="tabular">{formatNumber(4.1, locale)} kg</span>
+                    </div>
+                    <Progress value={72} max={100} label={t('Espresso beans')} />
+                  </div>
+                </div>
+                <div className="ld-wp-partner">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--chth-accent-text)', fontWeight: 600 }}>
+                    <span>{t('Quiet partner card (ad.chth.xyz)')}</span>
+                    <span dir="ltr">{wb.adNote}</span>
+                  </div>
+                  <strong style={{ fontSize: '0.875rem' }}>{wb.adTitle}</strong>
+                  <span className="ld-wp-partner-note">
+                    {t('Shown only here inside /admin. Never shown to guests on / or staff on /desk.')}
+                  </span>
+                </div>
+              </div>
+            )}
+          </LandingPreviewWindow>
+        }
+      />
 
       {/* Code Snippet + Zero-Subscription Modules Split */}
       <section className="ld-section" id="pricing">
@@ -544,81 +503,60 @@ export function Landing({
               </div>
             </div>
 
-            {/* Dark Carbon Code Snippet Block */}
-            <div className="ld-code-panel">
-              <div className="ld-code-bar">
-                <div className="ld-code-tabs" role="tablist">
-                  {([
-                    ['wrangler', 'wrangler.jsonc'],
-                    ['jwt', 'session.json'],
-                    ['deploy', 'deploy.ts'],
-                  ] as const).map(([key, label]) => (
-                    <button
-                      key={key}
-                      type="button"
-                      role="tab"
-                      aria-selected={codeTab === key}
-                      className={`ld-code-tab ${codeTab === key ? 'ld-code-tab--active' : ''}`}
-                      onClick={() => setCodeTab(key)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                <button type="button" className="ld-copy-btn" onClick={copySnippet}>
-                  {copied ? t('Copied') : t('Copy')}
-                </button>
-              </div>
-
+            <LandingCodeBlock
+              ariaLabel={t('Copy, deploy, own.')}
+              tabs={[
+                { id: 'wrangler', label: 'wrangler.jsonc' },
+                { id: 'jwt', label: 'session.json' },
+                { id: 'deploy', label: 'deploy.ts' },
+              ]}
+              activeTab={codeTab}
+              onTabChange={setCodeTab}
+              copyText={plainSnippet}
+              copyLabel={t('Copy')}
+              copiedLabel={t('Copied')}
+            >
               {codeTab === 'wrangler' && (
-                <pre className="ld-code-pre">
-                  <code>
-                    <span className="tok-cm">{'// Deploys directly to your Cloudflare account\n'}</span>
-                    {'{\n  '}
-                    <span className="tok-str">"name"</span>: <span className="tok-str">"{wb.script}"</span>,{'\n  '}
-                    <span className="tok-str">"routes"</span>: [{' { '}
-                    <span className="tok-str">"pattern"</span>: <span className="tok-str">"{domainInput.trim() || wb.domain}"</span>, <span className="tok-str">"custom_domain"</span>: <span className="tok-lit">true</span>
-                    {' } '}],{'\n  '}
-                    <span className="tok-str">"vars"</span>: {'{\n    '}
-                    <span className="tok-str">"AUTH"</span>: <span className="tok-str">"/id"</span>,{'\n    '}
-                    <span className="tok-str">"PRICE"</span>: <span className="tok-str">"$0 / mo"</span>
-                    {'\n  }\n}'}
-                  </code>
-                </pre>
+                <>
+                  <span className="tok-cm">{'// Deploys directly to your Cloudflare account\n'}</span>
+                  {'{\n  '}
+                  <span className="tok-str">"name"</span>: <span className="tok-str">"{wb.script}"</span>,{'\n  '}
+                  <span className="tok-str">"routes"</span>: [{' { '}
+                  <span className="tok-str">"pattern"</span>: <span className="tok-str">"{domainInput.trim() || wb.domain}"</span>, <span className="tok-str">"custom_domain"</span>: <span className="tok-lit">true</span>
+                  {' } '}],{'\n  '}
+                  <span className="tok-str">"vars"</span>: {'{\n    '}
+                  <span className="tok-str">"AUTH"</span>: <span className="tok-str">"/id"</span>,{'\n    '}
+                  <span className="tok-str">"PRICE"</span>: <span className="tok-str">"$0 / mo"</span>
+                  {'\n  }\n}'}
+                </>
               )}
-
               {codeTab === 'jwt' && (
-                <pre className="ld-code-pre">
-                  <code>
-                    <span className="tok-cm">{'// Ed25519 signed capability token\n'}</span>
-                    {'{\n  '}
-                    <span className="tok-str">"iss"</span>: <span className="tok-str">"/id"</span>,{'\n  '}
-                    <span className="tok-str">"vertical"</span>: <span className="tok-str">"{activeVertical}"</span>,{'\n  '}
-                    <span className="tok-str">"modules"</span>: <span className="tok-kw">{JSON.stringify(pickedModules)}</span>,{'\n  '}
-                    <span className="tok-str">"freeForever"</span>: <span className="tok-lit">true</span>
-                    {'\n}'}
-                  </code>
-                </pre>
+                <>
+                  <span className="tok-cm">{'// Ed25519 signed capability token\n'}</span>
+                  {'{\n  '}
+                  <span className="tok-str">"iss"</span>: <span className="tok-str">"/id"</span>,{'\n  '}
+                  <span className="tok-str">"vertical"</span>: <span className="tok-str">"{activeVertical}"</span>,{'\n  '}
+                  <span className="tok-str">"modules"</span>: <span className="tok-kw">{JSON.stringify(pickedModules)}</span>,{'\n  '}
+                  <span className="tok-str">"freeForever"</span>: <span className="tok-lit">true</span>
+                  {'\n}'}
+                </>
               )}
-
               {codeTab === 'deploy' && (
-                <pre className="ld-code-pre">
-                  <code>
-                    <span className="tok-kw">await</span> chth.deployNode({'{'}
-                    {'\n  '}vertical: <span className="tok-str">"{activeVertical}"</span>,
-                    {'\n  '}domain: <span className="tok-str">"{domainInput.trim() || wb.domain}"</span>,
-                    {'\n  '}modules: <span className="tok-str">{JSON.stringify(pickedModules)}</span>,
-                    {'\n  '}subscriptionCents: <span className="tok-lit">0</span>
-                    {'\n}'});
-                  </code>
-                </pre>
+                <>
+                  <span className="tok-kw">await</span> chth.deployNode({'{'}
+                  {'\n  '}vertical: <span className="tok-str">"{activeVertical}"</span>,
+                  {'\n  '}domain: <span className="tok-str">"{domainInput.trim() || wb.domain}"</span>,
+                  {'\n  '}modules: <span className="tok-str">{JSON.stringify(pickedModules)}</span>,
+                  {'\n  '}subscriptionCents: <span className="tok-lit">0</span>
+                  {'\n}'});
+                </>
               )}
-            </div>
+            </LandingCodeBlock>
           </div>
         </div>
       </section>
 
-      {/* 3-Column Carbon Vertical Cards */}
+      {/* 3-Column Vertical Cards */}
       <section className="ld-section" id="verticals">
         <div className="chth-wrap" style={{ display: 'grid', gap: '2rem' }}>
           <div style={{ maxWidth: '46rem', display: 'grid', gap: '0.75rem' }}>
@@ -628,15 +566,15 @@ export function Landing({
             </p>
           </div>
 
-          <div className="ld-card-grid">
+          <LandingCardGrid>
             {verticals.map((v) => {
               const selected = activeVertical === v.id;
               return (
-                <button
+                <LandingCard
                   key={v.id}
-                  type="button"
+                  as="button"
+                  selected={selected}
                   aria-pressed={selected}
-                  className={`ld-card ${selected ? 'ld-card--selected' : ''}`}
                   onClick={() => selectVertical(v.id, v.defaultModules)}
                 >
                   <div className="ld-card__head">
@@ -648,10 +586,10 @@ export function Landing({
                   <span style={{ fontFamily: 'var(--mono)', fontSize: '0.75rem', color: 'var(--dim)' }} dir="ltr">
                     {v.defaultModules.join(' · ')}
                   </span>
-                </button>
+                </LandingCard>
               );
             })}
-          </div>
+          </LandingCardGrid>
         </div>
       </section>
 
@@ -660,31 +598,31 @@ export function Landing({
         <div className="chth-wrap" style={{ display: 'grid', gap: '3rem' }}>
           <div style={{ display: 'grid', gap: '1.75rem' }}>
             <h2 className="ld-heading">{t('Integrate across the CHTH platform')}</h2>
-            <div className="ld-card-grid">
-              <a href="https://chth.wtf/docs" target="_blank" rel="noreferrer" className="ld-card">
+            <LandingCardGrid>
+              <LandingCard as="a" href="https://chth.wtf/docs" target="_blank" rel="noreferrer">
                 <div className="ld-card__head">
                   <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">chth.wtf/docs</span>
                 </div>
                 <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH Hub & Docs')}</strong>
                 <p className="bento-tile__desc">{t('Architecture docs and open-source code.')}</p>
-              </a>
+              </LandingCard>
 
-              <a href="/id" className="ld-card">
+              <LandingCard as="a" href="/id">
                 <div className="ld-card__head">
                   <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">/id</span>
                 </div>
                 <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH ID PKCE')}</strong>
                 <p className="bento-tile__desc">{t('Passwordless OAuth & Telegram identity with zero trackers.')}</p>
-              </a>
+              </LandingCard>
 
-              <a href="https://ad.chth.xyz" target="_blank" rel="noreferrer" className="ld-card">
+              <LandingCard as="a" href="https://ad.chth.xyz" target="_blank" rel="noreferrer">
                 <div className="ld-card__head">
                   <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">ad.chth.xyz</span>
                 </div>
                 <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH B2B Ads')}</strong>
                 <p className="bento-tile__desc">{t('Partner placements in /admin that keep every tool free.')}</p>
-              </a>
-            </div>
+              </LandingCard>
+            </LandingCardGrid>
           </div>
 
           <div style={{ maxWidth: '52rem', display: 'grid', gap: '1.25rem' }}>

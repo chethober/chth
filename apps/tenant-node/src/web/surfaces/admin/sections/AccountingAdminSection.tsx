@@ -3,11 +3,13 @@ import {
   Badge,
   Button,
   Card,
+  ChthCombobox,
+  ChthDatePicker,
+  ChthSelect,
   DataTable,
   Field,
   Input,
   Notice,
-  Select,
   Stat,
   StatGrid,
   formatCents,
@@ -175,10 +177,10 @@ export function AccountingAdminSection({
       >
         <div className="ws-filter-bar" style={{ alignItems: 'end', marginBottom: 14 }}>
           <Field label={tr('From')}>
-            <Input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <ChthDatePicker value={from} onChange={setFrom} locale={locale === 'fa' ? 'fa' : 'en'} />
           </Field>
           <Field label={tr('To')}>
-            <Input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
+            <ChthDatePicker value={to} onChange={setTo} locale={locale === 'fa' ? 'fa' : 'en'} />
           </Field>
           <Button variant="primary" size="sm" onClick={() => void onReloadReports(from, to)}>
             {tr('Apply')}
@@ -261,7 +263,7 @@ export function AccountingAdminSection({
               <Input value={jeDesc} onChange={(e) => setJeDesc(e.target.value)} required />
             </Field>
             <Field label={tr('Date')}>
-              <Input type="date" value={jeDate} onChange={(e) => setJeDate(e.target.value)} required />
+              <ChthDatePicker value={jeDate} onChange={setJeDate} required locale={locale === 'fa' ? 'fa' : 'en'} />
             </Field>
           </div>
 
@@ -269,16 +271,14 @@ export function AccountingAdminSection({
             {draftLines.map((line, idx) => (
               <div key={line.id} style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8, alignItems: 'end', minWidth: 0 }}>
                 <Field label={idx === 0 ? tr('Account') : ''}>
-                  <Select
+                  <ChthCombobox
                     value={line.accountCode}
-                    onChange={(e) => setDraftLines((prev) => prev.map((l) => (l.id === line.id ? { ...l, accountCode: e.target.value } : l)))}
-                  >
-                    {accounts.map((acc) => (
-                      <option key={acc.code} value={acc.code}>
-                        {formatNumber(Number(acc.code), locale, { useGrouping: false })} · {tr(acc.name)}
-                      </option>
-                    ))}
-                  </Select>
+                    onChange={(v) => setDraftLines((prev) => prev.map((l) => (l.id === line.id ? { ...l, accountCode: v } : l)))}
+                    options={accounts.map((acc) => ({
+                      value: acc.code,
+                      label: `${formatNumber(Number(acc.code), locale, { useGrouping: false })} · ${tr(acc.name)}`,
+                    }))}
+                  />
                 </Field>
                 <Field label={idx === 0 ? tr('Debit') : ''}>
                   <Input
@@ -346,13 +346,17 @@ export function AccountingAdminSection({
           {expMsg && <Notice tone={expMsg.tone}>{expMsg.text}</Notice>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10, alignItems: 'end' }}>
             <Field label={tr('Category')}>
-              <Select value={expForm.category} onChange={(e) => setExpForm((f) => ({ ...f, category: e.target.value }))}>
-                <option value="Supplies & Ingredients">{tr('Supplies & Ingredients')}</option>
-                <option value="Rent & Utilities">{tr('Rent & Utilities')}</option>
-                <option value="Maintenance">{tr('Maintenance')}</option>
-                <option value="Marketing">{tr('Marketing')}</option>
-                <option value="Operating Expenses">{tr('Operating Expenses')}</option>
-              </Select>
+              <ChthSelect
+                value={expForm.category}
+                onChange={(v) => setExpForm((f) => ({ ...f, category: v }))}
+                options={[
+                  { value: 'Supplies & Ingredients', label: tr('Supplies & Ingredients') },
+                  { value: 'Rent & Utilities', label: tr('Rent & Utilities') },
+                  { value: 'Maintenance', label: tr('Maintenance') },
+                  { value: 'Marketing', label: tr('Marketing') },
+                  { value: 'Operating Expenses', label: tr('Operating Expenses') },
+                ]}
+              />
             </Field>
             <Field label={tr('Description')}>
               <Input value={expForm.description} onChange={(e) => setExpForm((f) => ({ ...f, description: e.target.value }))} required />
@@ -361,13 +365,17 @@ export function AccountingAdminSection({
               <Input type="number" min="1" step="1" value={expForm.amount} onChange={(e) => setExpForm((f) => ({ ...f, amount: e.target.value }))} required />
             </Field>
             <Field label={tr('Date')}>
-              <Input type="date" value={expForm.date} onChange={(e) => setExpForm((f) => ({ ...f, date: e.target.value }))} required />
+              <ChthDatePicker value={expForm.date} onChange={(v) => setExpForm((f) => ({ ...f, date: v }))} required locale={locale === 'fa' ? 'fa' : 'en'} />
             </Field>
             <Field label={tr('Payment method')}>
-              <Select value={expForm.payment_method} onChange={(e) => setExpForm((f) => ({ ...f, payment_method: e.target.value }))}>
-                <option value="bank_transfer">{tr('Bank transfer')}</option>
-                <option value="cash">{tr('Cash')}</option>
-              </Select>
+              <ChthSelect
+                value={expForm.payment_method}
+                onChange={(v) => setExpForm((f) => ({ ...f, payment_method: v }))}
+                options={[
+                  { value: 'bank_transfer', label: tr('Bank transfer') },
+                  { value: 'cash', label: tr('Cash') },
+                ]}
+              />
             </Field>
             <Button type="submit" variant="primary" disabled={expBusy} loading={expBusy}>
               {tr('Record Expense')}

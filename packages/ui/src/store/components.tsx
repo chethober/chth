@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Minus, Package, Plus, Printer, Search, Sparkles, Truck } from 'lucide-react';
+import React from 'react';
+import { CheckCircle2, Package, Printer, Search, Truck } from 'lucide-react';
 import { formatDigits, formatDisplayDate, formatTime24h } from '../jalali.ts';
 import { formatMoney } from '../money.ts';
-import { CategoryRail, FavoriteButton, OrderTrackingView } from '../public/index.tsx';
-import { Drawer as HeroDrawer } from '@heroui/react';
-import { Button, Field, Input, Progress, Select } from '../react/primitives.tsx';
+import { CartLineItem, CartSummary, CategoryRail, OrderTrackingView } from '../public/index.tsx';
+import { Button, EmptyState, Field, Input, Progress } from '../react/primitives.tsx';
+import { ChthSelect } from '../react/hero-forms.tsx';
 import {
   deriveStockBadge,
   fulfillmentStatusLabel,
@@ -72,272 +72,13 @@ export function StoreFilterBar({
   );
 }
 
-export function StoreProductCard({
-  product,
-  currency = 'IRT',
-  locale = 'fa',
-  selectedVariantId,
-  saved,
-  saveLabel,
-  onToggleSaved,
-  onOpen,
-  onAdd,
-  onRequestQuote,
-}: {
-  product: StoreProductItem;
-  currency?: string;
-  locale?: StoreLocale;
-  selectedVariantId?: string;
-  saved?: boolean;
-  saveLabel?: string;
-  onToggleSaved?: () => void;
-  onOpen?: () => void;
-  onAdd: () => void;
-  onRequestQuote?: () => void;
-}) {
-  const vars = product.variants ?? [];
-  const activeVar = vars.find((v) => v.id === selectedVariantId) ?? vars[0] ?? null;
-  const price = Number(activeVar?.price ?? product.basePrice ?? 0);
-  const compareAt = activeVar?.compareAtPrice ?? product.compareAtPrice ?? null;
-  const stockQty = activeVar ? activeVar.stockQty : product.effectiveStock;
-  const stock = deriveStockBadge(
-    { stockQty, soldOut: product.soldOut, allowBackorder: product.allowBackorder },
-    locale,
-  );
-  const hasDiscount = compareAt !== null && Number(compareAt) > price;
-  const mediaInner = product.imageUrl ? (
-    <img src={product.imageUrl} alt={product.name} loading="lazy" width={400} height={300} />
-  ) : (
-    <span className="sf-card-fallback" aria-hidden="true">
-      <Package width={28} height={28} />
-    </span>
-  );
-
-  return (
-    <article className={`st st-card ${stock.state === 'sold_out' ? 'is-sold-out' : ''}`}>
-      <div className="st-card-media">
-        {onOpen ? (
-          <button
-            type="button"
-            className="st-card-media-btn"
-            aria-label={product.name}
-            onClick={onOpen}
-          >
-            {mediaInner}
-          </button>
-        ) : (
-          mediaInner
-        )}
-        <span className={`st-card-overlay-pill bs-pill bs-pill--${stock.tone}`}>
-          {stock.label}
-        </span>
-        {onToggleSaved && (
-          <span className="sf-card-heart">
-            <FavoriteButton saved={Boolean(saved)} label={saveLabel || product.name} onToggle={onToggleSaved} />
-          </span>
-        )}
-      </div>
-      <div className="st-card-body">
-        <h3 className="st-card-title">
-          {onOpen ? (
-            <button type="button" className="st-card-title-btn" onClick={onOpen}>
-              {product.name}
-            </button>
-          ) : (
-            product.name
-          )}
-        </h3>
-        {product.description && <p className="st-card-desc">{product.description}</p>}
-        {vars.length > 0 && (
-          <div style={{ fontSize: 11, color: 'var(--bs-muted)' }}>
-            {formatDigits(vars.length, locale)} {locale === 'fa' ? 'تنوع' : 'variants'}
-          </div>
-        )}
-        <div className="st-card-foot">
-          <div className="st-price-row">
-            {product.priceOnRequest ? (
-              <span className="bs-pill bs-pill--accent">
-                {locale === 'fa' ? 'استعلام قیمت' : 'Price on request'}
-              </span>
-            ) : (
-              <>
-                <span className="st-price">{formatMoney(price, { currency: currency || 'IRT', locale })}</span>
-                {hasDiscount && (
-                  <span className="st-price-compare">
-                    {formatMoney(Number(compareAt), { currency: currency || 'IRT', locale })}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-          {product.priceOnRequest ? (
-            <Button size="sm" variant="secondary" icon={<Sparkles width={14} height={14} />} onClick={onRequestQuote || onOpen}>
-              {locale === 'fa' ? 'استعلام' : 'Quote'}
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              variant="secondary"
-              icon={<Plus width={16} height={16} />}
-              disabled={stock.state === 'sold_out'}
-              onClick={onAdd}
-              aria-label={locale === 'fa' ? `افزودن ${product.name}` : `Add ${product.name}`}
-            />
-          )}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-export function StoreProductDetailSheet({
-  open,
-  onClose,
-  product,
-  currency = 'IRT',
-  locale = 'fa',
-  selectedVariantId,
-  onSelectVariant,
-  onAddToCart,
-  onRequestQuote,
-}: {
-  open: boolean;
-  onClose: () => void;
-  product: StoreProductItem | null;
-  currency?: string;
-  locale?: StoreLocale;
-  selectedVariantId?: string;
-  onSelectVariant?: (variantId: string) => void;
-  onAddToCart: (quantity: number) => void;
-  onRequestQuote?: () => void;
-}) {
-  const [qty, setQty] = useState(1);
-  if (!product) return null;
-
-  const vars = product.variants ?? [];
-  const activeVar = vars.find((v) => v.id === selectedVariantId) ?? vars[0] ?? null;
-  const price = Number(activeVar?.price ?? product.basePrice ?? 0);
-  const compareAt = activeVar?.compareAtPrice ?? product.compareAtPrice ?? null;
-  const stockQty = activeVar ? activeVar.stockQty : product.effectiveStock;
-  const stock = deriveStockBadge(
-    { stockQty, soldOut: product.soldOut, allowBackorder: product.allowBackorder },
-    locale,
-  );
-  const attrs = Object.entries(product.attributes ?? {});
-
-  return (
-    <HeroDrawer isOpen={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <HeroDrawer.Backdrop>
-        <HeroDrawer.Content placement="bottom">
-          <HeroDrawer.Dialog>
-            <HeroDrawer.Handle />
-            <HeroDrawer.CloseTrigger />
-            <HeroDrawer.Header>
-              <HeroDrawer.Heading>{product.name}</HeroDrawer.Heading>
-            </HeroDrawer.Header>
-            <HeroDrawer.Body>
-      <div className="st" style={{ display: 'grid', gap: 14 }}>
-        {product.imageUrl && (
-          <img
-            src={product.imageUrl}
-            alt={product.name}
-            style={{ inlineSize: '100%', aspectRatio: '16 / 10', objectFit: 'cover', borderRadius: 16 }}
-          />
-        )}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-          <div className="st-price-row">
-            {!product.priceOnRequest && (
-              <>
-                <span className="st-price">{formatMoney(price, { currency: currency || 'IRT', locale })}</span>
-                {compareAt !== null && Number(compareAt) > price && (
-                  <span className="st-price-compare">
-                    {formatMoney(Number(compareAt), { currency: currency || 'IRT', locale })}
-                  </span>
-                )}
-              </>
-            )}
-          </div>
-          <span className={`bs-pill bs-pill--${stock.tone}`}>{stock.label}</span>
-        </div>
-        {product.description && <p style={{ margin: 0, color: 'var(--bs-muted)', lineHeight: 1.6 }}>{product.description}</p>}
-
-        {vars.length > 0 && (
-          <div style={{ display: 'grid', gap: 8 }}>
-            <strong style={{ fontSize: 13 }}>{locale === 'fa' ? 'انتخاب تنوع' : 'Choose variant'}</strong>
-            <div className="st-variant-chips">
-              {vars.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  className="st-variant-chip"
-                  disabled={v.stockQty <= 0 && !product.allowBackorder}
-                  aria-pressed={(activeVar?.id ?? '') === v.id}
-                  onClick={() => onSelectVariant?.(v.id)}
-                >
-                  <span>{locale === 'fa' ? v.titleFa : v.titleEn || v.titleFa}</span>
-                  <span style={{ opacity: 0.85 }}>
-                    {formatMoney(v.price, { currency: currency || 'IRT', locale })}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {attrs.length > 0 && (
-          <div style={{ display: 'grid', gap: 4, fontSize: 12, color: 'var(--bs-muted)' }}>
-            {attrs.map(([k, v]) => (
-              <div key={k}>
-                <strong>{k}:</strong> {String(v)}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-            </HeroDrawer.Body>
-            <HeroDrawer.Footer>
-              <div className="st" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, inlineSize: '100%', flexWrap: 'wrap' }}>
-                {!product.priceOnRequest && (
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-                    <Button size="sm" variant="secondary" aria-label="-" onClick={() => setQty((n) => Math.max(1, n - 1))}>
-                      <Minus width={14} height={14} />
-                    </Button>
-                    <strong style={{ minInlineSize: 24, textAlign: 'center' }}>{formatDigits(qty, locale)}</strong>
-                    <Button size="sm" variant="secondary" aria-label="+" onClick={() => setQty((n) => n + 1)}>
-                      <Plus width={14} height={14} />
-                    </Button>
-                  </div>
-                )}
-                {product.priceOnRequest ? (
-                  <Button variant="primary" onClick={onRequestQuote}>
-                    <Sparkles width={14} height={14} /> {locale === 'fa' ? 'درخواست استعلام قیمت' : 'Request quote'}
-                  </Button>
-                ) : (
-                  <Button
-                    variant="primary"
-                    disabled={stock.state === 'sold_out'}
-                    onClick={() => {
-                      onAddToCart(qty);
-                      setQty(1);
-                    }}
-                  >
-                    {locale === 'fa' ? 'افزودن به سبد' : 'Add to cart'} ·{' '}
-                    {formatMoney(price * qty, { currency: currency || 'IRT', locale })}
-                  </Button>
-                )}
-              </div>
-            </HeroDrawer.Footer>
-          </HeroDrawer.Dialog>
-        </HeroDrawer.Content>
-      </HeroDrawer.Backdrop>
-    </HeroDrawer>
-  );
-}
-
 export function StoreCheckoutForm({
+  formId,
+  hideSubmit,
   lines,
   onRemoveLine,
   onUpdateQty,
+  onBrowse,
   subtotal,
   discountAmount = 0,
   shippingFee = 0,
@@ -371,9 +112,12 @@ export function StoreCheckoutForm({
   submitting,
   onSubmit,
 }: {
+  formId?: string;
+  hideSubmit?: boolean;
   lines: StoreCartLine[];
   onRemoveLine: (key: string) => void;
   onUpdateQty?: (key: string, nextQty: number) => void;
+  onBrowse?: () => void;
   subtotal: number;
   discountAmount?: number;
   shippingFee?: number;
@@ -409,39 +153,36 @@ export function StoreCheckoutForm({
 }) {
   const money = (v: number) => formatMoney(v, { currency: currency || 'IRT', locale });
   return (
-    <form className="st" onSubmit={onSubmit} style={{ display: 'grid', gap: 12 }}>
+    <form id={formId} className="st" onSubmit={onSubmit} style={{ display: 'grid', gap: 12 }}>
       {lines.length === 0 ? (
-        <p style={{ margin: 0, fontSize: 13, color: 'var(--bs-muted)' }}>
-          {locale === 'fa' ? 'سبد خرید شما خالی است.' : 'Your cart is empty.'}
-        </p>
+        <EmptyState
+          compact
+          icon={<Package width={24} height={24} aria-hidden="true" />}
+          title={locale === 'fa' ? 'سبد خرید شما خالی است.' : 'Your cart is empty.'}
+          description={locale === 'fa' ? 'برای ثبت سفارش، کالاها را از فروشگاه اضافه کنید.' : 'Add products from the store to start checkout.'}
+          action={onBrowse ? (
+            <Button type="button" size="sm" variant="secondary" onClick={onBrowse}>
+              {locale === 'fa' ? 'مشاهده فروشگاه' : 'Browse store'}
+            </Button>
+          ) : undefined}
+        />
       ) : (
-        <div style={{ display: 'grid' }}>
+        <div className="sf-cart-lines">
           {lines.map((line) => (
-            <div key={line.key} className="st-checkout-line">
-              <div>
-                <strong>{line.name}</strong>
-                {line.variantLabel && (
-                  <div style={{ fontSize: 11, color: 'var(--bs-muted)' }}>{line.variantLabel}</div>
-                )}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                {onUpdateQty && (
-                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                    <Button size="sm" variant="ghost" type="button" onClick={() => onUpdateQty(line.key, Math.max(1, line.quantity - 1))}>
-                      −
-                    </Button>
-                    <span>{formatDigits(line.quantity, locale)}</span>
-                    <Button size="sm" variant="ghost" type="button" onClick={() => onUpdateQty(line.key, line.quantity + 1)}>
-                      +
-                    </Button>
-                  </div>
-                )}
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{money(line.unitPrice * line.quantity)}</span>
-                <Button size="sm" variant="ghost" type="button" aria-label="Remove" onClick={() => onRemoveLine(line.key)}>
-                  ×
-                </Button>
-              </div>
-            </div>
+            <CartLineItem
+              key={line.key}
+              name={line.name}
+              subtitle={line.variantLabel}
+              quantity={line.quantity}
+              quantityLabel={formatDigits(line.quantity, locale)}
+              lineTotalLabel={money(line.unitPrice * line.quantity)}
+              onDecrement={onUpdateQty ? () => onUpdateQty(line.key, Math.max(1, line.quantity - 1)) : undefined}
+              onIncrement={onUpdateQty ? () => onUpdateQty(line.key, line.quantity + 1) : undefined}
+              onRemove={() => onRemoveLine(line.key)}
+              decreaseLabel={locale === 'fa' ? 'کاهش تعداد' : 'Decrease quantity'}
+              increaseLabel={locale === 'fa' ? 'افزایش تعداد' : 'Increase quantity'}
+              removeLabel={locale === 'fa' ? `حذف ${line.name}` : `Remove ${line.name}`}
+            />
           ))}
         </div>
       )}
@@ -496,22 +237,24 @@ export function StoreCheckoutForm({
 
       {zones.length > 0 && (
         <Field label={locale === 'fa' ? 'محدوده ارسال' : 'Delivery zone'}>
-          <Select value={zoneId} onChange={(e) => onZoneChange(e.target.value)}>
-            {zones.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name} ({money(z.flatRate)})
-              </option>
-            ))}
-          </Select>
+          <ChthSelect
+            value={zoneId}
+            onChange={onZoneChange}
+            options={zones.map((z) => ({ value: z.id, label: `${z.name} (${money(z.flatRate)})` }))}
+          />
         </Field>
       )}
 
       <Field label={locale === 'fa' ? 'روش پرداخت' : 'Payment method'}>
-        <Select value={paymentMethod} onChange={(e) => onPaymentMethodChange(e.target.value as 'cod' | 'card_to_card' | 'zarinpal')}>
-          <option value="cod">{locale === 'fa' ? 'پرداخت در محل' : 'Cash on delivery'}</option>
-          <option value="card_to_card">{locale === 'fa' ? 'کارت به کارت' : 'Card to card'}</option>
-          <option value="zarinpal">{locale === 'fa' ? 'پرداخت آنلاین (زرین‌پال)' : 'Online (Zarinpal)'}</option>
-        </Select>
+        <ChthSelect
+          value={paymentMethod}
+          onChange={(v) => onPaymentMethodChange(v as 'cod' | 'card_to_card' | 'zarinpal')}
+          options={[
+            { value: 'cod', label: locale === 'fa' ? 'پرداخت در محل' : 'Cash on delivery' },
+            { value: 'card_to_card', label: locale === 'fa' ? 'کارت به کارت' : 'Card to card' },
+            { value: 'zarinpal', label: locale === 'fa' ? 'پرداخت آنلاین (زرین‌پال)' : 'Online (Zarinpal)' },
+          ]}
+        />
       </Field>
 
       {paymentMethod === 'card_to_card' && (
@@ -531,31 +274,24 @@ export function StoreCheckoutForm({
       )}
 
       {lines.length > 0 && (
-        <div className="st-totals">
-          <div className="st-totals-row">
-            <span>{locale === 'fa' ? 'جمع کالاها' : 'Subtotal'}</span>
-            <span>{money(subtotal)}</span>
-          </div>
-          {discountAmount > 0 && (
-            <div className="st-totals-row" style={{ color: 'var(--bs-positive)' }}>
-              <span>{locale === 'fa' ? 'تخفیف' : 'Discount'}</span>
-              <span>−{money(discountAmount)}</span>
-            </div>
-          )}
-          <div className="st-totals-row">
-            <span>{locale === 'fa' ? 'هزینه ارسال' : 'Shipping'}</span>
-            <span>{money(shippingFee)}</span>
-          </div>
-          <div className="st-totals-row st-totals-grand">
-            <span>{locale === 'fa' ? 'مبلغ قابل پرداخت' : 'Total'}</span>
-            <span>{money(totalAmount)}</span>
-          </div>
-        </div>
+        <CartSummary
+          rows={[
+            { label: locale === 'fa' ? 'جمع کالاها' : 'Subtotal', value: money(subtotal) },
+            ...(discountAmount > 0
+              ? [{ label: locale === 'fa' ? 'تخفیف' : 'Discount', value: `−${money(discountAmount)}`, tone: 'positive' as const }]
+              : []),
+            { label: locale === 'fa' ? 'هزینه ارسال' : 'Shipping', value: money(shippingFee) },
+          ]}
+          totalLabel={locale === 'fa' ? 'مبلغ قابل پرداخت' : 'Total'}
+          totalValue={money(totalAmount)}
+        />
       )}
 
-      <Button variant="primary" type="submit" disabled={lines.length === 0} loading={submitting}>
-        {locale === 'fa' ? 'ثبت نهایی سفارش' : 'Place order'}
-      </Button>
+      {!hideSubmit && (
+        <Button variant="primary" type="submit" disabled={lines.length === 0} loading={submitting}>
+          {locale === 'fa' ? 'ثبت نهایی سفارش' : 'Place order'}
+        </Button>
+      )}
     </form>
   );
 }

@@ -12,7 +12,8 @@ import { formatMoney } from '../money.ts';
 import { GymWeeklyPlanGrid } from '../gym/weeklyPlan.tsx';
 import type { GymWeeklySlot } from '../gym/types.ts';
 import { CheckoutSheet } from '../public/index.tsx';
-import { Button, Input } from '../react/primitives.tsx';
+import { Button } from '../react/primitives.tsx';
+import { ChthDatePicker } from '../react/hero-forms.tsx';
 import {
   bookingStatusLabel,
   bookingStatusTone,
@@ -478,12 +479,11 @@ export function BookingManageCard({
       {booking.canReschedule && (
         <div style={{ display: 'grid', gap: 12, paddingBlockStart: 12, borderBlockStart: '1px solid var(--bs-rule)' }}>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            <Input
-              dir="ltr"
-              type="date"
+            <ChthDatePicker
               value={newDate}
-              onChange={(e) => onDateChange(e.target.value)}
-              style={{ maxInlineSize: 180 }}
+              onChange={onDateChange}
+              locale={locale}
+              style={{ maxInlineSize: 210 }}
             />
             <Button type="button" size="sm" variant="danger" onClick={onCancel}>
               {locale === 'fa' ? 'لغو نوبت' : 'Cancel booking'}

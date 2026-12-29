@@ -105,6 +105,7 @@
 }
 
 body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__backdrop) .sf-dock,
+body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__backdrop) .ws-dock,
 body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__backdrop) .sf-cart-fab {
   visibility: hidden;
   pointer-events: none;
@@ -143,6 +144,10 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
 .ws-hero-tabs {
   max-inline-size: 100%;
   min-inline-size: 0;
+  inline-size: fit-content;
+}
+
+.ws-hero-tabs.is-block {
   inline-size: 100%;
 }
 
@@ -152,6 +157,7 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
   max-inline-size: 100%;
   border-radius: 9999px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   background: var(--chth-surface-raised);
   border: 1px solid var(--chth-ink-border-strong);
 }
@@ -166,16 +172,41 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
   inline-size: max-content;
   min-inline-size: 100%;
   gap: 4px;
+  padding: 3px;
 }
 
 .ws-hero-tabs .tabs__tab {
   inline-size: auto;
   flex: 0 0 auto;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 14px;
+  gap: 6px;
+  white-space: nowrap;
   color: var(--chth-fg);
 }
 
 .ws-hero-tabs .tabs__tab[data-selected="true"] {
   background: var(--chth-accent);
+  color: #1c1208;
+}
+
+.ws-hero-tabs .chth-chip__count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  background: color-mix(in srgb, var(--chth-fg) 10%, transparent);
+  color: inherit;
+}
+
+.ws-hero-tabs .tabs__tab[data-selected="true"] .chth-chip__count {
+  background: color-mix(in srgb, #1c1208 16%, transparent);
   color: #1c1208;
 }
 
@@ -268,19 +299,20 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
   min-inline-size: 0;
 }
 
-.ws-card--secondary {
+.ws-card.ws-card--secondary {
   background: var(--chth-surface-raised);
   border-color: var(--chth-ink-border);
 }
 
-.ws-card--tertiary {
+.ws-card.ws-card--tertiary {
   background: var(--chth-surface-band);
   border-color: var(--chth-line);
 }
 
-.ws-card--transparent {
+.ws-card.ws-card--transparent {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 }
 
 .ws-card .card__header.ws-card-head {
@@ -418,10 +450,21 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
 
 .chth-id-gate {
   inline-size: 100%;
-  max-inline-size: 34rem;
-  margin-inline: auto;
+  min-block-size: min(72dvh, 42rem);
+  display: grid;
+  place-items: center;
   padding-block: clamp(2rem, 6vw, 4rem);
   padding-inline: 1rem;
+}
+
+.chth-id-gate .chth-id-gate__card {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  border: 1px solid var(--chth-ink-border-strong);
+  border-radius: var(--chth-radius-16, 16px);
+  box-shadow: var(--chth-auth-shadow);
 }
 
 .chth-id-gate__actions {
@@ -452,4 +495,376 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
   white-space: nowrap;
   max-inline-size: 100%;
 }
+
+/* ==========================================================================
+   Phase 3: Forms & Inputs (Jalali Date/Time, Select, ComboBox, OTP, Dropzone)
+   ========================================================================== */
+
+.chth-popover,
+.popover,
+[data-slot="select-popover"],
+[data-slot="combo-box-popover"],
+[data-slot="date-picker-popover"],
+[data-slot="date-range-picker-popover"] {
+  z-index: 100000 !important;
+  max-inline-size: calc(100vw - 16px);
+}
+
+.chth-date-wrap {
+  display: inline-flex;
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.chth-date-picker,
+.chth-time-picker {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-family: var(--chth-font-sans);
+}
+
+.chth-date-picker__group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-block-size: 44px;
+  padding-inline: 12px 6px;
+  border-radius: var(--chth-radius-12, 12px);
+  border: 1px solid var(--chth-ink-border-strong);
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.chth-date-picker__group:focus-within {
+  border-color: var(--chth-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chth-accent) 28%, transparent);
+}
+
+.chth-date-picker__group[data-invalid="true"] {
+  border-color: var(--chth-danger);
+}
+
+.chth-date-picker__input {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-inline-size: 0;
+  flex: 1 1 auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chth-date-picker__segment {
+  padding-inline: 2px;
+  border-radius: 4px;
+  outline: none;
+  font-size: 0.9375rem;
+}
+
+.chth-date-picker__segment[data-focused="true"] {
+  background: var(--chth-accent);
+  color: #1c1208;
+}
+
+.chth-date-picker__segment[data-placeholder="true"] {
+  color: var(--chth-muted);
+}
+
+.chth-date-picker__trigger {
+  min-inline-size: 36px;
+  min-block-size: 36px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--chth-muted);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+.chth-date-picker__trigger:hover {
+  color: var(--chth-fg);
+  background: color-mix(in srgb, var(--chth-fg) 8%, transparent);
+}
+
+.chth-datetime-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.chth-datetime-picker > :first-child {
+  flex: 1 1 175px;
+  min-inline-size: 165px;
+}
+
+.chth-datetime-picker > :last-child {
+  flex: 0 0 110px;
+}
+
+.chth-date-popover {
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  border: 1px solid var(--chth-ink-border-strong);
+  border-radius: var(--chth-radius-16, 16px);
+  padding: 12px;
+  box-shadow: var(--chth-auth-shadow);
+}
+
+.chth-calendar {
+  font-family: var(--chth-font-sans);
+  min-inline-size: 316px;
+  max-inline-size: calc(100vw - 32px);
+}
+
+.chth-calendar [data-slot="calendar-header-cell"],
+.chth-calendar [data-slot="range-calendar-header-cell"],
+.chth-calendar th {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  color: var(--chth-muted);
+  padding-inline: 1px;
+  white-space: nowrap;
+}
+
+.chth-calendar [data-slot="calendar-cell"][data-selected="true"],
+.chth-calendar [data-slot="range-calendar-cell"][data-selected="true"] {
+  background: var(--chth-accent);
+  color: #1c1208;
+}
+
+/* Select & ComboBox */
+.chth-select-root,
+.chth-combobox-root {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-family: var(--chth-font-sans);
+}
+
+.chth-select-trigger,
+.chth-combobox-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border-radius: var(--chth-radius-12, 12px);
+  border: 1px solid var(--chth-ink-border-strong);
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  inline-size: 100%;
+  min-inline-size: 0;
+  cursor: pointer;
+}
+
+.chth-select-trigger:focus-visible,
+.chth-combobox-group:focus-within {
+  outline: none;
+  border-color: var(--chth-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chth-accent) 28%, transparent);
+}
+
+.chth-combobox-input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  background: transparent;
+  border: 0;
+  color: var(--chth-fg);
+  outline: none;
+  min-block-size: 40px;
+}
+
+.chth-combobox-trigger {
+  min-inline-size: 32px;
+  min-block-size: 36px;
+  display: inline-grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--chth-muted);
+  cursor: pointer;
+}
+
+.chth-select-popover {
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  border: 1px solid var(--chth-ink-border-strong);
+  border-radius: var(--chth-radius-12, 12px);
+  box-shadow: var(--chth-auth-shadow);
+  padding: 4px;
+  max-block-size: min(320px, 50vh);
+  overflow-y: auto;
+}
+
+.chth-select-popover [role="option"] {
+  min-block-size: 40px;
+  padding-inline: 10px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.chth-select-popover [role="option"][data-focused="true"],
+.chth-select-popover [role="option"]:hover {
+  background: color-mix(in srgb, var(--chth-fg) 8%, transparent);
+}
+
+.chth-select-popover [role="option"][data-selected="true"] {
+  background: color-mix(in srgb, var(--chth-accent) 18%, transparent);
+  font-weight: 600;
+}
+
+.chth-combobox-empty {
+  padding: 12px;
+  text-align: center;
+  font-size: 0.875rem;
+  color: var(--chth-muted);
+}
+
+/* Segmented PIN / OTP input (always LTR) */
+.chth-code-input {
+  display: inline-flex;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.chth-code-input__group {
+  display: inline-flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+.chth-code-input__slot {
+  inline-size: 46px;
+  block-size: 48px;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  border-radius: var(--chth-radius-12, 12px);
+  border: 1px solid var(--chth-ink-border-strong);
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  display: grid;
+  place-items: center;
+  position: relative;
+}
+
+.chth-code-input__slot[data-active="true"] {
+  border-color: var(--chth-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chth-accent) 30%, transparent);
+}
+
+.chth-code-input__slot[data-invalid="true"] {
+  border-color: var(--chth-danger);
+}
+
+.chth-code-input[data-masked="true"] .chth-code-input__slot[data-filled="true"],
+.chth-code-input[data-masked="true"] .chth-code-input__slot[data-filled="true"] > * {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+.chth-code-input[data-masked="true"] .chth-code-input__slot[data-filled="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 9999px;
+  background: var(--chth-fg);
+}
+
+/* Affix InputGroup (slug.chth.app / https://domain) */
+.chth-affix-group {
+  min-block-size: 44px;
+  border-radius: var(--chth-radius-12, 12px);
+  border: 1px solid var(--chth-ink-border-strong);
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  overflow: hidden;
+  display: flex;
+  align-items: stretch;
+  inline-size: 100%;
+}
+
+.chth-affix-group:focus-within {
+  border-color: var(--chth-accent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chth-accent) 28%, transparent);
+}
+
+.chth-affix-group__addon {
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 12px;
+  background: color-mix(in srgb, var(--chth-fg) 6%, transparent);
+  color: var(--chth-muted);
+  font-family: var(--chth-font-mono, monospace);
+  font-size: 0.875rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-inline-start: 0;
+}
+
+.chth-affix-group__input {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-inline: 12px;
+  background: transparent;
+  border: 0;
+  color: var(--chth-fg);
+  outline: none;
+  min-block-size: 44px;
+  font-family: var(--chth-font-sans);
+}
+
+.chth-affix-group__input:not(:placeholder-shown) {
+  font-family: var(--chth-font-mono, monospace);
+}
+
+/* Drag-and-drop ImageUpload dropzone */
+.chth-dropzone {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px;
+  border-radius: var(--chth-radius-16, 16px);
+  border: 1.5px dashed var(--chth-ink-border-strong);
+  background: color-mix(in srgb, var(--chth-surface-raised) 60%, transparent);
+  cursor: pointer;
+  transition: border-color var(--chth-dur-150) ease, background var(--chth-dur-150) ease;
+}
+
+.chth-dropzone:hover,
+.chth-dropzone:focus-visible {
+  outline: none;
+  border-color: var(--chth-accent);
+  background: color-mix(in srgb, var(--chth-accent) 6%, transparent);
+}
+
+.chth-dropzone[data-drag-over="true"] {
+  border-color: var(--chth-accent);
+  border-style: solid;
+  background: color-mix(in srgb, var(--chth-accent) 12%, transparent);
+}
+
+.chth-dropzone__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-inline-size: 0;
+  flex: 1 1 180px;
+}
+
 

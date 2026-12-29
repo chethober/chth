@@ -1,47 +1,4 @@
-import type { ReactNode } from 'react';
-
-export function AdVerticalIcon({
-  vertical,
-  className = '',
-}: {
-  vertical: 'cafe' | 'gym' | 'salon' | 'retail';
-  className?: string;
-}) {
-  const icons: Record<'cafe' | 'gym' | 'salon' | 'retail', ReactNode> = {
-    cafe: (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path
-          d="M5 10h11v5a5.5 5.5 0 0 1-5.5 5.5A5.5 5.5 0 0 1 5 15v-5Z"
-          stroke="currentColor"
-          strokeWidth="1.6"
-          strokeLinejoin="round"
-        />
-        <path d="M16 11.5h2a2 2 0 0 1 0 4h-2M4 21h13" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M8.5 5c0 1.2-1 1.5-1 2.7M12.5 4.2c0 1.2-1 1.5-1 2.7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-      </svg>
-    ),
-    gym: (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M4 9v6M6.5 7v10M17.5 7v10M20 9v6M6.5 12h11" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
-      </svg>
-    ),
-    salon: (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <circle cx="7.5" cy="17.5" r="2.75" stroke="currentColor" strokeWidth="1.6" />
-        <circle cx="16.5" cy="17.5" r="2.75" stroke="currentColor" strokeWidth="1.6" />
-        <path d="M9.4 15.4 18 5M14.6 15.4 6 5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    ),
-    retail: (
-      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <path d="M5 9h14l-1.2 11.5H6.2L5 9Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M8.5 9V7.5a3.5 3.5 0 0 1 7 0V9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-      </svg>
-    ),
-  };
-
-  return <span className={`ad-arch-icon ${className}`.trim()}>{icons[vertical]}</span>;
-}
+export { AdVerticalIcon } from '@chth/ui';
 
 export function SurfaceWireframeGraphic({
   labels,

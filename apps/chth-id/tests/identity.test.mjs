@@ -7,6 +7,7 @@ import { resolveClient } from '../src/clients.ts';
 import { normalizeScopes } from '../src/clients.ts';
 import { columnOfScope } from '../src/scopes.ts';
 import { createSession, currentSession, endSession } from '../src/sessions.ts';
+import { securityHeaders } from '../src/pages.ts';
 import { pkcePair, verifyIdToken } from '@chth/ui/auth-protocol';
 import { signedHeaders } from '@chth/ui/hub';
 
@@ -273,4 +274,39 @@ test('/id mount keeps stylesheet, Google error redirects, and cafe poll_url unde
   const body = await optin.json();
   assert.equal(body.status, 'needs_telegram');
   assert.match(body.poll_url, /^https:\/\/chth\.xyz\/id\/api\/cafe-optin\/poll\?/);
+});
+
+test('CSP font-src allows self-hosted fonts and preserves nonce script-src and other directives', async () => {
+  const noNonceCsp = securityHeaders()['Content-Security-Policy'];
+  assert.equal(
+    noNonceCsp,
+    [
+      "default-src 'none'",
+      "script-src 'none'",
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+      "font-src 'self' https://fonts.gstatic.com",
+      "img-src 'self' https: data:",
+      "connect-src 'self'",
+      "base-uri 'none'",
+      "frame-ancestors 'none'",
+    ].join('; '),
+  );
+
+  const nonceCsp = securityHeaders('abc123')['Content-Security-Policy'];
+  assert.ok(nonceCsp.includes("script-src 'nonce-abc123'"));
+  assert.ok(nonceCsp.includes("font-src 'self' https://fonts.gstatic.com"));
+
+  const { env } = envFor();
+  for (const url of ['https://chth.app/id/authorize', 'https://chth.app/id']) {
+    const res = await hit(env, url, { headers: { 'Accept-Language': 'fa' } });
+    const csp = res.headers.get('Content-Security-Policy') ?? '';
+    assert.match(csp, /default-src 'none'/, url);
+    assert.match(csp, /script-src 'nonce-[^']+'/, url);
+    assert.match(csp, /style-src 'self' 'unsafe-inline' https:\/\/fonts\.googleapis\.com/, url);
+    assert.match(csp, /font-src 'self' https:\/\/fonts\.gstatic\.com/, url);
+    assert.match(csp, /img-src 'self' https: data:/, url);
+    assert.match(csp, /connect-src 'self'/, url);
+    assert.match(csp, /base-uri 'none'/, url);
+    assert.match(csp, /frame-ancestors 'none'/, url);
+  }
 });

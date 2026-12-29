@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   Button,
   Card,
+  CatalogItemCard,
+  CatalogItemDrawer,
   CheckoutSheet,
   EmptyState,
   Input,
@@ -16,8 +18,7 @@ import {
   StoreCheckoutForm,
   StoreFilterBar,
   StoreOrderTrackingTimeline,
-  StoreProductCard,
-  StoreProductDetailSheet,
+  deriveStockBadge,
   type StoreProductItem,
 } from '@chth/ui/store';
 import { PublicFilterChips, publicCopyFor, useSavedItems, type PublicMenuFilters } from '@chth/ui';
@@ -75,6 +76,7 @@ export default function StorePublicPanel({
   const copy = publicCopyFor(lang);
   const [selectedVariantByItem, setSelectedVariantByItem] = useState<Record<string, string>>({});
   const [detailProduct, setDetailProduct] = useState<Record<string, any> | null>(null);
+  const [detailQty, setDetailQty] = useState(1);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
 
   const [cart, setCart] = useState<CartEntry[]>(() => {
@@ -334,21 +336,77 @@ export default function StorePublicPanel({
           </section>
         ) : (
           <div className="st-product-grid">
-            {visibleProducts.map((prod) => (
-              <StoreProductCard
-                key={prod.id}
-                product={mapProduct(prod)}
-                currency={safeCurrency}
-                locale={lang}
-                selectedVariantId={selectedVariantByItem[prod.id]}
-                saved={savedItems.has(String(prod.id))}
-                saveLabel={savedItems.has(String(prod.id)) ? copy.unsave : copy.save}
-                onToggleSaved={() => savedItems.toggle(String(prod.id))}
-                onOpen={() => setDetailProduct(prod)}
-                onAdd={() => addToCart(prod, 1)}
-                onRequestQuote={() => setRfqItem(prod)}
-              />
-            ))}
+            {visibleProducts.map((prod) => {
+              const mapped = mapProduct(prod);
+              const vars = mapped.variants ?? [];
+              const chosenVarId = selectedVariantByItem[prod.id] || vars[0]?.id;
+              const activeVar = vars.find((v) => v.id === chosenVarId) ?? vars[0] ?? null;
+              const displayPrice = activeVar ? activeVar.price : mapped.basePrice;
+              const compareAt = activeVar?.compareAtPrice ?? mapped.compareAtPrice ?? null;
+              const stock = deriveStockBadge(
+                {
+                  stockQty: activeVar ? activeVar.stockQty : mapped.effectiveStock,
+                  soldOut: mapped.soldOut,
+                  allowBackorder: mapped.allowBackorder,
+                },
+                lang,
+              );
+              const soldOut = stock.state === 'sold_out';
+              const inCartQty = cart
+                .filter((c) => c.product.id === prod.id && (c.variant?.id ?? null) === (activeVar?.id ?? null))
+                .reduce((sum, c) => sum + c.quantity, 0);
+              return (
+                <CatalogItemCard
+                  key={prod.id}
+                  name={mapped.name}
+                  description={mapped.description}
+                  imageUrl={mapped.imageUrl}
+                  meta={
+                    vars.length > 0
+                      ? lang === 'fa'
+                        ? `${formatDigits(vars.length, 'fa')} تنوع`
+                        : `${vars.length} variants`
+                      : undefined
+                  }
+                  priceLabel={formatMoney(displayPrice, { currency: safeCurrency, locale })}
+                  compareAtLabel={compareAt && compareAt > displayPrice ? formatMoney(compareAt, { currency: safeCurrency, locale }) : undefined}
+                  badge={!soldOut ? stock.label : undefined}
+                  badgeTone={stock.tone}
+                  fallbackKind="store"
+                  soldOut={soldOut}
+                  soldOutLabel={lang === 'fa' ? 'ناموجود' : 'Sold out'}
+                  priceOnRequest={mapped.priceOnRequest}
+                  priceOnRequestLabel={lang === 'fa' ? 'استعلام قیمت' : 'Price on request'}
+                  quoteLabel={t['store.request_quote']}
+                  addLabel={lang === 'fa' ? 'افزودن' : 'Add'}
+                  quantity={vars.length > 0 ? 0 : inCartQty}
+                  quantityLabel={formatDigits(inCartQty, lang)}
+                  decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+                  increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
+                  saved={savedItems.has(String(prod.id))}
+                  saveLabel={copy.save}
+                  unsaveLabel={copy.unsave}
+                  onToggleSaved={() => savedItems.toggle(String(prod.id))}
+                  onOpen={() => {
+                    setDetailQty(1);
+                    setDetailProduct(prod);
+                  }}
+                  onAdd={() => addToCart(prod, 1)}
+                  onQuantityChange={(next) => {
+                    const targetVarId = activeVar?.id ?? null;
+                    setCart((prev) => {
+                      if (next <= 0) {
+                        return prev.filter((c) => !(c.product.id === prod.id && (c.variant?.id ?? null) === targetVarId));
+                      }
+                      const idx = prev.findIndex((c) => c.product.id === prod.id && (c.variant?.id ?? null) === targetVarId);
+                      if (idx < 0) return prev;
+                      return prev.map((c, i) => (i === idx ? { ...c, quantity: next } : c));
+                    });
+                  }}
+                  onRequestQuote={() => setRfqItem(prod)}
+                />
+              );
+            })}
           </div>
         )}
       </section>
@@ -472,28 +530,146 @@ export default function StorePublicPanel({
         />
       )}
 
-      <StoreProductDetailSheet
+      <CatalogItemDrawer
         open={Boolean(detailProduct)}
-        onClose={() => setDetailProduct(null)}
-        product={detailProduct ? mapProduct(detailProduct) : null}
-        currency={safeCurrency}
-        locale={lang}
-        selectedVariantId={detailProduct ? selectedVariantByItem[detailProduct.id] : undefined}
-        onSelectVariant={(vid) => {
+        onClose={() => {
+          setDetailProduct(null);
+          setDetailQty(1);
+        }}
+        name={detailProduct ? String(detailProduct.name) : ''}
+        description={detailProduct?.description || undefined}
+        imageUrl={detailProduct?.image_url || undefined}
+        priceLabel={(() => {
+          if (!detailProduct) return '';
+          const mapped = mapProduct(detailProduct);
+          const vars = mapped.variants ?? [];
+          const chosenId = selectedVariantByItem[detailProduct.id] || vars[0]?.id;
+          const activeVar = vars.find((v) => v.id === chosenId) ?? vars[0] ?? null;
+          return formatMoney((activeVar ? activeVar.price : mapped.basePrice) * detailQty, { currency: safeCurrency, locale });
+        })()}
+        compareAtLabel={(() => {
+          if (!detailProduct) return undefined;
+          const mapped = mapProduct(detailProduct);
+          const vars = mapped.variants ?? [];
+          const chosenId = selectedVariantByItem[detailProduct.id] || vars[0]?.id;
+          const activeVar = vars.find((v) => v.id === chosenId) ?? vars[0] ?? null;
+          const base = activeVar ? activeVar.price : mapped.basePrice;
+          const cmp = activeVar?.compareAtPrice ?? mapped.compareAtPrice ?? null;
+          return cmp && cmp > base ? formatMoney(cmp * detailQty, { currency: safeCurrency, locale }) : undefined;
+        })()}
+        badge={(() => {
+          if (!detailProduct) return undefined;
+          const mapped = mapProduct(detailProduct);
+          const vars = mapped.variants ?? [];
+          const chosenId = selectedVariantByItem[detailProduct.id] || vars[0]?.id;
+          const activeVar = vars.find((v) => v.id === chosenId) ?? vars[0] ?? null;
+          const stock = deriveStockBadge(
+            {
+              stockQty: activeVar ? activeVar.stockQty : mapped.effectiveStock,
+              soldOut: mapped.soldOut,
+              allowBackorder: mapped.allowBackorder,
+            },
+            lang,
+          );
+          return stock.label;
+        })()}
+        badgeTone={(() => {
+          if (!detailProduct) return 'accent' as const;
+          const mapped = mapProduct(detailProduct);
+          const vars = mapped.variants ?? [];
+          const chosenId = selectedVariantByItem[detailProduct.id] || vars[0]?.id;
+          const activeVar = vars.find((v) => v.id === chosenId) ?? vars[0] ?? null;
+          return deriveStockBadge(
+            {
+              stockQty: activeVar ? activeVar.stockQty : mapped.effectiveStock,
+              soldOut: mapped.soldOut,
+              allowBackorder: mapped.allowBackorder,
+            },
+            lang,
+          ).tone;
+        })()}
+        attributes={detailProduct ? mapProduct(detailProduct).attributes : undefined}
+        saved={detailProduct ? savedItems.has(String(detailProduct.id)) : false}
+        saveLabel={detailProduct && savedItems.has(String(detailProduct.id)) ? copy.unsave : copy.save}
+        onToggleSaved={detailProduct ? () => savedItems.toggle(String(detailProduct.id)) : undefined}
+        skuVariantHeading={lang === 'fa' ? 'انتخاب تنوع' : 'Choose variant'}
+        skuVariants={(() => {
+          if (!detailProduct) return [];
+          const mapped = mapProduct(detailProduct);
+          return (mapped.variants ?? []).map((v) => ({
+            id: v.id,
+            label: lang === 'fa' ? v.titleFa : v.titleEn || v.titleFa,
+            priceLabel: formatMoney(v.price, { currency: safeCurrency, locale }),
+            disabled: v.stockQty <= 0 && !mapped.allowBackorder,
+          }));
+        })()}
+        selectedSkuVariantId={(() => {
+          if (!detailProduct) return undefined;
+          const mapped = mapProduct(detailProduct);
+          const vars = mapped.variants ?? [];
+          return selectedVariantByItem[detailProduct.id] || vars[0]?.id;
+        })()}
+        onSelectSkuVariant={(vid) => {
           if (detailProduct) setSelectedVariantByItem((p) => ({ ...p, [detailProduct.id]: vid }));
         }}
-        onAddToCart={(qty) => {
-          if (detailProduct) addToCart(detailProduct, qty);
+        quantity={detailQty}
+        quantityLabel={formatDigits(detailQty, lang)}
+        decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+        increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
+        onQuantityChange={setDetailQty}
+        addLabel={lang === 'fa' ? 'افزودن به سبد' : 'Add to cart'}
+        priceOnRequest={Boolean(detailProduct?.price_on_request)}
+        quoteLabel={t['store.request_quote']}
+        disabled={(() => {
+          if (!detailProduct) return true;
+          const mapped = mapProduct(detailProduct);
+          const vars = mapped.variants ?? [];
+          const chosenId = selectedVariantByItem[detailProduct.id] || vars[0]?.id;
+          const activeVar = vars.find((v) => v.id === chosenId) ?? vars[0] ?? null;
+          const stock = deriveStockBadge(
+            {
+              stockQty: activeVar ? activeVar.stockQty : mapped.effectiveStock,
+              soldOut: mapped.soldOut,
+              allowBackorder: mapped.allowBackorder,
+            },
+            lang,
+          );
+          return stock.state === 'sold_out';
+        })()}
+        onAddToCart={() => {
+          if (detailProduct) addToCart(detailProduct, detailQty);
           setDetailProduct(null);
+          setDetailQty(1);
         }}
         onRequestQuote={() => {
           if (detailProduct) setRfqItem(detailProduct);
           setDetailProduct(null);
+          setDetailQty(1);
         }}
       />
 
-      <CheckoutSheet open={checkoutOpen} onClose={() => setCheckoutOpen(false)} title={t['store.cart_title']}>
+      <CheckoutSheet
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        title={t['store.cart_title']}
+        footer={
+          cart.length > 0 ? (
+            <div className="sf-checkout-footer-bar">
+              <div className="sf-checkout-footer-total">
+                <span>{lang === 'fa' ? 'مبلغ قابل پرداخت' : 'Total'}</span>
+                <strong className="tabular">{formatMoney(Number(totals.totalAmount || 0), { currency: safeCurrency, locale })}</strong>
+              </div>
+              <Button variant="primary" type="submit" form="store-checkout-form" disabled={cart.length === 0} loading={submitting}>
+                {lang === 'fa' ? 'ثبت نهایی سفارش' : 'Place order'}
+              </Button>
+            </div>
+          ) : undefined
+        }
+      >
         <StoreCheckoutForm
+          formId="store-checkout-form"
+          hideSubmit
+          onBrowse={() => setCheckoutOpen(false)}
           lines={cart.map((c) => ({
             key: `${c.product.id}-${c.variant?.id ?? 'base'}`,
             name: String(c.product.name),

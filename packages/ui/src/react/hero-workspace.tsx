@@ -14,10 +14,17 @@ import {
   Table,
   Tabs,
   TextArea as HeroTextArea,
-  ToggleButton,
 } from '@heroui/react';
 import { buttonVariants } from '@heroui/react/button';
-import { AlertCircle, AlertTriangle, CheckCircle2, Info, Minus, Plus, X } from 'lucide-react';
+import { AlertCircle, AlertTriangle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Info, Minus, Plus, X } from 'lucide-react';
+import {
+  getCoreRowModel,
+  getFilteredRowModel,
+  getSortedRowModel,
+  useReactTable,
+  type ColumnDef,
+  type SortingState,
+} from '@tanstack/react-table';
 import { formatNumber } from '../kit/locales.js';
 import { tr, useUiLocale } from './locale.tsx';
 
@@ -576,25 +583,30 @@ export function Segmented<T extends string>({ options, value, onChange, label, b
   );
 }
 
-export function Chips<T extends string>({ options, value, onChange, label }: {
-  options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string;
+export function Chips<T extends string>({ options, value, onChange, label, className }: {
+  options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string; className?: string;
 }) {
   const locale = useUiLocale();
   return (
-    <div className="ws-chips" role="radiogroup" aria-label={label}>
-      {options.map((option) => (
-        <ToggleButton
-          key={option.value}
-          size="sm"
-          isSelected={option.value === value}
-          onChange={() => onChange(option.value)}
-        >
-          {option.icon}
-          {option.label}
-          {option.count !== undefined && <span className="chth-chip__count tabular">{formatNumber(option.count, locale)}</span>}
-        </ToggleButton>
-      ))}
-    </div>
+    <Tabs
+      selectedKey={value}
+      onSelectionChange={(key) => onChange(String(key) as T)}
+      className={cx('ws-hero-tabs ws-hero-tabs--filter', className)}
+      aria-label={label}
+    >
+      <Tabs.ListContainer>
+        <Tabs.List aria-label={label}>
+          {options.map((option) => (
+            <Tabs.Tab key={option.value} id={option.value}>
+              {option.icon}
+              {option.label}
+              {option.count !== undefined && <span className="chth-chip__count tabular">{formatNumber(option.count, locale)}</span>}
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+      </Tabs.ListContainer>
+    </Tabs>
   );
 }
 
@@ -603,19 +615,24 @@ export function WorkspaceTabs<T extends string>({
   value,
   onChange,
   tabs,
+  className,
 }: {
   label: string;
   value: T;
   onChange: (value: T) => void;
-  tabs: { id: T; label: React.ReactNode }[];
+  tabs: { id: T; label: React.ReactNode; count?: number; icon?: React.ReactNode }[];
+  className?: string;
 }) {
+  const locale = useUiLocale();
   return (
-    <Tabs selectedKey={value} onSelectionChange={(key) => onChange(String(key) as T)} className="ws-hero-tabs" aria-label={label}>
+    <Tabs selectedKey={value} onSelectionChange={(key) => onChange(String(key) as T)} className={cx('ws-hero-tabs', className)} aria-label={label}>
       <Tabs.ListContainer>
         <Tabs.List aria-label={label}>
           {tabs.map((tab) => (
             <Tabs.Tab key={tab.id} id={tab.id}>
+              {tab.icon}
               {tab.label}
+              {tab.count !== undefined && <span className="chth-chip__count tabular">{formatNumber(tab.count, locale)}</span>}
               <Tabs.Indicator />
             </Tabs.Tab>
           ))}
@@ -646,8 +663,8 @@ export function ChthIdGate({
   className?: string;
 }) {
   return (
-    <div className={cx('chth-id-gate', className)}>
-      <Card title={title} description={description}>
+    <section className={cx('chth-id-gate', className)}>
+      <Card className="chth-id-gate__card" title={title} description={description}>
         <div className="chth-id-gate__actions">
           {onSignIn ? (
             <Button variant="primary" tone="accent" onClick={onSignIn}>
@@ -665,7 +682,7 @@ export function ChthIdGate({
           )}
         </div>
       </Card>
-    </div>
+    </section>
   );
 }
 
@@ -673,38 +690,182 @@ export interface Column<T> {
   key: string;
   header: React.ReactNode;
   align?: 'left' | 'right' | 'center';
+  numeric?: boolean;
+  sortable?: boolean;
+  sortValue?: (row: T) => string | number;
   render: (row: T) => React.ReactNode;
 }
 
-export function DataTable<T>({ columns, rows, rowKey, caption, maxHeight, empty, note }: {
-  columns: Column<T>[]; rows: T[]; rowKey: (row: T) => string; caption?: string; maxHeight?: number; empty?: React.ReactNode; note?: React.ReactNode;
+export function DataTable<T>({
+  columns,
+  rows,
+  rowKey,
+  caption,
+  maxHeight,
+  empty,
+  noResults,
+  note,
+  loading,
+  error,
+  stickyHeader,
+  filterable,
+  filterPlaceholder,
+  filterText,
+}: {
+  columns: Column<T>[];
+  rows: T[];
+  rowKey: (row: T) => string;
+  caption?: string;
+  maxHeight?: number;
+  empty?: React.ReactNode;
+  noResults?: React.ReactNode;
+  note?: React.ReactNode;
+  loading?: boolean;
+  error?: React.ReactNode;
+  stickyHeader?: boolean;
+  filterable?: boolean;
+  filterPlaceholder?: string;
+  filterText?: (row: T) => string;
 }) {
+  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [globalFilter, setGlobalFilter] = React.useState('');
+
+  const columnDefs = React.useMemo<ColumnDef<T>[]>(
+    () =>
+      columns.map((col) => ({
+        id: col.key,
+        accessorFn: (row) => (col.sortValue ? col.sortValue(row) : undefined),
+        header: () => col.header,
+        enableSorting: Boolean(col.sortable),
+        cell: (info) => col.render(info.row.original),
+        meta: col,
+      })),
+    [columns],
+  );
+
+  const table = useReactTable({
+    data: rows,
+    columns: columnDefs,
+    getRowId: (row) => rowKey(row),
+    state: { sorting, globalFilter },
+    onSortingChange: setSorting,
+    onGlobalFilterChange: setGlobalFilter,
+    globalFilterFn: (row, _columnId, value) => {
+      const q = String(value || '').trim().toLowerCase();
+      if (!q) return true;
+      const orig = row.original;
+      if (filterText) return filterText(orig).toLowerCase().includes(q);
+      return JSON.stringify(orig).toLowerCase().includes(q);
+    },
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    getFilteredRowModel: getFilteredRowModel(),
+  });
+
+  if (error) return <Notice tone="danger">{error}</Notice>;
+  if (loading) {
+    return (
+      <div className="ws-table-loading" role="status" aria-live="polite">
+        <div className="ws-skel" />
+        <div className="ws-skel" />
+        <div className="ws-skel" />
+      </div>
+    );
+  }
   if (rows.length === 0 && empty) return <>{empty}</>;
+
+  const renderedRows = table.getRowModel().rows;
+  const effectiveSticky = Boolean(stickyHeader || maxHeight);
+
   return (
-    <>
-      <Table className="ws-table-wrap" style={maxHeight ? ({ '--max-h': `${maxHeight}px` } as React.CSSProperties) : undefined}>
-        <Table.ScrollContainer>
-          <Table.Content aria-label={caption || 'Table'}>
-            <Table.Header>
-              {columns.map((column, index) => (
-                <Table.Column key={column.key} isRowHeader={index === 0} data-align={column.align}>
-                  {column.header}
-                </Table.Column>
-              ))}
-            </Table.Header>
-            <Table.Body>
-              {rows.map((row) => (
-                <Table.Row key={rowKey(row)} id={rowKey(row)}>
-                  {columns.map((column) => (
-                    <Table.Cell key={column.key} data-align={column.align}>{column.render(row)}</Table.Cell>
-                  ))}
-                </Table.Row>
-              ))}
-            </Table.Body>
-          </Table.Content>
-        </Table.ScrollContainer>
-      </Table>
+    <div className="ws-table-outer">
+      {filterable && (
+        <div className="ws-table-filter">
+          <HeroInput
+            type="search"
+            aria-label={filterPlaceholder || tr('Search')}
+            placeholder={filterPlaceholder || tr('Search')}
+            value={globalFilter}
+            onChange={(e) => setGlobalFilter(e.target.value)}
+          />
+        </div>
+      )}
+      {renderedRows.length === 0 ? (
+        <>{noResults ?? empty ?? <p className="ws-hint">{tr('No results found.')}</p>}</>
+      ) : (
+        <Table
+          className={cx('ws-table-wrap', effectiveSticky && 'ws-table-wrap--sticky')}
+          style={maxHeight ? ({ '--max-h': `${maxHeight}px` } as React.CSSProperties) : undefined}
+        >
+          <Table.ScrollContainer>
+            <Table.Content
+              aria-label={caption || 'Table'}
+              sortDescriptor={
+                sorting[0]
+                  ? { column: sorting[0].id, direction: sorting[0].desc ? 'descending' : 'ascending' }
+                  : undefined
+              }
+            >
+              <Table.Header>
+                {table.getHeaderGroups()[0]?.headers.map((header, index) => {
+                  const col = columns[index]!;
+                  const dir = header.column.getIsSorted();
+                  const align = col.align ?? (col.numeric ? 'right' : undefined);
+                  return (
+                    <Table.Column
+                      key={col.key}
+                      id={col.key}
+                      isRowHeader={index === 0}
+                      allowsSorting={Boolean(col.sortable)}
+                      data-align={align}
+                      data-numeric={col.numeric ? 'true' : undefined}
+                    >
+                      {col.sortable ? (
+                        <button
+                          type="button"
+                          className="ws-table-sort-btn"
+                          data-sort={dir || undefined}
+                          onClick={header.column.getToggleSortingHandler()}
+                        >
+                          <span>{col.header}</span>
+                          {dir === 'asc' ? (
+                            <ArrowUp width={14} height={14} aria-hidden="true" />
+                          ) : dir === 'desc' ? (
+                            <ArrowDown width={14} height={14} aria-hidden="true" />
+                          ) : (
+                            <ArrowUpDown width={14} height={14} aria-hidden="true" style={{ opacity: 0.45 }} />
+                          )}
+                        </button>
+                      ) : (
+                        col.header
+                      )}
+                    </Table.Column>
+                  );
+                })}
+              </Table.Header>
+              <Table.Body>
+                {renderedRows.map((row) => (
+                  <Table.Row key={row.id} id={row.id}>
+                    {columns.map((column) => {
+                      const align = column.align ?? (column.numeric ? 'right' : undefined);
+                      return (
+                        <Table.Cell
+                          key={column.key}
+                          data-align={align}
+                          className={column.numeric ? 'tabular' : undefined}
+                        >
+                          {column.render(row.original)}
+                        </Table.Cell>
+                      );
+                    })}
+                  </Table.Row>
+                ))}
+              </Table.Body>
+            </Table.Content>
+          </Table.ScrollContainer>
+        </Table>
+      )}
       {note && <div className="ws-table-note">{note}</div>}
-    </>
+    </div>
   );
 }

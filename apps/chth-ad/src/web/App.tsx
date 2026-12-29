@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  AdVerticalIcon,
   Badge,
   Button,
   Card,
@@ -7,14 +8,23 @@ import {
   ChthFooter,
   ChthIdGate,
   ChthNavbar,
+  DataTable,
   EmptyState,
   Field,
   Input,
+  LandingCard,
+  LandingCardGrid,
+  LandingCheckIcon,
+  LandingCodeBlock,
+  LandingHeroSection,
+  LandingPreviewWindow,
+  LandingTabbedDemo,
   LocaleProvider,
   MarketingShell,
+  ChthSelect,
   Notice,
-  Segmented,
-  Select,
+  Stat,
+  StatGrid,
   WorkspaceShell,
   formatNumber,
   toast,
@@ -24,7 +34,6 @@ import {
 import { BarChart3, Megaphone, Wallet } from 'lucide-react';
 import { applyTheme, readTheme } from './theme.ts';
 import { AD_STRINGS } from './i18n.ts';
-import { AdVerticalIcon } from './AdGraphics.tsx';
 
 type AdSlotKey = 'cafe' | 'gym' | 'salon' | 'retail';
 
@@ -95,15 +104,6 @@ const DEMO_SLOTS: Record<
 
 const BID_OPTIONS = [45, 65, 90, 120] as const;
 
-function CheckIcon() {
-  return (
-    <svg className="ld-check-ico" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-      <circle cx="10" cy="10" r="8.5" stroke="currentColor" strokeWidth="1.5" />
-      <path d="m6.5 10.2 2.3 2.3 4.8-5" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 function AdAppShell() {
   const { locale } = useLocale();
   const t = useTranslator(AD_STRINGS);
@@ -117,7 +117,6 @@ function AdAppShell() {
   const [simLog, setSimLog] = useState('');
   const [simNoticeTone, setSimNoticeTone] = useState<'success' | 'warning'>('success');
   const [codeTab, setCodeTab] = useState<'serve' | 'click' | 'widget'>('serve');
-  const [copied, setCopied] = useState(false);
 
   const [tab, setTab] = useState<'campaigns' | 'wallet' | 'analytics'>('campaigns');
   const [theme, setTheme] = useState<'light' | 'dark'>(readTheme);
@@ -178,17 +177,9 @@ function AdAppShell() {
         ? `// Verify HMAC signature & atomic single-use KV lock\nif (await kv.get(\`clk:\${token}\`)) return redirect(ad.destination, 302);\nawait kv.put(\`clk:\${token}\`, "1", { expirationTtl: 86400 });`
         : `<B2BAdSlot\n  vertical="${demo.vertical}"\n  city="${demo.city}"\n  surface="/admin"\n/>`;
 
-  const copySnippet = () => {
-    if (typeof navigator !== 'undefined' && navigator.clipboard) {
-      void navigator.clipboard.writeText(plainSnippet).catch(() => {});
-    }
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
-  };
-
   return (
     <div className="chth-shell-page" data-chth-product="ad">
-      {!path.startsWith('/dashboard') && (
+      {!(path.startsWith('/dashboard') && !unauth) && (
       <ChthNavbar
         product="ad"
         overlay={!path.startsWith('/dashboard')}
@@ -202,19 +193,11 @@ function AdAppShell() {
       <main style={{ flex: 1 }} key={locale}>
         {!path.startsWith('/dashboard') ? (
           <MarketingShell product="ad">
-            {/* Neon Control Room Hero */}
-            <section className="ld-hero">
-              <div className="ld-hero__wash" aria-hidden="true" />
-              <div className="chth-wrap ld-hero__inner">
-                <h1 className="ld-hero__title">
-                  <span className="ld-hero__line1">{t('Reach real owners.')}</span>
-                  <span className="ld-hero__line2">{t('Keep tools free.')}</span>
-                </h1>
-
-                <p className="ld-hero__lede">
-                  {t('One quiet native partner card inside tenant /admin dashboards—never on customer menus or /desk counters. Your sponsorships directly fund free Business OS hosting on chth.xyz.')}
-                </p>
-
+            <LandingHeroSection
+              line1={t('Reach real owners.')}
+              line2={t('Keep tools free.')}
+              lede={t('One quiet native partner card inside tenant /admin dashboards—never on customer menus or /desk counters. Your sponsorships directly fund free Business OS hosting on chth.xyz.')}
+              control={
                 <div className="ld-console-bar">
                   <code className="ld-console-code" dir="ltr">
                     GET /serve?vertical={demo.vertical}&amp;city={demo.city}
@@ -223,201 +206,178 @@ function AdAppShell() {
                     {t('Open advertiser console')}
                   </button>
                 </div>
-
-                <div className="ld-hero__actions">
+              }
+              actions={
+                <>
                   <a className="ld-ghost-btn" href="#studio">
                     {t('Inspect live auction')}
                   </a>
                   <span className="ld-tag">{t('Verified first clicks only')}</span>
-                </div>
-              </div>
-            </section>
+                </>
+              }
+              logoStrip={
+                <>
+                  <a href="https://chth.xyz" target="_blank" rel="noreferrer">chth.xyz</a>
+                  <a href="https://chth.xyz/id" target="_blank" rel="noreferrer">chth.xyz/id</a>
+                  <span>HMAC-SHA256</span>
+                  <span>Single-Use KV</span>
+                  <span>Zero Cookie Tracking</span>
+                </>
+              }
+            />
 
-            {/* Grayscale Ecosystem & Guarantees Strip */}
-            <div className="ld-logo-strip">
-              <div className="chth-wrap ld-logo-strip__row" dir="ltr">
-                <a href="https://chth.xyz" target="_blank" rel="noreferrer">chth.xyz</a>
-                <a href="https://chth.xyz/id" target="_blank" rel="noreferrer">chth.xyz/id</a>
-                <span>HMAC-SHA256</span>
-                <span>Single-Use KV</span>
-                <span>Zero Cookie Tracking</span>
-              </div>
-            </div>
+            <LandingTabbedDemo
+              id="studio"
+              ariaLabel={t('Target node')}
+              tabs={(['cafe', 'gym', 'salon', 'retail'] as const).map((key) => ({
+                id: key,
+                label: t(DEMO_SLOTS[key].shortLabel),
+              }))}
+              activeTab={slotKey}
+              onTabChange={selectDemoSlot}
+              copy={
+                <>
+                  <h2 className="ld-heading">{t('Verify every click at the edge.')}</h2>
+                  <p className="ld-body-muted">
+                    {t('Place one unobtrusive supplier card inside owner /admin dashboards—never on public menus or daily counters.')}
+                  </p>
 
-            {/* Tabbed 2-Column Live Placement & Auction Studio */}
-            <section className="ld-section" id="studio">
-              <div className="chth-wrap">
-                <div className="ld-tabs-wrap">
-                  <div className="seg-scroll">
-                    <div className="ld-tabs" role="tablist" aria-label={t('Target node')}>
-                      {(['cafe', 'gym', 'salon', 'retail'] as const).map((key) => {
-                        const active = slotKey === key;
+                  <ul className="ld-checklist">
+                    <li>
+                      <LandingCheckIcon />
+                      <span>{t('Matched strictly by vertical and city without cookies')}</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>{t('Live CPC auction with capped daily wallet spend')}</span>
+                    </li>
+                    <li>
+                      <LandingCheckIcon />
+                      <span>{t('Single-use KV lock blocks replays at $0 cost')}</span>
+                    </li>
+                  </ul>
+
+                  <div className="ld-subcard">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                      <strong>{t('Live auction simulator')}</strong>
+                      <span className="tabular" style={{ fontFamily: 'var(--mono)', color: 'var(--chth-product-accent)' }} dir="ltr">
+                        {t('Simulated wallet')}: ${formatNumber(Number((walletCents / 100).toFixed(2)), locale)}
+                      </span>
+                    </div>
+
+                    <div className="bid-group">
+                      {BID_OPTIONS.map((cents) => {
+                        const active = bidCents === cents;
                         return (
                           <button
-                            key={key}
+                            key={cents}
                             type="button"
-                            role="tab"
-                            aria-selected={active}
-                            className={`ld-tab ${active ? 'ld-tab--active' : ''}`}
-                            onClick={() => selectDemoSlot(key)}
+                            className={`bid-btn ${active ? 'bid-btn--active' : ''}`}
+                            onClick={() => setBidCents(cents)}
+                            dir="ltr"
                           >
-                            {active && <span className="ld-tab__dot" aria-hidden="true" />}
-                            <span>{t(DEMO_SLOTS[key].shortLabel)}</span>
+                            ${(cents / 100).toFixed(2)}
                           </button>
                         );
                       })}
                     </div>
-                  </div>
-                </div>
 
-                <div className="ld-split">
-                  <div className="ld-split__copy">
-                    <h2 className="ld-heading">{t('Verify every click at the edge.')}</h2>
-                    <p className="ld-body-muted">
-                      {t('Place one unobtrusive supplier card inside owner /admin dashboards—never on public menus or daily counters.')}
-                    </p>
-
-                    <ul className="ld-checklist">
-                      <li>
-                        <CheckIcon />
-                        <span>{t('Matched strictly by vertical and city without cookies')}</span>
-                      </li>
-                      <li>
-                        <CheckIcon />
-                        <span>{t('Live CPC auction with capped daily wallet spend')}</span>
-                      </li>
-                      <li>
-                        <CheckIcon />
-                        <span>{t('Single-use KV lock blocks replays at $0 cost')}</span>
-                      </li>
-                    </ul>
-
-                    <div className="ld-subcard">
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.875rem' }}>
-                        <strong>{t('Live auction simulator')}</strong>
-                        <span className="tabular" style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)' }} dir="ltr">
-                          {t('Simulated wallet')}: ${formatNumber(Number((walletCents / 100).toFixed(2)), locale)}
-                        </span>
-                      </div>
-
-                      <div className="bid-group">
-                        {BID_OPTIONS.map((cents) => {
-                          const active = bidCents === cents;
-                          return (
-                            <button
-                              key={cents}
-                              type="button"
-                              className={`bid-btn ${active ? 'bid-btn--active' : ''}`}
-                              onClick={() => setBidCents(cents)}
-                              dir="ltr"
-                            >
-                              ${(cents / 100).toFixed(2)}
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      <div className="ad-cta-row">
-                        <Button
-                          variant="primary"
-                          tone="accent"
-                          size="sm"
-                          onClick={() => {
-                            if (simSpent) {
-                              setSimNoticeTone('warning');
-                              setSimLog(t('BLOCKED duplicate replay on {token} ($0 billed).', { token: simToken }));
-                            } else {
-                              setSimSpent(true);
-                              setWalletCents((w) => Math.max(0, w - bidCents));
-                              setSimNoticeTone('success');
-                              setSimLog(t('VALID first click verified & billed ${amount}.', { amount: bidFormatted }));
-                            }
-                          }}
-                        >
-                          {t('Simulate 1st click')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          tone="neutral"
-                          size="sm"
-                          onClick={() => {
+                    <div className="ad-cta-row">
+                      <Button
+                        variant="primary"
+                        tone="accent"
+                        size="sm"
+                        onClick={() => {
+                          if (simSpent) {
                             setSimNoticeTone('warning');
                             setSimLog(t('BLOCKED duplicate replay on {token} ($0 billed).', { token: simToken }));
-                          }}
-                        >
-                          {t('Replay token')}
-                        </Button>
-                        <Button
-                          variant="outline"
-                          tone="neutral"
-                          size="sm"
-                          onClick={() => {
-                            setSimNoticeTone('warning');
-                            setSimLog(t('BLOCKED bot User-Agent on {token} ($0 billed).', { token: simToken }));
-                          }}
-                        >
-                          {t('Simulate bot')}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            setSimToken(`clk_${Math.random().toString(16).slice(2, 10)}`);
-                            setSimSpent(false);
-                            setSimLog('');
-                          }}
-                        >
-                          {t('Reset token')}
-                        </Button>
-                      </div>
-
-                      {simLog && <Notice tone={simNoticeTone}>{simLog}</Notice>}
+                          } else {
+                            setSimSpent(true);
+                            setWalletCents((w) => Math.max(0, w - bidCents));
+                            setSimNoticeTone('success');
+                            setSimLog(t('VALID first click verified & billed ${amount}.', { amount: bidFormatted }));
+                          }
+                        }}
+                      >
+                        {t('Simulate 1st click')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        tone="neutral"
+                        size="sm"
+                        onClick={() => {
+                          setSimNoticeTone('warning');
+                          setSimLog(t('BLOCKED duplicate replay on {token} ($0 billed).', { token: simToken }));
+                        }}
+                      >
+                        {t('Replay token')}
+                      </Button>
+                      <Button
+                        variant="outline"
+                        tone="neutral"
+                        size="sm"
+                        onClick={() => {
+                          setSimNoticeTone('warning');
+                          setSimLog(t('BLOCKED bot User-Agent on {token} ($0 billed).', { token: simToken }));
+                        }}
+                      >
+                        {t('Simulate bot')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setSimToken(`clk_${Math.random().toString(16).slice(2, 10)}`);
+                          setSimSpent(false);
+                          setSimLog('');
+                        }}
+                      >
+                        {t('Reset token')}
+                      </Button>
                     </div>
+
+                    {simLog && <Notice tone={simNoticeTone}>{simLog}</Notice>}
                   </div>
-
-                  {/* Pure White Tenant /admin Screenshot Panel contrasting Midnight Ink */}
-                  <figure className="ld-white-panel" aria-label={t('Tenant /admin preview')}>
-                    <div className="ld-wp-head">
-                      <div className="ld-wp-domain">
-                        <span className="ld-wp-live" aria-hidden="true" />
-                        <span dir="ltr">{demo.adminHost}</span>
-                      </div>
-                      <span className="ld-wp-badge" dir="ltr">{demo.city}</span>
+                </>
+              }
+              preview={
+                <LandingPreviewWindow
+                  ariaLabel={t('Tenant /admin preview')}
+                  domain={demo.adminHost}
+                  badge={demo.city}
+                >
+                  <div key={slotKey} className="ad-step-enter" style={{ display: 'grid', gap: '0.65rem' }}>
+                    <div className="ld-wp-row">
+                      <span>{t('Daily revenue')}</span>
+                      <strong className="tabular" style={{ fontFamily: 'var(--mono)' }} dir="ltr">
+                        {demo.rev}
+                      </strong>
+                    </div>
+                    <div className="ld-wp-row">
+                      <span>{t('Low stock alert')}</span>
+                      <span style={{ fontFamily: 'var(--mono)' }} dir="ltr">{demo.stockAlert}</span>
                     </div>
 
-                    <div key={slotKey} className="ad-step-enter" style={{ display: 'grid', gap: '0.65rem' }}>
-                      <div className="ld-wp-row">
-                        <span>{t('Daily revenue')}</span>
-                        <strong className="tabular" style={{ fontFamily: 'var(--mono)', color: '#0e0e0e' }} dir="ltr">
-                          {demo.rev}
-                        </strong>
-                      </div>
-                      <div className="ld-wp-row">
-                        <span>{t('Low stock alert')}</span>
-                        <span style={{ fontFamily: 'var(--mono)' }} dir="ltr">{demo.stockAlert}</span>
-                      </div>
-
-                      <div className="ld-wp-partner">
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
-                          <span style={{ color: 'var(--chth-product-accent)', fontWeight: 600 }}>{t('Sponsored Partner')}</span>
-                          <span className="tabular" style={{ fontFamily: 'var(--mono)', color: '#58595b' }} dir="ltr">
-                            ${bidFormatted} CPC
-                          </span>
-                        </div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                          <AdVerticalIcon vertical={demo.vertical} />
-                          <strong style={{ fontSize: '0.9375rem', color: '#0e0e0e' }}>{t(demo.headline)}</strong>
-                        </div>
-                        <span style={{ fontSize: '0.8125rem', color: '#414042' }}>{t(demo.bodyKey)}</span>
-                        <span style={{ fontFamily: 'var(--mono)', fontSize: '0.75rem', color: '#58595b' }} dir="ltr">
-                          {demo.domain} · /track/click/{simToken}
+                    <div className="ld-wp-partner">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem' }}>
+                        <span style={{ color: 'var(--chth-product-accent)', fontWeight: 600 }}>{t('Sponsored Partner')}</span>
+                        <span className="tabular ld-wp-partner-note" style={{ fontFamily: 'var(--mono)' }} dir="ltr">
+                          ${bidFormatted} CPC
                         </span>
                       </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                        <AdVerticalIcon vertical={demo.vertical} />
+                        <strong style={{ fontSize: '0.9375rem' }}>{t(demo.headline)}</strong>
+                      </div>
+                      <span className="ld-wp-partner-note">{t(demo.bodyKey)}</span>
+                      <span className="ld-wp-partner-note" style={{ fontFamily: 'var(--mono)', fontSize: '0.75rem', overflowWrap: 'anywhere' }} dir="ltr">
+                        {demo.domain} · /track/click/{simToken}
+                      </span>
                     </div>
-                  </figure>
-                </div>
-              </div>
-            </section>
+                  </div>
+                </LandingPreviewWindow>
+              }
+            />
 
             {/* 2-Column Code Integration + Fraud Protection */}
             <section className="ld-section" id="how">
@@ -431,15 +391,15 @@ function AdAppShell() {
 
                     <ul className="ld-checklist">
                       <li>
-                        <CheckIcon />
+                        <LandingCheckIcon />
                         <span>{t('HMAC-SHA256 signed payload bound to tenant + campaign + expiry')}</span>
                       </li>
                       <li>
-                        <CheckIcon />
+                        <LandingCheckIcon />
                         <span>{t('Bot User-Agent & velocity signal check before billing')}</span>
                       </li>
                       <li>
-                        <CheckIcon />
+                        <LandingCheckIcon />
                         <span>{t('Single-use KV lock rejects duplicate replays at $0 cost')}</span>
                       </li>
                     </ul>
@@ -464,69 +424,48 @@ function AdAppShell() {
                     </div>
                   </div>
 
-                  {/* Dark Carbon Code Snippet Block */}
-                  <div className="ld-code-panel">
-                    <div className="ld-code-bar">
-                      <div className="ld-code-tabs" role="tablist">
-                        {([
-                          ['serve', 'GET /serve'],
-                          ['click', 'track/click'],
-                          ['widget', 'B2BAdSlot.tsx'],
-                        ] as const).map(([key, label]) => (
-                          <button
-                            key={key}
-                            type="button"
-                            role="tab"
-                            aria-selected={codeTab === key}
-                            className={`ld-code-tab ${codeTab === key ? 'ld-code-tab--active' : ''}`}
-                            onClick={() => setCodeTab(key)}
-                          >
-                            {label}
-                          </button>
-                        ))}
-                      </div>
-                      <button type="button" className="ld-copy-btn" onClick={copySnippet}>
-                        {copied ? t('Copied') : t('Copy')}
-                      </button>
-                    </div>
-
+                  <LandingCodeBlock
+                    ariaLabel={t('Ship in three calls.')}
+                    tabs={[
+                      { id: 'serve', label: 'GET /serve' },
+                      { id: 'click', label: 'track/click' },
+                      { id: 'widget', label: 'B2BAdSlot.tsx' },
+                    ]}
+                    activeTab={codeTab}
+                    onTabChange={setCodeTab}
+                    copyText={plainSnippet}
+                    copyLabel={t('Copy')}
+                    copiedLabel={t('Copied')}
+                  >
                     {codeTab === 'serve' && (
-                      <pre className="ld-code-pre">
-                        <code>
-                          <span className="tok-cm">{'// Zero customer tracking edge auction\n'}</span>
-                          <span className="tok-kw">const</span> res = <span className="tok-kw">await</span> fetch(
-                          {'\n  '}<span className="tok-str">{"`https://ad.chth.xyz/serve?vertical="}{demo.vertical}&amp;city={demo.city}{"`"}</span>
-                          {'\n'});
-                          {'\n'}<span className="tok-kw">const</span> {'{ filled, ad }'} = <span className="tok-kw">await</span> res.json();
-                        </code>
-                      </pre>
+                      <>
+                        <span className="tok-cm">{'// Zero customer tracking edge auction\n'}</span>
+                        <span className="tok-kw">const</span> res = <span className="tok-kw">await</span> fetch(
+                        {'\n  '}<span className="tok-str">{"`https://ad.chth.xyz/serve?vertical="}{demo.vertical}&amp;city={demo.city}{"`"}</span>
+                        {'\n'});
+                        {'\n'}<span className="tok-kw">const</span> {'{ filled, ad }'} = <span className="tok-kw">await</span> res.json();
+                      </>
                     )}
-
                     {codeTab === 'click' && (
-                      <pre className="ld-code-pre">
-                        <code>
-                          <span className="tok-cm">{'// Single-use KV lock blocks replays at $0\n'}</span>
-                          <span className="tok-kw">if</span> (<span className="tok-kw">await</span> kv.get(<span className="tok-str">{'`clk:${token}`'}</span>)) {'{\n  '}
-                          <span className="tok-kw">return</span> redirect(ad.destination, <span className="tok-lit">302</span>);
-                          {'\n}'}
-                          {'\n'}<span className="tok-kw">await</span> kv.put(<span className="tok-str">{'`clk:${token}`'}</span>, <span className="tok-str">"1"</span>);
-                        </code>
-                      </pre>
+                      <>
+                        <span className="tok-cm">{'// Single-use KV lock blocks replays at $0\n'}</span>
+                        <span className="tok-kw">if</span> (<span className="tok-kw">await</span> kv.get(<span className="tok-str">{'`clk:${token}`'}</span>)) {'{\n  '}
+                        <span className="tok-kw">return</span> redirect(ad.destination, <span className="tok-lit">302</span>);
+                        {'\n}'}
+                        {'\n'}<span className="tok-kw">await</span> kv.put(<span className="tok-str">{'`clk:${token}`'}</span>, <span className="tok-str">"1"</span>);
+                      </>
                     )}
-
                     {codeTab === 'widget' && (
-                      <pre className="ld-code-pre">
-                        <code>
-                          <span className="tok-cm">{'// Renders strictly on owner /admin route\n'}</span>
-                          &lt;<span className="tok-kw">B2BAdSlot</span>
-                          {'\n  '}vertical=<span className="tok-str">"{demo.vertical}"</span>
-                          {'\n  '}city=<span className="tok-str">"{demo.city}"</span>
-                          {'\n  '}surface=<span className="tok-str">"/admin"</span>
-                          {'\n'}/&gt;
-                        </code>
-                      </pre>
+                      <>
+                        <span className="tok-cm">{'// Renders strictly on owner /admin route\n'}</span>
+                        &lt;<span className="tok-kw">B2BAdSlot</span>
+                        {'\n  '}vertical=<span className="tok-str">"{demo.vertical}"</span>
+                        {'\n  '}city=<span className="tok-str">"{demo.city}"</span>
+                        {'\n  '}surface=<span className="tok-str">"/admin"</span>
+                        {'\n'}/&gt;
+                      </>
                     )}
-                  </div>
+                  </LandingCodeBlock>
                 </div>
               </div>
             </section>
@@ -542,57 +481,57 @@ function AdAppShell() {
                     </p>
                   </div>
 
-                  <div className="ld-card-grid">
-                    <div className="ld-card" style={{ cursor: 'default' }}>
+                  <LandingCardGrid>
+                    <LandingCard>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <code dir="ltr" style={{ fontFamily: 'var(--mono)', fontSize: '0.875rem' }}>/</code>
                         <span className="ld-tag">{t('No ads')}</span>
                       </div>
                       <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('Customer storefront')}</strong>
                       <p className="ad-tile__desc">{t('Customer storefront, QR menus & booking flows')}</p>
-                    </div>
+                    </LandingCard>
 
-                    <div className="ld-card" style={{ cursor: 'default' }}>
+                    <LandingCard>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <code dir="ltr" style={{ fontFamily: 'var(--mono)', fontSize: '0.875rem' }}>/desk</code>
                         <span className="ld-tag">{t('No ads')}</span>
                       </div>
                       <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('Daily POS & KDS desk')}</strong>
                       <p className="ad-tile__desc">{t('Daily POS desk & kitchen tickets')}</p>
-                    </div>
+                    </LandingCard>
 
-                    <div className="ld-card ld-card--selected" style={{ cursor: 'default' }}>
+                    <LandingCard selected>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <code dir="ltr" style={{ fontFamily: 'var(--mono)', fontSize: '0.875rem', color: 'var(--accent-ink)' }}>/admin</code>
+                        <code dir="ltr" style={{ fontFamily: 'var(--mono)', fontSize: '0.875rem', color: 'var(--chth-product-accent)' }}>/admin</code>
                         <span className="ld-tag">{t('1 native slot')}</span>
                       </div>
                       <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('Owner back-office')}</strong>
                       <p className="ad-tile__desc">{t('Back-office ledger, inventory & payroll')}</p>
-                    </div>
-                  </div>
+                    </LandingCard>
+                  </LandingCardGrid>
                 </div>
 
                 <div style={{ display: 'grid', gap: '1.75rem' }}>
                   <h2 className="ld-heading">{t('Integrate across the CHTH platform')}</h2>
-                  <div className="ld-card-grid">
-                    <a href="https://chth.xyz" target="_blank" rel="noreferrer" className="ld-card">
-                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">chth.xyz</span>
+                  <LandingCardGrid>
+                    <LandingCard as="a" href="https://chth.xyz" target="_blank" rel="noreferrer">
+                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--chth-product-accent)', fontSize: '0.875rem' }} dir="ltr">chth.xyz</span>
                       <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH Business OS')}</strong>
                       <p className="ad-tile__desc">{t('Deploy all six free modules on Cloudflare Workers.')}</p>
-                    </a>
+                    </LandingCard>
 
-                    <a href="https://chth.wtf/docs" target="_blank" rel="noreferrer" className="ld-card">
-                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">chth.wtf/docs</span>
+                    <LandingCard as="a" href="https://chth.wtf/docs" target="_blank" rel="noreferrer">
+                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--chth-product-accent)', fontSize: '0.875rem' }} dir="ltr">chth.wtf/docs</span>
                       <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH Docs')}</strong>
                       <p className="ad-tile__desc">{t('Architecture guides and ethical ad documentation.')}</p>
-                    </a>
+                    </LandingCard>
 
-                    <a href="https://chth.xyz/id" target="_blank" rel="noreferrer" className="ld-card">
-                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--accent-ink)', fontSize: '0.875rem' }} dir="ltr">chth.xyz/id</span>
+                    <LandingCard as="a" href="https://chth.xyz/id" target="_blank" rel="noreferrer">
+                      <span style={{ fontFamily: 'var(--mono)', color: 'var(--chth-product-accent)', fontSize: '0.875rem' }} dir="ltr">chth.xyz/id</span>
                       <strong style={{ fontSize: '1.125rem', fontWeight: 500 }}>{t('CHTH ID PKCE')}</strong>
                       <p className="ad-tile__desc">{t('Zero-tracker OAuth & Telegram identity service.')}</p>
-                    </a>
-                  </div>
+                    </LandingCard>
+                  </LandingCardGrid>
                 </div>
               </div>
             </section>
@@ -609,6 +548,7 @@ function AdAppShell() {
         ) : (
           <WorkspaceShell
             kind={t('Advertiser Console')}
+            product="ad"
             businessName={me?.advertiser?.company_name || 'CHTH Ads'}
             nav={[
               { id: 'campaigns', label: t('Campaigns'), icon: Megaphone },
@@ -623,24 +563,19 @@ function AdAppShell() {
               applyTheme(next);
               setTheme(next);
             }}
+            onSignOut={() => {
+              void fetch('/api/auth/logout', { method: 'POST' }).then(() => {
+                setMe(null);
+                setUnauth(true);
+                navigate('/');
+              });
+            }}
           >
           <div className="chth-wrap" style={{ paddingBlock: 'clamp(1.5rem, 4vw, 2.5rem)', display: 'grid', gap: '1.25rem' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div>
                 <span className="ad-kicker">{me?.advertiser?.company_name || 'CHTH.ad'}</span>
                 <h1 className="ad-display" style={{ margin: '6px 0 0', fontSize: 'var(--chth-type-2xl)' }}>{t('Advertiser Console')}</h1>
-              </div>
-              <div className="seg-scroll">
-                <Segmented
-                  label={t('Advertiser Console')}
-                  value={tab}
-                  options={[
-                    { value: 'campaigns', label: t('Campaigns') },
-                    { value: 'wallet', label: t('Wallet') },
-                    { value: 'analytics', label: t('Analytics') },
-                  ]}
-                  onChange={(v) => setTab(v as 'campaigns' | 'wallet' | 'analytics')}
-                />
               </div>
             </div>
 
@@ -692,13 +627,20 @@ function AdAppShell() {
                     </Field>
                     <Field label="Vertical">
                       {(id, describedBy) => (
-                        <Select id={id} aria-describedby={describedBy} name="c_vert" value={form.verticals} onChange={(e) => setForm((f) => ({ ...f, verticals: e.target.value }))}>
-                          <option value="cafe">cafe</option>
-                          <option value="gym">gym</option>
-                          <option value="salon">salon</option>
-                          <option value="retail">retail</option>
-                          <option value="">All</option>
-                        </Select>
+                        <ChthSelect
+                          id={id}
+                          aria-describedby={describedBy}
+                          name="c_vert"
+                          value={form.verticals}
+                          onChange={(v) => setForm((f) => ({ ...f, verticals: v }))}
+                          options={[
+                            { value: 'cafe', label: 'cafe' },
+                            { value: 'gym', label: 'gym' },
+                            { value: 'salon', label: 'salon' },
+                            { value: 'retail', label: 'retail' },
+                            { value: '', label: 'All' },
+                          ]}
+                        />
                       )}
                     </Field>
                     <Field label={t('Target Cities (optional)')}>
@@ -723,23 +665,40 @@ function AdAppShell() {
                 </Card>
 
                 <Card title={t('Active Campaigns')} className="span-3">
-                  {(me?.campaigns ?? []).length === 0 ? (
-                    <EmptyState title={t('No campaigns yet')} description={t('Launch your first B2B partner campaign on the left.')} />
-                  ) : (
-                    <div>
-                      {(me?.campaigns ?? []).map((c: Record<string, any>) => (
-                        <div className="ad-row" key={c.id}>
-                          <span>{c.name}</span>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <Badge tone={c.status === 'active' ? 'positive' : 'neutral'} dot>{c.status}</Badge>
-                            <strong className="tabular" style={{ color: 'var(--accent-ink)' }} dir="ltr">
-                              ${formatNumber(Number((c.bid_cents / 100).toFixed(2)), locale)}
-                            </strong>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <DataTable<Record<string, any>>
+                    caption={t('Active Campaigns')}
+                    rowKey={(c) => String(c.id)}
+                    rows={me?.campaigns ?? []}
+                    empty={<EmptyState title={t('No campaigns yet')} description={t('Launch your first B2B partner campaign on the left.')} />}
+                    columns={[
+                      {
+                        key: 'name',
+                        header: t('Campaign Name'),
+                        sortable: true,
+                        sortValue: (c) => String(c.name || ''),
+                        render: (c) => <strong>{c.name}</strong>,
+                      },
+                      {
+                        key: 'status',
+                        header: 'Status',
+                        sortable: true,
+                        sortValue: (c) => String(c.status || ''),
+                        render: (c) => <Badge tone={c.status === 'active' ? 'positive' : 'neutral'} dot>{c.status}</Badge>,
+                      },
+                      {
+                        key: 'bid',
+                        header: 'CPC',
+                        numeric: true,
+                        sortable: true,
+                        sortValue: (c) => Number(c.bid_cents || 0),
+                        render: (c) => (
+                          <strong className="tabular" style={{ color: 'var(--accent-ink)' }} dir="ltr">
+                            ${formatNumber(Number((Number(c.bid_cents || 0) / 100).toFixed(2)), locale)}
+                          </strong>
+                        ),
+                      },
+                    ]}
+                  />
                 </Card>
               </div>
             )}
@@ -769,19 +728,28 @@ function AdAppShell() {
               </Card>
             )}
 
-            {tab === 'analytics' && (
-              <Card title={t('Analytics')}>
-                <Notice tone="info">
-                  {`${t('Impressions')}: ${formatNumber(me?.stats?.impressions ?? 0, locale)} · ${t('Valid Clicks')}: ${formatNumber(me?.stats?.clicks ?? 0, locale)} · ${t('Total Spend')}: $${formatNumber(Number((((me?.stats?.spend_cents ?? 0) as number) / 100).toFixed(2)), locale)}`}
-                </Notice>
-              </Card>
-            )}
+            {tab === 'analytics' && (() => {
+              const impressions = Number(me?.stats?.impressions ?? 0);
+              const clicks = Number(me?.stats?.clicks ?? 0);
+              const spendCents = Number(me?.stats?.spend_cents ?? 0);
+              const ctr = impressions > 0 ? ((clicks / impressions) * 100).toFixed(2) : '0.00';
+              return (
+                <Card title={t('Analytics')}>
+                  <StatGrid columns={4}>
+                    <Stat label={t('Impressions')} value={formatNumber(impressions, locale)} />
+                    <Stat label={t('Valid Clicks')} value={formatNumber(clicks, locale)} tone="positive" />
+                    <Stat label={t('Total Spend')} value={`$${formatNumber(Number((spendCents / 100).toFixed(2)), locale)}`} tone="accent" />
+                    <Stat label="CTR" value={`${formatNumber(Number(ctr), locale)}%`} />
+                  </StatGrid>
+                </Card>
+              );
+            })()}
           </div>
           </WorkspaceShell>
         )}
       </main>
 
-      {!path.startsWith('/dashboard') && <ChthFooter product="ad" />}
+      {!(path.startsWith('/dashboard') && !unauth) && <ChthFooter product="ad" />}
       <ChthCookieNotice />
     </div>
   );

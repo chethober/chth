@@ -1,7 +1,6 @@
-import React, { useLayoutEffect, useRef } from 'react';
-import { BookOpen, Check, Coffee, Home, Info, MapPin, Minus, Plus, ShoppingBag, Sparkles, Store } from 'lucide-react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import { BookOpen, Check, Coffee, Home, Info, MapPin, Minus, Package, Plus, ShoppingBag, Sparkles, Store, Trash2 } from 'lucide-react';
 import {
-  Badge as HeroBadge,
   Button as HeroButton,
   Card as HeroCard,
   Chip as HeroChip,
@@ -374,14 +373,63 @@ export function CategoryRail({
   );
 }
 
-export function StorefrontItemCard({
+export type CatalogBadgeTone = 'accent' | 'positive' | 'warning' | 'danger' | 'neutral';
+
+function heroChipColor(tone?: CatalogBadgeTone): 'accent' | 'success' | 'warning' | 'danger' | 'default' {
+  if (tone === 'positive') return 'success';
+  if (tone === 'warning') return 'warning';
+  if (tone === 'danger') return 'danger';
+  if (tone === 'neutral') return 'default';
+  return 'accent';
+}
+
+export interface CatalogItemCardProps {
+  name: string;
+  description?: string;
+  imageUrl?: string;
+  meta?: string;
+  priceLabel: string;
+  compareAtLabel?: string;
+  badge?: string;
+  badgeTone?: CatalogBadgeTone;
+  fallbackKind?: 'cafe' | 'store';
+  soldOut?: boolean;
+  soldOutLabel?: string;
+  priceOnRequest?: boolean;
+  priceOnRequestLabel?: string;
+  quoteLabel?: string;
+  onRequestQuote?: () => void;
+  addLabel: string;
+  quantity?: number;
+  quantityLabel?: string;
+  decreaseLabel?: string;
+  increaseLabel?: string;
+  saved?: boolean;
+  saveLabel?: string;
+  unsaveLabel?: string;
+  onToggleSaved?: () => void;
+  onOpen?: () => void;
+  onAdd?: () => void;
+  onQuantityChange?: (next: number) => void;
+}
+
+/** Unified storefront card for cafe/menu items and store products. */
+export function CatalogItemCard({
   name,
   description,
   imageUrl,
+  meta,
   priceLabel,
+  compareAtLabel,
   badge,
+  badgeTone = 'accent',
+  fallbackKind = 'cafe',
   soldOut,
   soldOutLabel,
+  priceOnRequest,
+  priceOnRequestLabel,
+  quoteLabel,
+  onRequestQuote,
   addLabel,
   quantity = 0,
   quantityLabel,
@@ -394,33 +442,23 @@ export function StorefrontItemCard({
   onOpen,
   onAdd,
   onQuantityChange,
-}: {
-  name: string;
-  description?: string;
-  imageUrl?: string;
-  priceLabel: string;
-  badge?: string;
-  soldOut?: boolean;
-  soldOutLabel?: string;
-  addLabel: string;
-  quantity?: number;
-  quantityLabel?: string;
-  decreaseLabel?: string;
-  increaseLabel?: string;
-  saved?: boolean;
-  saveLabel?: string;
-  unsaveLabel?: string;
-  onToggleSaved?: () => void;
-  onOpen?: () => void;
-  onAdd: () => void;
-  onQuantityChange?: (next: number) => void;
-}) {
-  const mediaInner = imageUrl ? (
-    <img src={imageUrl} alt={name} loading="lazy" width={400} height={300} />
+}: CatalogItemCardProps) {
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  const showImage = Boolean(imageUrl) && brokenSrc !== imageUrl;
+
+  const mediaInner = showImage ? (
+    <img
+      src={imageUrl}
+      alt={name}
+      loading="lazy"
+      width={400}
+      height={300}
+      onError={() => setBrokenSrc(imageUrl ?? null)}
+    />
   ) : (
     <span className="sf-card-fallback" aria-hidden="true">
-      <span className="sf-card-fallback-mark">{name.trim().slice(0, 1) || 'C'}</span>
-      <Coffee width={22} height={22} />
+      <span className="sf-card-fallback-mark">{name.trim().slice(0, 1) || (fallbackKind === 'store' ? 'S' : 'C')}</span>
+      {fallbackKind === 'store' ? <Package width={22} height={22} /> : <Coffee width={22} height={22} />}
     </span>
   );
 
@@ -435,9 +473,9 @@ export function StorefrontItemCard({
           mediaInner
         )}
         {badge && !soldOut && (
-          <HeroBadge className="sf-card-badge" color="accent" size="sm">
-            <HeroBadge.Label>{badge}</HeroBadge.Label>
-          </HeroBadge>
+          <HeroChip className={`sf-card-badge sf-card-badge--${badgeTone}`} color={heroChipColor(badgeTone)} size="sm" variant="soft">
+            {badge}
+          </HeroChip>
         )}
         {soldOut && <span className="sf-card-soldout">{soldOutLabel || 'Sold out'}</span>}
         {onToggleSaved && (
@@ -461,10 +499,30 @@ export function StorefrontItemCard({
           )}
         </HeroCard.Title>
         {description && <HeroCard.Description className="sf-card-desc">{description}</HeroCard.Description>}
+        {meta && <span className="sf-card-meta">{meta}</span>}
         <div className="sf-card-foot">
-          <span className="sf-price">{priceLabel}</span>
-          {quantity > 0 && onQuantityChange ? (
-            <div className="sf-qty" role="group" aria-label={addLabel}>
+          <div className="sf-price-stack">
+            {priceOnRequest ? (
+              <HeroChip size="sm" color="accent" variant="soft" className="sf-price-por-chip">{priceOnRequestLabel || 'Price on request'}</HeroChip>
+            ) : (
+              <>
+                <span className="sf-price">{priceLabel}</span>
+                {compareAtLabel && <span className="sf-price-compare">{compareAtLabel}</span>}
+              </>
+            )}
+          </div>
+          {priceOnRequest ? (
+            <HeroButton
+              size="sm"
+              variant="secondary"
+              className="sf-card-action-btn"
+              onPress={onRequestQuote || onOpen}
+            >
+              <Sparkles width={14} height={14} aria-hidden="true" />
+              <span>{quoteLabel || 'Quote'}</span>
+            </HeroButton>
+          ) : quantity > 0 && onQuantityChange ? (
+            <div className="sf-qty sf-qty--touch" role="group" aria-label={addLabel}>
               <HeroButton isIconOnly size="sm" variant="secondary" aria-label={decreaseLabel} onPress={() => onQuantityChange(quantity - 1)}>
                 <Minus width={15} height={15} aria-hidden="true" />
               </HeroButton>
@@ -478,6 +536,7 @@ export function StorefrontItemCard({
               isIconOnly
               size="sm"
               variant="primary"
+              className="sf-card-add-btn"
               isDisabled={soldOut}
               onPress={onAdd}
               aria-label={`${addLabel}: ${name}`}
@@ -491,66 +550,97 @@ export function StorefrontItemCard({
   );
 }
 
-export function ItemDetailSheet({
-  open,
-  onClose,
-  name,
-  description,
-  imageUrl,
-  priceLabel,
-  badge,
-  tags = [],
-  variants = [],
-  selectedVariantIds = [],
-  onToggleVariant,
-  forPerson = '',
-  forPersonLabel,
-  onForPersonChange,
-  quantity,
-  quantityLabel,
-  onQuantityChange,
-  addLabel,
-  onAddToCart,
-  disabled,
-  saved,
-  saveLabel,
-  onToggleSaved,
-}: {
+export interface CatalogItemDrawerProps {
   open: boolean;
   onClose: () => void;
   name: string;
   description?: string;
   imageUrl?: string;
   priceLabel: string;
+  compareAtLabel?: string;
   badge?: string;
+  badgeTone?: CatalogBadgeTone;
   tags?: string[];
+  attributes?: Record<string, unknown>;
+  /** Cafe modifier groups */
   variants?: { id: string; group_name: string; name: string; priceLabel?: string }[];
   selectedVariantIds?: string[];
   onToggleVariant?: (id: string) => void;
   forPerson?: string;
   forPersonLabel?: string;
   onForPersonChange?: (val: string) => void;
+  /** Store SKU variants */
+  skuVariants?: { id: string; label: string; priceLabel: string; disabled?: boolean }[];
+  selectedSkuVariantId?: string;
+  onSelectSkuVariant?: (id: string) => void;
+  skuVariantHeading?: string;
   quantity: number;
   quantityLabel: string;
   onQuantityChange: (next: number) => void;
+  decreaseLabel?: string;
+  increaseLabel?: string;
   addLabel: string;
   onAddToCart: () => void;
   disabled?: boolean;
+  priceOnRequest?: boolean;
+  quoteLabel?: string;
+  onRequestQuote?: () => void;
   saved?: boolean;
   saveLabel?: string;
   onToggleSaved?: () => void;
-}) {
+}
+
+/** Unified HeroUI bottom Drawer for cafe/menu item modifiers and store product variants. */
+export function CatalogItemDrawer({
+  open,
+  onClose,
+  name,
+  description,
+  imageUrl,
+  priceLabel,
+  compareAtLabel,
+  badge,
+  badgeTone = 'accent',
+  tags = [],
+  attributes,
+  variants = [],
+  selectedVariantIds = [],
+  onToggleVariant,
+  forPerson = '',
+  forPersonLabel,
+  onForPersonChange,
+  skuVariants = [],
+  selectedSkuVariantId,
+  onSelectSkuVariant,
+  skuVariantHeading,
+  quantity,
+  quantityLabel,
+  onQuantityChange,
+  decreaseLabel = 'Decrease quantity',
+  increaseLabel = 'Increase quantity',
+  addLabel,
+  onAddToCart,
+  disabled,
+  priceOnRequest,
+  quoteLabel,
+  onRequestQuote,
+  saved,
+  saveLabel,
+  onToggleSaved,
+}: CatalogItemDrawerProps) {
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
   const groups = new Map<string, typeof variants>();
   for (const v of variants) {
     const arr = groups.get(v.group_name) ?? [];
     arr.push(v);
     groups.set(v.group_name, arr);
   }
+  const attrEntries = attributes ? Object.entries(attributes) : [];
 
   return (
     <HeroDrawer isOpen={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <HeroDrawer.Backdrop>
-        <HeroDrawer.Content placement="bottom">
+      <HeroDrawer.Backdrop className="chth-drawer-backdrop">
+        <HeroDrawer.Content placement="bottom" className="chth-drawer-content">
           <HeroDrawer.Dialog>
             <HeroDrawer.Handle />
             <HeroDrawer.CloseTrigger />
@@ -559,11 +649,24 @@ export function ItemDetailSheet({
             </HeroDrawer.Header>
             <HeroDrawer.Body>
               <div className="sf-sheet sf-item-drawer">
-                {imageUrl && (
-                  <img src={imageUrl} alt={name} width={640} height={400} className="sf-item-drawer-art" />
+                {imageUrl && brokenSrc !== imageUrl && (
+                  <img
+                    src={imageUrl}
+                    alt={name}
+                    width={640}
+                    height={400}
+                    className="sf-item-drawer-art"
+                    onError={() => setBrokenSrc(imageUrl)}
+                  />
                 )}
                 <div className="sf-item-drawer-meta">
-                  {badge && <HeroChip size="sm" color="accent" variant="soft">{badge}</HeroChip>}
+                  {!priceOnRequest && (
+                    <span className="sf-price-stack sf-price-stack--inline">
+                      <span className="sf-price">{priceLabel}</span>
+                      {compareAtLabel && <span className="sf-price-compare">{compareAtLabel}</span>}
+                    </span>
+                  )}
+                  {badge && <HeroChip size="sm" color={heroChipColor(badgeTone)} variant="soft">{badge}</HeroChip>}
                   {tags.map((tag) => (
                     <HeroChip key={tag} size="sm" variant="soft">{tag}</HeroChip>
                   ))}
@@ -572,6 +675,29 @@ export function ItemDetailSheet({
                   )}
                 </div>
                 {description && <p className="sf-item-drawer-desc">{description}</p>}
+
+                {skuVariants.length > 0 && (
+                  <div className="sf-option-group">
+                    <strong>{skuVariantHeading || 'Choose variant'}</strong>
+                    <div className="sf-option-row">
+                      {skuVariants.map((sv) => {
+                        const active = selectedSkuVariantId === sv.id;
+                        return (
+                          <HeroToggle
+                            key={sv.id}
+                            size="sm"
+                            isSelected={active}
+                            isDisabled={sv.disabled}
+                            onChange={() => onSelectSkuVariant?.(sv.id)}
+                          >
+                            <span>{sv.label}</span>
+                            <span style={{ opacity: 0.85 }}>{sv.priceLabel}</span>
+                          </HeroToggle>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
 
                 {[...groups.entries()].map(([groupName, opts]) => (
                   <div key={groupName} className="sf-option-group">
@@ -595,6 +721,16 @@ export function ItemDetailSheet({
                   </div>
                 ))}
 
+                {attrEntries.length > 0 && (
+                  <div className="sf-item-attrs">
+                    {attrEntries.map(([k, v]) => (
+                      <div key={k}>
+                        <strong>{k}:</strong> {String(v)}
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {forPersonLabel && onForPersonChange && (
                   <label className="sf-item-note">
                     <span>{forPersonLabel}</span>
@@ -607,26 +743,118 @@ export function ItemDetailSheet({
                 )}
               </div>
             </HeroDrawer.Body>
-            <HeroDrawer.Footer>
+            <HeroDrawer.Footer className="sf-checkout-footer">
               <div className="sf-item-drawer-foot">
-                <div className="sf-qty" role="group">
-                  <HeroButton isIconOnly size="sm" variant="secondary" aria-label="Decrease quantity" onPress={() => onQuantityChange(Math.max(1, quantity - 1))}>
-                    <Minus width={14} height={14} aria-hidden="true" />
+                {!priceOnRequest && (
+                  <div className="sf-qty sf-qty--touch" role="group">
+                    <HeroButton isIconOnly size="sm" variant="secondary" aria-label={decreaseLabel} onPress={() => onQuantityChange(Math.max(1, quantity - 1))}>
+                      <Minus width={14} height={14} aria-hidden="true" />
+                    </HeroButton>
+                    <strong className="sf-qty-value">{quantityLabel}</strong>
+                    <HeroButton isIconOnly size="sm" variant="secondary" aria-label={increaseLabel} onPress={() => onQuantityChange(quantity + 1)}>
+                      <Plus width={14} height={14} aria-hidden="true" />
+                    </HeroButton>
+                  </div>
+                )}
+                {priceOnRequest ? (
+                  <HeroButton variant="primary" onPress={onRequestQuote}>
+                    <Sparkles width={14} height={14} aria-hidden="true" />
+                    <span>{quoteLabel || 'Request quote'}</span>
                   </HeroButton>
-                  <strong className="sf-qty-value">{quantityLabel}</strong>
-                  <HeroButton isIconOnly size="sm" variant="secondary" aria-label="Increase quantity" onPress={() => onQuantityChange(quantity + 1)}>
-                    <Plus width={14} height={14} aria-hidden="true" />
+                ) : (
+                  <HeroButton variant="primary" isDisabled={disabled} onPress={onAddToCart}>
+                    {addLabel} · {priceLabel}
                   </HeroButton>
-                </div>
-                <HeroButton variant="primary" isDisabled={disabled} onPress={onAddToCart}>
-                  {addLabel} · {priceLabel}
-                </HeroButton>
+                )}
               </div>
             </HeroDrawer.Footer>
           </HeroDrawer.Dialog>
         </HeroDrawer.Content>
       </HeroDrawer.Backdrop>
     </HeroDrawer>
+  );
+}
+
+/** Unified cart line item with >= 44px quantity steppers and remove button. */
+export function CartLineItem({
+  name,
+  subtitle,
+  quantity,
+  quantityLabel,
+  lineTotalLabel,
+  onDecrement,
+  onIncrement,
+  onRemove,
+  decreaseLabel = 'Decrease quantity',
+  increaseLabel = 'Increase quantity',
+  removeLabel = 'Remove item',
+}: {
+  name: string;
+  subtitle?: string;
+  quantity: number;
+  quantityLabel: string;
+  lineTotalLabel: string;
+  onDecrement?: () => void;
+  onIncrement?: () => void;
+  onRemove?: () => void;
+  decreaseLabel?: string;
+  increaseLabel?: string;
+  removeLabel?: string;
+}) {
+  return (
+    <div className="sf-cart-line">
+      <div className="sf-cart-line__info">
+        <strong className="sf-cart-line__title">{name}</strong>
+        {subtitle && <span className="sf-cart-line__sub">{subtitle}</span>}
+      </div>
+      <div className="sf-cart-line__controls">
+        {onDecrement && onIncrement ? (
+          <div className="sf-qty sf-qty--touch" role="group" aria-label={name}>
+            <HeroButton isIconOnly size="sm" variant="secondary" aria-label={decreaseLabel} onPress={onDecrement}>
+              <Minus width={14} height={14} aria-hidden="true" />
+            </HeroButton>
+            <span className="sf-qty-value">{quantityLabel}</span>
+            <HeroButton isIconOnly size="sm" variant="secondary" aria-label={increaseLabel} onPress={onIncrement}>
+              <Plus width={14} height={14} aria-hidden="true" />
+            </HeroButton>
+          </div>
+        ) : (
+          <span className="sf-qty-value">{quantityLabel}×</span>
+        )}
+        <span className="sf-cart-line__total" data-qty={quantity}>{lineTotalLabel}</span>
+        {onRemove && (
+          <HeroButton isIconOnly size="sm" variant="ghost" className="sf-cart-line__remove" aria-label={removeLabel} onPress={onRemove}>
+            <Trash2 width={15} height={15} aria-hidden="true" />
+          </HeroButton>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Unified tabular-nums cart summary block. */
+export function CartSummary({
+  rows = [],
+  totalLabel,
+  totalValue,
+}: {
+  rows?: { label: string; value: string; tone?: 'neutral' | 'positive' | 'danger' }[];
+  totalLabel: string;
+  totalValue: string;
+}) {
+  return (
+    <div className="sf-cart-summary">
+      {rows.map((row) => (
+        <div key={row.label} className="sf-cart-summary__row" data-tone={row.tone}>
+          <span>{row.label}</span>
+          <span className="tabular">{row.value}</span>
+        </div>
+      ))}
+      <div className="sf-cart-summary__total">
+        <span>{totalLabel}</span>
+        <span className="tabular">{totalValue}</span>
+      </div>
+    </div>
   );
 }
 
@@ -659,17 +887,19 @@ export function CheckoutSheet({
   open,
   onClose,
   title,
+  footer,
   children,
 }: {
   open: boolean;
   onClose: () => void;
   title: string;
+  footer?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <HeroDrawer isOpen={open} onOpenChange={(next) => { if (!next) onClose(); }}>
-      <HeroDrawer.Backdrop>
-        <HeroDrawer.Content placement="bottom">
+      <HeroDrawer.Backdrop className="chth-drawer-backdrop">
+        <HeroDrawer.Content placement="bottom" className="chth-drawer-content">
           <HeroDrawer.Dialog>
             <HeroDrawer.Handle />
             <HeroDrawer.CloseTrigger />
@@ -679,6 +909,7 @@ export function CheckoutSheet({
             <HeroDrawer.Body>
               <div className="sf-sheet">{children}</div>
             </HeroDrawer.Body>
+            {footer && <HeroDrawer.Footer className="sf-checkout-footer">{footer}</HeroDrawer.Footer>}
           </HeroDrawer.Dialog>
         </HeroDrawer.Content>
       </HeroDrawer.Backdrop>

@@ -68,7 +68,7 @@ function AppShell() {
 
   return (
     <div className="chth-shell-page" data-chth-product="app">
-      {!path.startsWith('/dashboard') && (
+      {!(path.startsWith('/dashboard') && !unauth) && (
       <ChthNavbar
         product="app"
         overlay={path === '/'}
@@ -112,7 +112,7 @@ function AppShell() {
         )}
       </main>
 
-      {!path.startsWith('/dashboard') && <ChthFooter product="app" />}
+      {!(path.startsWith('/dashboard') && !unauth) && <ChthFooter product="app" />}
       <ChthCookieNotice />
     </div>
   );

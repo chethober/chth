@@ -2,7 +2,8 @@ import { tr, useUiLocale } from './locale.tsx';
 import React, { useEffect, useState } from 'react';
 import { Check, Copy, Download, FileCode, FileSpreadsheet, RotateCcw } from 'lucide-react';
 import { Dialog } from './Dialog.tsx';
-import { Button, DataTable, Field, Input, Segmented, type Column } from './primitives.tsx';
+import { Button, DataTable, Field, Segmented, type Column } from './primitives.tsx';
+import { ChthDateRangePicker, ChthSelect } from './hero-forms.tsx';
 
 export type DatePreset = 'all' | 'today' | 'yesterday' | 'this_week' | 'this_month' | 'last_month' | 'custom';
 const DATE_PRESETS: { id: DatePreset; label: string }[] = [
@@ -96,10 +97,16 @@ export function DateRangeFilter({ preset, onPreset, start, end, onStart, onEnd }
       <span className="ws-label">{tr('Period')}</span>
       <Segmented label={tr('Period')} value={preset} onChange={onPreset} options={DATE_PRESETS.map(p => ({ value: p.id, label: p.label }))} />
       {preset === 'custom' && (
-        <div className="ws-form-row cols-2">
-          <Field label={tr('From')}>{id => <Input id={id} type="date" value={start} onChange={e => onStart(e.target.value)} />}</Field>
-          <Field label="To">{id => <Input id={id} type="date" value={end} onChange={e => onEnd(e.target.value)} />}</Field>
-        </div>
+        <Field label={tr('Period')}>
+          <ChthDateRangePicker
+            start={start}
+            end={end}
+            onChange={(range) => {
+              onStart(range.start);
+              onEnd(range.end);
+            }}
+          />
+        </Field>
       )}
     </div>
   );
@@ -112,15 +119,23 @@ export function SortFilter<T extends string>({ value, onChange, order, onOrder, 
   return (
     <div className="ws-form-row cols-2">
       <Field label={tr('Sort by')}>{id => (
-        <span className="chth-select-wrap"><select id={id} className="chth-select" value={value} onChange={e => onChange(e.target.value as T)}>
-          {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select></span>
+        <ChthSelect
+          id={id}
+          value={value}
+          onChange={v => onChange(v as T)}
+          options={options}
+        />
       )}</Field>
       <Field label={tr('Order')}>{id => (
-        <span className="chth-select-wrap"><select id={id} className="chth-select" value={order} onChange={e => onOrder(e.target.value as 'asc' | 'desc')}>
-          <option value="desc">{tr('Highest / newest first')}</option>
-          <option value="asc">{tr('Lowest / oldest first')}</option>
-        </select></span>
+        <ChthSelect
+          id={id}
+          value={order}
+          onChange={v => onOrder(v as 'asc' | 'desc')}
+          options={[
+            { value: 'desc', label: tr('Highest / newest first') },
+            { value: 'asc', label: tr('Lowest / oldest first') },
+          ]}
+        />
       )}</Field>
     </div>
   );

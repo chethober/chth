@@ -159,4 +159,19 @@ Shared high-contrast order and KDS ticket card built on HeroUI `Card` (`as="arti
 - `.ws-pos-layout`: side-by-side product catalog + sticky `.ws-pos-ticket` at `>= 900px`; sticky bottom `.ws-pos-mobile-bar` above `--tabbar-h` opening a `CheckoutSheet` ticket drawer on phones.
 - `.ws-kds-board`: 3-column status board (`queued`, `preparing`, `ready`) on desktop, 2-column on tablet, 1-column on phones, with live elapsed time and high-contrast `>= 4.5:1` typography.
 
+## Admin Tables, Reordering, KPIs & QR Codes
+
+### `DataTable` (extended with `@tanstack/react-table` v8)
+Backward-compatible upgrade adding optional column `numeric`, `sortable`, `sortValue`, plus `filterable`, `filterPlaceholder`, `filterText`, `stickyHeader`, `loading`, `error`, and `noResults`. Numeric columns end-align with `tabular-nums`; internal horizontal scroll prevents page overflow at `390px`. Used in CRM directory, store product variants, `chth-ad` campaigns, Accounting, HR, Shifts, and ExportDialog.
+
+### `SortableList` (React Aria `useDragAndDrop`)
+Upgraded from HTML5 `draggable` to React Aria `useDragAndDrop` + `ListBox` / `ListBoxItem` / `DropIndicator` for pointer, touch, and keyboard reordering in both LTR and RTL. Preserves isolated nested groups in `ModuleLayoutEditor`, up/down `IconButton` alternatives (`>= 44px`), and `apps/cafe` compatibility. Also used for cafe menu ordering (`display_order`).
+
+### `Stat` / `StatGrid` / `BarList`
+`StatGrid` responds from 2 columns (mobile) to 4 columns (`>= 900px`). `BarList` accepts optional `ariaLabel` for accessible semantic `<ol>` labeling. Used across store reports, service reports, and `chth-ad` advertiser analytics.
+
+### `QrCodeSvg`
+Inline SVG QR code component built on the existing `qrcode-generator` dependency (no `qrcode` package). Renders a crisp black-on-white quiet zone frame (always scannable in dark mode), `role="img"`, `aria-label`, optional LTR URL readout (`dir="ltr"`), and Download SVG / Print actions. Handles missing values gracefully. Used for cafe tables (`/menu?table=<slug>`).
+
+
 

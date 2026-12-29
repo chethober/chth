@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, ChthSelect, ChthTimePicker, EmptyState, Field, Input, Notice, WorkspaceTabs, useLocale } from '@chth/ui';
-import { ArrowDown, ArrowUp, Building2, ClipboardList, Clock, MessageSquare, Package, Percent, Plus, QrCode, Trash2, Users, Utensils } from 'lucide-react';
+import { Badge, Button, Card, ChthSelect, ChthTimePicker, EmptyState, Field, Input, Notice, QrCodeSvg, SortableList, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Building2, ClipboardList, Clock, MessageSquare, Package, Percent, Plus, QrCode, Trash2, Users, Utensils } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
 import { formatToman, toPersianDigits } from '../src/logic.ts';
@@ -87,18 +87,6 @@ export default function CafeAdminPanel() {
     void loadAll();
   }, [lang]);
 
-  const moveItem = async (idx: number, delta: number) => {
-    const target = idx + delta;
-    if (target < 0 || target >= menuItems.length) return;
-    const a = menuItems[idx]!;
-    const b = menuItems[target]!;
-    await Promise.all([
-      cafeRepo.updateCatalogItem(String(a.id), { display_order: target }),
-      cafeRepo.updateCatalogItem(String(b.id), { display_order: idx }),
-    ]);
-    await loadAll();
-  };
-
   const addVariant = async (item: Record<string, any>) => {
     if (!variantDraft.name.trim()) return;
     const existing = Array.isArray(item.variants) ? item.variants : [];
@@ -180,23 +168,32 @@ export default function CafeAdminPanel() {
           {menuItems.length === 0 ? (
             <EmptyState title={lang === 'fa' ? 'هنوز آیتم منویی ثبت نشده' : 'No menu items yet'} />
           ) : (
-            <div style={{ display: 'grid', gap: 12 }}>
-              {menuItems.map((item, idx) => (
-                <div key={String(item.id)} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 8 }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <div>
-                      <strong>{item.name}</strong>{' '}
+            <SortableList
+              ids={menuItems.map((it) => String(it.id))}
+              label={t.menu_options}
+              onChange={(nextIds) => {
+                const byId = new Map(menuItems.map((it) => [String(it.id), it]));
+                const reordered = nextIds.map((id) => byId.get(id)).filter(Boolean) as Record<string, any>[];
+                setMenuItems(reordered);
+                void Promise.all(
+                  nextIds.map((id, idx) => cafeRepo.updateCatalogItem(id, { display_order: idx })),
+                ).then(() => loadAll());
+              }}
+              render={(id) => {
+                const item = menuItems.find((m) => String(m.id) === id);
+                if (!item) return { title: id, name: id };
+                return {
+                  name: String(item.name),
+                  title: (
+                    <>
+                      <strong>{item.name}</strong>
                       <Badge tone={item.is_sold_out ? 'danger' : 'accent'}>
                         {item.is_sold_out ? t.sold_out : formatToman(Number(item.effective_price ?? item.base_price), lang)}
                       </Badge>
-                    </div>
+                    </>
+                  ),
+                  aside: (
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      <Button size="sm" variant="ghost" disabled={idx === 0} icon={<ArrowUp width={14} height={14} />} onClick={() => void moveItem(idx, -1)}>
-                        {t.move_up}
-                      </Button>
-                      <Button size="sm" variant="ghost" disabled={idx === menuItems.length - 1} icon={<ArrowDown width={14} height={14} />} onClick={() => void moveItem(idx, 1)}>
-                        {t.move_down}
-                      </Button>
                       <Button
                         size="sm"
                         variant={item.is_sold_out ? 'primary' : 'secondary'}
@@ -213,33 +210,37 @@ export default function CafeAdminPanel() {
                         {t.add_variant}
                       </Button>
                     </div>
-                  </div>
-                  {Array.isArray(item.variants) && item.variants.length > 0 && (
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {item.variants.map((v: Record<string, any>) => (
-                        <Badge key={String(v.id || v.name)}>
-                          {v.group_name}: {v.name} {Number(v.price_modifier) ? `(+${formatToman(Number(v.price_modifier), lang)})` : ''}
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                  {variantDraft.itemId === String(item.id) && (
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', paddingTop: 6 }}>
-                      <Field label={lang === 'fa' ? 'گروه' : 'Group'}>
-                        <Input value={variantDraft.group_name} onChange={(e) => setVariantDraft((d) => ({ ...d, group_name: e.target.value }))} />
-                      </Field>
-                      <Field label={lang === 'fa' ? 'نام گزینه' : 'Option name'}>
-                        <Input value={variantDraft.name} onChange={(e) => setVariantDraft((d) => ({ ...d, name: e.target.value }))} />
-                      </Field>
-                      <Field label={lang === 'fa' ? 'افزایش قیمت (تومان)' : 'Price delta'}>
-                        <Input type="number" value={variantDraft.price_modifier} onChange={(e) => setVariantDraft((d) => ({ ...d, price_modifier: e.target.value }))} />
-                      </Field>
-                      <Button size="sm" variant="primary" onClick={() => void addVariant(item)}>{lang === 'fa' ? 'ذخیره' : 'Save'}</Button>
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
+                  ),
+                  extra: (
+                    <>
+                      {Array.isArray(item.variants) && item.variants.length > 0 && (
+                        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', paddingTop: 6 }}>
+                          {item.variants.map((v: Record<string, any>) => (
+                            <Badge key={String(v.id || v.name)}>
+                              {v.group_name}: {v.name} {Number(v.price_modifier) ? `(+${formatToman(Number(v.price_modifier), lang)})` : ''}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                      {variantDraft.itemId === String(item.id) && (
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', paddingTop: 8 }}>
+                          <Field label={lang === 'fa' ? 'گروه' : 'Group'}>
+                            <Input value={variantDraft.group_name} onChange={(e) => setVariantDraft((d) => ({ ...d, group_name: e.target.value }))} />
+                          </Field>
+                          <Field label={lang === 'fa' ? 'نام گزینه' : 'Option name'}>
+                            <Input value={variantDraft.name} onChange={(e) => setVariantDraft((d) => ({ ...d, name: e.target.value }))} />
+                          </Field>
+                          <Field label={lang === 'fa' ? 'افزایش قیمت (تومان)' : 'Price delta'}>
+                            <Input type="number" value={variantDraft.price_modifier} onChange={(e) => setVariantDraft((d) => ({ ...d, price_modifier: e.target.value }))} />
+                          </Field>
+                          <Button size="sm" variant="primary" onClick={() => void addVariant(item)}>{lang === 'fa' ? 'ذخیره' : 'Save'}</Button>
+                        </div>
+                      )}
+                    </>
+                  ),
+                };
+              }}
+            />
           )}
         </Card>
       )}
@@ -530,13 +531,29 @@ export default function CafeAdminPanel() {
           {tables.length === 0 ? (
             <EmptyState title={lang === 'fa' ? 'هنوز میزی تعریف نشده' : 'No tables yet'} />
           ) : (
-            <div style={{ display: 'grid', gap: 8 }}>
-              {tables.map((tb) => (
-                <div key={tb.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid var(--chth-line)' }}>
-                  <span><strong>{tb.label}</strong> · {tb.zone} ({digits(tb.seats)})</span>
-                  <Badge><span dir="ltr">/menu?table={tb.qr_code_slug}</span></Badge>
-                </div>
-              ))}
+            <div className="ws-qr-grid">
+              {tables.map((tb) => {
+                const slug = String(tb.qr_code_slug || '').trim();
+                const pathUrl = slug ? `/menu?table=${slug}` : '';
+                const fullUrl = slug && typeof window !== 'undefined' ? `${window.location.origin}${pathUrl}` : pathUrl;
+                return (
+                  <div key={tb.id} style={{ display: 'grid', gap: 8 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                      <strong>{tb.label}</strong>
+                      <Badge>{tb.zone} ({digits(tb.seats)})</Badge>
+                    </div>
+                    <QrCodeSvg
+                      value={fullUrl}
+                      displayUrl={pathUrl}
+                      label={lang === 'fa' ? `کد QR میز ${tb.label}` : `QR code for table ${tb.label}`}
+                      downloadable
+                      downloadLabel={lang === 'fa' ? 'دانلود SVG' : 'Download SVG'}
+                      downloadFilename={`table-${slug || tb.id}.svg`}
+                      emptyLabel={lang === 'fa' ? 'شناسه QR ثبت نشده است' : 'Missing QR slug'}
+                    />
+                  </div>
+                );
+              })}
             </div>
           )}
         </Card>

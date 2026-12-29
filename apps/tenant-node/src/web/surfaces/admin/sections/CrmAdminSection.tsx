@@ -4,6 +4,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  DataTable,
   Dialog,
   Field,
   FormDialog,
@@ -151,33 +152,65 @@ export function CrmAdminSection({
           </Button>
         }
       >
-        <div style={{ marginBottom: 12, maxWidth: 320 }}>
-          <Input type="search" aria-label={tr('Search customers...')} placeholder={tr('Search customers...')} value={search} onChange={(e) => setSearch(e.target.value)} />
-        </div>
-
-        <div style={{ display: 'grid', gap: 10 }}>
-          {filtered.map((c) => (
-            <div key={c.id} className="ws-row-card">
-              <div>
-                <strong>{c.name}</strong> · <span dir="ltr">{c.phone}</span>
-                {c.notes && <div style={{ fontSize: 12, color: 'var(--ws-muted)' }}>{c.notes}</div>}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <Badge tone="success">{tr('Wallet {amount}', { amount: formatCents(c.wallet_balance_cents, { currency, locale }) })}</Badge>
-                <Button variant="secondary" size="sm" icon={<Award width={14} height={14} aria-hidden="true" />} onClick={() => void openLoyalty(c)}>
-                  {tr('Loyalty & Notes')}
-                </Button>
-                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(c)}>
-                  {tr('Edit')}
-                </Button>
-                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(c)}>
-                  {tr('Delete')}
-                </Button>
-              </div>
-            </div>
-          ))}
-          {filtered.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No customers recorded yet.')}</p>}
-        </div>
+        <DataTable<Customer>
+          caption={tr('Customer Directory (CRM)')}
+          rows={customers}
+          rowKey={(c) => c.id}
+          filterable
+          filterPlaceholder={tr('Search customers...')}
+          filterText={(c) => `${c.name} ${c.phone} ${c.email || ''} ${c.notes || ''}`}
+          stickyHeader
+          empty={<p style={{ opacity: 0.75, margin: 0 }}>{tr('No customers recorded yet.')}</p>}
+          columns={[
+            {
+              key: 'name',
+              header: tr('Name'),
+              sortable: true,
+              sortValue: (c) => c.name,
+              render: (c) => (
+                <div>
+                  <strong>{c.name}</strong>
+                  {c.notes && <div style={{ fontSize: 12, color: 'var(--ws-muted)' }}>{c.notes}</div>}
+                </div>
+              ),
+            },
+            {
+              key: 'phone',
+              header: tr('Phone'),
+              sortable: true,
+              sortValue: (c) => c.phone,
+              render: (c) => <span dir="ltr">{c.phone}</span>,
+            },
+            {
+              key: 'wallet',
+              header: tr('Wallet'),
+              numeric: true,
+              sortable: true,
+              sortValue: (c) => Number(c.wallet_balance_cents || 0),
+              render: (c) => (
+                <Badge tone="success">{formatCents(c.wallet_balance_cents, { currency, locale })}</Badge>
+              ),
+            },
+            {
+              key: 'actions',
+              header: tr('Actions'),
+              align: 'right',
+              render: (c) => (
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                  <Button variant="secondary" size="sm" icon={<Award width={14} height={14} aria-hidden="true" />} onClick={() => void openLoyalty(c)}>
+                    {tr('Loyalty & Notes')}
+                  </Button>
+                  <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(c)}>
+                    {tr('Edit')}
+                  </Button>
+                  <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(c)}>
+                    {tr('Delete')}
+                  </Button>
+                </div>
+              ),
+            },
+          ]}
+        />
       </Card>
 
       <Suspense fallback={<Notice>{tr('Loading loyalty…')}</Notice>}>

@@ -1,6 +1,12 @@
-import React, { useId, useRef, useState } from 'react';
+import React, { useId, useMemo, useState } from 'react';
 import { ArrowDown, ArrowUp, GripVertical, Settings } from 'lucide-react';
 import { Drawer as HeroDrawer, Tabs as HeroTabs } from '@heroui/react';
+import {
+  DropIndicator,
+  ListBox,
+  ListBoxItem,
+  useDragAndDrop,
+} from 'react-aria-components';
 import { Button, Card, Field, IconButton, Input, Select, Switch, Textarea, ToggleRow } from './primitives.tsx';
 import { tr } from './locale.tsx';
 
@@ -12,8 +18,9 @@ const move = (ids: string[], from: number, to: number) => {
 };
 
 /**
- * Drag rows, with up and down buttons for touch and keyboards.
- * Each list only accepts its own rows.
+ * Reorderable list using React Aria drag-and-drop (pointer, touch, and keyboard)
+ * plus explicit up/down IconButtons. Each list only accepts its own rows so nested
+ * groups inside ModuleLayoutEditor stay isolated.
  */
 export function SortableList({ ids, label, render, onChange, nested }: {
   ids: string[];
@@ -22,47 +29,98 @@ export function SortableList({ ids, label, render, onChange, nested }: {
   onChange: (ids: string[]) => void;
   nested?: boolean;
 }) {
-  const dragging = useRef<string | null>(null);
-  const [active, setActive] = useState<string | null>(null);
+  const listId = useId();
+  const dragType = `application/x-chth-sort-${listId}`;
+  const [liveMsg, setLiveMsg] = useState('');
+
+  const items = useMemo(() => ids.map((id) => ({ id })), [ids]);
+
+  const { dragAndDropHooks } = useDragAndDrop({
+    acceptedDragTypes: [dragType],
+    getAllowedDropOperations: () => ['move'],
+    getItems: (keys) =>
+      [...keys].map((key) => ({
+        [dragType]: String(key),
+        'text/plain': String(key),
+      })),
+    renderDropIndicator: (target) => (
+      <DropIndicator target={target} className="ws-sortable-drop-indicator" />
+    ),
+    onReorder: (e) => {
+      const movedIds = [...e.keys].map(String);
+      const movingId = movedIds[0];
+      if (!movingId) return;
+      const from = ids.indexOf(movingId);
+      const targetId = String(e.target.key);
+      const targetIdx = ids.indexOf(targetId);
+      if (from < 0 || targetIdx < 0) return;
+
+      const without = ids.filter((x) => x !== movingId);
+      let insertAt = without.indexOf(targetId);
+      if (e.target.dropPosition === 'after') insertAt += 1;
+      const next = [...without];
+      next.splice(Math.max(0, Math.min(next.length, insertAt)), 0, movingId);
+      onChange(next);
+      setLiveMsg(tr('Moved to position {pos}', { pos: insertAt + 1 }));
+    },
+  });
+
+  const handleMove = (index: number, delta: number, name: string) => {
+    const nextIdx = index + delta;
+    if (nextIdx < 0 || nextIdx >= ids.length) return;
+    onChange(move(ids, index, nextIdx));
+    setLiveMsg(`${name}: ${nextIdx + 1}/${ids.length}`);
+  };
+
   return (
-    <ol className="ws-sortable" data-nested={nested || undefined} aria-label={label}>
-      {ids.map((id, index) => {
-        const row = render(id);
-        return (
-          <li
-            key={id}
-            className="ws-sortable-row"
-            data-dragging={active === id || undefined}
-            draggable
-            onDragStart={e => { e.stopPropagation(); dragging.current = id; setActive(id); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', id); }}
-            onDragOver={e => {
-              const from = dragging.current ? ids.indexOf(dragging.current) : -1;
-              if (from < 0) return;
-              e.preventDefault();
-              e.stopPropagation();
-              if (from === index) return;
-              const rect = e.currentTarget.getBoundingClientRect();
-              const depth = Math.min(rect.height / 2, 28);
-              const past = from < index ? e.clientY >= rect.top + depth : e.clientY <= rect.bottom - depth;
-              if (past) onChange(move(ids, from, index));
-            }}
-            onDrop={e => { if (dragging.current && ids.includes(dragging.current)) { e.preventDefault(); e.stopPropagation(); } }}
-            onDragEnd={e => { e.stopPropagation(); dragging.current = null; setActive(null); }}
-          >
-            <div className="ws-sortable-head">
-              <GripVertical className="ws-sortable-grip" aria-hidden="true" />
-              <span className="ws-sortable-title">{row.title}</span>
-              {row.aside}
-              <span className="ws-sortable-moves">
-                <IconButton label={tr('Move {name} up', { name: row.name })} disabled={index === 0} onClick={() => onChange(move(ids, index, index - 1))}><ArrowUp /></IconButton>
-                <IconButton label={tr('Move {name} down', { name: row.name })} disabled={index === ids.length - 1} onClick={() => onChange(move(ids, index, index + 1))}><ArrowDown /></IconButton>
-              </span>
-            </div>
-            {row.extra}
-          </li>
-        );
-      })}
-    </ol>
+    <div className="ws-sortable-wrap" data-nested={nested || undefined}>
+      <ListBox
+        aria-label={label}
+        items={items}
+        selectionMode="none"
+        dragAndDropHooks={dragAndDropHooks}
+        className="ws-sortable"
+        data-nested={nested || undefined}
+      >
+        {(item) => {
+          const index = ids.indexOf(item.id);
+          const row = render(item.id);
+          return (
+            <ListBoxItem
+              id={item.id}
+              textValue={row.name}
+              className="ws-sortable-row"
+            >
+              <div className="ws-sortable-head">
+                <span className="ws-sortable-grip-btn" slot="drag" aria-label={row.name} title={label}>
+                  <GripVertical className="ws-sortable-grip" aria-hidden="true" />
+                </span>
+                <span className="ws-sortable-title">{row.title}</span>
+                {row.aside}
+                <span className="ws-sortable-moves">
+                  <IconButton
+                    label={tr('Move {name} up', { name: row.name })}
+                    disabled={index <= 0}
+                    onClick={() => handleMove(index, -1, row.name)}
+                  >
+                    <ArrowUp />
+                  </IconButton>
+                  <IconButton
+                    label={tr('Move {name} down', { name: row.name })}
+                    disabled={index >= ids.length - 1}
+                    onClick={() => handleMove(index, 1, row.name)}
+                  >
+                    <ArrowDown />
+                  </IconButton>
+                </span>
+              </div>
+              {row.extra}
+            </ListBoxItem>
+          );
+        }}
+      </ListBox>
+      <span className="sr-only" aria-live="polite">{liveMsg}</span>
+    </div>
   );
 }
 

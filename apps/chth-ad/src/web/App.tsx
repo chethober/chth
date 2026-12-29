@@ -7,6 +7,7 @@ import {
   ChthFooter,
   ChthIdGate,
   ChthNavbar,
+  DataTable,
   EmptyState,
   Field,
   Input,
@@ -14,6 +15,8 @@ import {
   MarketingShell,
   ChthSelect,
   Notice,
+  Stat,
+  StatGrid,
   WorkspaceShell,
   formatNumber,
   toast,
@@ -725,23 +728,40 @@ function AdAppShell() {
                 </Card>
 
                 <Card title={t('Active Campaigns')} className="span-3">
-                  {(me?.campaigns ?? []).length === 0 ? (
-                    <EmptyState title={t('No campaigns yet')} description={t('Launch your first B2B partner campaign on the left.')} />
-                  ) : (
-                    <div>
-                      {(me?.campaigns ?? []).map((c: Record<string, any>) => (
-                        <div className="ad-row" key={c.id}>
-                          <span>{c.name}</span>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                            <Badge tone={c.status === 'active' ? 'positive' : 'neutral'} dot>{c.status}</Badge>
-                            <strong className="tabular" style={{ color: 'var(--accent-ink)' }} dir="ltr">
-                              ${formatNumber(Number((c.bid_cents / 100).toFixed(2)), locale)}
-                            </strong>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <DataTable<Record<string, any>>
+                    caption={t('Active Campaigns')}
+                    rowKey={(c) => String(c.id)}
+                    rows={me?.campaigns ?? []}
+                    empty={<EmptyState title={t('No campaigns yet')} description={t('Launch your first B2B partner campaign on the left.')} />}
+                    columns={[
+                      {
+                        key: 'name',
+                        header: t('Campaign Name'),
+                        sortable: true,
+                        sortValue: (c) => String(c.name || ''),
+                        render: (c) => <strong>{c.name}</strong>,
+                      },
+                      {
+                        key: 'status',
+                        header: 'Status',
+                        sortable: true,
+                        sortValue: (c) => String(c.status || ''),
+                        render: (c) => <Badge tone={c.status === 'active' ? 'positive' : 'neutral'} dot>{c.status}</Badge>,
+                      },
+                      {
+                        key: 'bid',
+                        header: 'CPC',
+                        numeric: true,
+                        sortable: true,
+                        sortValue: (c) => Number(c.bid_cents || 0),
+                        render: (c) => (
+                          <strong className="tabular" style={{ color: 'var(--accent-ink)' }} dir="ltr">
+                            ${formatNumber(Number((Number(c.bid_cents || 0) / 100).toFixed(2)), locale)}
+                          </strong>
+                        ),
+                      },
+                    ]}
+                  />
                 </Card>
               </div>
             )}
@@ -771,13 +791,22 @@ function AdAppShell() {
               </Card>
             )}
 
-            {tab === 'analytics' && (
-              <Card title={t('Analytics')}>
-                <Notice tone="info">
-                  {`${t('Impressions')}: ${formatNumber(me?.stats?.impressions ?? 0, locale)} · ${t('Valid Clicks')}: ${formatNumber(me?.stats?.clicks ?? 0, locale)} · ${t('Total Spend')}: $${formatNumber(Number((((me?.stats?.spend_cents ?? 0) as number) / 100).toFixed(2)), locale)}`}
-                </Notice>
-              </Card>
-            )}
+            {tab === 'analytics' && (() => {
+              const impressions = Number(me?.stats?.impressions ?? 0);
+              const clicks = Number(me?.stats?.clicks ?? 0);
+              const spendCents = Number(me?.stats?.spend_cents ?? 0);
+              const ctr = impressions > 0 ? ((clicks / impressions) * 100).toFixed(2) : '0.00';
+              return (
+                <Card title={t('Analytics')}>
+                  <StatGrid columns={4}>
+                    <Stat label={t('Impressions')} value={formatNumber(impressions, locale)} />
+                    <Stat label={t('Valid Clicks')} value={formatNumber(clicks, locale)} tone="positive" />
+                    <Stat label={t('Total Spend')} value={`$${formatNumber(Number((spendCents / 100).toFixed(2)), locale)}`} tone="accent" />
+                    <Stat label="CTR" value={`${formatNumber(Number(ctr), locale)}%`} />
+                  </StatGrid>
+                </Card>
+              );
+            })()}
           </div>
           </WorkspaceShell>
         )}

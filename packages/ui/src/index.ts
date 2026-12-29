@@ -8,6 +8,7 @@ export * from './react/WorkspaceShell.tsx';
 export * from './react/LineChart.tsx';
 export * from './react/Bars.tsx';
 export * from './react/manage.tsx';
+export * from './react/QrCodeSvg.tsx';
 export * from './react/ImageUpload.tsx';
 export * from './react/locale.tsx';
 export * from './react/image.ts';

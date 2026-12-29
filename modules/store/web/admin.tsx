@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, ChthCombobox, EmptyState, Field, Input, List, ListItem, Notice, OrderCard, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, BarList, Button, Card, ChthCombobox, DataTable, EmptyState, Field, Input, List, ListItem, Notice, OrderCard, Stat, StatGrid, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Download, FileSpreadsheet, Layers, MessageSquare, PackageCheck, Settings, Truck } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -198,12 +198,12 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
           </Card>
 
           <Card title={t['nav.catalog']}>
-            <div style={{ display: 'grid', gap: 10 }}>
+            <div style={{ display: 'grid', gap: 14 }}>
               {products.map((p) => (
-                <div key={p.id} style={{ padding: 10, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 6 }}>
+                <div key={p.id} style={{ padding: 10, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 8 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                     <strong>{p.name}</strong>
-                    <div style={{ display: 'flex', gap: 6 }}>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <Button
                         size="sm"
                         variant={p.price_on_request ? 'primary' : 'secondary'}
@@ -220,12 +220,45 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
                       </Button>
                     </div>
                   </div>
-                  {(p.variants ?? []).map((v: Record<string, any>) => (
-                    <div key={v.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, paddingInlineStart: 12, opacity: 0.85 }}>
-                      <span>{v.title_fa} {v.sku ? `(${v.sku})` : ''}</span>
-                      <span>{formatToman(v.price, lang, currency)} · {lang === 'fa' ? 'موجودی' : 'Stock'}: {formatDigits(v.stock_qty, lang)}</span>
-                    </div>
-                  ))}
+                  {(p.variants ?? []).length > 0 && (
+                    <DataTable<Record<string, any>>
+                      caption={p.name}
+                      rowKey={(v) => String(v.id)}
+                      rows={p.variants ?? []}
+                      columns={[
+                        {
+                          key: 'title',
+                          header: lang === 'fa' ? 'تنوع' : 'Variant',
+                          sortable: true,
+                          sortValue: (v) => String(v.title_fa || v.title_en || ''),
+                          render: (v) => <span>{lang === 'fa' ? v.title_fa : v.title_en || v.title_fa}</span>,
+                        },
+                        {
+                          key: 'sku',
+                          header: 'SKU',
+                          sortable: true,
+                          sortValue: (v) => String(v.sku || ''),
+                          render: (v) => <code dir="ltr">{v.sku || '—'}</code>,
+                        },
+                        {
+                          key: 'price',
+                          header: lang === 'fa' ? 'قیمت' : 'Price',
+                          numeric: true,
+                          sortable: true,
+                          sortValue: (v) => Number(v.price || 0),
+                          render: (v) => <span className="tabular">{formatToman(v.price, lang, currency)}</span>,
+                        },
+                        {
+                          key: 'stock',
+                          header: lang === 'fa' ? 'موجودی' : 'Stock',
+                          numeric: true,
+                          sortable: true,
+                          sortValue: (v) => Number(v.stock_qty || 0),
+                          render: (v) => <span className="tabular">{formatDigits(v.stock_qty, lang)}</span>,
+                        },
+                      ]}
+                    />
+                  )}
                 </div>
               ))}
             </div>
@@ -370,17 +403,33 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
 
       {subTab === 'reports' && (
         <Card title={t['store.reports']} action={<BarChart3 width={18} height={18} />}>
-          <div style={{ display: 'grid', gap: 12 }}>
-            {(reports?.top_products ?? []).map((p) => (
-              <div key={p.catalog_item_id} style={{ display: 'flex', justifyContent: 'space-between', borderBottom: '1px solid var(--chth-line)', paddingBlock: 6, fontSize: 13 }}>
-                <span>{p.item_name} ({formatDigits(p.units_sold, lang)})</span>
-                <strong>{formatToman(p.gross_revenue, lang, currency)}</strong>
+          {(() => {
+            const top = reports?.top_products ?? [];
+            const totalUnits = top.reduce((s, p) => s + Number(p.units_sold || 0), 0);
+            const totalRev = top.reduce((s, p) => s + Number(p.gross_revenue || 0), 0);
+            const topName = top[0]?.item_name ? String(top[0].item_name) : '—';
+            return (
+              <div style={{ display: 'grid', gap: 16 }}>
+                <StatGrid columns={4}>
+                  <Stat label={lang === 'fa' ? 'درآمد ناخالص' : 'Gross revenue'} value={formatToman(totalRev, lang, currency)} />
+                  <Stat label={lang === 'fa' ? 'تعداد فروش' : 'Units sold'} value={formatDigits(totalUnits, lang)} tone="positive" />
+                  <Stat label={lang === 'fa' ? 'محصولات پرفروش' : 'Top products'} value={formatDigits(top.length, lang)} />
+                  <Stat label={lang === 'fa' ? 'رتبه اول' : 'Top seller'} value={topName} />
+                </StatGrid>
+                <BarList
+                  ariaLabel={t['store.reports']}
+                  rows={top.map((p) => ({ label: String(p.item_name), value: Number(p.gross_revenue || 0) }))}
+                  color="var(--ws-accent-fill)"
+                  format={(v) => formatToman(v, lang, currency)}
+                  detail={(idx) => {
+                    const p = top[idx];
+                    return p ? [{ label: lang === 'fa' ? 'تعداد فروش' : 'Units sold', value: formatDigits(p.units_sold || 0, lang) }] : [];
+                  }}
+                  empty={lang === 'fa' ? 'داده فروشی هنوز ثبت نشده.' : 'No sales recorded yet.'}
+                />
               </div>
-            ))}
-            {(reports?.top_products ?? []).length === 0 && (
-              <EmptyState compact title={t['store.reports']} description={lang === 'fa' ? 'داده فروشی هنوز ثبت نشده.' : 'No sales recorded yet.'} />
-            )}
-          </div>
+            );
+          })()}
         </Card>
       )}
 

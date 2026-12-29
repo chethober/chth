@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, ChthCombobox, ChthDatePicker, ChthDateTimePicker, ChthSelect, EmptyState, Field, Input, Notice, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, BarList, Button, Card, ChthCombobox, ChthDatePicker, ChthDateTimePicker, ChthSelect, EmptyState, Field, Input, Notice, Stat, StatGrid, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Calendar, Clock, DoorOpen, Users } from 'lucide-react';
 import {
   SATURDAY_FIRST_WEEKDAYS,
@@ -320,26 +320,21 @@ export default function ServiceAdminPanel() {
 
       {subTab === 'reports' && reports && (
         <Card title={t['service.reports']} action={<BarChart3 width={18} height={18} />}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10, marginBottom: 12 }}>
-            <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)' }}>
-              <div style={{ fontSize: 12, opacity: 0.7 }}>{lang === 'fa' ? 'کل نوبت‌ها' : 'Total'}</div>
-              <strong style={{ fontSize: 20 }}>{formatDigits(reports.summary.total || 0, lang)}</strong>
-            </div>
-            <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)' }}>
-              <div style={{ fontSize: 12, opacity: 0.7 }}>{t['service.complete']}</div>
-              <strong style={{ fontSize: 20 }}>{formatDigits(reports.summary.completed || 0, lang)}</strong>
-            </div>
-            <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)' }}>
-              <div style={{ fontSize: 12, opacity: 0.7 }}>{t['service.no_show']}</div>
-              <strong style={{ fontSize: 20 }}>{formatDigits(Math.round((reports.summary.no_show_rate || 0) * 100), lang)}%</strong>
-            </div>
+          <div style={{ display: 'grid', gap: 16 }}>
+            <StatGrid columns={4}>
+              <Stat label={lang === 'fa' ? 'کل نوبت‌ها' : 'Total'} value={formatDigits(reports.summary.total || 0, lang)} />
+              <Stat label={t['service.complete']} value={formatDigits(reports.summary.completed || 0, lang)} tone="positive" />
+              <Stat label={t['service.no_show']} value={`${formatDigits(Math.round((reports.summary.no_show_rate || 0) * 100), lang)}%`} tone="warning" />
+              <Stat label={lang === 'fa' ? 'سرویس‌های فعال' : 'Services'} value={formatDigits(reports.by_service.length, lang)} />
+            </StatGrid>
+            <BarList
+              ariaLabel={t['service.reports']}
+              rows={reports.by_service.map((row) => ({ label: String(row.service_name), value: Number(row.count || 0) }))}
+              color="var(--ws-accent-fill)"
+              format={(v) => formatDigits(v, lang)}
+              empty={lang === 'fa' ? 'هنوز گزارشی ثبت نشده.' : 'No bookings recorded yet.'}
+            />
           </div>
-          {reports.by_service.map((row) => (
-            <div key={row.catalog_item_id} style={{ display: 'flex', justifyContent: 'space-between', paddingBlock: 6, borderBottom: '1px solid var(--chth-line)', fontSize: 13 }}>
-              <span>{row.service_name}</span>
-              <Badge>{formatDigits(row.count, lang)}</Badge>
-            </div>
-          ))}
         </Card>
       )}
     </div>

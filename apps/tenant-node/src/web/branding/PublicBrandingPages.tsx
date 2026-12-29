@@ -8,7 +8,7 @@ import {
   Field,
   Input,
   Notice,
-  Select,
+  ChthSelect,
   useLocale,
 } from '@chth/ui';
 import type { BusinessSettings } from '@chth/types';
@@ -568,22 +568,24 @@ function PublicSubmissionForm({
         </div>
 
         <Field label={t.kindLabel}>
-          <Select value={subtype} onChange={(e) => setSubtype(e.target.value)}>
-            {kind === 'feedback' ? (
-              <>
-                <option value="suggestion">{t.suggestion}</option>
-                <option value="complaint">{t.complaint}</option>
-                <option value="praise">{t.praise}</option>
-              </>
-            ) : (
-              <>
-                <option value="supplier">{t.supplier}</option>
-                <option value="sponsor">{t.sponsor}</option>
-                <option value="collaboration">{t.collaboration}</option>
-                <option value="hiring">{t.hiring}</option>
-              </>
-            )}
-          </Select>
+          <ChthSelect
+            value={subtype}
+            onChange={setSubtype}
+            options={
+              kind === 'feedback'
+                ? [
+                    { value: 'suggestion', label: t.suggestion },
+                    { value: 'complaint', label: t.complaint },
+                    { value: 'praise', label: t.praise },
+                  ]
+                : [
+                    { value: 'supplier', label: t.supplier },
+                    { value: 'sponsor', label: t.sponsor },
+                    { value: 'collaboration', label: t.collaboration },
+                    { value: 'hiring', label: t.hiring },
+                  ]
+            }
+          />
         </Field>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>

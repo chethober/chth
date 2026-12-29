@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, EmptyState, Field, Input, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, Button, Card, ChthCombobox, EmptyState, Field, Input, Notice, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Download, FileSpreadsheet, Layers, MessageSquare, PackageCheck, Settings, Truck } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -174,9 +174,12 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
               }}
               style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end' }}
             >
-              <Select value={variantDraft.catalog_item_id} onChange={(e) => setVariantDraft({ ...variantDraft, catalog_item_id: e.target.value })} style={{ maxWidth: 200 }}>
-                {products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </Select>
+              <ChthCombobox
+                value={variantDraft.catalog_item_id}
+                onChange={(v) => setVariantDraft({ ...variantDraft, catalog_item_id: v })}
+                options={products.map((p) => ({ value: p.id, label: p.name }))}
+                style={{ minInlineSize: 200 }}
+              />
               <Input placeholder={lang === 'fa' ? 'عنوان تنوع (مثلاً مشکی L)' : 'Variant title'} value={variantDraft.title_fa} onChange={(e) => setVariantDraft({ ...variantDraft, title_fa: e.target.value })} required style={{ maxWidth: 160 }} />
               <Input dir="ltr" placeholder="SKU" value={variantDraft.sku} onChange={(e) => setVariantDraft({ ...variantDraft, sku: e.target.value })} style={{ maxWidth: 110 }} />
               <Input dir="ltr" placeholder={lang === 'fa' ? 'قیمت' : 'Price'} value={variantDraft.price} onChange={(e) => setVariantDraft({ ...variantDraft, price: e.target.value })} required style={{ maxWidth: 110 }} />

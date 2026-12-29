@@ -7,7 +7,8 @@ import {
   Input,
   Notice,
   Segmented,
-  Select,
+  ChthCombobox,
+  ChthSelect,
   Stepper,
   WorkspaceShell,
   type WorkspaceNavItem,
@@ -588,12 +589,15 @@ export default function DeskSurface({
                     onChange={(e) => setPosSearch(e.target.value)}
                   />
                 </div>
-                <Select aria-label={tr('Category')} value={posCategory} onChange={(e) => setPosCategory(e.target.value)}>
-                  <option value="">{tr('All categories')}</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
-                </Select>
+                <ChthSelect
+                  aria-label={tr('Category')}
+                  value={posCategory}
+                  onChange={setPosCategory}
+                  options={[
+                    { value: '', label: tr('All categories') },
+                    ...categories.map((c) => ({ value: c.id, label: c.name })),
+                  ]}
+                />
               </div>
 
               <div className="ws-pos-grid">
@@ -658,12 +662,14 @@ export default function DeskSurface({
                 )}
 
                 <Field label={tr('Customer')}>
-                  <Select value={customerId} onChange={(e) => setCustomerId(e.target.value)}>
-                    <option value="">{tr('Walk-in customer')}</option>
-                    {customers.map((c) => (
-                      <option key={c.id} value={c.id}>{c.name} · {c.phone}</option>
-                    ))}
-                  </Select>
+                  <ChthCombobox
+                    value={customerId}
+                    onChange={setCustomerId}
+                    options={[
+                      { value: '', label: tr('Walk-in customer') },
+                      ...customers.map((c) => ({ value: c.id, label: `${c.name} · ${c.phone}` })),
+                    ]}
+                  />
                 </Field>
                 {!customerId && (
                   <Field label={tr('Name')}>
@@ -673,17 +679,25 @@ export default function DeskSurface({
 
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                   <Field label={tr('Order type')}>
-                    <Select value={orderType} onChange={(e) => setOrderType(e.target.value as OrderType)}>
-                      <option value="pos_sale">{tr('POS sale')}</option>
-                      <option value="dine_in">{tr('Dine in')}</option>
-                      <option value="pickup">{tr('Pickup')}</option>
-                    </Select>
+                    <ChthSelect
+                      value={orderType}
+                      onChange={(v) => setOrderType(v as OrderType)}
+                      options={[
+                        { value: 'pos_sale', label: tr('POS sale') },
+                        { value: 'dine_in', label: tr('Dine in') },
+                        { value: 'pickup', label: tr('Pickup') },
+                      ]}
+                    />
                   </Field>
                   <Field label={tr('Payment method')}>
-                    <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'card' | 'cash')}>
-                      <option value="card">{tr('Card')}</option>
-                      <option value="cash">{tr('Cash')}</option>
-                    </Select>
+                    <ChthSelect
+                      value={paymentMethod}
+                      onChange={(v) => setPaymentMethod(v as 'card' | 'cash')}
+                      options={[
+                        { value: 'card', label: tr('Card') },
+                        { value: 'cash', label: tr('Cash') },
+                      ]}
+                    />
                   </Field>
                 </div>
 

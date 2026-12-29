@@ -11,7 +11,7 @@ import {
   Notice,
   OrderTrackingView,
   PromotionsStrip,
-  Select,
+  ChthSelect,
   StorefrontHero,
   StorefrontItemCard,
   StorefrontShell,
@@ -1329,21 +1329,27 @@ export default function PublicSurface({
               {needsShipping && shippingZones.length > 0 && (
                 <Field label={lang === 'fa' ? 'محدوده ارسال' : 'Shipping Zone'}>
                   {(id) => (
-                    <Select id={id} value={selectedZoneId} onChange={(e) => setSelectedZoneId(e.target.value)}>
-                      {shippingZones.map((z) => (
-                        <option key={z.id} value={z.id}>{z.name} ({money(Number(z.flat_rate || 0))})</option>
-                      ))}
-                    </Select>
+                    <ChthSelect
+                      id={id}
+                      value={selectedZoneId}
+                      onChange={setSelectedZoneId}
+                      options={shippingZones.map((z) => ({ value: z.id, label: `${z.name} (${money(Number(z.flat_rate || 0))})` }))}
+                    />
                   )}
                 </Field>
               )}
               {needsShipping && (
                 <Field label={lang === 'fa' ? 'درگاه پرداخت' : 'Payment Gateway'}>
                   {(id) => (
-                    <Select id={id} value={paymentProvider} onChange={(e) => setPaymentProvider(e.target.value as PaymentProviderId)}>
-                      <option value="zarinpal">Zarinpal</option>
-                      <option value="stripe">Stripe</option>
-                    </Select>
+                    <ChthSelect
+                      id={id}
+                      value={paymentProvider}
+                      onChange={(v) => setPaymentProvider(v as PaymentProviderId)}
+                      options={[
+                        { value: 'zarinpal', label: 'Zarinpal' },
+                        { value: 'stripe', label: 'Stripe' },
+                      ]}
+                    />
                   )}
                 </Field>
               )}

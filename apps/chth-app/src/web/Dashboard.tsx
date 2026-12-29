@@ -3,6 +3,7 @@ import {
   Badge,
   Button,
   Card,
+  ChthAffixGroup,
   ChthIdGate,
   EmptyState,
   Field,
@@ -122,16 +123,17 @@ export function Dashboard({
           <div style={{ display: 'grid', gap: 'var(--chth-space-12)' }}>
             <Field label={t('Custom Domain (optional)')}>
               {(id, describedBy) => (
-                <Input
+                <ChthAffixGroup
                   id={id}
                   aria-describedby={describedBy}
                   name="attach_domain"
                   dir="ltr"
                   spellCheck={false}
                   autoComplete="off"
-                  placeholder="store.example.com"
+                  placeholder={locale === 'fa' ? 'مثلاً store.example.com' : 'store.example.com'}
                   value={domainInput}
                   onChange={(e) => setDomainInput(e.target.value)}
+                  prefix="https://"
                 />
               )}
             </Field>

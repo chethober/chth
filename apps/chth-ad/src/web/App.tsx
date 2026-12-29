@@ -12,8 +12,8 @@ import {
   Input,
   LocaleProvider,
   MarketingShell,
+  ChthSelect,
   Notice,
-  Select,
   WorkspaceShell,
   formatNumber,
   toast,
@@ -687,13 +687,20 @@ function AdAppShell() {
                     </Field>
                     <Field label="Vertical">
                       {(id, describedBy) => (
-                        <Select id={id} aria-describedby={describedBy} name="c_vert" value={form.verticals} onChange={(e) => setForm((f) => ({ ...f, verticals: e.target.value }))}>
-                          <option value="cafe">cafe</option>
-                          <option value="gym">gym</option>
-                          <option value="salon">salon</option>
-                          <option value="retail">retail</option>
-                          <option value="">All</option>
-                        </Select>
+                        <ChthSelect
+                          id={id}
+                          aria-describedby={describedBy}
+                          name="c_vert"
+                          value={form.verticals}
+                          onChange={(v) => setForm((f) => ({ ...f, verticals: v }))}
+                          options={[
+                            { value: 'cafe', label: 'cafe' },
+                            { value: 'gym', label: 'gym' },
+                            { value: 'salon', label: 'salon' },
+                            { value: 'retail', label: 'retail' },
+                            { value: '', label: 'All' },
+                          ]}
+                        />
                       )}
                     </Field>
                     <Field label={t('Target Cities (optional)')}>

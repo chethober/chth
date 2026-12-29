@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Bell, Download, RefreshCw, Smartphone, WifiOff, X } from 'lucide-react';
 import { formatDigits, formatDisplayDate, formatTime24h } from '../jalali.ts';
-import { Field, Input, Select, Switch } from '../react/primitives.tsx';
+import { Field, Switch } from '../react/primitives.tsx';
+import { ChthSelect, ChthTimePicker } from '../react/hero-forms.tsx';
 import type { GymLocale, GymSyncState } from './types.ts';
 import { useGymLocale } from './useGymLocale.ts';
 
@@ -224,11 +225,10 @@ export function GymNotifyCard({
           </div>
           {enabled && onTimeChange && (
             <Field label={lang === 'fa' ? 'ساعت یادآور (۲۴ ساعته)' : 'Reminder time (24h)'}>
-              <Input
-                type="time"
-                dir="ltr"
+              <ChthTimePicker
                 value={time24h}
-                onChange={(e) => onTimeChange(e.target.value)}
+                onChange={onTimeChange}
+                locale={lang}
               />
             </Field>
           )}
@@ -321,18 +321,26 @@ export function GymActivationCard({
       </p>
       <div className="gym-range-row">
         <Field label={lang === 'fa' ? 'تجربه تمرین' : 'Experience'}>
-          <Select value={level} onChange={(e) => setLevel(e.target.value as typeof level)}>
-            <option value="beginner">{lang === 'fa' ? 'تازه شروع کرده‌ام' : 'Beginner'}</option>
-            <option value="intermediate">{lang === 'fa' ? 'به‌طور منظم تمرین می‌کنم' : 'Intermediate'}</option>
-            <option value="advanced">{lang === 'fa' ? 'باتجربه هستم' : 'Advanced'}</option>
-          </Select>
+          <ChthSelect
+            value={level}
+            onChange={(v) => setLevel(v as typeof level)}
+            options={[
+              { value: 'beginner', label: lang === 'fa' ? 'تازه شروع کرده‌ام' : 'Beginner' },
+              { value: 'intermediate', label: lang === 'fa' ? 'به‌طور منظم تمرین می‌کنم' : 'Intermediate' },
+              { value: 'advanced', label: lang === 'fa' ? 'باتجربه هستم' : 'Advanced' },
+            ]}
+          />
         </Field>
         <Field label={lang === 'fa' ? 'جلسات در هفته' : 'Sessions per week'}>
-          <Select value={String(days)} onChange={(e) => setDays(Number(e.target.value))}>
-            <option value="2">{lang === 'fa' ? '۲ جلسه' : '2 sessions'}</option>
-            <option value="3">{lang === 'fa' ? '۳ جلسه' : '3 sessions'}</option>
-            <option value="4">{lang === 'fa' ? '۴ جلسه' : '4 sessions'}</option>
-          </Select>
+          <ChthSelect
+            value={String(days)}
+            onChange={(v) => setDays(Number(v))}
+            options={[
+              { value: '2', label: lang === 'fa' ? '۲ جلسه' : '2 sessions' },
+              { value: '3', label: lang === 'fa' ? '۳ جلسه' : '3 sessions' },
+              { value: '4', label: lang === 'fa' ? '۴ جلسه' : '4 sessions' },
+            ]}
+          />
         </Field>
       </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>

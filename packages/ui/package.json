@@ -101,7 +101,9 @@
   "dependencies": {
     "@chth/types": "workspace:*",
     "@heroui/react": "^3.2.9",
-    "@heroui/styles": "^3.2.9"
+    "@heroui/styles": "^3.2.9",
+    "@internationalized/date": "^3.12.4",
+    "react-aria-components": "^1.23.0"
   },
   "peerDependencies": {
     "lucide-react": "^0.471.0",

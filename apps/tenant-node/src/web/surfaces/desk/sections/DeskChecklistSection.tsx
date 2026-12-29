@@ -3,11 +3,12 @@ import {
   Badge,
   Button,
   Card,
+  ChthCombobox,
+  ChthSelect,
   Field,
   Input,
   Notice,
   Segmented,
-  Select,
   useUiTranslator,
 } from '@chth/ui';
 import type { StaffMember } from '@chth/types';
@@ -114,27 +115,37 @@ export function DeskChecklistSection({ staff }: { staff: StaffMember[] }) {
           </Field>
         </div>
         <Field label={tr('Category')}>
-          <Select value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))}>
-            <option value="Opening">{tr('Opening')}</option>
-            <option value="Service">{tr('Service')}</option>
-            <option value="Cleaning">{tr('Cleaning')}</option>
-            <option value="Closing">{tr('Closing')}</option>
-          </Select>
+          <ChthSelect
+            value={form.category}
+            onChange={(v) => setForm((f) => ({ ...f, category: v }))}
+            options={[
+              { value: 'Opening', label: tr('Opening') },
+              { value: 'Service', label: tr('Service') },
+              { value: 'Cleaning', label: tr('Cleaning') },
+              { value: 'Closing', label: tr('Closing') },
+            ]}
+          />
         </Field>
         <Field label={tr('Priority')}>
-          <Select value={form.priority} onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}>
-            <option value="low">{tr('Low priority')}</option>
-            <option value="medium">{tr('Medium priority')}</option>
-            <option value="high">{tr('High priority')}</option>
-          </Select>
+          <ChthSelect
+            value={form.priority}
+            onChange={(v) => setForm((f) => ({ ...f, priority: v }))}
+            options={[
+              { value: 'low', label: tr('Low priority') },
+              { value: 'medium', label: tr('Medium priority') },
+              { value: 'high', label: tr('High priority') },
+            ]}
+          />
         </Field>
         <Field label={tr('Assigned to')}>
-          <Select value={form.assigned_staff_id} onChange={(e) => setForm((f) => ({ ...f, assigned_staff_id: e.target.value }))}>
-            <option value="">{tr('Unassigned')}</option>
-            {staff.map((s) => (
-              <option key={s.id} value={s.id}>{s.name}</option>
-            ))}
-          </Select>
+          <ChthCombobox
+            value={form.assigned_staff_id}
+            onChange={(v) => setForm((f) => ({ ...f, assigned_staff_id: v }))}
+            options={[
+              { value: '', label: tr('Unassigned') },
+              ...staff.map((s) => ({ value: s.id, label: s.name })),
+            ]}
+          />
         </Field>
         <Button type="submit" variant="primary" disabled={saving} loading={saving}>{tr('Add task')}</Button>
       </form>
@@ -150,13 +161,18 @@ export function DeskChecklistSection({ staff }: { staff: StaffMember[] }) {
             { value: 'completed', label: tr('Completed'), count: tasks.filter((t) => (!filterCat || t.category === filterCat) && t.status === 'completed').length },
           ]}
         />
-        <Select aria-label={tr('Category')} value={filterCat} onChange={(e) => setFilterCat(e.target.value)}>
-          <option value="">{tr('All categories')}</option>
-          <option value="Opening">{tr('Opening')}</option>
-          <option value="Service">{tr('Service')}</option>
-          <option value="Cleaning">{tr('Cleaning')}</option>
-          <option value="Closing">{tr('Closing')}</option>
-        </Select>
+        <ChthSelect
+          aria-label={tr('Category')}
+          value={filterCat}
+          onChange={setFilterCat}
+          options={[
+            { value: '', label: tr('All categories') },
+            { value: 'Opening', label: tr('Opening') },
+            { value: 'Service', label: tr('Service') },
+            { value: 'Cleaning', label: tr('Cleaning') },
+            { value: 'Closing', label: tr('Closing') },
+          ]}
+        />
       </div>
 
       <div style={{ display: 'grid', gap: 10 }}>

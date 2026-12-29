@@ -98,6 +98,22 @@ Touch-friendly (`44x44px`) quantity stepper on HeroUI v3 `IconButton` + `lucide-
 
 - **Props**: `value`, `onDecrement`, `onIncrement`, `label`, `min`, `max`, `disabled`, `className`.
 
+### `ChthDatePicker` / `ChthDateRangePicker` / `ChthTimePicker` / `ChthDateTimePicker`
+HeroUI v3 / React Aria controls backed by `@internationalized/date` `PersianCalendar` (`fa-IR-u-ca-persian`, Saturday-first week, Persian digits) in `fa` and Gregorian (`en-US`, Sunday-first, Latin digits) in `en`. Time is always 24-hour. Typed/pasted Persian, Arabic-Indic, and Latin digits are normalized. Emits ISO Gregorian strings (`YYYY-MM-DD`, `HH:MM`, `YYYY-MM-DDTHH:MM`). Popovers sit at `z-index: 100000` above the tab-bar.
+
+### `ChthSelect` / `ChthCombobox`
+HeroUI v3 `Select` and searchable `ComboBox` (`ChthCombobox` used for customers, catalog items, and staff). Supports empty-string option values safely, digit-normalized filtering, RTL popovers above the tab-bar (`z-index: 100000`), and `>= 44px` triggers. Legacy `Select` export remains for `apps/cafe`.
+
+### `ChthCodeInput`
+Shared LTR segmented numeric PIN/OTP input built on HeroUI v3 `InputOTP`. Accepts paste and `autoComplete="one-time-code"`, normalizes Persian/Arabic-Indic digits, supports variable 4–8 digit masked staff PINs (`mask={true}`), with `>= 44px` slots.
+
+### `ChthAffixGroup`
+HeroUI v3 `InputGroup` with LTR prefix/suffix addons (e.g. `.chth.app` slug suffix, `https://` custom domain prefix) and localized readable placeholders.
+
+### `ImageUpload`
+Upgraded drag-and-drop dropzone (JPEG/PNG/WebP, 10 MB limit, alpha-preserving resize via `prepareImage`) with click/keyboard activation, visible drag-over state, preview/replace/remove controls, URL paste field, and inline `role="alert"` errors.
+
+
 ## Data & Feedback
 
 ### `Progress`

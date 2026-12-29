@@ -11,7 +11,8 @@ import {
   Notice,
   OrderTrackingView,
   PromotionsStrip,
-  Select,
+  ChthCodeInput,
+  ChthSelect,
   StorefrontHero,
   StorefrontItemCard,
   StickyCartBar,
@@ -353,11 +354,12 @@ export default function CafePublicPanel({
       <div key="menu" className="sf-band">
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           {branches.length > 1 && (
-            <Select aria-label={t.branch} value={branchId} onChange={(e) => setBranchId(e.target.value)}>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>{b.name}</option>
-              ))}
-            </Select>
+            <ChthSelect
+              aria-label={t.branch}
+              value={branchId}
+              onChange={setBranchId}
+              options={branches.map((b) => ({ value: b.id, label: b.name }))}
+            />
           )}
           <div style={{ flex: '1 1 240px', minWidth: 0 }}>
             <Input
@@ -641,18 +643,26 @@ export default function CafePublicPanel({
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
             <Field label={lang === 'fa' ? 'نحوه تحویل' : 'Fulfillment'}>
-              <Select value={fulfillment} onChange={(e) => setFulfillment(e.target.value as 'dine_in' | 'pickup' | 'delivery')}>
-                <option value="dine_in">{t.dine_in}</option>
-                <option value="pickup">{t.pickup}</option>
-                <option value="delivery">{t.delivery}</option>
-              </Select>
+              <ChthSelect
+                value={fulfillment}
+                onChange={(v) => setFulfillment(v as 'dine_in' | 'pickup' | 'delivery')}
+                options={[
+                  { value: 'dine_in', label: t.dine_in },
+                  { value: 'pickup', label: t.pickup },
+                  { value: 'delivery', label: t.delivery },
+                ]}
+              />
             </Field>
             <Field label={lang === 'fa' ? 'روش پرداخت' : 'Payment'}>
-              <Select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as 'branch' | 'cod' | 'card_to_card')}>
-                <option value="branch">{t.payment_branch}</option>
-                <option value="cod">{t.payment_cod}</option>
-                <option value="card_to_card">{t.payment_card_to_card}</option>
-              </Select>
+              <ChthSelect
+                value={paymentMethod}
+                onChange={(v) => setPaymentMethod(v as 'branch' | 'cod' | 'card_to_card')}
+                options={[
+                  { value: 'branch', label: t.payment_branch },
+                  { value: 'cod', label: t.payment_cod },
+                  { value: 'card_to_card', label: t.payment_card_to_card },
+                ]}
+              />
             </Field>
           </div>
 
@@ -664,11 +674,11 @@ export default function CafePublicPanel({
           {fulfillment === 'delivery' && (
             <>
               <Field label={t.delivery_zone}>
-                <Select value={deliveryZone} onChange={(e) => setDeliveryZone(e.target.value)}>
-                  {zones.map((z) => (
-                    <option key={z.name} value={z.name}>{z.name} ({formatToman(z.fee, lang)})</option>
-                  ))}
-                </Select>
+                <ChthSelect
+                  value={deliveryZone}
+                  onChange={setDeliveryZone}
+                  options={zones.map((z) => ({ value: z.name, label: `${z.name} (${formatToman(z.fee, lang)})` }))}
+                />
               </Field>
               <Field label={t.delivery_address}>
                 <Input value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} required />
@@ -706,7 +716,15 @@ export default function CafePublicPanel({
               </Button>
               {otpDevHint && (
                 <>
-                  <Input dir="ltr" style={{ inlineSize: 100 }} value={otpCode} onChange={(e) => setOtpCode(e.target.value)} placeholder={otpDevHint} />
+                  <ChthCodeInput
+                    value={otpCode}
+                    onChange={setOtpCode}
+                    length={4}
+                    maxLength={4}
+                    autoComplete="one-time-code"
+                    placeholder={otpDevHint}
+                    aria-label={lang === 'fa' ? 'کد تأیید ۴ رقمی' : '4-digit OTP'}
+                  />
                   <Button
                     type="button"
                     size="sm"

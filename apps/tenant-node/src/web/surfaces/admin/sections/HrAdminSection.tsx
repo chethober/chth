@@ -3,13 +3,15 @@ import {
   Badge,
   Button,
   Card,
+  ChthCodeInput,
+  ChthDatePicker,
+  ChthSelect,
   ConfirmDialog,
   DataTable,
   Field,
   FormDialog,
   Input,
   Notice,
-  Select,
   formatCents,
   formatDisplayDate,
   formatMoney,
@@ -205,10 +207,10 @@ export function HrAdminSection({
         {payrollMsg && <div style={{ marginBottom: 10 }}><Notice tone={payrollMsg.tone}>{payrollMsg.text}</Notice></div>}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end', marginBottom: 14 }}>
           <Field label={tr('From')}>
-            <Input type="date" value={periodStart} onChange={(e) => setPeriodStart(e.target.value)} />
+            <ChthDatePicker value={periodStart} onChange={setPeriodStart} locale={locale === 'fa' ? 'fa' : 'en'} />
           </Field>
           <Field label={tr('To')}>
-            <Input type="date" value={periodEnd} onChange={(e) => setPeriodEnd(e.target.value)} />
+            <ChthDatePicker value={periodEnd} onChange={setPeriodEnd} locale={locale === 'fa' ? 'fa' : 'en'} />
           </Field>
           <Button variant="primary" size="sm" onClick={() => void runPayroll()}>
             {tr('Run commission payroll')}
@@ -257,19 +259,35 @@ export function HrAdminSection({
             <Input value={draft.role} onChange={(e) => setDraft((d) => ({ ...d, role: e.target.value }))} required />
           </Field>
           <Field label={tr('Access scope')}>
-            <Select value={draft.role_scope} onChange={(e) => setDraft((d) => ({ ...d, role_scope: e.target.value === 'admin' ? 'admin' : 'desk' }))}>
-              <option value="desk">{tr('Surface: daily')}</option>
-              <option value="admin">{tr('Surface: admin')}</option>
-            </Select>
+            <ChthSelect
+              value={draft.role_scope}
+              onChange={(v) => setDraft((d) => ({ ...d, role_scope: v === 'admin' ? 'admin' : 'desk' }))}
+              options={[
+                { value: 'desk', label: tr('Surface: daily') },
+                { value: 'admin', label: tr('Surface: admin') },
+              ]}
+            />
           </Field>
           <Field label={tr('PIN (4-8 digits)')} hint={draft.id ? tr('Leave blank to keep current PIN') : undefined}>
-            <Input dir="ltr" inputMode="numeric" pattern="\d{4,8}" value={draft.pin} onChange={(e) => setDraft((d) => ({ ...d, pin: e.target.value }))} placeholder="1234" />
+            <ChthCodeInput
+              value={draft.pin}
+              onChange={(v) => setDraft((d) => ({ ...d, pin: v }))}
+              length={4}
+              maxLength={8}
+              mask
+              autoComplete="off"
+              aria-label={tr('PIN (4-8 digits)')}
+            />
           </Field>
           <Field label={tr('Status')}>
-            <Select value={draft.status} onChange={(e) => setDraft((d) => ({ ...d, status: e.target.value === 'inactive' ? 'inactive' : 'active' }))}>
-              <option value="active">{tr('Active')}</option>
-              <option value="inactive">{tr('Inactive')}</option>
-            </Select>
+            <ChthSelect
+              value={draft.status}
+              onChange={(v) => setDraft((d) => ({ ...d, status: v === 'inactive' ? 'inactive' : 'active' }))}
+              options={[
+                { value: 'active', label: tr('Active') },
+                { value: 'inactive', label: tr('Inactive') },
+              ]}
+            />
           </Field>
           <Field label={tr('Hourly rate')}>
             <Input type="number" min="0" step="1" value={draft.hourly_rate} onChange={(e) => setDraft((d) => ({ ...d, hourly_rate: e.target.value }))} />
@@ -278,12 +296,16 @@ export function HrAdminSection({
             <Input type="number" min="0" step="1" value={draft.base_salary} onChange={(e) => setDraft((d) => ({ ...d, base_salary: e.target.value }))} />
           </Field>
           <Field label={tr('Commission type')}>
-            <Select value={draft.commission_type} onChange={(e) => setDraft((d) => ({ ...d, commission_type: e.target.value as StaffDraft['commission_type'] }))}>
-              <option value="none">{tr('Commission: none')}</option>
-              <option value="percent_revenue">{tr('Commission: percent_revenue')}</option>
-              <option value="percent_margin">{tr('Commission: percent_margin')}</option>
-              <option value="fixed_per_item">{tr('Commission: fixed_per_item')}</option>
-            </Select>
+            <ChthSelect
+              value={draft.commission_type}
+              onChange={(v) => setDraft((d) => ({ ...d, commission_type: v as StaffDraft['commission_type'] }))}
+              options={[
+                { value: 'none', label: tr('Commission: none') },
+                { value: 'percent_revenue', label: tr('Commission: percent_revenue') },
+                { value: 'percent_margin', label: tr('Commission: percent_margin') },
+                { value: 'fixed_per_item', label: tr('Commission: fixed_per_item') },
+              ]}
+            />
           </Field>
           <Field label={tr('Commission rate')}>
             <Input type="number" min="0" step="0.1" value={draft.commission_rate} onChange={(e) => setDraft((d) => ({ ...d, commission_rate: e.target.value }))} />

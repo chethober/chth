@@ -1,7 +1,7 @@
 import { tr, useUiLocale } from './locale.tsx';
 import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { Search, X } from 'lucide-react';
-import { formatTime } from '../kit/contract.js';
+import { ChthTimePicker } from './hero-forms.tsx';
 import { datePickerHtml } from '../kit/datepicker.js';
 import {
   Avatar,
@@ -250,37 +250,25 @@ export const DatePickerInput = React.forwardRef<HTMLInputElement, React.InputHTM
   return <div ref={hostRef} style={{ display: 'contents' }} />;
 });
 
-export const TimePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function TimePickerInput({ className, value, onChange, id, required, disabled, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': ariaInvalid, ...rest }, ref) {
-  const locale = useUiLocale();
+export const TimePickerInput = React.forwardRef<HTMLInputElement, React.InputHTMLAttributes<HTMLInputElement>>(function TimePickerInput({ className, value, onChange, id, required, disabled, name, 'aria-label': ariaLabel, 'aria-describedby': describedBy, 'aria-invalid': ariaInvalid }, _ref) {
   const invalid = React.useContext(FieldInvalid);
   const valueStr = typeof value === 'string' ? value.slice(0, 5) : '';
-  const text = formatTime(valueStr, locale);
-  const label = typeof ariaLabel === 'string' ? ariaLabel : tr('Time');
-  const open = (input: HTMLInputElement | null) => {
-    if (!input || input.disabled) return;
-    try { input.showPicker(); } catch { input.focus(); }
-  };
   return (
-    <div className={cx('chth-date', 'chth-time', 'is-enhanced', className)}>
-      <input
-        ref={ref}
-        type="time"
-        className="chth-input chth-date__time"
-        id={id}
-        value={valueStr}
-        required={required}
-        disabled={disabled}
-        aria-label={label}
-        aria-describedby={describedBy}
-        aria-invalid={invalidProp(ariaInvalid, invalid)}
-        onChange={onChange}
-        onFocus={event => open(event.currentTarget)}
-        {...rest}
-      />
-      <button type="button" className={cx('chth-input', 'chth-date__time-face', !text && 'is-empty')} dir="ltr" disabled={disabled} onClick={event => open(event.currentTarget.parentElement?.querySelector('input') ?? null)}>
-        <span className="chth-date__time-text">{text || label}</span>
-      </button>
-    </div>
+    <ChthTimePicker
+      id={id}
+      name={typeof name === 'string' ? name : undefined}
+      value={valueStr}
+      required={required}
+      disabled={disabled}
+      invalid={Boolean(invalidProp(ariaInvalid, invalid)) || undefined}
+      aria-label={typeof ariaLabel === 'string' ? ariaLabel : tr('Time')}
+      aria-describedby={describedBy}
+      className={className}
+      onChange={(next) => {
+        const fakeTarget = { value: next } as HTMLInputElement;
+        onChange?.({ target: fakeTarget, currentTarget: fakeTarget } as React.ChangeEvent<HTMLInputElement>);
+      }}
+    />
   );
 });
 export const Select = React.forwardRef<HTMLSelectElement, React.SelectHTMLAttributes<HTMLSelectElement>>(function Select({ className, 'aria-invalid': ariaInvalid, ...rest }, ref) {

@@ -9,7 +9,7 @@ import {
   ImageUpload,
   Input,
   Notice,
-  Select,
+  ChthSelect,
   Switch,
   Textarea,
   formatMoney,
@@ -197,12 +197,14 @@ export function CatalogAdminSection({
           </form>
 
           <Field label={tr('Category')}>
-            <Select value={filterCat} onChange={(e) => setFilterCat(e.target.value)}>
-              <option value="">{tr('All categories')}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </Select>
+            <ChthSelect
+              value={filterCat}
+              onChange={setFilterCat}
+              options={[
+                { value: '', label: tr('All categories') },
+                ...categories.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
           </Field>
         </div>
 
@@ -265,20 +267,26 @@ export function CatalogAdminSection({
             <Input value={draft.name} onChange={(e) => setDraft((d) => ({ ...d, name: e.target.value }))} required />
           </Field>
           <Field label={tr('Category')}>
-            <Select value={draft.category_id} onChange={(e) => setDraft((d) => ({ ...d, category_id: e.target.value }))}>
-              <option value="">{tr('General')}</option>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
-            </Select>
+            <ChthSelect
+              value={draft.category_id}
+              onChange={(v) => setDraft((d) => ({ ...d, category_id: v }))}
+              options={[
+                { value: '', label: tr('General') },
+                ...categories.map((c) => ({ value: c.id, label: c.name })),
+              ]}
+            />
           </Field>
           <Field label={tr('Type')}>
-            <Select value={draft.item_type} onChange={(e) => setDraft((d) => ({ ...d, item_type: e.target.value as CatalogItemType }))}>
-              <option value="menu_item">{tr('Item type: menu_item')}</option>
-              <option value="physical">{tr('Item type: physical')}</option>
-              <option value="service">{tr('Item type: service')}</option>
-              <option value="bookable">{tr('Item type: bookable')}</option>
-            </Select>
+            <ChthSelect
+              value={draft.item_type}
+              onChange={(v) => setDraft((d) => ({ ...d, item_type: v as CatalogItemType }))}
+              options={[
+                { value: 'menu_item', label: tr('Item type: menu_item') },
+                { value: 'physical', label: tr('Item type: physical') },
+                { value: 'service', label: tr('Item type: service') },
+                { value: 'bookable', label: tr('Item type: bookable') },
+              ]}
+            />
           </Field>
           <Field label={tr('Price')}>
             <Input type="number" step="1" min="0" value={draft.base_price} onChange={(e) => setDraft((d) => ({ ...d, base_price: e.target.value }))} required />

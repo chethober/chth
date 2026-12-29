@@ -1,6 +1,7 @@
 export * from './B2BAdSlot.tsx';
 export * from './payments.ts';
 export * from './react/primitives.tsx';
+export * from './react/hero-forms.tsx';
 export * from './react/Dialog.tsx';
 export * from './react/ExportDialog.tsx';
 export * from './react/WorkspaceShell.tsx';

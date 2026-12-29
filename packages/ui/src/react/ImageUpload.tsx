@@ -1,6 +1,6 @@
-import { tr, useUiLocale } from './locale.tsx';
+import { tr } from './locale.tsx';
 import React, { useId, useRef, useState } from 'react';
-import { ImagePlus, Trash2 } from 'lucide-react';
+import { ImagePlus, Trash2, UploadCloud } from 'lucide-react';
 import { Button, Input } from './primitives.tsx';
 import { canvasHasAlpha, encodeCanvas, encodeFormatForAlpha } from './image.ts';
 
@@ -35,33 +35,124 @@ export function ImageUpload({ label, value, onChange, disabled = false }: {
 }) {
   const id = useId();
   const fileRef = useRef<HTMLInputElement>(null);
+  const dragDepthRef = useRef(0);
   const [busy, setBusy] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [error, setError] = useState('');
+
+  const handleFile = async (file: File | null | undefined) => {
+    if (!file || disabled || busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      onChange(await prepareImage(file));
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : tr('Could not read this image.'));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const openPicker = () => {
+    if (disabled || busy) return;
+    fileRef.current?.click();
+  };
+
   return (
     <fieldset disabled={disabled || busy} className="ws-fieldset ws-field">
       <legend className="ws-label" style={{ marginBottom: 6 }}>{label}</legend>
-      <div style={{ display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-        <div className="ws-panel ws-image-preview" style={{ width: 88, height: 88, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden', flexShrink: 0 }}>
-          {value ? <img src={value} alt={tr('{label} preview', { label })} style={{ width: '100%', height: '100%', objectFit: 'contain' }} /> : <ImagePlus aria-hidden="true" style={{ color: 'var(--ws-muted)' }} />}
+      <div
+        role="button"
+        tabIndex={disabled || busy ? -1 : 0}
+        aria-label={tr('Upload {label}', { label })}
+        aria-disabled={disabled || busy || undefined}
+        data-drag-over={dragOver ? 'true' : undefined}
+        data-busy={busy ? 'true' : undefined}
+        className="chth-dropzone"
+        onClick={(e) => {
+          // Do not double-trigger when clicking Replace/Remove buttons inside.
+          if ((e.target as HTMLElement).closest('button')) return;
+          openPicker();
+        }}
+        onKeyDown={(e) => {
+          if ((e.target as HTMLElement).closest('button')) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            openPicker();
+          }
+        }}
+        onDragEnter={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (disabled || busy) return;
+          dragDepthRef.current += 1;
+          setDragOver(true);
+        }}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          if (!disabled && !busy && e.dataTransfer) {
+            e.dataTransfer.dropEffect = 'copy';
+          }
+        }}
+        onDragLeave={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragDepthRef.current = Math.max(0, dragDepthRef.current - 1);
+          if (dragDepthRef.current === 0) setDragOver(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          dragDepthRef.current = 0;
+          setDragOver(false);
+          const file = e.dataTransfer?.files?.[0];
+          void handleFile(file);
+        }}
+      >
+        <div className="ws-panel ws-image-preview chth-dropzone__preview" style={{ width: 72, height: 72, padding: 0, display: 'grid', placeItems: 'center', overflow: 'hidden', flexShrink: 0 }}>
+          {value ? (
+            <img src={value} alt={tr('{label} preview', { label })} style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+          ) : (
+            dragOver ? <UploadCloud aria-hidden="true" style={{ color: 'var(--chth-accent)' }} /> : <ImagePlus aria-hidden="true" style={{ color: 'var(--chth-muted)' }} />
+          )}
         </div>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <Button size="sm" icon={<ImagePlus />} loading={busy} onClick={() => fileRef.current?.click()}>{busy ? tr('Preparing…') : value ? tr('Replace') : tr('Upload')}</Button>
-            {value && <Button size="sm" variant="danger-ghost" icon={<Trash2 />} onClick={() => { onChange(''); setError(''); }}>{tr('Remove')}</Button>}
+        <div className="chth-dropzone__body">
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Button size="sm" icon={<ImagePlus />} loading={busy} onClick={openPicker}>
+              {busy ? tr('Preparing…') : value ? tr('Replace') : tr('Upload')}
+            </Button>
+            {value && (
+              <Button size="sm" variant="danger-ghost" icon={<Trash2 />} onClick={() => { onChange(''); setError(''); }}>
+                {tr('Remove')}
+              </Button>
+            )}
           </div>
           <span className="ws-hint">{tr('JPEG, PNG, or WebP up to 10 MB. Resized automatically. Transparency is kept.')}</span>
         </div>
       </div>
-      <input ref={fileRef} id={id} type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" tabIndex={-1} aria-label={tr('Upload {label}', { label })} onChange={async event => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
-        if (!file) return;
-        setBusy(true); setError('');
-        try { onChange(await prepareImage(file)); }
-        catch (reason) { setError(reason instanceof Error ? reason.message : tr('Could not read this image.')); }
-        finally { setBusy(false); }
-      }} />
-      <Input type="url" aria-label={tr('{label} URL', { label })} value={value.startsWith('data:') ? '' : value} placeholder={tr('Or paste an image URL')} onChange={event => onChange(event.target.value)} style={{ marginTop: 10 }} />
+      <input
+        ref={fileRef}
+        id={id}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="sr-only"
+        tabIndex={-1}
+        aria-label={tr('Upload {label}', { label })}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          void handleFile(file);
+        }}
+      />
+      <Input
+        type="url"
+        aria-label={tr('{label} URL', { label })}
+        value={value.startsWith('data:') ? '' : value}
+        placeholder={tr('Or paste an image URL')}
+        onChange={(event) => onChange(event.target.value)}
+        style={{ marginTop: 10 }}
+      />
       {error && <span role="alert" className="ws-error-text">{error}</span>}
     </fieldset>
   );

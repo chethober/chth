@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, EmptyState, Field, Input, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, Button, Card, ChthCombobox, ChthDatePicker, ChthDateTimePicker, ChthSelect, EmptyState, Field, Input, Notice, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Calendar, Clock, DoorOpen, Users } from 'lucide-react';
 import {
   SATURDAY_FIRST_WEEKDAYS,
@@ -118,7 +118,7 @@ export default function ServiceAdminPanel() {
           {selectedAppt && (
             <Card title={`${t['service.reschedule']} · ${selectedAppt.customer_name}`}>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                <Input dir="ltr" type="datetime-local" value={reschedTime} onChange={(e) => setReschedTime(e.target.value)} style={{ maxWidth: 230 }} />
+                <ChthDateTimePicker value={reschedTime} onChange={setReschedTime} locale={lang} />
                 <Button variant="primary"
                   size="sm"
                   onClick={() =>
@@ -169,16 +169,18 @@ export default function ServiceAdminPanel() {
               style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 12 }}
             >
               <Field label={lang === 'fa' ? 'کارشناس' : 'Staff'}>
-                <Select value={schedDraft.staff_id} onChange={(e) => setSchedDraft({ ...schedDraft, staff_id: e.target.value })}>
-                  {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </Select>
+                <ChthCombobox
+                  value={schedDraft.staff_id}
+                  onChange={(v) => setSchedDraft({ ...schedDraft, staff_id: v })}
+                  options={staff.map((s) => ({ value: s.id, label: s.name }))}
+                />
               </Field>
               <Field label={lang === 'fa' ? 'روز هفته' : 'Weekday'}>
-                <Select value={schedDraft.weekday} onChange={(e) => setSchedDraft({ ...schedDraft, weekday: e.target.value })}>
-                  {SATURDAY_FIRST_WEEKDAYS.map((wd) => (
-                    <option key={wd} value={String(wd)}>{WEEKDAY_FULL[wd]?.[lang]}</option>
-                  ))}
-                </Select>
+                <ChthSelect
+                  value={schedDraft.weekday}
+                  onChange={(v) => setSchedDraft({ ...schedDraft, weekday: v })}
+                  options={SATURDAY_FIRST_WEEKDAYS.map((wd) => ({ value: String(wd), label: WEEKDAY_FULL[wd]?.[lang] || String(wd) }))}
+                />
               </Field>
               <Field label={lang === 'fa' ? 'شروع' : 'Start'}>
                 <Input dir="ltr" value={schedDraft.start_time} onChange={(e) => setSchedDraft({ ...schedDraft, start_time: e.target.value })} style={{ maxWidth: 100 }} />
@@ -206,9 +208,12 @@ export default function ServiceAdminPanel() {
               }}
               style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}
             >
-              <Select value={breakDraft.staff_id} onChange={(e) => setBreakDraft({ ...breakDraft, staff_id: e.target.value })} style={{ maxWidth: 160 }}>
-                {staff.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </Select>
+              <ChthCombobox
+                value={breakDraft.staff_id}
+                onChange={(v) => setBreakDraft({ ...breakDraft, staff_id: v })}
+                options={staff.map((s) => ({ value: s.id, label: s.name }))}
+                style={{ minInlineSize: 160 }}
+              />
               <Input dir="ltr" value={breakDraft.start_time} onChange={(e) => setBreakDraft({ ...breakDraft, start_time: e.target.value })} style={{ maxWidth: 90 }} />
               <Input dir="ltr" value={breakDraft.end_time} onChange={(e) => setBreakDraft({ ...breakDraft, end_time: e.target.value })} style={{ maxWidth: 90 }} />
               <Button type="submit" size="sm" variant="secondary">+ {lang === 'fa' ? 'استراحت' : 'Break'}</Button>
@@ -220,7 +225,7 @@ export default function ServiceAdminPanel() {
               }}
               style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}
             >
-              <Input dir="ltr" type="date" value={excDraft.date_iso} onChange={(e) => setExcDraft({ ...excDraft, date_iso: e.target.value })} style={{ maxWidth: 160 }} />
+              <ChthDatePicker value={excDraft.date_iso} onChange={(v) => setExcDraft({ ...excDraft, date_iso: v })} locale={lang} style={{ maxInlineSize: 190 }} />
               <Input placeholder={lang === 'fa' ? 'مناسبت تعطیلی' : 'Holiday reason'} value={excDraft.reason} onChange={(e) => setExcDraft({ ...excDraft, reason: e.target.value })} style={{ flex: '1 1 160px' }} />
               <Button type="submit" size="sm" variant="secondary">+ {lang === 'fa' ? 'تعطیل رسمی' : 'Holiday'}</Button>
             </form>
@@ -262,11 +267,16 @@ export default function ServiceAdminPanel() {
           >
             <Input placeholder={lang === 'fa' ? 'نام اتاق یا تجهیز (فارسی)' : 'Resource name (FA)'} value={resDraft.name_fa} onChange={(e) => setResDraft({ ...resDraft, name_fa: e.target.value })} required style={{ flex: '1 1 160px' }} />
             <Input placeholder="English name" value={resDraft.name_en} onChange={(e) => setResDraft({ ...resDraft, name_en: e.target.value })} style={{ flex: '1 1 140px' }} />
-            <Select value={resDraft.resource_type} onChange={(e) => setResDraft({ ...resDraft, resource_type: e.target.value })} style={{ maxWidth: 130 }}>
-              <option value="room">Room</option>
-              <option value="chair">Chair</option>
-              <option value="court">Court</option>
-            </Select>
+            <ChthSelect
+              value={resDraft.resource_type}
+              onChange={(v) => setResDraft({ ...resDraft, resource_type: v })}
+              options={[
+                { value: 'room', label: 'Room' },
+                { value: 'chair', label: 'Chair' },
+                { value: 'court', label: 'Court' },
+              ]}
+              style={{ minInlineSize: 130 }}
+            />
             <Button variant="primary" type="submit" size="sm">+ {lang === 'fa' ? 'افزودن' : 'Add'}</Button>
           </form>
           {resources.map((r) => (

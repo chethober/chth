@@ -9,7 +9,7 @@ import {
   FormDialog,
   Input,
   Notice,
-  Select,
+  ChthSelect,
   Textarea,
   formatCents,
   formatDisplayDate,
@@ -226,12 +226,16 @@ export function CrmAdminSection({
           <form onSubmit={(e) => void submitAdjust(e)} style={{ display: 'grid', gap: 10 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))', gap: 8 }}>
               <Field label={tr('Adjustment kind')}>
-                <Select value={adjust.kind} onChange={(e) => setAdjust((a) => ({ ...a, kind: e.target.value }))}>
-                  <option value="earn">{tr('Kind: earn')}</option>
-                  <option value="redeem">{tr('Kind: redeem')}</option>
-                  <option value="adjust">{tr('Kind: adjust')}</option>
-                  <option value="cashback">{tr('Kind: cashback')}</option>
-                </Select>
+                <ChthSelect
+                  value={adjust.kind}
+                  onChange={(v) => setAdjust((a) => ({ ...a, kind: v }))}
+                  options={[
+                    { value: 'earn', label: tr('Kind: earn') },
+                    { value: 'redeem', label: tr('Kind: redeem') },
+                    { value: 'adjust', label: tr('Kind: adjust') },
+                    { value: 'cashback', label: tr('Kind: cashback') },
+                  ]}
+                />
               </Field>
               <Field label={tr('Stamps')}>
                 <Input type="number" step="1" value={adjust.stamps} onChange={(e) => setAdjust((a) => ({ ...a, stamps: e.target.value }))} />

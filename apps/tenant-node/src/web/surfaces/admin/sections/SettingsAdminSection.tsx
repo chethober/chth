@@ -2,11 +2,11 @@ import React, { useEffect, useState } from 'react';
 import {
   Button,
   Card,
+  ChthSelect,
   Field,
   ImageUpload,
   Input,
   Notice,
-  Select,
   ToggleRow,
   useUiTranslator,
 } from '@chth/ui';
@@ -99,12 +99,16 @@ export function SettingsAdminSection({
               <Input value={form.address || ''} onChange={(e) => setForm((f) => ({ ...f, address: e.target.value }))} />
             </Field>
             <Field label={tr('Currency')}>
-              <Select value={form.currency || 'IRT'} onChange={(e) => setForm((f) => ({ ...f, currency: e.target.value }))}>
-                <option value="IRT">IRT (تومان)</option>
-                <option value="IRR">IRR (ریال)</option>
-                <option value="USD">USD</option>
-                <option value="EUR">EUR</option>
-              </Select>
+              <ChthSelect
+                value={form.currency || 'IRT'}
+                onChange={(v) => setForm((f) => ({ ...f, currency: v }))}
+                options={[
+                  { value: 'IRT', label: 'IRT (تومان)' },
+                  { value: 'IRR', label: 'IRR (ریال)' },
+                  { value: 'USD', label: 'USD' },
+                  { value: 'EUR', label: 'EUR' },
+                ]}
+              />
             </Field>
             <Field label={tr('Tax rate (%)')}>
               <Input type="number" step="0.1" min="0" max="100" value={String(form.tax_rate ?? 0)} onChange={(e) => setForm((f) => ({ ...f, tax_rate: Number(e.target.value || 0) }))} />
@@ -113,10 +117,14 @@ export function SettingsAdminSection({
               <Input dir="ltr" value={form.time_zone || 'Asia/Tehran'} onChange={(e) => setForm((f) => ({ ...f, time_zone: e.target.value }))} />
             </Field>
             <Field label={tr('Calendar system')}>
-              <Select value={form.calendar_system || 'jalali'} onChange={(e) => setForm((f) => ({ ...f, calendar_system: e.target.value as 'jalali' | 'gregorian' }))}>
-                <option value="jalali">{tr('Calendar: jalali')}</option>
-                <option value="gregorian">{tr('Calendar: gregorian')}</option>
-              </Select>
+              <ChthSelect
+                value={form.calendar_system || 'jalali'}
+                onChange={(v) => setForm((f) => ({ ...f, calendar_system: v as 'jalali' | 'gregorian' }))}
+                options={[
+                  { value: 'jalali', label: tr('Calendar: jalali') },
+                  { value: 'gregorian', label: tr('Calendar: gregorian') },
+                ]}
+              />
             </Field>
             <Field label={tr('Brand color')}>
               <Input type="color" value={form.brand_primary || '#d97706'} onChange={(e) => setForm((f) => ({ ...f, brand_primary: e.target.value }))} />

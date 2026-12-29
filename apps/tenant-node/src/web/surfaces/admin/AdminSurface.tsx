@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useEffect, useState } from 'react';
 import {
-  Badge, Button, Card, Field, FormDialog, Input, Notice, Select, WorkspaceShell,
+  Badge, Button, Card, ChthCodeInput, ChthSelect, Field, FormDialog, Input, Notice, WorkspaceShell,
   type WorkspaceNavItem, useLocale, useUiTranslator,
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, Customer, StaffMember } from '@chth/types';
@@ -362,15 +362,16 @@ export default function AdminSurface({
             subtitle={tr('Grant Daily or Admin access to your CHTH ID users')}
             action={
               <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-                <Select
+                <ChthSelect
                   aria-label={tr('Invite role')}
                   value={inviteRole}
-                  onChange={(e) => setInviteRole(e.target.value as 'staff' | 'manager' | 'admin')}
-                >
-                  <option value="staff">{tr('Role: staff')}</option>
-                  <option value="manager">{tr('Role: manager')}</option>
-                  <option value="admin">{tr('Role: admin')}</option>
-                </Select>
+                  onChange={(v) => setInviteRole(v as 'staff' | 'manager' | 'admin')}
+                  options={[
+                    { value: 'staff', label: tr('Role: staff') },
+                    { value: 'manager', label: tr('Role: manager') },
+                    { value: 'admin', label: tr('Role: admin') },
+                  ]}
+                />
                 <Button
                   variant="primary"
                   size="sm"
@@ -498,7 +499,16 @@ export default function AdminSurface({
           >
             {pinError && <Notice tone="danger">{pinError}</Notice>}
             <Field label={tr('PIN (4-8 digits)')}>
-              <Input dir="ltr" inputMode="numeric" pattern="\d{4,8}" value={pinValue} onChange={(e) => setPinValue(e.target.value)} required />
+              <ChthCodeInput
+                value={pinValue}
+                onChange={setPinValue}
+                length={4}
+                maxLength={8}
+                mask
+                autoComplete="off"
+                required
+                aria-label={tr('PIN (4-8 digits)')}
+              />
             </Field>
           </FormDialog>
         </div>

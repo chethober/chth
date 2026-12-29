@@ -4,7 +4,8 @@ import { formatDigits, formatDisplayDate, formatTime24h } from '../jalali.ts';
 import { formatMoney } from '../money.ts';
 import { CategoryRail, FavoriteButton, OrderTrackingView } from '../public/index.tsx';
 import { Drawer as HeroDrawer } from '@heroui/react';
-import { Button, Field, Input, Progress, Select } from '../react/primitives.tsx';
+import { Button, Field, Input, Progress } from '../react/primitives.tsx';
+import { ChthSelect } from '../react/hero-forms.tsx';
 import {
   deriveStockBadge,
   fulfillmentStatusLabel,
@@ -496,22 +497,24 @@ export function StoreCheckoutForm({
 
       {zones.length > 0 && (
         <Field label={locale === 'fa' ? 'محدوده ارسال' : 'Delivery zone'}>
-          <Select value={zoneId} onChange={(e) => onZoneChange(e.target.value)}>
-            {zones.map((z) => (
-              <option key={z.id} value={z.id}>
-                {z.name} ({money(z.flatRate)})
-              </option>
-            ))}
-          </Select>
+          <ChthSelect
+            value={zoneId}
+            onChange={onZoneChange}
+            options={zones.map((z) => ({ value: z.id, label: `${z.name} (${money(z.flatRate)})` }))}
+          />
         </Field>
       )}
 
       <Field label={locale === 'fa' ? 'روش پرداخت' : 'Payment method'}>
-        <Select value={paymentMethod} onChange={(e) => onPaymentMethodChange(e.target.value as 'cod' | 'card_to_card' | 'zarinpal')}>
-          <option value="cod">{locale === 'fa' ? 'پرداخت در محل' : 'Cash on delivery'}</option>
-          <option value="card_to_card">{locale === 'fa' ? 'کارت به کارت' : 'Card to card'}</option>
-          <option value="zarinpal">{locale === 'fa' ? 'پرداخت آنلاین (زرین‌پال)' : 'Online (Zarinpal)'}</option>
-        </Select>
+        <ChthSelect
+          value={paymentMethod}
+          onChange={(v) => onPaymentMethodChange(v as 'cod' | 'card_to_card' | 'zarinpal')}
+          options={[
+            { value: 'cod', label: locale === 'fa' ? 'پرداخت در محل' : 'Cash on delivery' },
+            { value: 'card_to_card', label: locale === 'fa' ? 'کارت به کارت' : 'Card to card' },
+            { value: 'zarinpal', label: locale === 'fa' ? 'پرداخت آنلاین (زرین‌پال)' : 'Online (Zarinpal)' },
+          ]}
+        />
       </Field>
 
       {paymentMethod === 'card_to_card' && (

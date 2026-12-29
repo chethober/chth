@@ -3,11 +3,11 @@ import {
   Badge,
   Button,
   Card,
+  ChthCombobox,
   DataTable,
   Field,
   Input,
   Notice,
-  Select,
   formatDisplayDate,
   formatMoney,
   formatNumber,
@@ -103,11 +103,12 @@ export function DeskShiftsSection({
         {error && <div style={{ marginBottom: 10 }}><Notice tone="danger">{error}</Notice></div>}
         <form onSubmit={(e) => void clockIn(e)} style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'end', marginBottom: 14 }}>
           <Field label={tr('Staff member')}>
-            <Select value={selectedStaffId} onChange={(e) => setSelectedStaffId(e.target.value)} required>
-              {staff.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} ({s.role})</option>
-              ))}
-            </Select>
+            <ChthCombobox
+              value={selectedStaffId}
+              onChange={setSelectedStaffId}
+              required
+              options={staff.map((s) => ({ value: s.id, label: `${s.name} (${s.role})` }))}
+            />
           </Field>
           <div style={{ flex: '1 1 180px', minWidth: 0 }}>
             <Field label={tr('Notes')}>

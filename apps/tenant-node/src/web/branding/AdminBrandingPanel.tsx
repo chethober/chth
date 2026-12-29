@@ -8,7 +8,7 @@ import {
   Input,
   Notice,
   Segmented,
-  Select,
+  ChthSelect,
   useLocale,
 } from '@chth/ui';
 import { Download, Inbox, MapPin, Trash2 } from 'lucide-react';
@@ -276,20 +276,28 @@ export function AdminBrandingPanel() {
         >
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14, alignItems: 'end' }}>
             <Field label={t.filterKind}>
-              <Select value={filterKind} onChange={(e) => setFilterKind(e.target.value)}>
-                <option value="">{t.all}</option>
-                <option value="feedback">feedback</option>
-                <option value="partnership">partnership</option>
-              </Select>
+              <ChthSelect
+                value={filterKind}
+                onChange={setFilterKind}
+                options={[
+                  { value: '', label: t.all },
+                  { value: 'feedback', label: 'feedback' },
+                  { value: 'partnership', label: 'partnership' },
+                ]}
+              />
             </Field>
             <Field label={t.filterStatus}>
-              <Select value={filterStatus} onChange={(e) => setFilterStatus(e.target.value)}>
-                <option value="">{t.all}</option>
-                <option value="new">{t.statusNew}</option>
-                <option value="in_progress">{t.statusInProgress}</option>
-                <option value="resolved">{t.statusResolved}</option>
-                <option value="archived">{t.statusArchived}</option>
-              </Select>
+              <ChthSelect
+                value={filterStatus}
+                onChange={setFilterStatus}
+                options={[
+                  { value: '', label: t.all },
+                  { value: 'new', label: t.statusNew },
+                  { value: 'in_progress', label: t.statusInProgress },
+                  { value: 'resolved', label: t.statusResolved },
+                  { value: 'archived', label: t.statusArchived },
+                ]}
+              />
             </Field>
             <Field label={lang === 'fa' ? 'جستجو' : 'Search'}>
               <Input
@@ -345,16 +353,17 @@ export function AdminBrandingPanel() {
                     </div>
                   )}
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <Select
+                    <ChthSelect
                       value={currentStatus}
-                      onChange={(e) => setStatusDrafts((p) => ({ ...p, [item.id]: e.target.value as BrandingInboxItem['status'] }))}
-                      style={{ maxWidth: 180 }}
-                    >
-                      <option value="new">{t.statusNew}</option>
-                      <option value="in_progress">{t.statusInProgress}</option>
-                      <option value="resolved">{t.statusResolved}</option>
-                      <option value="archived">{t.statusArchived}</option>
-                    </Select>
+                      onChange={(v) => setStatusDrafts((p) => ({ ...p, [item.id]: v as BrandingInboxItem['status'] }))}
+                      style={{ minInlineSize: 160 }}
+                      options={[
+                        { value: 'new', label: t.statusNew },
+                        { value: 'in_progress', label: t.statusInProgress },
+                        { value: 'resolved', label: t.statusResolved },
+                        { value: 'archived', label: t.statusArchived },
+                      ]}
+                    />
                     <Input
                       value={currentNotes}
                       placeholder={t.internalNotes}

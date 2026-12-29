@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, EmptyState, Field, Input, Notice, Select, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, Button, Card, ChthSelect, ChthTimePicker, EmptyState, Field, Input, Notice, WorkspaceTabs, useLocale } from '@chth/ui';
 import { ArrowDown, ArrowUp, Building2, ClipboardList, Clock, MessageSquare, Package, Percent, Plus, QrCode, Trash2, Users, Utensils } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -272,19 +272,23 @@ export default function CafeAdminPanel() {
               <Input value={promoForm.name} onChange={(e) => setPromoForm((f) => ({ ...f, name: e.target.value }))} required />
             </Field>
             <Field label={lang === 'fa' ? 'نوع' : 'Kind'}>
-              <Select value={promoForm.kind} onChange={(e) => setPromoForm((f) => ({ ...f, kind: e.target.value }))}>
-                <option value="percent">{lang === 'fa' ? 'درصدی' : 'Percent'}</option>
-                <option value="fixed">{lang === 'fa' ? 'مبلغ ثابت' : 'Fixed'}</option>
-              </Select>
+              <ChthSelect
+                value={promoForm.kind}
+                onChange={(v) => setPromoForm((f) => ({ ...f, kind: v }))}
+                options={[
+                  { value: 'percent', label: lang === 'fa' ? 'درصدی' : 'Percent' },
+                  { value: 'fixed', label: lang === 'fa' ? 'مبلغ ثابت' : 'Fixed' },
+                ]}
+              />
             </Field>
             <Field label={lang === 'fa' ? 'مقدار' : 'Value'}>
               <Input type="number" min="1" value={promoForm.value} onChange={(e) => setPromoForm((f) => ({ ...f, value: e.target.value }))} required />
             </Field>
             <Field label={lang === 'fa' ? 'از ساعت' : 'Start'}>
-              <Input type="time" value={promoForm.start_time} onChange={(e) => setPromoForm((f) => ({ ...f, start_time: e.target.value }))} />
+              <ChthTimePicker value={promoForm.start_time} onChange={(v) => setPromoForm((f) => ({ ...f, start_time: v }))} locale={lang} />
             </Field>
             <Field label={lang === 'fa' ? 'تا ساعت' : 'End'}>
-              <Input type="time" value={promoForm.end_time} onChange={(e) => setPromoForm((f) => ({ ...f, end_time: e.target.value }))} />
+              <ChthTimePicker value={promoForm.end_time} onChange={(v) => setPromoForm((f) => ({ ...f, end_time: v }))} locale={lang} />
             </Field>
             <Button variant="primary" type="submit">{lang === 'fa' ? 'افزودن' : 'Add'}</Button>
           </form>
@@ -356,19 +360,16 @@ export default function CafeAdminPanel() {
                   <Input type="color" value={settings.brand_primary || '#d97706'} onChange={(e) => setSettings({ ...settings, brand_primary: e.target.value })} />
                 </Field>
                 <Field label={lang === 'fa' ? 'تم کاغذی منو' : 'Paper tone'}>
-                  <Select
+                  <ChthSelect
                     value={String(appearanceObj.paperTone || 'warm')}
-                    onChange={(e) =>
+                    onChange={(v) =>
                       setSettings({
                         ...settings,
-                        appearance_json: JSON.stringify({ ...appearanceObj, paperTone: e.target.value }),
+                        appearance_json: JSON.stringify({ ...appearanceObj, paperTone: v }),
                       })
                     }
-                  >
-                    {PAPER_TONES.map((tone) => (
-                      <option key={tone} value={tone}>{tone}</option>
-                    ))}
-                  </Select>
+                    options={PAPER_TONES.map((tone) => ({ value: tone, label: tone }))}
+                  />
                 </Field>
               </div>
 
@@ -377,18 +378,20 @@ export default function CafeAdminPanel() {
                 {hours.map((h, idx) => (
                   <div key={h.weekday} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', padding: '6px 0', borderBottom: '1px solid var(--chth-line)' }}>
                     <span style={{ minWidth: 80, fontWeight: 600 }}>{weekdayName(Number(h.weekday))}</span>
-                    <Input
-                      type="time"
+                    <ChthTimePicker
                       style={{ width: 120 }}
                       value={h.open_time || '09:00'}
-                      onChange={(e) => setHours((prev) => prev.map((row, i) => (i === idx ? { ...row, open_time: e.target.value } : row)))}
+                      onChange={(v) => setHours((prev) => prev.map((row, i) => (i === idx ? { ...row, open_time: v } : row)))}
+                      locale={lang}
+                      aria-label={lang === 'fa' ? 'ساعت باز شدن' : 'Open time'}
                     />
                     <span>–</span>
-                    <Input
-                      type="time"
+                    <ChthTimePicker
                       style={{ width: 120 }}
                       value={h.close_time || '22:00'}
-                      onChange={(e) => setHours((prev) => prev.map((row, i) => (i === idx ? { ...row, close_time: e.target.value } : row)))}
+                      onChange={(v) => setHours((prev) => prev.map((row, i) => (i === idx ? { ...row, close_time: v } : row)))}
+                      locale={lang}
+                      aria-label={lang === 'fa' ? 'ساعت بسته شدن' : 'Close time'}
                     />
                     <Button
                       size="sm"
@@ -432,20 +435,25 @@ export default function CafeAdminPanel() {
             style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'end', marginBottom: 14 }}
           >
             <Field label={lang === 'fa' ? 'تأمین‌کننده' : 'Supplier'}>
-              <Select value={poForm.supplier_id} onChange={(e) => setPoForm((f) => ({ ...f, supplier_id: e.target.value }))}>
-                <option value="">{lang === 'fa' ? 'انتخاب...' : 'Select...'}</option>
-                {suppliers.map((s) => (
-                  <option key={String(s.id)} value={String(s.id)}>{s.name}</option>
-                ))}
-              </Select>
+              <ChthSelect
+                value={poForm.supplier_id}
+                onChange={(v) => setPoForm((f) => ({ ...f, supplier_id: v }))}
+                options={[
+                  { value: '', label: lang === 'fa' ? 'انتخاب...' : 'Select...' },
+                  ...suppliers.map((s) => ({ value: String(s.id), label: String(s.name) })),
+                ]}
+              />
             </Field>
             <Field label={lang === 'fa' ? 'قلم انبار' : 'Stock item'}>
-              <Select value={poForm.stock_item_id} onChange={(e) => setPoForm((f) => ({ ...f, stock_item_id: e.target.value }))} required>
-                <option value="">{lang === 'fa' ? 'انتخاب...' : 'Select...'}</option>
-                {stockItems.map((s) => (
-                  <option key={String(s.id)} value={String(s.id)}>{s.name}</option>
-                ))}
-              </Select>
+              <ChthSelect
+                value={poForm.stock_item_id}
+                onChange={(v) => setPoForm((f) => ({ ...f, stock_item_id: v }))}
+                required
+                options={[
+                  { value: '', label: lang === 'fa' ? 'انتخاب...' : 'Select...' },
+                  ...stockItems.map((s) => ({ value: String(s.id), label: String(s.name) })),
+                ]}
+              />
             </Field>
             <Field label={lang === 'fa' ? 'مقدار' : 'Qty'}>
               <Input type="number" min="0.1" step="0.1" value={poForm.quantity} onChange={(e) => setPoForm((f) => ({ ...f, quantity: e.target.value }))} required />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChthNavbar, HeroUiButton, HeroUiCard, HeroUiInput, Notice, useLocale } from '@chth/ui';
+import { ChthCodeInput, ChthNavbar, HeroUiButton, HeroUiCard, HeroUiInput, Notice, useLocale } from '@chth/ui';
 
 export function TenantLogin({
   businessName,
@@ -94,20 +94,18 @@ export function TenantLogin({
 
             {staff === 'desk' && onPinSubmit && (
               <form onSubmit={onPinSubmit} className="tn-login__staff">
-                <label className="sf-item-note">
+                <div className="sf-item-note">
                   <span>{fa ? 'یا پین سریع کارکنان' : 'Or staff quick PIN'}</span>
-                  <HeroUiInput
-                    fullWidth
-                    className="ws-pin"
-                    dir="ltr"
-                    type="password"
-                    inputMode="numeric"
-                    autoComplete="off"
+                  <ChthCodeInput
                     value={pin || ''}
-                    onChange={(e) => onPinChange?.(e.target.value)}
-                    placeholder={fa ? 'پین ۴ رقمی' : '4-digit PIN'}
+                    onChange={(v) => onPinChange?.(v)}
+                    length={4}
+                    maxLength={8}
+                    mask
+                    autoComplete="off"
+                    aria-label={fa ? 'پین ۴ تا ۸ رقمی' : '4-8 digit PIN'}
                   />
-                </label>
+                </div>
                 <HeroUiButton type="submit" variant="outline" fullWidth>
                   {fa ? 'ورود با پین' : 'Sign in with PIN'}
                 </HeroUiButton>

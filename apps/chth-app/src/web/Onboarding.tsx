@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   Checkbox,
+  ChthAffixGroup,
   ChthIdGate,
   Field,
   Input,
@@ -116,7 +117,7 @@ export function Onboarding({
               </Field>
               <Field label={t('App Address (slug.chth.app)')}>
                 {(id, describedBy) => (
-                  <Input
+                  <ChthAffixGroup
                     id={id}
                     aria-describedby={describedBy}
                     name="slug"
@@ -126,6 +127,7 @@ export function Onboarding({
                     placeholder={derivedSlug}
                     value={slug}
                     onChange={(e) => setSlug(e.target.value)}
+                    suffix=".chth.app"
                   />
                 )}
               </Field>

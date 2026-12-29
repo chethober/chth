@@ -362,7 +362,7 @@ export function PublicBrandingPages({
           </div>
         </Card>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(280px, 100%), 1fr))', gap: 16 }}>
           <Card title={t.hoursTitle} action={<Clock width={18} height={18} aria-hidden="true" />}>
             <div className="sf-hours-list">
               {SATURDAY_FIRST_WEEKDAYS.map((wd) => {
@@ -561,7 +561,7 @@ function PublicSubmissionForm({
         {successId && <Notice tone="success">{t.submittedSuccess.replace('{id}', successId)}</Notice>}
         {error && <Notice tone="danger">{error}</Notice>}
 
-        <div style={{ position: 'absolute', insetInlineStart: '-9999px', width: 1, height: 1, overflow: 'hidden' }} aria-hidden="true">
+        <div style={{ position: 'absolute', clipPath: 'inset(50%)', width: 1, height: 1, overflow: 'hidden', whiteSpace: 'nowrap', pointerEvents: 'none' }} aria-hidden="true">
           <label>
             Website
             <input tabIndex={-1} autoComplete="off" value={honeypot} onChange={(e) => setHoneypot(e.target.value)} />

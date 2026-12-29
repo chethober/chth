@@ -1,14 +1,15 @@
 import React, { useEffect, useRef, type ReactNode } from 'react';
-import { Globe } from 'lucide-react';
+import { ClipboardList, Globe, LogOut, ShieldCheck, User } from 'lucide-react';
+import { Tooltip as HeroTooltip } from '@heroui/react';
 import {
   cookieNoticeModel,
   navbarModel,
-  themeToggleModel,
-  toast,
   type NavbarOptions,
+  toast,
 } from './kit/shell.js';
 import { footerModel, type FooterOptions } from './kit/footer.js';
 import { useLocale } from './i18n.tsx';
+import { PUBLIC_COPY, publicLang } from './public/copy.ts';
 
 export { toast };
 
@@ -27,7 +28,27 @@ export interface ChthNavbarLink {
   icon?: ReactNode;
 }
 
-export interface ChthNavbarProps extends NavbarOptions {
+export interface ChthNavbarPanelLink {
+  href: string;
+  label?: string;
+}
+
+export interface ChthNavbarSessionAccount {
+  signedIn: boolean;
+  loginHref: string;
+  loginLabel?: string;
+  logoutLabel?: string;
+  onLogout?: () => void;
+  daily?: ChthNavbarPanelLink | null;
+  admin?: ChthNavbarPanelLink | null;
+}
+
+export type ChthNavbarAccount =
+  | { href: string; label?: string }
+  | ChthNavbarSessionAccount
+  | null;
+
+export interface ChthNavbarProps extends Omit<NavbarOptions, 'account'> {
   product: 'app' | 'ad' | 'cafe' | 'gym' | 'shop' | 'wtf' | string;
   overlay?: boolean;
   flagBase?: string;
@@ -35,13 +56,27 @@ export interface ChthNavbarProps extends NavbarOptions {
   startExtra?: ReactNode;
   onNavigate?: (href: string) => void;
   brand?: ChthNavbarBrand;
-  links?: ChthNavbarLink[];
+  account?: ChthNavbarAccount;
+}
+
+function isSessionAccount(account: ChthNavbarAccount | undefined): account is ChthNavbarSessionAccount {
+  return Boolean(account && typeof account === 'object' && 'signedIn' in account);
+}
+
+function NavIconTooltip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <HeroTooltip delay={200} closeDelay={0}>
+      <HeroTooltip.Trigger className="chth-nav__tip-trigger">{children}</HeroTooltip.Trigger>
+      <HeroTooltip.Content className="chth-nav__tooltip" showArrow placement="bottom">
+        {label}
+      </HeroTooltip.Content>
+    </HeroTooltip>
+  );
 }
 
 export function ChthNavbar({
   product,
   overlay = false,
-  flagBase = '/chth-flags',
   home = '/',
   leadHref,
   words,
@@ -50,19 +85,22 @@ export function ChthNavbar({
   startExtra,
   onNavigate,
   brand,
-  links,
 }: ChthNavbarProps) {
   const { locale, setLocale } = useLocale();
   const navRef = useRef<HTMLElement>(null);
+  const copy = PUBLIC_COPY[publicLang(locale)];
+  const sessionAccount = isSessionAccount(account) ? account : null;
+  const legacyAccount = isSessionAccount(account) ? null : account;
 
   const nav = navbarModel(locale, product, {
     home,
     leadHref,
     words: words ?? (brand ? [brand.name, brand.status].filter((part): part is string => Boolean(part)) : undefined),
-    account: brand && account === undefined ? null : account,
+    account: sessionAccount || (brand && legacyAccount === undefined) ? null : legacyAccount,
   });
-  const theme = themeToggleModel(locale);
   const nextLocale = locale === 'fa' ? 'en' : 'fa';
+  const langLabel = copy.switchLanguage;
+  const themeLabel = copy.toggleTheme;
 
   useEffect(() => {
     if (typeof window !== 'undefined' && navRef.current) {
@@ -85,25 +123,31 @@ export function ChthNavbar({
     >
       <div className="chth-nav__pill">
         <div className="chth-nav__start">
-          <button
-            type="button"
-            className="chth-nav__icon chth-lang-toggle"
-            aria-label={nextLocale === 'en' ? 'English' : 'فارسی'}
-            title={nextLocale === 'en' ? 'English' : 'فارسی'}
-            onClick={() => setLocale(nextLocale)}
-          >
-            <Globe width={16} height={16} aria-hidden="true" />
-          </button>
+          <NavIconTooltip label={langLabel}>
+            <button
+              type="button"
+              className="chth-nav__icon chth-lang-toggle"
+              aria-label={langLabel}
+              onClick={() => setLocale(nextLocale)}
+            >
+              <Globe width={16} height={16} aria-hidden="true" />
+            </button>
+          </NavIconTooltip>
 
-          <button
-            type="button"
-            className="chth-theme chth-nav__icon"
-            data-chth-theme-toggle=""
-            aria-label={theme.label}
-            title={theme.label}
-            aria-pressed="false"
-            dangerouslySetInnerHTML={{ __html: theme.iconsSvg }}
-          />
+          <NavIconTooltip label={themeLabel}>
+            <button
+              type="button"
+              className="chth-theme chth-nav__icon"
+              data-chth-theme-toggle=""
+              aria-label={themeLabel}
+              aria-pressed="false"
+              dangerouslySetInnerHTML={{
+                __html:
+                  '<svg class="chth-theme__sun" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+                  + '<svg class="chth-theme__moon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>',
+              }}
+            />
+          </NavIconTooltip>
 
           <a
             key={locale}
@@ -147,33 +191,67 @@ export function ChthNavbar({
         )}
 
         <div className="chth-nav__end">
-          {links && links.length > 0 && (
-            <nav className="chth-nav__links" aria-label={brand?.name || nav.homeLabel}>
-              {links.map((link) => (
-                <a
-                  key={link.href}
-                  href={link.href}
-                  className={link.icon ? 'chth-nav__icon' : undefined}
-                  aria-label={link.label}
-                  title={link.label}
-                  aria-current={link.active ? 'page' : undefined}
-                  onClick={(e) => handleLinkClick(e, link.href)}
-                >
-                  {link.icon ?? link.label}
-                </a>
-              ))}
-            </nav>
-          )}
           {extra}
-          {nav.account && (
-            <a
-              className="chth-nav__icon"
-              href={nav.account.href}
-              aria-label={nav.account.label}
-              title={nav.account.label}
-              onClick={(e) => handleLinkClick(e, nav.account!.href)}
-              dangerouslySetInnerHTML={{ __html: nav.userSvg }}
-            />
+          {sessionAccount ? (
+            sessionAccount.signedIn ? (
+              <>
+                {sessionAccount.daily && (
+                  <NavIconTooltip label={sessionAccount.daily.label ?? copy.dailyPanel}>
+                    <a
+                      className="chth-nav__icon"
+                      href={sessionAccount.daily.href}
+                      aria-label={sessionAccount.daily.label ?? copy.dailyPanel}
+                    >
+                      <ClipboardList width={16} height={16} aria-hidden="true" />
+                    </a>
+                  </NavIconTooltip>
+                )}
+                {sessionAccount.admin && (
+                  <NavIconTooltip label={sessionAccount.admin.label ?? copy.adminPanel}>
+                    <a
+                      className="chth-nav__icon"
+                      href={sessionAccount.admin.href}
+                      aria-label={sessionAccount.admin.label ?? copy.adminPanel}
+                    >
+                      <ShieldCheck width={16} height={16} aria-hidden="true" />
+                    </a>
+                  </NavIconTooltip>
+                )}
+                <NavIconTooltip label={sessionAccount.logoutLabel ?? copy.signOut}>
+                  <button
+                    type="button"
+                    className="chth-nav__icon"
+                    aria-label={sessionAccount.logoutLabel ?? copy.signOut}
+                    onClick={sessionAccount.onLogout}
+                  >
+                    <LogOut width={16} height={16} aria-hidden="true" />
+                  </button>
+                </NavIconTooltip>
+              </>
+            ) : (
+              <NavIconTooltip label={sessionAccount.loginLabel ?? copy.signIn}>
+                <a
+                  className="chth-nav__icon"
+                  href={sessionAccount.loginHref}
+                  aria-label={sessionAccount.loginLabel ?? copy.signIn}
+                  onClick={(e) => handleLinkClick(e, sessionAccount.loginHref)}
+                >
+                  <User width={16} height={16} aria-hidden="true" />
+                </a>
+              </NavIconTooltip>
+            )
+          ) : (
+            nav.account && (
+              <NavIconTooltip label={nav.account.label}>
+                <a
+                  className="chth-nav__icon"
+                  href={nav.account.href}
+                  aria-label={nav.account.label}
+                  onClick={(e) => handleLinkClick(e, nav.account!.href)}
+                  dangerouslySetInnerHTML={{ __html: nav.userSvg }}
+                />
+              </NavIconTooltip>
+            )
           )}
         </div>
       </div>
@@ -278,6 +356,9 @@ export interface ChthTabItem {
   active?: boolean;
   badge?: ReactNode;
   href?: string;
+  className?: string;
+  ariaLabel?: string;
+  onClick?: () => void;
 }
 
 export function ChthTabs({
@@ -308,6 +389,7 @@ export function ChthTabs({
     >
       {items.map((item) => {
         const active = Boolean(item.active);
+        const tabClass = [active ? 'is-active' : '', item.className || ''].filter(Boolean).join(' ') || undefined;
         const body = (
           <>
             {item.icon && <span className="chth-tabs__icon" aria-hidden="true">{item.icon}</span>}
@@ -315,13 +397,14 @@ export function ChthTabs({
             {item.badge}
           </>
         );
-        if (item.href && !onSelect) {
+        if (item.href && !onSelect && !item.onClick) {
           return (
             <a
               key={item.id}
               href={item.href}
               data-chth-tab=""
-              className={active ? 'is-active' : undefined}
+              className={tabClass}
+              aria-label={item.ariaLabel}
               aria-current={active ? 'page' : undefined}
             >
               {body}
@@ -333,9 +416,10 @@ export function ChthTabs({
             key={item.id}
             type="button"
             data-chth-tab=""
-            className={active ? 'is-active' : undefined}
+            className={tabClass}
+            aria-label={item.ariaLabel}
             aria-current={active ? 'page' : undefined}
-            onClick={() => onSelect?.(item.id)}
+            onClick={() => (item.onClick ? item.onClick() : onSelect?.(item.id))}
           >
             {body}
           </button>

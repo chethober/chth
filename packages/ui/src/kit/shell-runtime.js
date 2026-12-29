@@ -344,30 +344,9 @@
   // past either end are ignored.
 
   var lastY = Math.max(0, w.scrollY || 0), minimized = false, scrollQueued = false;
-  // How far the navbar's glass narrows when minimized, measured here so the CSS only has to clip
-  // and translate (no layout while it animates). The narrow width: 88% of the room on phones,
-  // else 56% (at least 36rem). Mirrors nothing in the CSS; change it here.
-  function measureNav(nav) {
-    var pill = nav.querySelector('.chth-nav__pill');
-    if (!pill) return;
-    var cs = w.getComputedStyle(nav);
-    var room = nav.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
-    var full = pill.offsetWidth;
-    if (!full || room <= 0) return;
-    var rem = parseFloat(w.getComputedStyle(d.documentElement).fontSize) || 16;
-    var phone = w.matchMedia && w.matchMedia('(max-width: 640px)').matches;
-    var narrow = Math.min(phone ? room * 0.88 : Math.max(36 * rem, room * 0.56), full);
-    var dx = Math.max(0, (full - narrow) / 2);
-    var rtl = w.getComputedStyle(pill).direction === 'rtl';
-    nav.style.setProperty('--chth-nav-dx', dx.toFixed(1) + 'px');
-    nav.style.setProperty('--chth-nav-shift', (rtl ? -dx : dx).toFixed(1) + 'px');
-  }
   function setupNav(nav) {
     if (nav.chthNav) return;
     nav.chthNav = true;
-    measureNav(nav);
-    if (w.ResizeObserver) new ResizeObserver(function () { measureNav(nav); }).observe(nav);
-    else w.addEventListener('resize', function () { measureNav(nav); });
   }
   function paintMinimized() {
     var navs = d.querySelectorAll('[data-chth-nav]');
@@ -403,20 +382,31 @@
 
   // The room a tab bar docked at the bottom takes (from its top edge, as laid out, to the bottom
   // of the window, plus a gap), as --chth-bottom-room, so toasts and the cookie notice sit above
-  // it. A hidden bar, or one that isn't fixed near the bottom, takes none.
+  // it. A hidden bar, a vertical desktop rail, or one not fixed near the bottom takes none.
+  var roomQueued = false;
   function measureBottomRoom() {
+    roomQueued = false;
     var bars = d.querySelectorAll('[data-chth-tabs]'), room = 0, vh = w.innerHeight;
     for (var i = 0; i < bars.length; i++) {
       var b = bars[i];
-      if (!b.offsetHeight || w.getComputedStyle(b).position !== 'fixed') continue;
-      var bottom = b.getBoundingClientRect().bottom;
+      if (!b.offsetHeight) continue;
+      var cs = w.getComputedStyle(b);
+      if (cs.flexDirection === 'column') continue;
+      var host = cs.position === 'fixed' ? b : (b.parentElement && w.getComputedStyle(b.parentElement).position === 'fixed' ? b.parentElement : null);
+      if (!host) continue;
+      var bottom = host.getBoundingClientRect().bottom;
       if (vh - bottom > 96) continue;
-      room = Math.max(room, vh - (bottom - b.offsetHeight) + 8);
+      room = Math.max(room, vh - (bottom - host.offsetHeight) + 8);
     }
     if (room) root.style.setProperty('--chth-bottom-room', Math.round(room) + 'px');
     else root.style.removeProperty('--chth-bottom-room');
   }
-  w.addEventListener('resize', function () { measureBottomRoom(); });
+  function queueBottomRoom() {
+    if (roomQueued) return;
+    roomQueued = true;
+    (w.requestAnimationFrame || setTimeout)(measureBottomRoom);
+  }
+  w.addEventListener('resize', queueBottomRoom, { passive: true });
 
   function setupTabs(bar) {
     if (bar.chthTabs) return;
@@ -428,9 +418,17 @@
       glider.setAttribute('aria-hidden', 'true');
       bar.insertBefore(glider, bar.firstChild);
     }
-    var items = function () { return [].slice.call(bar.querySelectorAll('[data-chth-tab]')); };
-    var active = function () { return bar.querySelector('[data-chth-tab][aria-current="page"], [data-chth-tab].is-active'); };
-    var scrubbing = false, startX = 0, pointer = null, hovered = null, suppressClick = false;
+    var isVertical = function () { return w.getComputedStyle(bar).flexDirection === 'column'; };
+    var items = function () {
+      return [].slice.call(bar.querySelectorAll('[data-chth-tab]')).filter(function (el) {
+        return el.offsetWidth > 0 && el.offsetHeight > 0;
+      });
+    };
+    var active = function () {
+      var cur = bar.querySelector('[data-chth-tab][aria-current="page"], [data-chth-tab].is-active');
+      return cur && cur.offsetWidth > 0 && cur.offsetHeight > 0 ? cur : null;
+    };
+    var scrubbing = false, startX = 0, pointer = null, hovered = null, suppressClick = false, resizeQueued = false;
     // Physical left/width from getBoundingClientRect, so RTL and LTR share one transform.
     // A scaled bar reports visual pixels; divide by that scale so the glider is not scaled twice.
     function trackScale() {
@@ -443,7 +441,7 @@
       glider.style.transform = 'translate3d(' + Math.round(left / scale) + 'px, 0, 0)';
     }
     function place(item) {
-      if (!item) { glider.style.opacity = '0'; return; }
+      if (isVertical() || !item) { glider.style.opacity = '0'; return; }
       glider.style.opacity = '1';
       var track = bar.getBoundingClientRect();
       var box = item.getBoundingClientRect();
@@ -454,8 +452,9 @@
       var r = bar.getBoundingClientRect();
       return r.width ? (x - r.left) * (bar.offsetWidth / r.width) : 0;
     }
-    // The labels' row (a label and the gap above it), which the glass loses when minimized.
+    // The labels' row (a label and the gap above it), which legacy glass bars lose when minimized.
     function measureTrim() {
+      if (isVertical() || bar.classList.contains('sf-tabs')) return;
       var label = bar.querySelector('[data-chth-tab] > .chth-tabs__label'), prev = label && label.previousElementSibling;
       if (!label || !prev || !label.offsetHeight) return;
       var trim = label.offsetTop + label.offsetHeight - (prev.offsetTop + prev.offsetHeight);
@@ -501,11 +500,11 @@
       settle();
     }
     bar.addEventListener('pointerdown', function (e) {
-      if (e.button > 0) return;
+      if (e.button > 0 || isVertical()) return;
       pointer = e.pointerId; startX = e.clientX;
     });
     bar.addEventListener('pointermove', function (e) {
-      if (pointer !== e.pointerId) return;
+      if (pointer !== e.pointerId || isVertical()) return;
       if (!scrubbing && Math.abs(e.clientX - startX) > 8) {
         scrubbing = true;
         bar.classList.add('chth-tabs--scrub');
@@ -519,11 +518,21 @@
     bar.addEventListener('click', function (e) { if (suppressClick && e.isTrusted) { e.stopPropagation(); e.preventDefault(); } }, true);
     // Follow the page's own idea of the active tab, and changes of size (rotating, fonts).
     new MutationObserver(settle).observe(bar, { subtree: true, attributes: true, attributeFilter: ['class', 'aria-current'] });
-    var resized = function () { measureTrim(); settle(); measureBottomRoom(); };
-    if (w.ResizeObserver) new ResizeObserver(resized).observe(bar);
-    else w.addEventListener('resize', resized);
+    var resized = function () {
+      resizeQueued = false;
+      measureTrim();
+      settle();
+      queueBottomRoom();
+    };
+    var queueResize = function () {
+      if (resizeQueued) return;
+      resizeQueued = true;
+      (w.requestAnimationFrame || setTimeout)(resized);
+    };
+    if (w.ResizeObserver) new ResizeObserver(queueResize).observe(bar);
+    else w.addEventListener('resize', queueResize, { passive: true });
     bar.addEventListener('transitionend', settle);
-    if (d.fonts && d.fonts.ready) d.fonts.ready.then(resized);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(queueResize);
     bar.chthTabsSettle = settle;
     resized();
   }

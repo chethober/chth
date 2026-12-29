@@ -64,6 +64,7 @@ import {
   StorefrontHero,
   StorefrontItemCard,
   StorefrontShell,
+  buildPublicNavItems,
   WorkspaceShell,
 } from '../index.ts';
 import { LayoutGrid, Store } from 'lucide-react';
@@ -233,16 +234,11 @@ export default function Catalog() {
       ) : section === 'public' ? (
         <StorefrontShell
           businessName={locale === 'fa' ? 'کافه نمونه' : 'Sample cafe'}
-          nav={[
-            { path: '/', label: locale === 'fa' ? 'خانه' : 'Home', active: true },
-            { path: '/store', label: locale === 'fa' ? 'فروشگاه' : 'Store' },
-            { path: '/journal', label: locale === 'fa' ? 'مجله' : 'Journal' },
-            { path: '/about', label: locale === 'fa' ? 'درباره' : 'About' },
-          ]}
+          nav={buildPublicNavItems(locale, '/')}
           account={{
             loginHref: '/api/auth/chth/start',
-            loginLabel: locale === 'fa' ? 'ورود' : 'Sign in',
-            logoutLabel: locale === 'fa' ? 'خروج' : 'Sign out',
+            loginLabel: locale === 'fa' ? 'ورود با CHTH ID' : 'Sign in with CHTH ID',
+            logoutLabel: locale === 'fa' ? 'خروج از حساب' : 'Sign out',
           }}
           isOpen
           openLabel={locale === 'fa' ? 'باز است' : 'Open'}

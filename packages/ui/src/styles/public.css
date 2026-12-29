@@ -31,13 +31,18 @@
 }
 
 .sf {
+  --sf-rail-w: 5.5rem;
   min-block-size: 100dvh;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-x: clip;
   background: var(--sf-bg);
   padding-block: 0 96px;
 }
 
 .sf-inner {
   max-inline-size: 1120px;
+  min-inline-size: 0;
   margin-inline: auto;
   display: flex;
   flex-direction: column;
@@ -56,6 +61,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .sf-skip-link {
@@ -77,20 +84,22 @@
 }
 
 .sf-dock {
-  --sf-dock-h: 3.7rem;
+  --tabbar-h: 3.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   position: fixed;
-  z-index: 40;
+  z-index: 50;
   inset-inline: 10px;
   inset-block-end: calc(10px + env(safe-area-inset-bottom, 0px));
+  max-inline-size: 32rem;
+  margin-inline: auto;
   pointer-events: none;
 }
 
 .sf-dock:has(.chth-tabs--min) {
-  --sf-dock-h: 2.9rem;
+  --tabbar-h: 3rem;
 }
 
 .sf-dock > * {
@@ -98,18 +107,65 @@
 }
 
 .sf-tabs {
-  display: none;
+  display: flex;
   flex: 1 1 auto;
   min-inline-size: 0;
   max-inline-size: none;
-  block-size: var(--sf-dock-h);
-  min-block-size: var(--sf-dock-h);
+  block-size: var(--tabbar-h);
+  min-block-size: var(--tabbar-h);
+  color: var(--sf-ink);
   transform: none;
-  transition: block-size var(--chth-glass-dur) var(--chth-glass-ease), min-block-size var(--chth-glass-dur) var(--chth-glass-ease);
+  transition: transform var(--chth-dur-150) var(--chth-ease-out), opacity var(--chth-dur-150) ease;
 }
 
 .sf-tabs.chth-tabs--min {
   transform: none;
+}
+
+.sf-tabs.chth-tabs--min::before,
+.sf-tabs.chth-tabs--min::after {
+  inset: 0;
+  top: 0;
+}
+
+.sf-tabs.chth-tabs--min .chth-tabs__glider {
+  top: 0.3rem;
+  bottom: 0.3rem;
+}
+
+.sf-tabs.chth-tabs--min [data-chth-tab] {
+  gap: 0;
+}
+
+.sf-tabs.chth-tabs--min [data-chth-tab] > * {
+  transform: none;
+}
+
+.sf-tabs.chth-tabs--min [data-chth-tab] > .chth-tabs__label {
+  display: none;
+}
+
+.sf-tabs .sf-tab--cart {
+  display: none;
+}
+
+.sf-tab-badge {
+  position: absolute;
+  inset-block-start: 4px;
+  inset-inline-end: calc(50% - 19px);
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 17px;
+  block-size: 17px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--sf-accent-fill);
+  color: var(--sf-accent-ink);
+  box-shadow: 0 0 0 2px var(--sf-surface);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .sf-cart-fab {
@@ -117,14 +173,11 @@
   display: inline-grid;
   place-items: center;
   flex: none;
-  inline-size: var(--sf-dock-h);
-  block-size: var(--sf-dock-h);
+  inline-size: var(--tabbar-h);
+  block-size: var(--tabbar-h);
   min-inline-size: 0;
   min-block-size: 0;
-  transition:
-    inline-size var(--chth-glass-dur) var(--chth-glass-ease),
-    block-size var(--chth-glass-dur) var(--chth-glass-ease),
-    transform var(--chth-dur-200) ease;
+  transition: transform var(--chth-dur-150) var(--chth-ease-out), opacity var(--chth-dur-150) ease;
   border: 0;
   border-radius: 9999px;
   color: var(--sf-ink);
@@ -348,6 +401,8 @@
   display: flex;
   gap: 10px;
   overflow-x: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   padding-block: 2px 4px;
   scrollbar-width: none;
 }
@@ -388,6 +443,8 @@
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   padding-block: 10px;
   padding-inline: 2px;
   background: color-mix(in srgb, var(--sf-bg) 92%, transparent);
@@ -433,7 +490,14 @@
 .sf-band {
   display: grid;
   gap: 18px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   padding-block: 8px 4px;
+}
+
+.sf-band > * {
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .sf-band + .sf-band:not(.sf-band--warm) {
@@ -443,9 +507,9 @@
 
 .sf-band--warm {
   background: var(--sf-band-warm);
-  border-radius: 0;
-  margin-inline: calc(-1 * clamp(16px, 3vw, 28px));
-  padding: clamp(28px, 4vw, 44px) clamp(16px, 3vw, 28px);
+  border-radius: var(--sf-radius);
+  margin-inline: 0;
+  padding: clamp(20px, 3vw, 32px) clamp(14px, 2.4vw, 24px);
 }
 
 .sf-divider {
@@ -940,15 +1004,98 @@
   border-block-start: 1px solid var(--chth-line);
 }
 
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
+  .sf {
+    padding-inline-start: var(--sf-rail-w);
+    padding-block-end: 32px;
+  }
+
   .sf-dock {
-    --sf-dock-h: 56px;
-    justify-content: flex-end;
-    inset-inline: 20px;
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    inline-size: var(--sf-rail-w);
+    block-size: 100dvh;
+    max-inline-size: none;
+    margin: 0;
+    z-index: 50;
+    pointer-events: auto;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+
+  .sf-tabs {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px;
+    inline-size: 100%;
+    block-size: 100%;
+    min-block-size: 100dvh;
+    border-radius: 0;
+    padding: 16px 8px;
+    background: var(--sf-surface);
+    border-inline-end: 1px solid var(--sf-ink-border-strong);
+    box-shadow: none;
+    touch-action: auto;
+  }
+
+  .sf-tabs::before,
+  .sf-tabs::after,
+  .sf-tabs .chth-tabs__glider {
+    display: none;
+  }
+
+  .sf-tabs.chth-tabs--min [data-chth-tab] {
+    gap: 5px;
+  }
+
+  .sf-tabs.chth-tabs--min [data-chth-tab] > .chth-tabs__label {
+    display: block;
+    opacity: 1;
+    transform: none;
+  }
+
+  .sf-tabs [data-chth-tab] {
+    flex: 0 0 auto;
+    min-block-size: 58px;
+    padding: 10px 6px;
+    border-radius: 14px;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--sf-muted);
+    transition: background-color var(--chth-dur-150) ease, color var(--chth-dur-150) ease, transform var(--chth-dur-150) var(--chth-ease-out);
+  }
+
+  .sf-tabs [data-chth-tab][aria-current="page"],
+  .sf-tabs [data-chth-tab].is-active {
+    background: var(--sf-accent-soft);
+    color: var(--sf-accent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--sf-accent-fill) 32%, transparent);
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .sf-tabs [data-chth-tab]:hover {
+      background: color-mix(in srgb, var(--sf-ink) 6%, transparent);
+      color: var(--sf-ink);
+    }
+  }
+
+  .sf-tabs .sf-tab--cart {
+    display: flex;
+  }
+
+  .sf-cart-fab {
+    display: none;
+  }
+
+  .sf-cart-bar {
+    inset-block-end: 20px;
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1023px) {
   .sf {
     padding-block-end: calc(28px + var(--chth-bottom-room, 5.5rem));
   }
@@ -1033,12 +1180,16 @@ html[data-motion="reduced"] .sf-card-media img {
 .sf-events {
   display: grid;
   gap: 8px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 .sf-filter-scroll {
   display: flex;
   gap: 6px;
   overflow-x: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   padding-block: 2px;
   scrollbar-width: none;
 }
@@ -1139,6 +1290,8 @@ html[data-motion="reduced"] .sf-card-media img {
   grid-auto-columns: minmax(180px, 220px);
   gap: 8px;
   overflow-x: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   list-style: none;
   margin: 0;
   padding: 0;

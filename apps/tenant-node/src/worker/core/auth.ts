@@ -105,6 +105,36 @@ export async function startWorkspaceSession(c: Context<TenantEnv>, workspace: 'a
   });
 }
 
+export function canAccessAdmin(role?: string | null, surfaces: string[] = []): boolean {
+  return surfaces.includes('admin') || role === 'owner' || role === 'admin';
+}
+
+export function canAccessDaily(role?: string | null, surfaces: string[] = []): boolean {
+  return (
+    surfaces.includes('daily') ||
+    surfaces.includes('desk') ||
+    surfaces.includes('admin') ||
+    role === 'owner' ||
+    role === 'admin' ||
+    role === 'manager' ||
+    role === 'staff'
+  );
+}
+
+async function readWorkspaceCookie(
+  c: Context<TenantEnv>,
+  secret: string,
+  workspace: 'admin' | 'desk',
+): Promise<string | null> {
+  const cookie = await getSignedCookie(c, secret, `chth_${workspace}_session`);
+  if (typeof cookie !== 'string') return null;
+  const [sessionId, expires] = cookie.split(':');
+  if (!sessionId || !expires || Number(expires) <= Date.now()) return null;
+  const stored = await c.env.KV.get(`session:${workspace}:${sessionId}`);
+  if (!stored || !stored.startsWith(`${expires}:`)) return null;
+  return stored.slice(expires.length + 1);
+}
+
 export const authContextMiddleware: MiddlewareHandler<TenantEnv> = async (c, next) => {
   const surface = detectSurface(c);
   c.set('surface', surface);
@@ -133,14 +163,19 @@ export const authContextMiddleware: MiddlewareHandler<TenantEnv> = async (c, nex
         ? ['*']
         : (() => { try { return JSON.parse(user?.permissions_json || '[]'); } catch { return []; } })();
 
+      const adminAccess = canAccessAdmin(role, surfaces);
+      const dailyAccess = canAccessDaily(role, surfaces);
+
       c.set('chthUserId', chthUserId);
       c.set('role', role);
       c.set('permissions', permissions);
+      c.set('surfaces', surfaces);
+      c.set('surfaceAccess', { daily: dailyAccess, admin: adminAccess });
 
       const allowedForSurface =
         surface === 'public' ||
-        (surface === 'admin' && (surfaces.includes('admin') || role === 'owner' || role === 'admin')) ||
-        (surface === 'desk' && (surfaces.includes('daily') || surfaces.includes('desk') || surfaces.includes('admin') || role === 'owner' || role === 'admin' || role === 'manager' || role === 'staff'));
+        (surface === 'admin' && adminAccess) ||
+        (surface === 'desk' && dailyAccess);
 
       if (allowedForSurface) {
         c.set('authed', true);
@@ -151,18 +186,27 @@ export const authContextMiddleware: MiddlewareHandler<TenantEnv> = async (c, nex
 
   // 2. Fallback to surface-specific password / PIN session
   if (!c.get('authed') && (surface === 'admin' || surface === 'desk')) {
-    const cookie = await getSignedCookie(c, secret, `chth_${surface}_session`);
-    if (typeof cookie === 'string') {
-      const [sessionId, expires] = cookie.split(':');
-      if (sessionId && expires && Number(expires) > Date.now()) {
-        const stored = await c.env.KV.get(`session:${surface}:${sessionId}`);
-        if (stored && stored.startsWith(`${expires}:`)) {
-          c.set('authed', true);
-          c.set('actorId', stored.slice(expires.length + 1));
-          c.set('role', surface === 'admin' ? 'admin' : 'staff');
-          c.set('permissions', surface === 'admin' ? ['*'] : ['daily:*']);
-        }
-      }
+    const actor = await readWorkspaceCookie(c, secret, surface);
+    if (actor) {
+      c.set('authed', true);
+      c.set('actorId', actor);
+      c.set('role', surface === 'admin' ? 'admin' : 'staff');
+      c.set('permissions', surface === 'admin' ? ['*'] : ['daily:*']);
+      c.set('surfaces', surface === 'admin' ? ['public', 'admin'] : ['public', 'daily']);
+      c.set('surfaceAccess', { daily: surface === 'desk', admin: surface === 'admin' });
+    }
+  } else if (!c.get('authed') && surface === 'public') {
+    const [adminActor, deskActor] = await Promise.all([
+      readWorkspaceCookie(c, secret, 'admin'),
+      readWorkspaceCookie(c, secret, 'desk'),
+    ]);
+    if (adminActor || deskActor) {
+      c.set('authed', true);
+      c.set('actorId', adminActor || deskActor!);
+      c.set('role', adminActor ? 'admin' : 'staff');
+      c.set('permissions', adminActor ? ['*'] : ['daily:*']);
+      c.set('surfaces', ['public', ...(deskActor ? ['daily'] : []), ...(adminActor ? ['admin'] : [])]);
+      c.set('surfaceAccess', { daily: Boolean(deskActor), admin: Boolean(adminActor) });
     }
   }
   await next();
@@ -184,13 +228,16 @@ export function requireAuth(allowedSurfaces: WorkspaceSurface[] = ['admin', 'des
 export function registerAuthRoutes(app: Hono<TenantEnv>) {
   app.get('/api/auth/session', async (c) => {
     const setupRequired = await isSetupRequired(c.env);
+    const authenticated = c.get('authed') === true;
     return c.json({
-      authenticated: c.get('authed') === true,
+      authenticated,
       surface: c.get('surface'),
       actorId: c.get('actorId') ?? null,
       chthUserId: c.get('chthUserId') ?? null,
       role: c.get('role') ?? null,
       permissions: c.get('permissions') ?? [],
+      surfaces: c.get('surfaces') ?? [],
+      access: authenticated ? (c.get('surfaceAccess') ?? { daily: false, admin: false }) : { daily: false, admin: false },
       setupRequired,
     });
   });
@@ -290,14 +337,13 @@ export function registerAuthRoutes(app: Hono<TenantEnv>) {
   });
 
   app.post('/api/auth/logout', async (c) => {
-    const surface = c.get('surface');
-    if (surface === 'admin' || surface === 'desk') {
-      const secret = await ensureSessionSecret(c.env);
-      const cookie = await getSignedCookie(c, secret, `chth_${surface}_session`);
+    const secret = await ensureSessionSecret(c.env);
+    for (const workspace of ['admin', 'desk'] as const) {
+      const cookie = await getSignedCookie(c, secret, `chth_${workspace}_session`);
       if (typeof cookie === 'string') {
-        await c.env.KV.delete(`session:${surface}:${cookie.split(':')[0]}`);
+        await c.env.KV.delete(`session:${workspace}:${cookie.split(':')[0]}`);
       }
-      deleteCookie(c, `chth_${surface}_session`, { path: '/' });
+      deleteCookie(c, `chth_${workspace}_session`, { path: '/' });
     }
     deleteCookie(c, 'chth_unified_session', { path: '/', domain: cookieDomainFor(c.req.url) });
     return c.json({ success: true });

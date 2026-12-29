@@ -31,6 +31,7 @@ import {
   PublicFilterChips,
   SpinReelCard,
   buildPickupSlots,
+  buildPublicNavItems,
   matchesPublicMenuFilters,
   parseItemAttributes,
   pickupAtIso,
@@ -40,7 +41,7 @@ import {
   type PublicMenuFilters,
 } from '@chth/ui';
 import type { BusinessSettings, CatalogCategory, CatalogItem, PaymentProviderId } from '@chth/types';
-import { BookOpen, Clock, Home, Info, MapPin, Phone, Search, Star, Store } from 'lucide-react';
+import { Clock, MapPin, Phone, Search, Star } from 'lucide-react';
 import { apiJson } from '../../offline.ts';
 import {
   parseEnabledModules,
@@ -124,7 +125,13 @@ export default function PublicSurface({
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [session, setSession] = useState<{ authenticated: boolean; actorId?: string | null } | null>(null);
+  const [session, setSession] = useState<{
+    authenticated: boolean;
+    actorId?: string | null;
+    role?: string | null;
+    surfaces?: string[];
+    access?: { daily: boolean; admin: boolean };
+  } | null>(null);
   const [customerName, setCustomerName] = useState('');
   const [guestNote, setGuestNote] = useState('');
   const [orderDone, setOrderDone] = useState<string | null>(null);
@@ -178,9 +185,15 @@ export default function PublicSurface({
       .then((res) => setPromotions(res.data ?? []))
       .catch(() => {});
     void brandingRepo.fetchPublic(lang).then(setBranding).catch(() => {});
-    void apiJson<{ authenticated: boolean; actorId?: string | null }>('/api/auth/session')
+    void apiJson<{
+      authenticated: boolean;
+      actorId?: string | null;
+      role?: string | null;
+      surfaces?: string[];
+      access?: { daily: boolean; admin: boolean };
+    }>('/api/auth/session')
       .then(setSession)
-      .catch(() => setSession({ authenticated: false }));
+      .catch(() => setSession({ authenticated: false, access: { daily: false, admin: false } }));
     void apiJson<{ data: Record<string, any>[] }>('/api/modules/cafe/reviews')
       .then((res) => setReviews(res.data ?? []))
       .catch(() => {});
@@ -417,6 +430,8 @@ export default function PublicSurface({
   const isJournalRoute = pathname === '/journal' || pathname.startsWith('/journal/');
   const isLoginRoute = pathname === '/login';
   const isShopRoute = isStoreRoute || isMenuRoute || isGymRoute || bookingOnlyRoute;
+  void isShopRoute;
+  void isJournalRoute;
 
   useEffect(() => {
     if (isTrackRoute && rootTrackCode) {
@@ -425,13 +440,7 @@ export default function PublicSurface({
     }
   }, [isTrackRoute, rootTrackCode]);
 
-  const navLinks = [
-    { path: '/', label: lang === 'fa' ? 'خانه' : 'Home', active: pathname === '/', icon: <Home width={16} height={16} /> },
-    { path: '/store', label: lang === 'fa' ? 'فروشگاه' : 'Store', active: isShopRoute, icon: <Store width={16} height={16} /> },
-    { path: '/journal', label: lang === 'fa' ? 'مجله' : 'Journal', active: isJournalRoute, icon: <BookOpen width={16} height={16} /> },
-    { path: '/about', label: lang === 'fa' ? 'درباره' : 'About', active: pathname === '/about' || pathname === '/contact', icon: <Info width={16} height={16} /> },
-  ];
-  const tabLinks = navLinks.map((link) => ({ ...link, icon: link.path === '/' ? <Home width={18} height={18} /> : link.path === '/about' ? <Info width={18} height={18} /> : link.path === '/store' ? <Store width={18} height={18} /> : <BookOpen width={18} height={18} /> }));
+  const navLinks = buildPublicNavItems(locale, pathname);
 
   const todayHour = branding?.hours?.find((h) => Number(h.weekday) === new Date().getDay());
   const hoursSummary = todayHour
@@ -494,7 +503,7 @@ export default function PublicSurface({
     const wrapBand = (node: React.ReactNode, bare = false) => {
       if (!node) return null;
       return (
-        <div key={id} data-block-id={id} className={bare ? '' : bandClass} style={bare ? { display: 'grid', gap: 12 } : undefined}>
+        <div key={id} data-block-id={id} className={bare ? '' : bandClass} style={bare ? { display: 'grid', gap: 12, minInlineSize: 0 } : undefined}>
           {node}
         </div>
       );
@@ -911,7 +920,6 @@ export default function PublicSurface({
       businessName={businessName}
       logoUrl={settings?.logo_url}
       nav={navLinks}
-      tabs={tabLinks}
       onNavigate={navigate}
       skipLabel={lang === 'fa' ? 'پرش به محتوا' : 'Skip to content'}
       isOpen={isOpenNow}
@@ -919,19 +927,23 @@ export default function PublicSurface({
       closedLabel={lang === 'fa' ? 'بسته است' : 'Closed'}
       cartCount={cartCount}
       cartCountLabel={formatNumber(cartCount, locale)}
-      cartLabel={lang === 'fa' ? 'سبد خرید' : 'Cart'}
+      cartLabel={copy.cart}
       onCartClick={() => setCheckoutOpen(true)}
       account={{
         signedIn: Boolean(session?.authenticated),
-        name: session?.actorId || undefined,
         loginHref: `/login?next=${encodeURIComponent(pathname || '/')}`,
-        loginLabel: lang === 'fa' ? 'ورود' : 'Sign in',
-        logoutLabel: lang === 'fa' ? 'خروج' : 'Sign out',
-        ordersHref: '/track',
-        ordersLabel: lang === 'fa' ? 'سفارش‌ها' : 'Orders',
+        loginLabel: copy.signIn,
+        logoutLabel: copy.signOut,
+        daily: session?.authenticated && session.access?.daily
+          ? { href: surfaceUrl('daily'), label: copy.dailyPanel }
+          : null,
+        admin: session?.authenticated && session.access?.admin
+          ? { href: surfaceUrl('admin'), label: copy.adminPanel }
+          : null,
         onLogout: () => {
           void apiJson('/api/auth/logout', { method: 'POST' }).finally(() => {
-            setSession({ authenticated: false });
+            setSession({ authenticated: false, access: { daily: false, admin: false } });
+            if (pathname !== '/') navigate('/');
           });
         },
       }}

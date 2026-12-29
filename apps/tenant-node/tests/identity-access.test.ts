@@ -61,36 +61,60 @@ test('RBAC roles gate admin, daily and public surfaces', async () => {
   }
 
   const app = createTenantApp();
-  async function session(host: string, id: string) {
-    const res = await app.fetch(new Request(`https://${host}/api/auth/session`, { headers: { Cookie: await cookieFor(id) } }), env);
+  async function session(host: string, id?: string) {
+    const headers: Record<string, string> = {};
+    if (id) headers.Cookie = await cookieFor(id);
+    const res = await app.fetch(new Request(`https://${host}/api/auth/session`, { headers }), env);
     assert.equal(res.status, 200, host);
-    return res.json() as Promise<{ authenticated: boolean; role: string | null; permissions: string[] }>;
+    return res.json() as Promise<{
+      authenticated: boolean;
+      role: string | null;
+      permissions: string[];
+      surfaces: string[];
+      access: { daily: boolean; admin: boolean };
+    }>;
   }
+
+  const loggedOut = await session('cafe.example');
+  assert.equal(loggedOut.authenticated, false);
+  assert.deepEqual(loggedOut.access, { daily: false, admin: false });
 
   const owner = await session('admin.cafe.example', 'usr_owner');
   assert.equal(owner.authenticated, true);
   assert.equal(owner.role, 'owner');
   assert.deepEqual(owner.permissions, ['*']);
+  assert.deepEqual(owner.access, { daily: true, admin: true });
+
+  const ownerPublic = await session('cafe.example', 'usr_owner');
+  assert.equal(ownerPublic.authenticated, true);
+  assert.deepEqual(ownerPublic.access, { daily: true, admin: true });
 
   const admin = await session('admin.cafe.example', 'usr_admin');
   assert.equal(admin.authenticated, true);
   assert.equal(admin.role, 'admin');
+  const adminPublic = await session('cafe.example', 'usr_admin');
+  assert.deepEqual(adminPublic.access, { daily: true, admin: true });
 
   const managerOnDaily = await session('daily.cafe.example', 'usr_manager');
   assert.equal(managerOnDaily.authenticated, true);
   assert.equal(managerOnDaily.role, 'manager');
   const managerOnAdmin = await session('admin.cafe.example', 'usr_manager');
   assert.equal(managerOnAdmin.authenticated, false);
+  const managerPublic = await session('cafe.example', 'usr_manager');
+  assert.deepEqual(managerPublic.access, { daily: true, admin: false });
 
   const staffOnDesk = await session('desk.cafe.example', 'usr_staff');
   assert.equal(staffOnDesk.authenticated, true);
   assert.equal(staffOnDesk.role, 'staff');
   const staffOnAdmin = await session('admin.cafe.example', 'usr_staff');
   assert.equal(staffOnAdmin.authenticated, false);
+  const staffPublic = await session('cafe.example', 'usr_staff');
+  assert.deepEqual(staffPublic.access, { daily: true, admin: false });
 
   const guestPublic = await session('cafe.example', 'usr_guest');
   assert.equal(guestPublic.authenticated, true);
   assert.equal(guestPublic.role, 'customer');
+  assert.deepEqual(guestPublic.access, { daily: false, admin: false });
   const guestAdmin = await session('admin.cafe.example', 'usr_guest');
   assert.equal(guestAdmin.authenticated, false);
 
@@ -100,4 +124,18 @@ test('RBAC roles gate admin, daily and public surfaces', async () => {
   assert.equal(hasModulePermission(staffOnDesk.permissions, 'orders'), true);
   assert.equal(hasModulePermission(staffOnDesk.permissions, 'cafe.tables'), false);
   assert.equal(hasModulePermission(guestPublic.permissions, 'cafe.tables'), false);
+
+  // Logout from public surface clears unified and workspace session cookies.
+  const logoutRes = await app.fetch(
+    new Request('https://cafe.example/api/auth/logout', {
+      method: 'POST',
+      headers: { Cookie: await cookieFor('usr_owner') },
+    }),
+    env,
+  );
+  assert.equal(logoutRes.status, 200);
+  const setCookies = logoutRes.headers.getSetCookie();
+  assert.ok(setCookies.some((c) => c.startsWith('chth_unified_session=;')));
+  assert.ok(setCookies.some((c) => c.startsWith('chth_admin_session=;')));
+  assert.ok(setCookies.some((c) => c.startsWith('chth_desk_session=;')));
 });

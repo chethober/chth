@@ -2,6 +2,11 @@
 @import '@chth/ui/heroui.css';
 @import '@chth/ui/styles.css';
 
+html,
+body {
+  overflow-x: clip;
+}
+
 body {
   margin: 0;
   background: var(--chth-surface);

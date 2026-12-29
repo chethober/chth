@@ -352,7 +352,6 @@
   inset: 0;
   pointer-events: none;
   position: absolute;
-  transition: inset var(--chth-glass-dur) var(--chth-glass-ease);
   z-index: -1;
 }
 
@@ -362,10 +361,9 @@
 :root { --chth-nav-space: 5rem; }
 @media (max-width: 640px) { :root { --chth-nav-space: 4.75rem; } }
 
-/* Navbar: the shop's floating pill on every site. Language, theme and typing text on the left,
-   the CHTH mark in the middle, the site's icons and the profile on the right. It narrows a little
-   once the page scrolls. Sticky by default (it takes its own room); --overlay floats it over
-   the page, which then leaves room at the top itself. */
+/* Navbar: the shop's floating pill on every site. Language and theme toggles on inline-start,
+   the brand mark in the middle, account / panel / logout icons on inline-end. It shrinks with
+   transform only once the page scrolls. */
 .chth-nav {
   --chth-control-size: 2.25rem;
   --chth-nav-bg: color-mix(in srgb, var(--chth-ink-soft) 94%, transparent);
@@ -373,12 +371,13 @@
   /* Solid, not see-through: an icon's strokes that cross (the globe's) would paint twice and show
      brighter spots where they meet */
   --chth-nav-muted: color-mix(in srgb, var(--chth-paper) 62%, var(--chth-ink-soft));
+  box-sizing: border-box;
   font-family: var(--chth-font-sans);
+  max-inline-size: 100%;
   padding: 0 var(--chth-space-16);
   pointer-events: none;
   position: sticky;
   top: calc(var(--chth-banner-h, 0px) + 0.75rem);
-  transition: top var(--chth-dur-200) ease;
   z-index: var(--chth-z-nav);
 }
 :root[data-theme="light"] .chth-nav { --chth-nav-bg: var(--chth-nav-surface); --chth-nav-ink: var(--chth-ink); --chth-nav-muted: color-mix(in srgb, var(--chth-ink) 60%, var(--chth-paper)); }
@@ -396,9 +395,12 @@
   padding: 0 var(--chth-space-12);
   pointer-events: auto;
   position: relative;
+  transform-origin: top center;
+  transition: transform var(--chth-dur-200) var(--chth-ease-out);
   width: min(64rem, 100%);
+  will-change: transform;
 }
-/* The shadow, its own layer, resized with the glass. */
+/* The shadow sits on its own compositor-friendly layer without layout transitions. */
 .chth-nav__pill::after {
   border-radius: inherit;
   box-shadow: var(--chth-glass-shadow);
@@ -406,17 +408,11 @@
   inset: 0;
   pointer-events: none;
   position: absolute;
-  transition: inset var(--chth-glass-dur) var(--chth-glass-ease);
   z-index: -2;
 }
-/* Minimized (scrolling down): the glass narrows and thins, the icons slide in with it, the words
-   fade, the mark shrinks a little; scrolling up plays the same thing backwards, as on iOS. The
-   pill's box keeps its size: the script measures how far to narrow (--chth-nav-dx, on each side;
-   --chth-nav-shift, the same signed for the writing direction). */
-.chth-nav__start, .chth-nav__end, .chth-nav__logo svg { transition: transform var(--chth-glass-dur) var(--chth-glass-ease); }
-.chth-nav--scrolled .chth-nav__pill::before, .chth-nav--scrolled .chth-nav__pill::after { inset: 0.25rem var(--chth-nav-dx, 0px); }
-.chth-nav--scrolled .chth-nav__start { transform: translateX(var(--chth-nav-shift, 0px)); }
-.chth-nav--scrolled .chth-nav__end { transform: translateX(calc(-1 * var(--chth-nav-shift, 0px))); }
+/* Minimized (scrolling down): pure transform/opacity shrink — zero layout thrash. */
+.chth-nav__logo svg { transition: transform var(--chth-dur-200) var(--chth-ease-out); }
+.chth-nav--scrolled .chth-nav__pill { transform: scale(0.94); }
 .chth-nav__lead { transition: opacity var(--chth-dur-200) ease, visibility 0s, background-color var(--chth-dur-200) ease, color var(--chth-dur-200) ease; }
 .chth-nav--scrolled .chth-nav__lead { opacity: 0; pointer-events: none; transition: opacity var(--chth-dur-150) ease, visibility 0s var(--chth-dur-150); visibility: hidden; }
 .chth-nav--scrolled .chth-nav__logo svg { transform: scale(0.88); }
@@ -424,6 +420,18 @@
 .chth-nav a, .chth-nav button, .chth-nav summary, .chth-tabs [data-chth-tab], .chth-theme { -webkit-tap-highlight-color: transparent; }
 .chth-nav__start, .chth-nav__end { align-items: center; display: flex; flex: 1 1 0; gap: var(--chth-space-4); min-width: 0; position: relative; z-index: 1; }
 .chth-nav__end { justify-content: flex-end; }
+.chth-nav__tip-trigger { display: inline-flex; align-items: center; justify-content: center; flex: none; outline: none; }
+.chth-nav__tooltip {
+  background: var(--chth-surface-card);
+  border: 1px solid var(--chth-ink-border-strong);
+  border-radius: var(--chth-radius-sm);
+  color: var(--chth-fg);
+  font-family: var(--chth-font-sans);
+  font-size: var(--chth-text-12);
+  font-weight: 600;
+  padding: var(--chth-space-4) var(--chth-space-8);
+  z-index: 120;
+}
 .chth-nav__lead {
   border-radius: var(--chth-radius-full);
   color: var(--chth-nav-muted);
@@ -453,7 +461,7 @@
   top: 50%;
   translate: 0 -50%;
   width: max-content;
-  transition: background-color var(--chth-dur-300) ease, transform var(--chth-dur-300) var(--chth-ease-out), translate var(--chth-dur-300) var(--chth-ease-out);
+  transition: background-color var(--chth-dur-300) ease, transform var(--chth-dur-300) var(--chth-ease-out);
   z-index: 2;
 }
 .chth-nav__logo svg { height: 1.55rem; width: 3.4rem; }
@@ -478,28 +486,6 @@
   letter-spacing: 0;
 }
 .chth-nav__status.is-open { color: var(--chth-success-text, var(--chth-success)); }
-.chth-nav__links {
-  align-items: center;
-  display: flex;
-  flex: 1 1 auto;
-  gap: var(--chth-space-4);
-  justify-content: flex-end;
-  min-width: 0;
-  overflow-x: auto;
-}
-.chth-nav__links a {
-  border-radius: var(--chth-radius-full);
-  color: var(--chth-nav-muted);
-  font-size: var(--chth-text-13);
-  font-weight: 600;
-  padding: var(--chth-space-4) var(--chth-space-10);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.chth-nav__links a[aria-current="page"] {
-  background: color-mix(in srgb, currentColor 10%, transparent);
-  color: var(--chth-nav-ink);
-}
 .chth-nav__account {
   align-items: center;
   background: color-mix(in srgb, currentColor 10%, transparent);
@@ -512,7 +498,6 @@
   justify-items: center;
   width: var(--chth-control-size);
 }
-@media (max-width: 767px) { .chth-nav__links { display: none; } }
 .chth-nav__icon, .chth-nav .chth-lang-menu > summary {
   align-items: center;
   background: transparent;
@@ -551,7 +536,7 @@
 }
 @media (hover: hover) and (pointer: fine) {
   .chth-nav__lead:hover { background: color-mix(in srgb, currentColor 10%, transparent); color: var(--chth-nav-ink); }
-  .chth-nav__logo:hover { background: color-mix(in srgb, currentColor 7%, transparent); transform: translate(-50%, -50%) scale(1.08); }
+  .chth-nav__logo:hover { background: color-mix(in srgb, currentColor 7%, transparent); transform: scale(1.06); }
   .chth-nav__logo:hover svg { transform: rotate(-3deg); }
   .chth-nav__icon:hover, .chth-nav .chth-lang-menu > summary:hover { background: color-mix(in srgb, currentColor 10%, transparent); color: var(--chth-nav-ink); transform: scale(1.08); }
 }
@@ -568,7 +553,7 @@
 /* Small phones: the icons and the logo; the words would crowd them. */
 @media (max-width: 520px) { .chth-nav__lead { display: none; } }
 @media (prefers-reduced-motion: reduce) {
-  .chth-nav__pill::before, .chth-nav__pill::after, .chth-nav__start, .chth-nav__end, .chth-nav__logo, .chth-nav__logo svg, .chth-nav__lead { transition: none; }
+  .chth-nav__pill, .chth-nav__pill::before, .chth-nav__pill::after, .chth-nav__start, .chth-nav__end, .chth-nav__logo, .chth-nav__logo svg, .chth-nav__lead, .chth-nav__icon { transition: none; }
   .chth-nav__caret { animation: none; }
 }
 
@@ -697,7 +682,7 @@
   -webkit-user-select: none;
   user-select: none;
 }
-/* The shadow, its own layer, resized with the glass. */
+/* The shadow, its own layer without layout transitions. */
 .chth-tabs::after {
   border-radius: inherit;
   box-shadow: var(--chth-glass-shadow);
@@ -705,7 +690,6 @@
   inset: 0;
   pointer-events: none;
   position: absolute;
-  transition: inset var(--chth-glass-dur) var(--chth-glass-ease);
   z-index: -2;
 }
 .chth-tabs [data-chth-tab] {
@@ -734,7 +718,7 @@
 .chth-tabs__icon { display: grid; place-items: center; }
 .chth-tabs [data-chth-tab][aria-current="page"],
 .chth-tabs [data-chth-tab].is-active { color: var(--chth-nav-ink, currentColor); }
-.chth-tabs [data-chth-tab] > * { transition: transform var(--chth-glass-dur) var(--chth-glass-ease), opacity var(--chth-dur-200) ease; }
+.chth-tabs [data-chth-tab] > * { transition: transform var(--chth-dur-200) var(--chth-ease-out), opacity var(--chth-dur-150) ease; }
 .chth-tabs__glider {
   background: color-mix(in srgb, currentColor 13%, transparent);
   border-radius: var(--chth-radius-full);
@@ -746,16 +730,14 @@
   pointer-events: none;
   position: absolute;
   top: 0.3rem;
-  transition: transform var(--chth-glass-dur) var(--chth-glass-ease), width var(--chth-glass-dur) var(--chth-glass-ease), top var(--chth-glass-dur) var(--chth-glass-ease), opacity var(--chth-dur-200) ease;
+  transition: transform var(--chth-dur-200) var(--chth-ease-out), opacity var(--chth-dur-150) ease;
   will-change: transform;
   z-index: 0;
 }
 .chth-tabs__label { display: block; max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chth-lang-toggle svg { height: 1rem; width: 1rem; }
-/* Minimized (scrolling down): the whole bar scales down a little, its glass and the highlight
-   lose the labels' row (their top moves down), the labels fade and the icons settle into the
-   middle. Only those layers and transforms change; the bar's box and the page stay put.
-   --chth-tabs-trim, the labels' row (a label and its gap), is measured by the script. */
+/* Minimized (scrolling down): the whole bar scales down a little, labels fade and icons settle.
+   Only transform and opacity change on the compositor. */
 .chth-tabs { --chth-tabs-trim: 1.1rem; }
 .chth-tabs--min { transform: scale(0.92); }
 .chth-tabs--min::before, .chth-tabs--min::after { top: var(--chth-tabs-trim); }
@@ -763,7 +745,7 @@
 .chth-tabs--min [data-chth-tab] > * { transform: translateY(var(--chth-tabs-trim)); }
 .chth-tabs--min [data-chth-tab] > .chth-tabs__label { opacity: 0; transform: translateY(calc(var(--chth-tabs-trim) * 0.6)) scale(0.9); }
 /* Scrubbing: the highlight follows the finger closely and grows a little; tabs under it light up. */
-.chth-tabs--scrub .chth-tabs__glider { transition: transform var(--chth-dur-100) linear, width var(--chth-dur-150) ease, top var(--chth-glass-dur) var(--chth-glass-ease), opacity var(--chth-dur-200) ease; }
+.chth-tabs--scrub .chth-tabs__glider { transition: transform var(--chth-dur-100) linear, opacity var(--chth-dur-150) ease; }
 .chth-tabs--scrub { scale: 1.02; }
 .chth-tabs [data-chth-tab].is-scrub { color: var(--chth-nav-ink, currentColor); }
 @media (prefers-reduced-motion: reduce) {
@@ -1348,7 +1330,7 @@
   /* Centred by the browser's own dialog style; said again for CSS resets (Tailwind 4's) that zero it */
   margin: auto;
   max-height: min(85vh, 720px);
-  max-width: calc(100vw - 32px);
+  max-width: calc(100% - 32px);
   padding: 0;
   width: 440px;
 }
@@ -1385,8 +1367,8 @@
 @media (max-width: 640px) {
   .chth-dialog--sheet {
     border-end-end-radius: 0; border-end-start-radius: 0;
-    margin: auto 0 0; max-height: 90vh; max-width: 100vw;
-    padding-bottom: env(safe-area-inset-bottom, 0px); width: 100vw;
+    margin: auto 0 0; max-height: 90vh; max-width: 100%;
+    padding-bottom: env(safe-area-inset-bottom, 0px); width: 100%;
   }
   .chth-dialog--sheet[open] { animation: chth-sheet-in var(--chth-dur-300) var(--chth-ease-out); }
   .chth-dialog--sheet.is-closing { transform: translateY(100%); transition: transform var(--chth-dur-200) ease-in, opacity var(--chth-dur-200) ease-in; }
@@ -1835,7 +1817,7 @@ html[data-theme="light"] .chth-auth__legal a:hover { color: var(--chth-ink); }
 .chth-combo__list [role="option"] { border-radius: var(--chth-radius-sm); cursor: pointer; padding: var(--chth-space-8) var(--chth-space-10); }
 .chth-combo__list [role="option"]:hover, .chth-combo__list [role="option"]:focus { background: color-mix(in srgb, currentColor 8%, transparent); }
 .chth-combo__empty { color: var(--chth-muted); margin: 0; }
-.chth-drawer { border-inline-start: 1px solid var(--chth-line); height: 100dvh; inset-inline-end: 0; inset-inline-start: auto; margin: 0; max-height: 100dvh; overscroll-behavior: contain; width: min(26rem, 100vw); }
+.chth-drawer { border-inline-start: 1px solid var(--chth-line); height: 100dvh; inset-inline-end: 0; inset-inline-start: auto; margin: 0; max-height: 100dvh; overscroll-behavior: contain; width: min(26rem, 100%); }
 .chth-card { background: var(--chth-surface-card, var(--chth-surface-raised)); border: 1px solid var(--chth-line); border-radius: var(--chth-radius-lg); display: grid; overflow: hidden; }
 .chth-card__body, .chth-card__actions { padding: var(--chth-space-16); }
 .chth-card__title { font-size: var(--chth-type-lg); margin: 0 0 var(--chth-space-8); }

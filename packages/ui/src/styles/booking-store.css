@@ -26,6 +26,8 @@
   --bs-shadow-sm: none;
   color: var(--bs-ink);
   font-family: var(--chth-font-sans);
+  min-inline-size: 0;
+  max-inline-size: 100%;
 }
 
 [data-theme="dark"] .bk,
@@ -242,6 +244,8 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
   padding-block: 4px 6px;
   scrollbar-width: thin;
 }

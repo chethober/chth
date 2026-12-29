@@ -938,17 +938,147 @@ html[data-motion='reduced'] .ws *, html[data-motion='reduced'] .ws *::before, ht
 .ws-order-card {
   display: grid; gap: var(--chth-space-10); min-width: 0;
   padding: var(--chth-space-14); border-radius: var(--chth-radius-16);
-  background: var(--ws-surface); border: 1px solid var(--ws-rule);
+  background: var(--ws-surface); border: 1.5px solid var(--ws-rule);
+  color: var(--ws-ink);
 }
-.ws-order-card[data-status='open'], .ws-order-card[data-status='queued'] { background: color-mix(in srgb, var(--ws-warning) 8%, var(--ws-surface)); }
-.ws-order-card[data-status='in_progress'], .ws-order-card[data-status='preparing'] { background: color-mix(in srgb, var(--ws-accent-fill) 10%, var(--ws-surface)); }
-.ws-order-card[data-status='fulfilled'], .ws-order-card[data-status='ready'] { background: color-mix(in srgb, var(--ws-positive) 8%, var(--ws-surface)); }
-.ws-order-card[data-status='cancelled'] { background: color-mix(in srgb, var(--ws-danger) 8%, var(--ws-surface)); }
+.ws-order-card[data-status='open'], .ws-order-card[data-status='queued'] {
+  background: color-mix(in srgb, var(--ws-warning) 10%, var(--ws-surface));
+  border-color: color-mix(in srgb, var(--ws-warning) 48%, var(--ws-rule));
+}
+.ws-order-card[data-status='in_progress'], .ws-order-card[data-status='preparing'] {
+  background: color-mix(in srgb, var(--ws-accent-fill) 10%, var(--ws-surface));
+  border-color: color-mix(in srgb, var(--ws-accent-fill) 48%, var(--ws-rule));
+}
+.ws-order-card[data-status='fulfilled'], .ws-order-card[data-status='ready'] {
+  background: color-mix(in srgb, var(--ws-positive) 10%, var(--ws-surface));
+  border-color: color-mix(in srgb, var(--ws-positive) 48%, var(--ws-rule));
+}
+.ws-order-card[data-status='cancelled'] {
+  background: color-mix(in srgb, var(--ws-danger) 10%, var(--ws-surface));
+  border-color: color-mix(in srgb, var(--ws-danger) 48%, var(--ws-rule));
+}
+.ws-order-card--late {
+  border-color: var(--ws-danger);
+  border-width: 2px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ws-danger) 35%, transparent);
+}
+.ws-order-head {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--chth-space-8); flex-wrap: wrap;
+}
+.ws-order-head-lead, .ws-order-head-trail {
+  display: flex; align-items: center; gap: var(--chth-space-6); flex-wrap: wrap;
+}
 .ws-order-lines {
-  display: flex; flex-wrap: wrap; gap: var(--chth-space-6) var(--chth-space-12);
-  padding-block: var(--chth-space-8); border-block: 1px dashed var(--chth-ink-border);
-  font-size: var(--chth-text-13); color: var(--ws-muted);
+  display: grid; gap: var(--chth-space-6);
+  padding-block: var(--chth-space-10); border-block: 1px dashed var(--ws-rule);
+  font-size: var(--chth-text-14); font-weight: 600; color: var(--ws-ink);
 }
+.ws-order-foot {
+  display: flex; justify-content: space-between; align-items: center; gap: var(--chth-space-8); flex-wrap: wrap;
+}
+.ws-order-meta {
+  display: inline-flex; align-items: center; gap: var(--chth-space-6);
+  font-size: var(--chth-text-12); font-weight: 600; color: var(--ws-ink); opacity: 0.85;
+}
+.ws-order-actions {
+  display: flex; gap: var(--chth-space-6); flex-wrap: wrap; justify-content: flex-end;
+}
+.ws-kds-late-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding-block: 3px; padding-inline: 8px; border-radius: var(--chth-radius-full);
+  background: #b91c1c; color: #fff; font-size: 12px; font-weight: 800;
+}
+
+/* Phase 5: Extended ListItem helpers */
+.ws-list-item--done .ws-list-title { text-decoration: line-through; opacity: 0.72; }
+.ws-list-badges { display: inline-flex; align-items: center; gap: var(--chth-space-6); flex-wrap: wrap; }
+.ws-list-meta { font-size: var(--chth-text-12); color: var(--ws-muted); display: flex; flex-wrap: wrap; gap: var(--chth-space-6); align-items: center; }
+.ws-list-item > .ws-list-actions { flex-wrap: wrap; }
+.ws-list-item > .ws-list-actions button,
+.ws-list-item > .ws-list-actions a { min-block-size: 44px; min-inline-size: 44px; }
+
+/* Phase 5: POS Split View & Mobile Sticky Summary Bar */
+.ws-pos-layout {
+  display: grid;
+  gap: 16px;
+  align-items: start;
+  min-inline-size: 0;
+}
+.ws-pos-catalog { display: grid; gap: 12px; min-inline-size: 0; }
+.ws-pos-ticket { min-inline-size: 0; }
+.ws-pos-mobile-bar { display: none; }
+
+@media (min-width: 900px) {
+  .ws-pos-layout {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  }
+  .ws-pos-ticket {
+    position: sticky;
+    inset-block-start: 16px;
+    max-block-size: calc(100dvh - 104px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+@media (max-width: 899px) {
+  .ws-pos-ticket { display: none; }
+  .ws-pos-catalog { padding-block-end: 84px; }
+  .ws-pos-mobile-bar {
+    display: flex;
+    position: fixed;
+    inset-inline: 12px;
+    inset-block-end: calc(var(--tabbar-h, 3.75rem) + 0.9rem + env(safe-area-inset-bottom, 0px));
+    z-index: 60;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-block-size: 56px;
+    padding-inline: 16px;
+    border-radius: 999px;
+    border: 1px solid var(--ws-rule);
+    background: var(--ws-ink);
+    color: var(--ws-bg);
+    box-shadow: var(--ws-shadow-lg);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .ws-pos-mobile-bar:focus-visible { outline: 2px solid var(--ws-accent); outline-offset: 2px; }
+  .ws-pos-mobile-bar__count {
+    display: inline-grid; place-items: center; min-inline-size: 28px; block-size: 28px;
+    padding-inline: 8px; border-radius: 999px;
+    background: var(--ws-accent-fill); color: var(--chth-on-accent, #1a1204);
+    font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Phase 5: KDS Status Board */
+.ws-kds-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+@media (min-width: 640px) {
+  .ws-kds-board { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 960px) {
+  .ws-kds-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.ws-kds-col {
+  display: grid; gap: 10px; min-inline-size: 0;
+  padding: 12px; border-radius: var(--chth-radius-16);
+  background: var(--ws-sunken); border: 1px solid var(--ws-rule);
+}
+.ws-kds-col-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  font-size: 15px; font-weight: 800; color: var(--ws-ink);
+  padding-block-end: 6px; border-block-end: 1px solid var(--ws-rule);
+}
+.ws-kds-ticket .ws-order-lines { font-size: 16px; line-height: 1.5; }
+.ws-kds-ticket .ws-order-head-lead strong { font-size: 16px; }
+
 .ws-row-card {
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
   gap: var(--chth-space-10); min-width: 0;

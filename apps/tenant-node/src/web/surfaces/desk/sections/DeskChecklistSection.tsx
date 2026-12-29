@@ -7,6 +7,8 @@ import {
   ChthSelect,
   Field,
   Input,
+  List,
+  ListItem,
   Notice,
   Segmented,
   useUiTranslator,
@@ -175,51 +177,48 @@ export function DeskChecklistSection({ staff }: { staff: StaffMember[] }) {
         />
       </div>
 
-      <div style={{ display: 'grid', gap: 10 }}>
-        {visible.map((t) => {
-          const done = t.status === 'completed';
-          const catLabel = tr(t.category);
-          const priorityLabel = t.priority === 'high' ? tr('High priority') : t.priority === 'low' ? tr('Low priority') : tr('Medium priority');
-          return (
-            <div key={t.id} className={`ws-row-card${done ? ' ws-row-card--done' : ''}`}>
-              <button
-                type="button"
-                aria-pressed={done}
-                onClick={() => void toggleTask(t)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 10,
-                  minHeight: 44,
-                  background: 'transparent',
-                  border: 0,
-                  padding: 0,
-                  cursor: 'pointer',
-                  color: 'inherit',
-                  textAlign: 'start',
-                  flex: '1 1 200px',
-                }}
-              >
-                {done ? <CheckCircle2 width={20} height={20} aria-hidden="true" style={{ color: 'var(--ws-positive, #16a34a)', flexShrink: 0 }} /> : <Circle width={20} height={20} aria-hidden="true" style={{ opacity: 0.65, flexShrink: 0 }} />}
-                <div>
-                  <div style={{ fontWeight: 700, textDecoration: done ? 'line-through' : 'none', opacity: done ? 0.7 : 1 }}>
-                    {t.title}
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 4 }}>
+      {visible.length === 0 ? (
+        <p style={{ opacity: 0.75, margin: 0 }}>{tr('No tasks yet.')}</p>
+      ) : (
+        <List label={tr('Daily Checklist')}>
+          {visible.map((t) => {
+            const done = t.status === 'completed';
+            const catLabel = tr(t.category);
+            const priorityLabel = t.priority === 'high' ? tr('High priority') : t.priority === 'low' ? tr('Low priority') : tr('Medium priority');
+            return (
+              <ListItem
+                key={t.id}
+                done={done}
+                lead={
+                  <button
+                    type="button"
+                    aria-pressed={done}
+                    aria-label={t.title}
+                    onClick={() => void toggleTask(t)}
+                    className="ws-touch-btn"
+                    style={{ display: 'inline-grid', placeItems: 'center', background: 'transparent', border: 0, padding: 0, cursor: 'pointer', color: 'inherit' }}
+                  >
+                    {done ? <CheckCircle2 width={20} height={20} aria-hidden="true" style={{ color: 'var(--ws-positive, #16a34a)' }} /> : <Circle width={20} height={20} aria-hidden="true" style={{ opacity: 0.7 }} />}
+                  </button>
+                }
+                title={t.title}
+                badges={
+                  <>
                     <Badge>{catLabel}</Badge>
                     <Badge tone={t.priority === 'high' ? 'danger' : t.priority === 'low' ? 'neutral' : 'warning'}>{priorityLabel}</Badge>
                     {t.assigned_staff_id && <Badge tone="accent">{staffNameById.get(t.assigned_staff_id) || t.assigned_staff_id}</Badge>}
-                  </div>
-                </div>
-              </button>
-              <Button size="sm" variant="danger-ghost" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => void deleteTask(t.id)}>
-                {tr('Delete')}
-              </Button>
-            </div>
-          );
-        })}
-        {visible.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No tasks yet.')}</p>}
-      </div>
+                  </>
+                }
+                actions={
+                  <Button size="sm" variant="danger-ghost" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => void deleteTask(t.id)}>
+                    {tr('Delete')}
+                  </Button>
+                }
+              />
+            );
+          })}
+        </List>
+      )}
     </Card>
   );
 }

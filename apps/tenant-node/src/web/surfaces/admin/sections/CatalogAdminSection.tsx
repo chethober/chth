@@ -8,6 +8,8 @@ import {
   FormDialog,
   ImageUpload,
   Input,
+  List,
+  ListItem,
   Notice,
   ChthSelect,
   Switch,
@@ -208,44 +210,53 @@ export function CatalogAdminSection({
           </Field>
         </div>
 
-        <div style={{ display: 'grid', gap: 10 }}>
-          {visibleItems.map((item) => (
-            <div key={item.id} className="ws-row-card">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-                {item.image_url ? (
-                  <img src={item.image_url} alt={item.name} style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', flexShrink: 0, border: 'var(--chth-border-ink) solid var(--chth-ink-border)' }} />
-                ) : (
-                  <div style={{ width: 48, height: 48, borderRadius: 10, border: 'var(--chth-border-ink) dashed var(--chth-ink-border)', background: 'var(--ws-sunken)', flexShrink: 0 }} aria-hidden="true" />
-                )}
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                    <strong>{item.name}</strong>
+        {visibleItems.length === 0 ? (
+          <p style={{ opacity: 0.75, margin: 0 }}>{tr('No catalog items yet.')}</p>
+        ) : (
+          <List label={tr('Universal Catalog')}>
+            {visibleItems.map((item) => (
+              <ListItem
+                key={item.id}
+                lead={
+                  item.image_url ? (
+                    <img src={item.image_url} alt={item.name} style={{ width: 48, height: 48, borderRadius: 10, objectFit: 'cover', flexShrink: 0, border: 'var(--chth-border-ink) solid var(--chth-ink-border)' }} />
+                  ) : (
+                    <div style={{ width: 48, height: 48, borderRadius: 10, border: 'var(--chth-border-ink) dashed var(--chth-ink-border)', background: 'var(--ws-sunken)', flexShrink: 0 }} aria-hidden="true" />
+                  )
+                }
+                title={item.name}
+                badges={
+                  <>
                     <Badge tone="accent">{tr(`Item type: ${item.item_type}`)}</Badge>
                     {!item.is_in_stock && <Badge tone="danger">{tr('Out of stock')}</Badge>}
                     {item.is_active === 0 && <Badge>{tr('Hidden')}</Badge>}
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--ws-muted)' }}>
+                  </>
+                }
+                subtitle={
+                  <span>
                     {categoryNameById.get(item.category_id) || item.category_id}
                     {item.description ? ` · ${item.description}` : ''}
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span className="tabular" style={{ fontWeight: 700 }}>
-                  {formatMoney(item.base_price, { currency, locale })}
-                </span>
-                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(item)}>
-                  {tr('Edit')}
-                </Button>
-                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(item)}>
-                  {tr('Delete')}
-                </Button>
-              </div>
-            </div>
-          ))}
-          {visibleItems.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No catalog items yet.')}</p>}
-        </div>
+                  </span>
+                }
+                trail={
+                  <span className="tabular" style={{ fontWeight: 700 }}>
+                    {formatMoney(item.base_price, { currency, locale })}
+                  </span>
+                }
+                actions={
+                  <>
+                    <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(item)}>
+                      {tr('Edit')}
+                    </Button>
+                    <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(item)}>
+                      {tr('Delete')}
+                    </Button>
+                  </>
+                }
+              />
+            ))}
+          </List>
+        )}
       </Card>
 
       <Suspense fallback={<Notice>{tr('Loading inventory…')}</Notice>}>

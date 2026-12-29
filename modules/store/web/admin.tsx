@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Badge, Button, Card, ChthCombobox, EmptyState, Field, Input, Notice, WorkspaceTabs, useLocale } from '@chth/ui';
+import { Badge, Button, Card, ChthCombobox, EmptyState, Field, Input, List, ListItem, Notice, OrderCard, WorkspaceTabs, useLocale } from '@chth/ui';
 import { BarChart3, Download, FileSpreadsheet, Layers, MessageSquare, PackageCheck, Settings, Truck } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
 import enCopy from '../src/i18n/en.json';
@@ -81,23 +81,52 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
         <Card title={t['store.orders_board']} action={<PackageCheck width={18} height={18} />}>
           <div style={{ display: 'grid', gap: 10 }}>
             {orders.map((ord) => (
-              <div key={ord.id} style={{ padding: 12, borderRadius: 10, border: '1px solid var(--chth-line)', display: 'grid', gap: 8 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-                  <div>
-                    <strong>{ord.order_number}</strong> · {ord.customer_name} · <code>{ord.tracking_code}</code>
-                    <div style={{ fontSize: 12, opacity: 0.75 }}>
-                      {formatToman(ord.total_amount, lang, ord.currency || currency)} · {ord.store_payment_method || ord.payment_method} · {formatJalaliDateTime(ord.created_at, lang)}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              <OrderCard
+                key={ord.id}
+                status={ord.fulfillment_status || ord.status || 'open'}
+                headerLead={
+                  <>
+                    <strong>{ord.order_number}</strong>
+                    <span>· {ord.customer_name}</span>
+                    <code dir="ltr">{ord.tracking_code}</code>
+                  </>
+                }
+                badges={
+                  <>
                     <Badge tone={ord.payment_status === 'paid' ? 'success' : 'accent'}>{ord.payment_status}</Badge>
                     <Badge>{ord.fulfillment_status || ord.status}</Badge>
-                  </div>
-                </div>
-
+                  </>
+                }
+                meta={
+                  <span className="tabular">
+                    {formatToman(ord.total_amount, lang, ord.currency || currency)} · {ord.store_payment_method || ord.payment_method} · {formatJalaliDateTime(ord.created_at, lang)}
+                  </span>
+                }
+                actions={
+                  <>
+                    {(['packing', 'shipped', 'delivered', 'cancelled'] as const).map((st) => (
+                      <Button
+                        key={st}
+                        size="sm"
+                        variant={st === 'cancelled' ? 'danger' : 'ghost'}
+                        onClick={() => void storeRepo.updateOrderStatus(ord.id, { fulfillment_status: st }).then(() => { setMsg(`${ord.order_number} → ${st}`); void loadAll(); })}
+                      >
+                        {st}
+                      </Button>
+                    ))}
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => setRefundDraft({ orderId: ord.id, amount: String(Math.round(Number(ord.total_amount || 0) / 2)) })}
+                    >
+                      {lang === 'fa' ? 'استرداد جزئی' : 'Partial refund'}
+                    </Button>
+                  </>
+                }
+              >
                 {ord.receipt_url && (
                   <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap', fontSize: 12 }}>
-                    <span>{lang === 'fa' ? 'فیش واریزی:' : 'Receipt:'} <code>{ord.receipt_url}</code> ({ord.receipt_status})</span>
+                    <span>{lang === 'fa' ? 'فیش واریزی:' : 'Receipt:'} <code dir="ltr">{ord.receipt_url}</code> ({ord.receipt_status})</span>
                     {ord.receipt_status !== 'approved' && (
                       <Button size="sm" variant="secondary" onClick={() => void storeRepo.reviewReceipt(ord.id, 'approved').then(() => { setMsg(lang === 'fa' ? 'فیش تایید شد.' : 'Receipt approved.'); void loadAll(); })}>
                         {lang === 'fa' ? 'تایید فیش' : 'Approve receipt'}
@@ -105,26 +134,6 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
                     )}
                   </div>
                 )}
-
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-                  {(['packing', 'shipped', 'delivered', 'cancelled'] as const).map((st) => (
-                    <Button
-                      key={st}
-                      size="sm"
-                      variant={st === 'cancelled' ? 'danger' : 'ghost'}
-                      onClick={() => void storeRepo.updateOrderStatus(ord.id, { fulfillment_status: st }).then(() => { setMsg(`${ord.order_number} → ${st}`); void loadAll(); })}
-                    >
-                      {st}
-                    </Button>
-                  ))}
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => setRefundDraft({ orderId: ord.id, amount: String(Math.round(Number(ord.total_amount || 0) / 2)) })}
-                  >
-                    {lang === 'fa' ? 'استرداد جزئی' : 'Partial refund'}
-                  </Button>
-                </div>
 
                 {refundDraft.orderId === ord.id && (
                   <form
@@ -145,7 +154,7 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
                     <Button variant="primary" type="submit" size="sm">{lang === 'fa' ? 'ثبت استرداد' : 'Post refund'}</Button>
                   </form>
                 )}
-              </div>
+              </OrderCard>
             ))}
             {orders.length === 0 && (
               <EmptyState compact title={t['store.orders_board']} description={lang === 'fa' ? 'هنوز سفارشی ثبت نشده است.' : 'No orders yet.'} />
@@ -248,17 +257,25 @@ export default function StoreAdminPanel({ currency = 'تومان' }: { currency?
             <Input dir="ltr" placeholder={lang === 'fa' ? 'آستانه رایگان' : 'Free over'} value={zoneDraft.free_over_subtotal} onChange={(e) => setZoneDraft({ ...zoneDraft, free_over_subtotal: e.target.value })} style={{ maxWidth: 140 }} />
             <Button variant="primary" type="submit" size="sm">+ {lang === 'fa' ? 'افزودن' : 'Add Zone'}</Button>
           </form>
-          <div style={{ display: 'grid', gap: 6 }}>
+          <List label={t['store.shipping_zone']}>
             {zones.map((z) => (
-              <div key={z.id} style={{ display: 'flex', justifyContent: 'space-between', paddingBlock: 6, borderBottom: '1px solid var(--chth-line)', fontSize: 13 }}>
-                <span><strong>{z.name}</strong></span>
-                <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-                  <span>{formatToman(z.flat_rate, lang, currency)} {z.free_over_subtotal ? `(${lang === 'fa' ? 'رایگان بالای' : 'free >='} ${formatToman(z.free_over_subtotal, lang, currency)})` : ''}</span>
-                  <Button size="sm" variant="ghost" onClick={() => void storeRepo.deleteZone(z.id).then(() => loadAll())}>×</Button>
-                </div>
-              </div>
+              <ListItem
+                key={z.id}
+                title={z.name}
+                subtitle={
+                  <span className="tabular">
+                    {formatToman(z.flat_rate, lang, currency)}{' '}
+                    {z.free_over_subtotal ? `(${lang === 'fa' ? 'رایگان بالای' : 'free >='} ${formatToman(z.free_over_subtotal, lang, currency)})` : ''}
+                  </span>
+                }
+                actions={
+                  <Button size="sm" variant="ghost" aria-label={lang === 'fa' ? `حذف ${z.name}` : `Remove ${z.name}`} onClick={() => void storeRepo.deleteZone(z.id).then(() => loadAll())}>
+                    ×
+                  </Button>
+                }
+              />
             ))}
-          </div>
+          </List>
         </Card>
       )}
 

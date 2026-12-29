@@ -7,6 +7,8 @@ import {
   DataTable,
   Field,
   Input,
+  List,
+  ListItem,
   Notice,
   formatDisplayDate,
   formatMoney,
@@ -121,26 +123,30 @@ export function DeskShiftsSection({
         </form>
 
         <div style={{ fontWeight: 600, marginBottom: 8 }}>{tr('Active shifts')}</div>
-        <div style={{ display: 'grid', gap: 10 }}>
-          {activeShifts.map((sh) => (
-            <div key={sh.id} className="ws-row-card">
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <strong>{staffNameById.get(sh.staff_id) || sh.staff_id}</strong>
-                  <Badge tone="positive">{tr('Active')}</Badge>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--ws-muted)' }}>
-                  {formatDisplayDate(sh.clock_in, displayLang)} · {formatTime24h(sh.clock_in, displayLang)}
-                  {sh.notes ? ` · ${sh.notes}` : ''}
-                </div>
-              </div>
-              <Button size="sm" variant="secondary" className="ws-touch-btn" onClick={() => void clockOut(sh.id)}>
-                {tr('Clock out')}
-              </Button>
-            </div>
-          ))}
-          {activeShifts.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No active shifts.')}</p>}
-        </div>
+        {activeShifts.length === 0 ? (
+          <p style={{ opacity: 0.75, margin: 0 }}>{tr('No active shifts.')}</p>
+        ) : (
+          <List label={tr('Active shifts')}>
+            {activeShifts.map((sh) => (
+              <ListItem
+                key={sh.id}
+                title={staffNameById.get(sh.staff_id) || sh.staff_id}
+                badges={<Badge tone="positive">{tr('Active')}</Badge>}
+                subtitle={
+                  <span>
+                    {formatDisplayDate(sh.clock_in, displayLang)} · {formatTime24h(sh.clock_in, displayLang)}
+                    {sh.notes ? ` · ${sh.notes}` : ''}
+                  </span>
+                }
+                actions={
+                  <Button size="sm" variant="secondary" className="ws-touch-btn" onClick={() => void clockOut(sh.id)}>
+                    {tr('Clock out')}
+                  </Button>
+                }
+              />
+            ))}
+          </List>
+        )}
       </Card>
 
       <Card title={tr('Recent shifts')}>

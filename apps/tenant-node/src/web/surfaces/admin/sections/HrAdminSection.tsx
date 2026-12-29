@@ -11,6 +11,8 @@ import {
   Field,
   FormDialog,
   Input,
+  List,
+  ListItem,
   Notice,
   formatCents,
   formatDisplayDate,
@@ -169,38 +171,45 @@ export function HrAdminSection({
           </Button>
         }
       >
-        <div style={{ display: 'grid', gap: 10 }}>
-          {staff.map((s) => (
-            <div key={s.id} className="ws-row-card">
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                  <strong>{s.name}</strong>
-                  <Badge>{s.role}</Badge>
-                  <Badge tone={s.status === 'inactive' ? 'danger' : 'success'}>
-                    {s.status === 'inactive' ? tr('Inactive') : tr('Active')}
-                  </Badge>
-                </div>
-                <div style={{ fontSize: 12, color: 'var(--ws-muted)', marginTop: 2 }}>
-                  {tr(`Commission: ${s.commission_type}`)} {formatNumber(Number(s.commission_rate || 0), locale)}
-                  {s.hourly_rate ? ` · ${tr('Hourly rate')}: ${formatMoney(Number(s.hourly_rate), { currency, locale })}` : ''}
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
-                <Button variant="ghost" size="sm" icon={<KeyRound width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(s)}>
-                  {tr('Set PIN')}
-                </Button>
-                <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(s)}>
-                  {tr('Edit')}
-                </Button>
-                <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(s)}>
-                  {tr('Delete')}
-                </Button>
-              </div>
-            </div>
-          ))}
-          {staff.length === 0 && <p style={{ opacity: 0.75, margin: 0 }}>{tr('No staff members added yet.')}</p>}
-        </div>
+        {staff.length === 0 ? (
+          <p style={{ opacity: 0.75, margin: 0 }}>{tr('No staff members added yet.')}</p>
+        ) : (
+          <List label={tr('Team & Commission-Based Payroll')}>
+            {staff.map((s) => (
+              <ListItem
+                key={s.id}
+                title={s.name}
+                badges={
+                  <>
+                    <Badge>{s.role}</Badge>
+                    <Badge tone={s.status === 'inactive' ? 'danger' : 'success'}>
+                      {s.status === 'inactive' ? tr('Inactive') : tr('Active')}
+                    </Badge>
+                  </>
+                }
+                subtitle={
+                  <span>
+                    {tr(`Commission: ${s.commission_type}`)} {formatNumber(Number(s.commission_rate || 0), locale)}
+                    {s.hourly_rate ? ` · ${tr('Hourly rate')}: ${formatMoney(Number(s.hourly_rate), { currency, locale })}` : ''}
+                  </span>
+                }
+                actions={
+                  <>
+                    <Button variant="ghost" size="sm" icon={<KeyRound width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(s)}>
+                      {tr('Set PIN')}
+                    </Button>
+                    <Button variant="ghost" size="sm" icon={<Pencil width={14} height={14} aria-hidden="true" />} onClick={() => openEdit(s)}>
+                      {tr('Edit')}
+                    </Button>
+                    <Button variant="danger-ghost" size="sm" icon={<Trash2 width={14} height={14} aria-hidden="true" />} onClick={() => setDeleteTarget(s)}>
+                      {tr('Delete')}
+                    </Button>
+                  </>
+                }
+              />
+            ))}
+          </List>
+        )}
       </Card>
 
       <Card title={tr('Payroll History')}>

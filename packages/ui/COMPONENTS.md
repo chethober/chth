@@ -147,3 +147,16 @@ Unified HeroUI v3 bottom `Drawer` (`z-index: 100000`, above tab-bar and cart FAB
 ### `CartLineItem` / `CartSummary` / `CheckoutSheet`
 Shared cart line (`>= 44px` quantity steppers, remove button, tabular-nums line total) and tabular-nums summary block used inside `CheckoutSheet` across home, cafe, and store carts. `CheckoutSheet` supports a sticky `footer` slot and sits at `z-index: 100000`. `StickyCartBar` positions itself relative to `--tabbar-h`.
 
+## Daily Operations & Record Rows
+
+### `ListItem` (extended)
+Extended backward-compatibly with optional `badges`, `meta`, `done`, and `className` props. Actions wrap cleanly on mobile (`>= 44px` touch targets). Reused across checklist tasks, active shifts, catalog rows, staff rows, cafe table calls, and store shipping zones.
+
+### `OrderCard`
+Shared high-contrast order and KDS ticket card built on HeroUI `Card` (`as="article"`). Supports `status`, `headerLead`, `headerTrail`, `badges`, `lines`, `meta`, `actions`, `late`, and `lateLabel` (high-contrast border + icon/text late pill, never color alone). Used in Daily Recent Orders, Daily Inbox, Cafe KDS, and Store Orders.
+
+### Daily POS & KDS layouts
+- `.ws-pos-layout`: side-by-side product catalog + sticky `.ws-pos-ticket` at `>= 900px`; sticky bottom `.ws-pos-mobile-bar` above `--tabbar-h` opening a `CheckoutSheet` ticket drawer on phones.
+- `.ws-kds-board`: 3-column status board (`queued`, `preparing`, `ready`) on desktop, 2-column on tablet, 1-column on phones, with live elapsed time and high-contrast `>= 4.5:1` typography.
+
+

@@ -173,5 +173,27 @@ Upgraded from HTML5 `draggable` to React Aria `useDragAndDrop` + `ListBox` / `Li
 ### `QrCodeSvg`
 Inline SVG QR code component built on the existing `qrcode-generator` dependency (no `qrcode` package). Renders a crisp black-on-white quiet zone frame (always scannable in dark mode), `role="img"`, `aria-label`, optional LTR URL readout (`dir="ltr"`), and Download SVG / Print actions. Handles missing values gracefully. Used for cafe tables (`/menu?table=<slug>`).
 
+## Marketing & Landings
+
+Shared across `apps/chth-app` and `apps/chth-ad` (`packages/ui/src/marketing/` + `packages/ui/src/styles/marketing.css`). Preserves product accents (app amber/warm, ad teal), Persian/RTL line-heights (`>= 1.5` headings, `>= 1.7` body, `letter-spacing: 0`), and AA contrast across light and dark modes.
+
+### `LandingHeroSection`
+Centered hero section with gradient wash, two-line display heading (`.ld-hero__line1` / `.ld-hero__line2`), lede, optional `control` slot (keeps #65 domain input placeholder fix intact), `actions` slot, and optional LTR `logoStrip`.
+
+### `LandingTabbedDemo`
+Accessible HeroUI v3 `Tabs` showcase (`>= 44px` tabs, RTL arrow keys, visible `:focus-visible`, active dot) switching a two-column `.ld-split` copy + preview layout.
+
+### `LandingPreviewWindow`
+Theme-aware live preview frame (`.ld-white-panel` / `.ld-wp-*`) using semantic light/dark tokens instead of hardcoded light colors, with internal wrapping so it fits mobile widths without horizontal page overflow.
+
+### `LandingCodeBlock`
+Accessible HeroUI v3 `Tabs` code panel with `dir="ltr"` `<pre><code>` scrolling horizontally inside the panel, theme-aware syntax colors (`--ld-code-*`, `--ld-tok-*`), `>= 44px` copy button, and `aria-live="polite"` copied confirmation.
+
+### `LandingCardGrid` / `LandingCard` / `LandingCheckIcon`
+Responsive 3→2→1 column card grid supporting `'div' | 'a' | 'button'` cards with `selected` state and visible `:focus-visible`, plus shared checklist checkmark icon.
+
+### `VerticalIcon` / `ModuleIcon` / `AdVerticalIcon`
+Shared SVG vertical/module icons (`packages/ui/src/marketing/icons.tsx`), re-exported from `apps/chth-app/src/web/Graphics.tsx` and `apps/chth-ad/src/web/AdGraphics.tsx`.
+
 
 

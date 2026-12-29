@@ -72,7 +72,7 @@ test('Landing hero domain placeholder follows document direction and keeps typed
   assert.match(inputMatch[0], /dir=\{domainInput\.length > 0 \? 'ltr' : undefined\}/);
   assert.doesNotMatch(inputMatch[0], /dir="ltr"/);
 
-  const css = readFileSync(join(REPO_ROOT, 'apps/chth-app/src/web/index.css'), 'utf8');
+  const css = readFileSync(join(REPO_ROOT, 'packages/ui/src/styles/marketing.css'), 'utf8');
   assert.match(css, /\.ld-console-form input\[data-has-value='true'\][\s\S]*?direction:\s*ltr;/);
-  assert.match(css, /\.ld-console-form input::placeholder\s*\{[^}]*font-family:\s*var\(--font-sans\);/);
+  assert.match(css, /\.ld-console-form input::placeholder\s*\{[^}]*font-family:\s*var\(--chth-font-sans\);/);
 });

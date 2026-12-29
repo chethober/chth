@@ -392,6 +392,8 @@
       if (!b.offsetHeight) continue;
       var cs = w.getComputedStyle(b);
       if (cs.flexDirection === 'column') continue;
+      // Ignore minimized bars so animating block-size never reflows page chrome mid-scroll.
+      if (b.classList.contains('chth-tabs--min')) return;
       var host = cs.position === 'fixed' ? b : (b.parentElement && w.getComputedStyle(b.parentElement).position === 'fixed' ? b.parentElement : null);
       if (!host) continue;
       var bottom = host.getBoundingClientRect().bottom;
@@ -454,7 +456,7 @@
     }
     // The labels' row (a label and the gap above it), which legacy glass bars lose when minimized.
     function measureTrim() {
-      if (isVertical() || bar.classList.contains('sf-tabs')) return;
+      if (isVertical() || bar.classList.contains('sf-tabs') || bar.classList.contains('ws-tabs')) return;
       var label = bar.querySelector('[data-chth-tab] > .chth-tabs__label'), prev = label && label.previousElementSibling;
       if (!label || !prev || !label.offsetHeight) return;
       var trim = label.offsetTop + label.offsetHeight - (prev.offsetTop + prev.offsetHeight);

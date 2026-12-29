@@ -13,7 +13,6 @@ import {
   LocaleProvider,
   MarketingShell,
   Notice,
-  Segmented,
   Select,
   WorkspaceShell,
   formatNumber,
@@ -188,7 +187,7 @@ function AdAppShell() {
 
   return (
     <div className="chth-shell-page" data-chth-product="ad">
-      {!path.startsWith('/dashboard') && (
+      {!(path.startsWith('/dashboard') && !unauth) && (
       <ChthNavbar
         product="ad"
         overlay={!path.startsWith('/dashboard')}
@@ -609,6 +608,7 @@ function AdAppShell() {
         ) : (
           <WorkspaceShell
             kind={t('Advertiser Console')}
+            product="ad"
             businessName={me?.advertiser?.company_name || 'CHTH Ads'}
             nav={[
               { id: 'campaigns', label: t('Campaigns'), icon: Megaphone },
@@ -623,24 +623,19 @@ function AdAppShell() {
               applyTheme(next);
               setTheme(next);
             }}
+            onSignOut={() => {
+              void fetch('/api/auth/logout', { method: 'POST' }).then(() => {
+                setMe(null);
+                setUnauth(true);
+                navigate('/');
+              });
+            }}
           >
           <div className="chth-wrap" style={{ paddingBlock: 'clamp(1.5rem, 4vw, 2.5rem)', display: 'grid', gap: '1.25rem' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
               <div>
                 <span className="ad-kicker">{me?.advertiser?.company_name || 'CHTH.ad'}</span>
                 <h1 className="ad-display" style={{ margin: '6px 0 0', fontSize: 'var(--chth-type-2xl)' }}>{t('Advertiser Console')}</h1>
-              </div>
-              <div className="seg-scroll">
-                <Segmented
-                  label={t('Advertiser Console')}
-                  value={tab}
-                  options={[
-                    { value: 'campaigns', label: t('Campaigns') },
-                    { value: 'wallet', label: t('Wallet') },
-                    { value: 'analytics', label: t('Analytics') },
-                  ]}
-                  onChange={(v) => setTab(v as 'campaigns' | 'wallet' | 'analytics')}
-                />
               </div>
             </div>
 
@@ -781,7 +776,7 @@ function AdAppShell() {
         )}
       </main>
 
-      {!path.startsWith('/dashboard') && <ChthFooter product="ad" />}
+      {!(path.startsWith('/dashboard') && !unauth) && <ChthFooter product="ad" />}
       <ChthCookieNotice />
     </div>
   );

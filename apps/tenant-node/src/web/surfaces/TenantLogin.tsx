@@ -1,5 +1,5 @@
 import React from 'react';
-import { HeroUiButton, HeroUiCard, HeroUiInput, Notice, useLocale } from '@chth/ui';
+import { ChthNavbar, HeroUiButton, HeroUiCard, HeroUiInput, Notice, useLocale } from '@chth/ui';
 
 export function TenantLogin({
   businessName,
@@ -38,6 +38,7 @@ export function TenantLogin({
 
   return (
     <div className="chth-auth tn-login">
+      <ChthNavbar product="cafe" flagBase="" home="/" brand={{ name: businessName, logoUrl }} account={null} />
       <div className="chth-auth__stage">
         <div className="chth-auth__wash" aria-hidden="true" />
         <div className="chth-auth__col">

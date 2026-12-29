@@ -162,20 +162,17 @@ body {
 /* Glowing Hero Console Input */
 .ld-console-form {
   width: 100%;
-  max-width: 600px;
+  max-width: 42rem;
   display: flex;
   align-items: center;
   gap: 0.5rem;
   background: var(--surface-1);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-inputs);
-  padding: 0.5rem 0.5rem 0.5rem 1rem;
+  padding-block: 0.5rem;
+  padding-inline: 1rem 0.5rem;
   box-shadow: 0 0 40px color-mix(in srgb, var(--chth-product-accent) 25%, transparent);
   min-width: 0;
-}
-
-[dir='rtl'] .ld-console-form {
-  padding: 0.5rem 1rem 0.5rem 0.5rem;
 }
 
 .ld-console-form input {
@@ -184,14 +181,26 @@ body {
   border: 0;
   background: transparent;
   color: var(--fg);
-  font-family: var(--mono);
+  font-family: var(--font-sans);
   font-size: 0.9375rem;
-  padding: 0.5rem 0.25rem;
+  text-align: start;
+  padding-block: 0.5rem;
+  padding-inline: 0.25rem;
   outline: none;
 }
 
+.ld-console-form input[data-has-value='true'],
+.ld-console-form input:not(:placeholder-shown) {
+  font-family: var(--mono);
+  direction: ltr;
+  text-align: left;
+}
+
 .ld-console-form input::placeholder {
+  font-family: var(--font-sans);
   color: var(--chth-muted);
+  opacity: 1;
+  unicode-bidi: plaintext;
 }
 
 .ld-console-cta {
@@ -203,7 +212,8 @@ body {
   font-size: 0.9375rem;
   font-weight: 500;
   border-radius: var(--radius-buttons);
-  padding: 0.75rem 1.35rem;
+  padding-block: 0.75rem;
+  padding-inline: 1.35rem;
   min-height: 2.75rem;
   cursor: pointer;
   white-space: nowrap;
@@ -222,11 +232,9 @@ body {
     align-items: stretch;
     padding: 0.625rem;
   }
-  [dir='rtl'] .ld-console-form {
-    padding: 0.625rem;
-  }
   .ld-console-form input {
-    padding: 0.55rem 0.4rem;
+    padding-block: 0.55rem;
+    padding-inline: 0.4rem;
   }
   .ld-console-cta {
     width: 100%;

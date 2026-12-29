@@ -14,7 +14,6 @@ import {
   Table,
   Tabs,
   TextArea as HeroTextArea,
-  ToggleButton,
 } from '@heroui/react';
 import { buttonVariants } from '@heroui/react/button';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Minus, Plus, X } from 'lucide-react';
@@ -576,25 +575,30 @@ export function Segmented<T extends string>({ options, value, onChange, label, b
   );
 }
 
-export function Chips<T extends string>({ options, value, onChange, label }: {
-  options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string;
+export function Chips<T extends string>({ options, value, onChange, label, className }: {
+  options: SegmentOption<T>[]; value: T; onChange: (value: T) => void; label: string; className?: string;
 }) {
   const locale = useUiLocale();
   return (
-    <div className="ws-chips" role="radiogroup" aria-label={label}>
-      {options.map((option) => (
-        <ToggleButton
-          key={option.value}
-          size="sm"
-          isSelected={option.value === value}
-          onChange={() => onChange(option.value)}
-        >
-          {option.icon}
-          {option.label}
-          {option.count !== undefined && <span className="chth-chip__count tabular">{formatNumber(option.count, locale)}</span>}
-        </ToggleButton>
-      ))}
-    </div>
+    <Tabs
+      selectedKey={value}
+      onSelectionChange={(key) => onChange(String(key) as T)}
+      className={cx('ws-hero-tabs ws-hero-tabs--filter', className)}
+      aria-label={label}
+    >
+      <Tabs.ListContainer>
+        <Tabs.List aria-label={label}>
+          {options.map((option) => (
+            <Tabs.Tab key={option.value} id={option.value}>
+              {option.icon}
+              {option.label}
+              {option.count !== undefined && <span className="chth-chip__count tabular">{formatNumber(option.count, locale)}</span>}
+              <Tabs.Indicator />
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+      </Tabs.ListContainer>
+    </Tabs>
   );
 }
 
@@ -603,19 +607,24 @@ export function WorkspaceTabs<T extends string>({
   value,
   onChange,
   tabs,
+  className,
 }: {
   label: string;
   value: T;
   onChange: (value: T) => void;
-  tabs: { id: T; label: React.ReactNode }[];
+  tabs: { id: T; label: React.ReactNode; count?: number; icon?: React.ReactNode }[];
+  className?: string;
 }) {
+  const locale = useUiLocale();
   return (
-    <Tabs selectedKey={value} onSelectionChange={(key) => onChange(String(key) as T)} className="ws-hero-tabs" aria-label={label}>
+    <Tabs selectedKey={value} onSelectionChange={(key) => onChange(String(key) as T)} className={cx('ws-hero-tabs', className)} aria-label={label}>
       <Tabs.ListContainer>
         <Tabs.List aria-label={label}>
           {tabs.map((tab) => (
             <Tabs.Tab key={tab.id} id={tab.id}>
+              {tab.icon}
               {tab.label}
+              {tab.count !== undefined && <span className="chth-chip__count tabular">{formatNumber(tab.count, locale)}</span>}
               <Tabs.Indicator />
             </Tabs.Tab>
           ))}
@@ -646,8 +655,8 @@ export function ChthIdGate({
   className?: string;
 }) {
   return (
-    <div className={cx('chth-id-gate', className)}>
-      <Card title={title} description={description}>
+    <section className={cx('chth-id-gate', className)}>
+      <Card className="chth-id-gate__card" title={title} description={description}>
         <div className="chth-id-gate__actions">
           {onSignIn ? (
             <Button variant="primary" tone="accent" onClick={onSignIn}>
@@ -665,7 +674,7 @@ export function ChthIdGate({
           )}
         </div>
       </Card>
-    </div>
+    </section>
   );
 }
 

@@ -6,6 +6,7 @@ import {
   Field,
   Input,
   Notice,
+  Segmented,
   Select,
   Stepper,
   WorkspaceShell,
@@ -713,23 +714,19 @@ export default function DeskSurface({
       {tab === 'orders' && (
         <Card title={tr('Recent Orders')}>
           {orderError && <div style={{ marginBottom: 10 }}><Notice tone="danger">{orderError}</Notice></div>}
-          <div className="ws-filter-bar" style={{ marginBottom: 14 }}>
-            {(['all', 'open', 'in_progress', 'fulfilled', 'cancelled'] as const).map((status) => (
-              <Button
-                key={status}
-                size="sm"
-                className="ws-touch-btn"
-                aria-pressed={orderFilter === status}
-                variant={orderFilter === status ? 'primary' : 'ghost'}
-                onClick={() => setOrderFilter(status)}
-              >
-                {status === 'all' ? tr('All')
-                  : status === 'open' ? tr('Open')
-                    : status === 'in_progress' ? tr('In progress')
-                      : status === 'fulfilled' ? tr('Fulfilled')
-                        : tr('Cancelled')}
-              </Button>
-            ))}
+          <div style={{ marginBlockEnd: 14, maxInlineSize: '100%' }}>
+            <Segmented
+              label={tr('Recent Orders')}
+              value={orderFilter}
+              onChange={(status) => setOrderFilter(status as 'all' | OrderStatus)}
+              options={[
+                { value: 'all', label: tr('All'), count: orders.length },
+                { value: 'open', label: tr('Open'), count: orders.filter((o) => o.status === 'open').length },
+                { value: 'in_progress', label: tr('In progress'), count: orders.filter((o) => o.status === 'in_progress').length },
+                { value: 'fulfilled', label: tr('Fulfilled'), count: orders.filter((o) => o.status === 'fulfilled').length },
+                { value: 'cancelled', label: tr('Cancelled'), count: orders.filter((o) => o.status === 'cancelled').length },
+              ]}
+            />
           </div>
 
           <div style={{ display: 'grid', gap: 12 }}>
@@ -834,19 +831,22 @@ export default function DeskSurface({
 
       {tab === 'inbox' && (
         <Card title={bt.deskInboxTab}>
-          <div className="ws-filter-bar" style={{ marginBottom: 12 }}>
-            {(['all', 'new', 'in_progress', 'resolved'] as const).map((st) => (
-              <Button
-                key={st}
-                size="sm"
-                className="ws-touch-btn"
-                aria-pressed={inboxFilter === st}
-                variant={inboxFilter === st ? 'primary' : 'ghost'}
-                onClick={() => { setInboxFilter(st); void loadInbox(st); }}
-              >
-                {st === 'all' ? tr('All') : st === 'new' ? tr('New') : st === 'in_progress' ? tr('In progress') : tr('Resolved')}
-              </Button>
-            ))}
+          <div style={{ marginBlockEnd: 12, maxInlineSize: '100%' }}>
+            <Segmented
+              label={bt.deskInboxTab}
+              value={inboxFilter}
+              onChange={(st) => {
+                const next = st as 'all' | 'new' | 'in_progress' | 'resolved';
+                setInboxFilter(next);
+                void loadInbox(next);
+              }}
+              options={[
+                { value: 'all', label: tr('All') },
+                { value: 'new', label: tr('New'), count: unreadInbox > 0 ? unreadInbox : undefined },
+                { value: 'in_progress', label: tr('In progress') },
+                { value: 'resolved', label: tr('Resolved') },
+              ]}
+            />
           </div>
           <div style={{ display: 'grid', gap: 12 }}>
             {inboxItems.map((item) => {

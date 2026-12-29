@@ -42,9 +42,32 @@ HeroUI v3 `EmptyState` for empty lists and no-result searches.
 - **Props**: `icon`, `title`, `description`, `action`, `compact`, `className`.
 
 ### `ChthIdGate`
-Shared sign-in card prompting users to authenticate at `chth.app/id` (used by `chth-app` dashboard/onboarding and `chth-ad` console).
+Shared sign-in card prompting users to authenticate at `chth.app/id` (used by `chth-app` dashboard/onboarding and `chth-ad` console). Renders inside a centered stage with a clearly bounded card surface and hairline border matching `TenantLogin` / `chth-id` in both light and dark themes.
 
 - **Props**: `title`, `description`, `signInLabel`, `signInHref` (default `'/api/auth/chth/start'`), `onSignIn`, `backLabel`, `onBack`, `className`.
+
+## Navigation & Shell
+
+### `ChthNavbar`
+Two-side floating glass pill navbar shared across public storefronts, marketing landings, auth gates, Daily, Admin, `chth-app` dashboard, and `chth-ad` console.
+
+- **Start side**: icon-only direct `fa/en` language toggle (`Globe`) + icon-only theme toggle (`Sun`/`Moon`) + brand lead wordmark.
+- **Center**: brand logo/mark.
+- **End side**: optional `extra` status controls (e.g., sync status pill) + account / panel / sign-out icon actions.
+- **Props**: `product`, `overlay`, `home`, `leadHref`, `words`, `brand`, `account`, `extra`, `startExtra`, `theme`, `onToggleTheme`, `onNavigate`, `onLogoClick`.
+
+### `ChthTabs`
+Shared glass navigation dock (`.sf-dock` / `.ws-dock`). Bottom tab-bar on mobile (`3.75rem` expanded, `3rem` compact on `.chth-tabs--min`, animated smoothly at `220ms ease-out` in sync with `.sf-cart-fab`, `contain: layout style`, respects `prefers-reduced-motion`). Switches to a vertical inline-start rail (`5.5rem`) at `>= 1024px`.
+
+- **Props**: `items` (`{ id, label, icon?, active?, badge?, href?, className?, ariaLabel?, onClick? }[]`), `ariaLabel`, `onSelect`, `className`.
+
+### `WorkspaceShell`
+Unified frame for Daily, Admin, `chth-app` dashboard, and `chth-ad` console (no sidebar or slide-in mobile drawer). Combines `ChthNavbar` at top with `ChthTabs` inside `.ws-dock` (bottom tab-bar on mobile, inline-start rail on desktop, shared `--tabbar-h`). When `nav.length > 5`, renders the first 4 primary items plus a **More** tab opening a HeroUI `Drawer` (`bottom` on mobile, inline-start on desktop) containing grouped overflow items, badges, and section anchors.
+
+- **Props**: `kind`, `product?`, `businessName?` / `cafeName?`, `logoUrl?`, `nav`, `active`, `onNavigate`, `theme`, `onToggleTheme`, `onSignOut?`, `pendingSaves?`, `saveError?`, `onDismissError?`, `offline?`, `queuedChanges?`, `rejectedChanges?`, `onDismissRejected?`, `showB2BAdSlot?`, `showLive?`, `showPlatformNotice?`, `topBanner?`, `children`.
+
+### `LanguageSelect`
+Icon-only direct `fa/en` toggle (`Globe`, `>= 44x44px`) sharing the `chth_lang` cookie across all CHTH surfaces.
 
 ## Forms & Controls
 
@@ -54,7 +77,7 @@ Label + control + description/error wrapper with `FieldInvalid` context and `rol
 - **Props**: `label`, `hint`, `error`, `optional`, `required`, `aside`, `className`, `children` (node or `(id, describedBy) => node`).
 
 ### `Input` / `Textarea`
-HeroUI v3 text inputs. Always set `dir="ltr"` for domain, URL, slug, email, phone, and code fields inside RTL layouts.
+HeroUI v3 text inputs. Always set `dir="ltr"` for domain, URL, slug, email, phone, and code fields inside RTL layouts. For inputs with localized placeholders (like the landing domain input), let the empty placeholder follow the document direction in the UI font and switch typed values to LTR monospace.
 
 ### `Checkbox`
 HeroUI v3 `Checkbox` (reads `FieldInvalid` context) with 44px touch height.
@@ -64,10 +87,11 @@ HeroUI v3 `Checkbox` (reads `FieldInvalid` context) with 44px touch height.
 ### `Switch` / `ToggleRow`
 HeroUI v3 `Switch` (single control or full clickable setting row).
 
-### `Segmented` / `WorkspaceTabs`
-HeroUI v3 `Tabs` with RTL arrow navigation, overflow container, 44px tabs, and localized `count` digits (`formatDigits`).
+### `Segmented` / `WorkspaceTabs` / `Chips`
+All three are built on HeroUI v3 `Tabs` with single-row horizontal scroll, RTL arrow key navigation, `>= 44px` targets, optional icons, and localized `count` digits (`formatNumber`).
 
-- **Segmented props**: `options` (`{ value, label, count?, icon? }[]`), `value`, `onChange`, `label`, `block`, `size` (`'sm' | 'md'`), `className`.
+- **Segmented / Chips props**: `options` (`{ value, label, count?, icon? }[]`), `value`, `onChange`, `label`, `block?` (`Segmented`), `size?` (`Segmented`), `className?`.
+- **WorkspaceTabs props**: `tabs` (`{ id, label, count?, icon? }[]`), `value`, `onChange`, `label`, `className?`.
 
 ### `Stepper`
 Touch-friendly (`44x44px`) quantity stepper on HeroUI v3 `IconButton` + `lucide-react` `Minus`/`Plus`, localized via `formatDigits`.

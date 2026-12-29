@@ -6,6 +6,7 @@ import {
   Field,
   Input,
   Notice,
+  Segmented,
   Select,
   useUiTranslator,
 } from '@chth/ui';
@@ -138,12 +139,17 @@ export function DeskChecklistSection({ staff }: { staff: StaffMember[] }) {
         <Button type="submit" variant="primary" disabled={saving} loading={saving}>{tr('Add task')}</Button>
       </form>
 
-      <div className="ws-filter-bar" style={{ marginBottom: 12 }}>
-        {(['all', 'pending', 'completed'] as const).map((st) => (
-          <Button key={st} size="sm" aria-pressed={filterStatus === st} variant={filterStatus === st ? 'primary' : 'ghost'} onClick={() => setFilterStatus(st)}>
-            {st === 'all' ? tr('All') : st === 'pending' ? tr('Pending') : tr('Completed')}
-          </Button>
-        ))}
+      <div className="ws-filter-bar" style={{ marginBlockEnd: 12 }}>
+        <Segmented
+          label={tr('Daily Checklist')}
+          value={filterStatus}
+          onChange={(st) => setFilterStatus(st as 'all' | 'pending' | 'completed')}
+          options={[
+            { value: 'all', label: tr('All'), count: tasks.filter((t) => !filterCat || t.category === filterCat).length },
+            { value: 'pending', label: tr('Pending'), count: tasks.filter((t) => (!filterCat || t.category === filterCat) && t.status !== 'completed').length },
+            { value: 'completed', label: tr('Completed'), count: tasks.filter((t) => (!filterCat || t.category === filterCat) && t.status === 'completed').length },
+          ]}
+        />
         <Select aria-label={tr('Category')} value={filterCat} onChange={(e) => setFilterCat(e.target.value)}>
           <option value="">{tr('All categories')}</option>
           <option value="Opening">{tr('Opening')}</option>

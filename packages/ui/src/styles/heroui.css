@@ -105,6 +105,7 @@
 }
 
 body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__backdrop) .sf-dock,
+body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__backdrop) .ws-dock,
 body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__backdrop) .sf-cart-fab {
   visibility: hidden;
   pointer-events: none;
@@ -143,6 +144,10 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
 .ws-hero-tabs {
   max-inline-size: 100%;
   min-inline-size: 0;
+  inline-size: fit-content;
+}
+
+.ws-hero-tabs.is-block {
   inline-size: 100%;
 }
 
@@ -152,6 +157,7 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
   max-inline-size: 100%;
   border-radius: 9999px;
   scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
   background: var(--chth-surface-raised);
   border: 1px solid var(--chth-ink-border-strong);
 }
@@ -166,16 +172,41 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
   inline-size: max-content;
   min-inline-size: 100%;
   gap: 4px;
+  padding: 3px;
 }
 
 .ws-hero-tabs .tabs__tab {
   inline-size: auto;
   flex: 0 0 auto;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  padding-inline: 14px;
+  gap: 6px;
+  white-space: nowrap;
   color: var(--chth-fg);
 }
 
 .ws-hero-tabs .tabs__tab[data-selected="true"] {
   background: var(--chth-accent);
+  color: #1c1208;
+}
+
+.ws-hero-tabs .chth-chip__count {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 20px;
+  block-size: 20px;
+  padding-inline: 6px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  background: color-mix(in srgb, var(--chth-fg) 10%, transparent);
+  color: inherit;
+}
+
+.ws-hero-tabs .tabs__tab[data-selected="true"] .chth-chip__count {
+  background: color-mix(in srgb, #1c1208 16%, transparent);
   color: #1c1208;
 }
 
@@ -268,19 +299,20 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
   min-inline-size: 0;
 }
 
-.ws-card--secondary {
+.ws-card.ws-card--secondary {
   background: var(--chth-surface-raised);
   border-color: var(--chth-ink-border);
 }
 
-.ws-card--tertiary {
+.ws-card.ws-card--tertiary {
   background: var(--chth-surface-band);
   border-color: var(--chth-line);
 }
 
-.ws-card--transparent {
+.ws-card.ws-card--transparent {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
 }
 
 .ws-card .card__header.ws-card-head {
@@ -418,10 +450,21 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
 
 .chth-id-gate {
   inline-size: 100%;
-  max-inline-size: 34rem;
-  margin-inline: auto;
+  min-block-size: min(72dvh, 42rem);
+  display: grid;
+  place-items: center;
   padding-block: clamp(2rem, 6vw, 4rem);
   padding-inline: 1rem;
+}
+
+.chth-id-gate .chth-id-gate__card {
+  inline-size: 100%;
+  max-inline-size: 28rem;
+  background: var(--chth-surface-card);
+  color: var(--chth-fg);
+  border: 1px solid var(--chth-ink-border-strong);
+  border-radius: var(--chth-radius-16, 16px);
+  box-shadow: var(--chth-auth-shadow);
 }
 
 .chth-id-gate__actions {

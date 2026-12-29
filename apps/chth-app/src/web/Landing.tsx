@@ -243,7 +243,10 @@ export function Landing({
               onChange={(e) => setDomainInput(e.target.value)}
               placeholder={t('Your domain (e.g. mycafe.com)')}
               aria-label={t('Custom Domain (optional)')}
-              dir="ltr"
+              dir={domainInput.length > 0 ? 'ltr' : undefined}
+              data-has-value={domainInput.length > 0 ? 'true' : undefined}
+              spellCheck={false}
+              autoComplete="off"
             />
             <button type="submit" className="ld-console-cta">
               {t('Launch your node')}

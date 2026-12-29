@@ -142,18 +142,29 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
 
 .ws-hero-tabs {
   max-inline-size: 100%;
+  min-inline-size: 0;
+  inline-size: 100%;
 }
 
 .ws-hero-tabs .tabs__list-container {
   overflow-x: auto;
+  overflow-y: hidden;
+  max-inline-size: 100%;
+  border-radius: 9999px;
+  scrollbar-width: none;
   background: var(--chth-surface-raised);
   border: 1px solid var(--chth-ink-border-strong);
 }
 
+.ws-hero-tabs .tabs__list-container::-webkit-scrollbar {
+  display: none;
+}
+
 .ws-hero-tabs .tabs__list {
   display: flex;
-  flex-wrap: wrap;
-  inline-size: 100%;
+  flex-wrap: nowrap;
+  inline-size: max-content;
+  min-inline-size: 100%;
   gap: 4px;
 }
 
@@ -195,3 +206,250 @@ body:has(.modal__backdrop, .drawer__backdrop, .sheet__backdrop, .alert-dialog__b
   color: var(--chth-muted);
   font-size: 13px;
 }
+
+/* Phase 1 Foundation: >= 44px touch targets & unified HeroUI v3 component craft */
+.button {
+  min-block-size: 44px;
+  font-family: var(--chth-font-sans);
+}
+
+.button--icon-only {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+.button--secondary[data-tone="accent"] {
+  background: var(--accent-soft);
+  color: var(--accent-soft-foreground);
+  border-color: color-mix(in srgb, var(--chth-accent) 36%, transparent);
+}
+
+.button--secondary[data-tone="accent"]:hover:not([aria-disabled="true"]):not(:disabled) {
+  background: var(--accent-soft-hover);
+}
+
+.button--ghost[data-tone="danger"] {
+  color: var(--chth-danger-text);
+}
+
+.button--ghost[data-tone="danger"]:hover:not([aria-disabled="true"]):not(:disabled) {
+  background: color-mix(in srgb, var(--chth-danger) 14%, transparent);
+}
+
+[data-theme="light"] .button--secondary[data-tone="accent"],
+.light .button--secondary[data-tone="accent"] {
+  color: #1c1208;
+}
+
+.ws-hero-tabs .tabs__tab {
+  min-block-size: 44px;
+}
+
+.ws-hero-tabs.is-sm .tabs__tab {
+  padding-inline: 12px;
+  font-size: 0.875rem;
+}
+
+.chth-checkbox {
+  min-block-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.chth-checkbox .checkbox__control {
+  flex-shrink: 0;
+}
+
+.chth-checkbox .checkbox__content {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+
+.ws-card--secondary {
+  background: var(--chth-surface-raised);
+  border-color: var(--chth-ink-border);
+}
+
+.ws-card--tertiary {
+  background: var(--chth-surface-band);
+  border-color: var(--chth-line);
+}
+
+.ws-card--transparent {
+  background: transparent;
+  border-color: transparent;
+}
+
+.ws-card .card__header.ws-card-head {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ws-card--compact .ws-card-head {
+  padding-block: 12px;
+  padding-inline: 14px;
+}
+
+.ws-card--compact .ws-card-body {
+  padding-block: 12px;
+  padding-inline: 14px;
+}
+
+.ws-card--compact .ws-card-foot {
+  padding-block: 10px;
+  padding-inline: 14px;
+}
+
+.chth-empty {
+  inline-size: 100%;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 8px;
+  padding-block: 28px;
+  padding-inline: 20px;
+  border-radius: var(--chth-radius-lg, 14px);
+  border: 1px dashed var(--chth-ink-border-strong);
+  background: color-mix(in srgb, var(--chth-surface-raised) 50%, transparent);
+  color: var(--chth-fg);
+}
+
+.chth-empty--compact {
+  padding-block: 18px;
+  padding-inline: 14px;
+  gap: 6px;
+}
+
+.chth-empty__icon {
+  color: var(--chth-muted);
+}
+
+.chth-empty__title {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--chth-fg);
+}
+
+.chth-empty__text {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--chth-muted);
+  max-inline-size: 40ch;
+}
+
+.chth-empty__actions {
+  margin-block-start: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ws-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: start;
+}
+
+.ws-notice-action {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.ws-notice-dismiss {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+}
+
+.ws-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ws-stepper__btn {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+
+.ws-stepper__value {
+  min-inline-size: 2.25rem;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  color: var(--chth-fg);
+}
+
+.ws-bar .progress-bar__track {
+  background: var(--chth-surface-raised);
+  border: 1px solid var(--chth-line);
+}
+
+.ws-bar--accent .progress-bar__fill {
+  background: var(--chth-accent);
+}
+
+.ws-bar--positive .progress-bar__fill {
+  background: var(--chth-success);
+}
+
+.ws-bar--warning .progress-bar__fill {
+  background: var(--chth-warning);
+}
+
+.ws-bar--danger .progress-bar__fill {
+  background: var(--chth-danger);
+}
+
+.chth-field__required {
+  color: var(--chth-danger-text);
+}
+
+.chth-id-gate {
+  inline-size: 100%;
+  max-inline-size: 34rem;
+  margin-inline: auto;
+  padding-block: clamp(2rem, 6vw, 4rem);
+  padding-inline: 1rem;
+}
+
+.chth-id-gate__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Keep HeroUI v3 Toast region above the bottom tab-bar and overlays */
+.toast-region,
+.chth-toast-region {
+  z-index: 100000;
+  padding-block-end: calc(var(--tabbar-h, 0px) + env(safe-area-inset-bottom, 0px) + 1rem);
+}
+
+/* Align HeroUI controls inside legacy chth-app / chth-ad dashboards cleanly */
+.bento-tile,
+.ad-tile {
+  min-inline-size: 0;
+}
+
+.chth-truncate-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-inline-size: 100%;
+}
+

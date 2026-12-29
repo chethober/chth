@@ -383,20 +383,21 @@ export function BookingConfirmationCard({
       )}
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {booking.icsUrl && (
-          <a href={booking.icsUrl} className="chth-btn chth-btn--outline chth-btn--sm" style={{ textDecoration: 'none' }}>
-            <Download width={14} height={14} /> {locale === 'fa' ? 'افزودن به تقویم (.ics)' : 'Download .ics'}
-          </a>
+          <Button href={booking.icsUrl} variant="outline" size="sm" icon={<Download width={14} height={14} aria-hidden="true" />}>
+            {locale === 'fa' ? 'افزودن به تقویم (.ics)' : 'Download .ics'}
+          </Button>
         )}
         {booking.googleCalendarUrl && (
-          <a
+          <Button
             href={booking.googleCalendarUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="chth-btn chth-btn--outline chth-btn--sm"
-            style={{ textDecoration: 'none' }}
+            variant="outline"
+            size="sm"
+            icon={<Calendar width={14} height={14} aria-hidden="true" />}
           >
-            <Calendar width={14} height={14} /> Google Calendar
-          </a>
+            Google Calendar
+          </Button>
         )}
         {booking.manageToken && onManage && (
           <Button size="sm" variant="primary" onClick={() => onManage(booking.manageToken!)}>
@@ -456,20 +457,21 @@ export function BookingManageCard({
 
       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
         {booking.icsUrl && (
-          <a href={booking.icsUrl} className="chth-btn chth-btn--outline chth-btn--sm" style={{ textDecoration: 'none' }}>
-            <Download width={14} height={14} /> {locale === 'fa' ? 'دانلود .ics' : 'Download .ics'}
-          </a>
+          <Button href={booking.icsUrl} variant="outline" size="sm" icon={<Download width={14} height={14} aria-hidden="true" />}>
+            {locale === 'fa' ? 'دانلود .ics' : 'Download .ics'}
+          </Button>
         )}
         {booking.googleCalendarUrl && (
-          <a
+          <Button
             href={booking.googleCalendarUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="chth-btn chth-btn--outline chth-btn--sm"
-            style={{ textDecoration: 'none' }}
+            variant="outline"
+            size="sm"
+            icon={<Calendar width={14} height={14} aria-hidden="true" />}
           >
-            <Calendar width={14} height={14} /> Google Calendar
-          </a>
+            Google Calendar
+          </Button>
         )}
       </div>
 

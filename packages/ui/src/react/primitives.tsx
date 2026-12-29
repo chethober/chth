@@ -3,51 +3,73 @@ import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { Search, X } from 'lucide-react';
 import { formatTime } from '../kit/contract.js';
 import { datePickerHtml } from '../kit/datepicker.js';
-import { Avatar as KitAvatar, Checkbox as KitCheckbox, Progress as KitProgress, Stepper as KitStepper } from '../kit/react.js';
-import { stepperModel } from '../kit/ui.js';
 import {
+  Avatar,
   Badge,
   Button,
   Card,
+  Checkbox,
   Chips,
+  ChthIdGate,
   DataTable,
   EmptyState,
+  FieldInvalid,
   IconButton,
   Input,
   Notice,
+  Progress,
   Segmented,
+  Stepper,
   Switch,
   Textarea,
   ToggleRow,
   WorkspaceTabs,
+  type BadgeProps,
+  type ButtonProps,
   type ButtonTone,
   type ButtonVariant,
+  type CardProps,
+  type CheckboxProps,
   type Column,
+  type EmptyStateProps,
+  type IconButtonProps,
+  type NoticeProps,
   type SegmentOption,
 } from './hero-workspace.tsx';
 
 export {
+  Avatar,
   Badge,
   Button,
   Card,
+  Checkbox,
   Chips,
+  ChthIdGate,
   DataTable,
   EmptyState,
+  FieldInvalid,
   IconButton,
   Input,
   Notice,
+  Progress,
   Segmented,
+  Stepper,
   Switch,
   Textarea,
   ToggleRow,
   WorkspaceTabs,
+  type BadgeProps,
+  type ButtonProps,
   type ButtonTone,
   type ButtonVariant,
+  type CardProps,
+  type CheckboxProps,
   type Column,
+  type EmptyStateProps,
+  type IconButtonProps,
+  type NoticeProps,
   type SegmentOption,
 };
-
-const FieldInvalid = React.createContext(false);
 
 type Tone = 'neutral' | 'positive' | 'danger' | 'warning' | 'info' | 'accent';
 const cx = (...parts: Array<string | false | null | undefined>) => parts.filter(Boolean).join(' ');
@@ -136,29 +158,38 @@ export function Stat({ label, value, hint, icon, tone = 'neutral', active, onCli
 
 /* ------------------------------------------------------------------ Fields */
 
-interface FieldProps {
+export interface FieldProps {
   label: React.ReactNode;
   hint?: React.ReactNode;
   error?: string;
   optional?: boolean;
+  required?: boolean;
   aside?: React.ReactNode;
   className?: string;
   children: React.ReactNode | ((id: string, describedBy?: string) => React.ReactNode);
 }
-/** Label + control + hint/error. A function child receives the generated id so the label always associates. */
-export function Field({ label, hint, error, optional, aside, className, children }: FieldProps) {
+/** Label + control + hint/error with HeroUI v3 semantics. A function child receives the generated id so the label always associates. */
+export function Field({ label, hint, error, optional, required, aside, className, children }: FieldProps) {
   const id = useId();
   const hintId = hint || error ? `${id}-hint` : undefined;
   const control = typeof children === 'function' ? children(id, hintId) : children;
   return (
     <FieldInvalid.Provider value={!!error}>
-      <div className={cx('chth-field', error && 'is-invalid', className)}>
-        <label htmlFor={id} className="chth-field__label ws-label">
-          <span>{label}{optional && <span className="chth-field__optional">{' '}{tr('(optional)')}</span>}</span>
+      <div className={cx('chth-field', error && 'is-invalid', className)} data-invalid={error ? 'true' : undefined}>
+        <label htmlFor={id} className="label chth-field__label ws-label">
+          <span>
+            {label}
+            {required && <span className="chth-field__required" aria-hidden="true">{' '}*</span>}
+            {optional && <span className="chth-field__optional">{' '}{tr('(optional)')}</span>}
+          </span>
           {aside}
         </label>
         {control}
-        {error ? <p id={hintId} className="chth-field__error">{error}</p> : hint ? <p id={hintId} className="chth-field__hint">{hint}</p> : null}
+        {error ? (
+          <p id={hintId} role="alert" className="field-error chth-field__error">{error}</p>
+        ) : hint ? (
+          <p id={hintId} className="description chth-field__hint">{hint}</p>
+        ) : null}
       </div>
     </FieldInvalid.Provider>
   );
@@ -284,21 +315,6 @@ export function SearchInput({ value, onChange, placeholder = 'Search', label = '
 }
 
 
-export function Checkbox({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: React.ReactNode }) {
-  const locale = useUiLocale();
-  const invalid = React.useContext(FieldInvalid);
-  if (typeof children === 'string' || typeof children === 'number') {
-    return <KitCheckbox locale={locale} label={String(children)} checked={checked} onChange={onChange} invalid={invalid || undefined} />;
-  }
-  return (
-    <label className={cx('chth-check', invalid && 'is-invalid')}>
-      <input type="checkbox" className="chth-check__input" checked={checked} aria-invalid={invalid || undefined} onChange={e => onChange(e.target.checked)} />
-      <span className="chth-check__box" aria-hidden="true" />
-      <span className="chth-check__text"><span className="chth-check__label">{children}</span></span>
-    </label>
-  );
-}
-
 /* -------------------------------------------------------------------- List */
 
 export function List({ children, maxHeight, label }: { children: React.ReactNode; maxHeight?: number; label?: string }) {
@@ -356,45 +372,6 @@ export function Meter({ segments, size, label }: { segments: { value: number; to
   );
 }
 
-/** Single-value progress (0–1), the kit bar with the café's status tones. */
-export function Progress({ value, tone = 'accent', label }: { value: number; tone?: Tone | 'muted' | 'ink'; label: string }) {
-  const locale = useUiLocale();
-  const v = Math.max(0, Math.min(1, value));
-  return <KitProgress locale={locale} label={label} value={Math.round(v * 100)} max={100} className={`ws-bar ws-bar--${tone}`} />;
-}
-
-/* ----------------------------------------------------------------- Stepper */
-
-export function Stepper({ value, onDecrement, onIncrement, label }: { value: React.ReactNode; onDecrement: () => void; onIncrement: () => void; label: string }) {
-  const locale = useUiLocale();
-  if (typeof value === 'number') {
-    return (
-      <KitStepper
-        locale={locale}
-        label={label}
-        size="sm"
-        value={value}
-        onChange={(next) => {
-          const parsed = typeof next === 'number' ? next : Number(next);
-          if (Number.isNaN(parsed)) return;
-          const delta = parsed - value;
-          if (delta > 0) for (let i = 0; i < delta; i++) onIncrement();
-          else for (let i = 0; i < -delta; i++) onDecrement();
-        }}
-      />
-    );
-  }
-  // A non-numeric readout (stock adjustments show the step, not a quantity). Same kit buttons.
-  const model = stepperModel(locale, { label, size: 'sm', value: 0 });
-  return (
-    <div className={model.className} role="group" aria-label={label}>
-      <button type="button" className="chth-stepper__btn" onClick={onDecrement} aria-label={model.decrease.label} dangerouslySetInnerHTML={{ __html: model.decrease.svg }} />
-      <span className="chth-stepper__field"><span className="chth-stepper__input" aria-live="polite">{value}</span></span>
-      <button type="button" className="chth-stepper__btn" onClick={onIncrement} aria-label={model.increase.label} dangerouslySetInnerHTML={{ __html: model.increase.svg }} />
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ Misc */
 
 export function KeyValue({ items, total }: { items: { label: React.ReactNode; value: React.ReactNode; tone?: 'positive' | 'danger' }[]; total?: { label: React.ReactNode; value: React.ReactNode } }) {
@@ -407,16 +384,6 @@ export function KeyValue({ items, total }: { items: { label: React.ReactNode; va
       </dl>
       {total && <dl className="ws-kv ws-kv-total"><dt>{total.label}</dt><dd>{total.value}</dd></dl>}
     </>
-  );
-}
-
-/** The kit's avatar. 'positive' is the café's green one; the name is already next to it, so it stays hidden from assistive tech. */
-export function Avatar({ name, tone, size }: { name: string; tone?: 'positive'; size?: 'lg' }) {
-  const locale = useUiLocale();
-  return (
-    <span aria-hidden="true">
-      <KitAvatar locale={locale} name={name} size={size === 'lg' ? 'lg' : 'md'} className={tone === 'positive' ? 'chth-avatar--positive' : undefined} />
-    </span>
   );
 }
 

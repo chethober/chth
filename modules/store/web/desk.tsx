@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Card, KitEmptyState, Notice, useLocale } from '@chth/ui';
+import { Button, Card, EmptyState, Notice, useLocale } from '@chth/ui';
 import { StoreFulfillmentCard } from '@chth/ui/store';
 import { PackageCheck } from 'lucide-react';
 import faCopy from '../src/i18n/fa.json';
@@ -90,7 +90,7 @@ export default function StoreDeskPanel({ currency = 'IRT' }: { currency?: string
           })}
 
           {queue.length === 0 && (
-            <KitEmptyState locale={locale} compact title={t['store.pick_pack']} text={lang === 'fa' ? 'سفارشی در صف نیست.' : 'No orders queued for packing.'} />
+            <EmptyState compact title={t['store.pick_pack']} description={lang === 'fa' ? 'سفارشی در صف نیست.' : 'No orders queued for packing.'} />
           )}
         </div>
       </Card>

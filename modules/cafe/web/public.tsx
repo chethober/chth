@@ -4,10 +4,10 @@ import {
   Button,
   CategoryRail,
   CheckoutSheet,
+  EmptyState,
   Field,
   Input,
   ItemDetailSheet,
-  KitEmptyState,
   Notice,
   OrderTrackingView,
   PromotionsStrip,
@@ -398,7 +398,7 @@ export default function CafePublicPanel({
 
         {filteredItems.length === 0 ? (
           <section className="sf-section">
-            <KitEmptyState
+            <EmptyState
               title={lang === 'fa' ? 'آیتمی یافت نشد' : 'No menu items found'}
               description={lang === 'fa' ? 'فیلتر یا عبارت جستجو را تغییر دهید.' : 'Try changing filters or search query.'}
             />

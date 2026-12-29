@@ -416,16 +416,17 @@ export function ModuleLayoutEditor({
               </Button>
             </>
           )}
-          <a
+          <Button
             href="/?preview=draft"
             target="_blank"
             rel="noopener noreferrer"
-            className="chth-btn chth-btn--ghost chth-btn--sm"
-            style={{ textDecoration: 'none', marginInlineStart: 'auto' }}
+            variant="ghost"
+            size="sm"
+            style={{ marginInlineStart: 'auto' }}
+            icon={<ExternalLink width={14} height={14} aria-hidden="true" />}
           >
-            <ExternalLink width={14} height={14} />{' '}
             {lang === 'fa' ? 'پیش‌نمایش در تب جدید' : 'Preview draft'}
-          </a>
+          </Button>
         </div>
 
         {/* Editor Tabs + Live Preview */}

@@ -3,11 +3,11 @@ import {
   Badge,
   Button,
   Card,
+  EmptyState,
   Field,
   Input,
-  KitEmptyState,
-  KitSegmented,
   Notice,
+  Segmented,
   Select,
   useLocale,
 } from '@chth/ui';
@@ -98,14 +98,12 @@ export function AdminBrandingPanel() {
   return (
     <div style={{ display: 'grid', gap: 16 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <KitSegmented
-          locale={locale}
-          name="branding_section"
+        <Segmented
           label={t.adminTab}
           value={subTab}
           options={[
             { value: 'profile', label: t.adminProfileTab },
-            { value: 'inbox', label: `${t.adminInboxTab} (${formatDigits(inbox.filter((x) => x.status === 'new').length, lang)})` },
+            { value: 'inbox', label: t.adminInboxTab, count: inbox.filter((x) => x.status === 'new').length },
           ]}
           onChange={(v) => setSubTab(v === 'inbox' ? 'inbox' : 'profile')}
         />
@@ -253,13 +251,14 @@ export function AdminBrandingPanel() {
           title={t.adminInboxTab}
           action={
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <a
+              <Button
                 href="/api/branding/inbox/export.csv"
-                className="chth-btn chth-btn--outline chth-btn--sm"
-                style={{ textDecoration: 'none' }}
+                variant="outline"
+                size="sm"
+                icon={<Download width={14} height={14} aria-hidden="true" />}
               >
-                <Download width={14} height={14} /> {t.exportCsv}
-              </a>
+                {t.exportCsv}
+              </Button>
               <Button
                 size="sm"
                 variant="secondary"
@@ -368,7 +367,7 @@ export function AdminBrandingPanel() {
               );
             })}
             {inbox.length === 0 && (
-              <KitEmptyState locale={locale} compact title={t.noMessages} text={t.noMessagesHint} />
+              <EmptyState compact title={t.noMessages} description={t.noMessagesHint} />
             )}
           </div>
         </Card>

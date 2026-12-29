@@ -1,9 +1,13 @@
 import React, { useState } from 'react';
 import {
-  KitButton,
-  KitEmptyState,
-  KitField,
-  KitSegmented,
+  Badge,
+  Button,
+  Card,
+  ChthIdGate,
+  EmptyState,
+  Field,
+  Input,
+  Segmented,
   WorkspaceShell,
   toast,
   useLocale,
@@ -35,22 +39,14 @@ export function Dashboard({
 
   if (unauth) {
     return (
-      <div className="chth-wrap" style={{ paddingBlock: 'var(--chth-space-56)', maxWidth: '34rem' }}>
-        <div className="bento-tile">
-          <h1 className="chth-display" style={{ margin: 0, fontSize: 'var(--chth-type-2xl)' }}>{t('Sign in to continue')}</h1>
-          <p className="bento-tile__desc">{t('Authenticate with your CHTH ID account to deploy or manage tenant nodes.')}</p>
-          <div className="chth-cta-row">
-            <KitButton
-              locale={locale}
-              variant="solid"
-              tone="accent"
-              label={t('Sign in with CHTH ID')}
-              onClick={() => { window.location.href = '/api/auth/chth/start'; }}
-            />
-            <KitButton locale={locale} variant="ghost" label={t('Back to landing')} onClick={onBackLanding} />
-          </div>
-        </div>
-      </div>
+      <ChthIdGate
+        title={t('Sign in to continue')}
+        description={t('Authenticate with your CHTH ID account to deploy or manage tenant nodes.')}
+        signInLabel={t('Sign in with CHTH ID')}
+        signInHref="/api/auth/chth/start"
+        backLabel={t('Back to landing')}
+        onBack={onBackLanding}
+      />
     );
   }
 
@@ -77,29 +73,27 @@ export function Dashboard({
         void fetch('/api/auth/logout', { method: 'POST' }).then(() => onBackLanding());
       }}
     >
-    <div className="chth-wrap" style={{ paddingBlock: 'var(--chth-space-32)', display: 'grid', gap: 'var(--chth-space-20)' }}>
+    <div className="chth-wrap" style={{ paddingBlock: 'var(--chth-space-32)', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 'var(--chth-space-20)', minWidth: 0 }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
         <div>
           <span className="chth-kicker">{me?.account?.name || 'CHTH.app'}</span>
           <h1 className="chth-display" style={{ margin: '6px 0 0', fontSize: 'var(--chth-type-2xl)' }}>{t('Control Plane')}</h1>
         </div>
         <div className="chth-cta-row">
-          <KitButton locale={locale} variant="solid" tone="accent" size="sm" label={t('Launch your node')} onClick={onStartNew} />
-          <KitButton
-            locale={locale}
+          <Button variant="primary" tone="accent" size="sm" onClick={onStartNew}>{t('Launch your node')}</Button>
+          <Button
             variant="ghost"
             size="sm"
-            label={t('Sign out')}
             onClick={() => {
               void fetch('/api/auth/logout', { method: 'POST' }).then(() => onBackLanding());
             }}
-          />
+          >
+            {t('Sign out')}
+          </Button>
         </div>
       </div>
 
-      <KitSegmented
-        locale={locale}
-        name="dash-tab"
+      <Segmented
         label={t('Control Plane')}
         value={tab}
         options={[
@@ -112,71 +106,79 @@ export function Dashboard({
 
       {tab === 'tenants' && (
         tenants.length === 0 ? (
-          <div className="bento-tile">
-            <KitEmptyState
-              locale={locale}
+          <Card>
+            <EmptyState
               title={t('No tenant nodes yet')}
-              text={t('Launch your first Business OS Worker to see it listed here.')}
-              action={{ label: t('Launch your node'), href: '/onboarding' }}
+              description={t('Launch your first Business OS Worker to see it listed here.')}
+              action={<Button variant="primary" tone="accent" href="/onboarding">{t('Launch your node')}</Button>}
             />
-          </div>
+          </Card>
         ) : (
           <div style={{ display: 'grid', gap: 'var(--chth-space-12)' }}>
             {tenants.map((item) => (
-              <div className="bento-tile" key={item.id}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-                  <div>
-                    <h3 style={{ margin: 0 }}>{item.name}</h3>
-                    <span className="bento-tile__desc" style={{ fontFamily: 'var(--mono)' }}>{item.vertical} · {item.url || item.script_name}</span>
-                  </div>
-                  <span style={{ color: 'var(--chth-success-text)', fontWeight: 700, fontSize: 'var(--chth-type-xs)' }}>{item.status}</span>
+              <Card
+                key={item.id}
+                title={item.name}
+                description={
+                  <span className="chth-truncate-ltr" style={{ display: 'block', fontFamily: 'var(--mono)' }}>
+                    {item.vertical} · {item.url || item.script_name}
+                  </span>
+                }
+                actions={<Badge tone={item.status === 'active' ? 'positive' : 'neutral'} dot>{item.status}</Badge>}
+              >
+                <div className="chth-cta-row" style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-xs)' }} dir="ltr">
+                  {item.url && <Button variant="outline" size="sm" href={item.url} target="_blank" rel="noreferrer">/</Button>}
+                  {item.desk_url && <Button variant="outline" size="sm" href={item.desk_url} target="_blank" rel="noreferrer">/desk</Button>}
+                  {item.admin_url && <Button variant="outline" size="sm" href={item.admin_url} target="_blank" rel="noreferrer">/admin</Button>}
                 </div>
-                <div className="chth-cta-row" style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-type-xs)' }}>
-                  {item.url && <a href={item.url} target="_blank" rel="noreferrer">/</a>}
-                  {item.desk_url && <a href={item.desk_url} target="_blank" rel="noreferrer">/desk</a>}
-                  {item.admin_url && <a href={item.admin_url} target="_blank" rel="noreferrer">/admin</a>}
-                </div>
-              </div>
+              </Card>
             ))}
           </div>
         )
       )}
 
       {tab === 'domains' && (
-        <div className="bento-tile" style={{ maxWidth: '34rem' }}>
-          <h3>{t('Custom Domains')}</h3>
-          <KitField
-            locale={locale}
-            name="attach_domain"
-            label={t('Custom Domain (optional)')}
-            placeholder="store.example.com"
-            value={domainInput}
-            onChange={setDomainInput}
-          />
-          <div>
-            <KitButton
-              locale={locale}
-              variant="solid"
-              tone="accent"
-              disabled={!selectedTenantId || !domainInput}
-              label={t('Attach domain')}
-              onClick={() => {
-                void fetch(`/api/tenants/${selectedTenantId}/domain`, {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ customDomain: domainInput }),
-                }).then(() => toast.success('Domain request sent'));
-              }}
-            />
+        <Card title={t('Custom Domains')} style={{ maxInlineSize: '34rem' }}>
+          <div style={{ display: 'grid', gap: 'var(--chth-space-12)' }}>
+            <Field label={t('Custom Domain (optional)')}>
+              {(id, describedBy) => (
+                <Input
+                  id={id}
+                  aria-describedby={describedBy}
+                  name="attach_domain"
+                  dir="ltr"
+                  spellCheck={false}
+                  autoComplete="off"
+                  placeholder="store.example.com"
+                  value={domainInput}
+                  onChange={(e) => setDomainInput(e.target.value)}
+                />
+              )}
+            </Field>
+            <div>
+              <Button
+                variant="primary"
+                tone="accent"
+                disabled={!selectedTenantId || !domainInput}
+                onClick={() => {
+                  void fetch(`/api/tenants/${selectedTenantId}/domain`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ customDomain: domainInput }),
+                  }).then(() => toast.success('Domain request sent'));
+                }}
+              >
+                {t('Attach domain')}
+              </Button>
+            </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {tab === 'links' && (
-        <div className="bento-tile">
-          <h3>{t('Smart QR Links')}</h3>
-          <p className="bento-tile__desc">/l/...</p>
-        </div>
+        <Card title={t('Smart QR Links')}>
+          <p className="bento-tile__desc" dir="ltr">/l/...</p>
+        </Card>
       )}
 
     </div>

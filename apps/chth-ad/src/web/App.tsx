@@ -1,17 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Badge,
+  Button,
+  Card,
   ChthCookieNotice,
   ChthFooter,
+  ChthIdGate,
   ChthNavbar,
-  formatNumber,
-  KitButton,
-  KitEmptyState,
-  KitField,
-  KitNotice,
-  KitSegmented,
+  EmptyState,
+  Field,
+  Input,
   LocaleProvider,
   MarketingShell,
+  Notice,
+  Segmented,
+  Select,
   WorkspaceShell,
+  formatNumber,
   toast,
   useLocale,
   useTranslator,
@@ -313,12 +318,10 @@ function AdAppShell() {
                       </div>
 
                       <div className="ad-cta-row">
-                        <KitButton
-                          locale={locale}
-                          variant="solid"
+                        <Button
+                          variant="primary"
                           tone="accent"
                           size="sm"
-                          label={t('Simulate 1st click')}
                           onClick={() => {
                             if (simSpent) {
                               setSimNoticeTone('warning');
@@ -330,43 +333,45 @@ function AdAppShell() {
                               setSimLog(t('VALID first click verified & billed ${amount}.', { amount: bidFormatted }));
                             }
                           }}
-                        />
-                        <KitButton
-                          locale={locale}
+                        >
+                          {t('Simulate 1st click')}
+                        </Button>
+                        <Button
                           variant="outline"
                           tone="neutral"
                           size="sm"
-                          label={t('Replay token')}
                           onClick={() => {
                             setSimNoticeTone('warning');
                             setSimLog(t('BLOCKED duplicate replay on {token} ($0 billed).', { token: simToken }));
                           }}
-                        />
-                        <KitButton
-                          locale={locale}
+                        >
+                          {t('Replay token')}
+                        </Button>
+                        <Button
                           variant="outline"
                           tone="neutral"
                           size="sm"
-                          label={t('Simulate bot')}
                           onClick={() => {
                             setSimNoticeTone('warning');
                             setSimLog(t('BLOCKED bot User-Agent on {token} ($0 billed).', { token: simToken }));
                           }}
-                        />
-                        <KitButton
-                          locale={locale}
+                        >
+                          {t('Simulate bot')}
+                        </Button>
+                        <Button
                           variant="ghost"
                           size="sm"
-                          label={t('Reset token')}
                           onClick={() => {
                             setSimToken(`clk_${Math.random().toString(16).slice(2, 10)}`);
                             setSimSpent(false);
                             setSimLog('');
                           }}
-                        />
+                        >
+                          {t('Reset token')}
+                        </Button>
                       </div>
 
-                      {simLog && <KitNotice locale={locale} tone={simNoticeTone} text={simLog} />}
+                      {simLog && <Notice tone={simNoticeTone}>{simLog}</Notice>}
                     </div>
                   </div>
 
@@ -445,13 +450,13 @@ function AdAppShell() {
                         {t('B2B partner spend is the only revenue. It sustains Cloudflare deployments, core ledgers, and every product module.')}
                       </p>
                       <div className="ad-cta-row">
-                        <KitButton
-                          locale={locale}
-                          variant="solid"
+                        <Button
+                          variant="primary"
                           tone="accent"
-                          label={t('Open advertiser console')}
                           onClick={() => navigate('/dashboard')}
-                        />
+                        >
+                          {t('Open advertiser console')}
+                        </Button>
                         <a className="ld-ghost-btn" href="https://chth.xyz" target="_blank" rel="noreferrer">
                           {t('Visit chth.xyz')}
                         </a>
@@ -593,22 +598,14 @@ function AdAppShell() {
             </section>
           </MarketingShell>
         ) : unauth ? (
-          <div className="chth-wrap" style={{ paddingBlock: 'clamp(2rem, 6vw, 4rem)', maxWidth: '34rem' }}>
-            <div className="ad-tile">
-              <h1 className="ad-display" style={{ margin: 0, fontSize: 'var(--chth-type-2xl)' }}>{t('Advertiser Console')}</h1>
-              <p className="ad-tile__desc">{t('Authenticate with CHTH ID to launch campaigns and manage prepaid spend.')}</p>
-              <div className="ad-cta-row">
-                <KitButton
-                  locale={locale}
-                  variant="solid"
-                  tone="accent"
-                  label={t('Sign in with CHTH ID')}
-                  onClick={() => { window.location.href = '/api/auth/chth/start'; }}
-                />
-                <KitButton locale={locale} variant="ghost" label={t('Back to landing')} onClick={() => navigate('/')} />
-              </div>
-            </div>
-          </div>
+          <ChthIdGate
+            title={t('Advertiser Console')}
+            description={t('Authenticate with CHTH ID to launch campaigns and manage prepaid spend.')}
+            signInLabel={t('Sign in with CHTH ID')}
+            signInHref="/api/auth/chth/start"
+            backLabel={t('Back to landing')}
+            onBack={() => navigate('/')}
+          />
         ) : (
           <WorkspaceShell
             kind={t('Advertiser Console')}
@@ -634,9 +631,7 @@ function AdAppShell() {
                 <h1 className="ad-display" style={{ margin: '6px 0 0', fontSize: 'var(--chth-type-2xl)' }}>{t('Advertiser Console')}</h1>
               </div>
               <div className="seg-scroll">
-                <KitSegmented
-                  locale={locale}
-                  name="ad-tab"
+                <Segmented
                   label={t('Advertiser Console')}
                   value={tab}
                   options={[
@@ -651,110 +646,135 @@ function AdAppShell() {
 
             {tab === 'campaigns' && (
               <div className="ad-bento">
-                <form
-                  className="ad-tile span-3"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    void fetch('/api/advertiser/campaigns', {
-                      method: 'POST',
-                      headers: { 'Content-Type': 'application/json' },
-                      body: JSON.stringify({
-                        name: form.name,
-                        headline: form.headline,
-                        body: form.body,
-                        destination_url: form.destination_url,
-                        verticals: form.verticals ? form.verticals.split(',').map((s) => s.trim()) : [],
-                        cities: form.cities ? form.cities.split(',').map((s) => s.trim()) : [],
-                        bid_cents: Number(form.bid_cents),
-                        daily_budget_cents: Number(form.daily_budget_cents),
-                      }),
-                    }).then(() => {
-                      toast.success('Campaign created');
-                      loadMe();
-                    });
-                  }}
-                >
-                  <h3>{t('Create Campaign')}</h3>
-                  <KitField locale={locale} name="c_name" label={t('Campaign Name')} value={form.name} required onChange={(v) => setForm((f) => ({ ...f, name: v }))} />
-                  <KitField locale={locale} name="c_head" label={t('Headline')} value={form.headline} required onChange={(v) => setForm((f) => ({ ...f, headline: v }))} />
-                  <KitField locale={locale} name="c_body" label={t('Body')} value={form.body} required onChange={(v) => setForm((f) => ({ ...f, body: v }))} />
-                  <KitField locale={locale} name="c_url" type="url" label={t('Destination URL')} value={form.destination_url} required onChange={(v) => setForm((f) => ({ ...f, destination_url: v }))} />
-                  <KitField
-                    locale={locale}
-                    name="c_vert"
-                    type="select"
-                    label="Vertical"
-                    value={form.verticals}
-                    options={[
-                      { value: 'cafe', label: 'cafe' },
-                      { value: 'gym', label: 'gym' },
-                      { value: 'salon', label: 'salon' },
-                      { value: 'retail', label: 'retail' },
-                      { value: '', label: 'All' },
-                    ]}
-                    onChange={(v) => setForm((f) => ({ ...f, verticals: v }))}
-                  />
-                  <KitField locale={locale} name="c_cities" label={t('Target Cities (optional)')} value={form.cities} placeholder="Austin, Berlin" onChange={(v) => setForm((f) => ({ ...f, cities: v }))} />
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-                    <KitField locale={locale} name="c_bid" type="number" label="CPC (¢)" value={form.bid_cents} onChange={(v) => setForm((f) => ({ ...f, bid_cents: v }))} />
-                    <KitField locale={locale} name="c_budget" type="number" label="Daily (¢)" value={form.daily_budget_cents} onChange={(v) => setForm((f) => ({ ...f, daily_budget_cents: v }))} />
-                  </div>
-                  <KitButton locale={locale} type="submit" variant="solid" tone="accent" label={t('Create Campaign')} />
-                </form>
+                <Card title={t('Create Campaign')} className="span-3">
+                  <form
+                    style={{ display: 'grid', gap: 12 }}
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      void fetch('/api/advertiser/campaigns', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          name: form.name,
+                          headline: form.headline,
+                          body: form.body,
+                          destination_url: form.destination_url,
+                          verticals: form.verticals ? form.verticals.split(',').map((s) => s.trim()) : [],
+                          cities: form.cities ? form.cities.split(',').map((s) => s.trim()) : [],
+                          bid_cents: Number(form.bid_cents),
+                          daily_budget_cents: Number(form.daily_budget_cents),
+                        }),
+                      }).then(() => {
+                        toast.success('Campaign created');
+                        loadMe();
+                      });
+                    }}
+                  >
+                    <Field label={t('Campaign Name')} required>
+                      {(id, describedBy) => (
+                        <Input id={id} aria-describedby={describedBy} name="c_name" value={form.name} required onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
+                      )}
+                    </Field>
+                    <Field label={t('Headline')} required>
+                      {(id, describedBy) => (
+                        <Input id={id} aria-describedby={describedBy} name="c_head" value={form.headline} required onChange={(e) => setForm((f) => ({ ...f, headline: e.target.value }))} />
+                      )}
+                    </Field>
+                    <Field label={t('Body')} required>
+                      {(id, describedBy) => (
+                        <Input id={id} aria-describedby={describedBy} name="c_body" value={form.body} required onChange={(e) => setForm((f) => ({ ...f, body: e.target.value }))} />
+                      )}
+                    </Field>
+                    <Field label={t('Destination URL')} required>
+                      {(id, describedBy) => (
+                        <Input id={id} aria-describedby={describedBy} name="c_url" type="url" dir="ltr" spellCheck={false} value={form.destination_url} required onChange={(e) => setForm((f) => ({ ...f, destination_url: e.target.value }))} />
+                      )}
+                    </Field>
+                    <Field label="Vertical">
+                      {(id, describedBy) => (
+                        <Select id={id} aria-describedby={describedBy} name="c_vert" value={form.verticals} onChange={(e) => setForm((f) => ({ ...f, verticals: e.target.value }))}>
+                          <option value="cafe">cafe</option>
+                          <option value="gym">gym</option>
+                          <option value="salon">salon</option>
+                          <option value="retail">retail</option>
+                          <option value="">All</option>
+                        </Select>
+                      )}
+                    </Field>
+                    <Field label={t('Target Cities (optional)')}>
+                      {(id, describedBy) => (
+                        <Input id={id} aria-describedby={describedBy} name="c_cities" value={form.cities} placeholder="Austin, Berlin" onChange={(e) => setForm((f) => ({ ...f, cities: e.target.value }))} />
+                      )}
+                    </Field>
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+                      <Field label="CPC (¢)">
+                        {(id, describedBy) => (
+                          <Input id={id} aria-describedby={describedBy} name="c_bid" type="number" dir="ltr" value={form.bid_cents} onChange={(e) => setForm((f) => ({ ...f, bid_cents: e.target.value }))} />
+                        )}
+                      </Field>
+                      <Field label="Daily (¢)">
+                        {(id, describedBy) => (
+                          <Input id={id} aria-describedby={describedBy} name="c_budget" type="number" dir="ltr" value={form.daily_budget_cents} onChange={(e) => setForm((f) => ({ ...f, daily_budget_cents: e.target.value }))} />
+                        )}
+                      </Field>
+                    </div>
+                    <Button type="submit" variant="primary" tone="accent">{t('Create Campaign')}</Button>
+                  </form>
+                </Card>
 
-                <div className="ad-tile span-3">
-                  <h3>{t('Active Campaigns')}</h3>
+                <Card title={t('Active Campaigns')} className="span-3">
                   {(me?.campaigns ?? []).length === 0 ? (
-                    <KitEmptyState locale={locale} title={t('No campaigns yet')} text={t('Launch your first B2B partner campaign on the left.')} />
+                    <EmptyState title={t('No campaigns yet')} description={t('Launch your first B2B partner campaign on the left.')} />
                   ) : (
                     <div>
                       {(me?.campaigns ?? []).map((c: Record<string, any>) => (
                         <div className="ad-row" key={c.id}>
                           <span>{c.name}</span>
-                          <strong style={{ color: 'var(--accent-ink)' }} dir="ltr">
-                            {c.status} · ${formatNumber(Number((c.bid_cents / 100).toFixed(2)), locale)}
-                          </strong>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                            <Badge tone={c.status === 'active' ? 'positive' : 'neutral'} dot>{c.status}</Badge>
+                            <strong className="tabular" style={{ color: 'var(--accent-ink)' }} dir="ltr">
+                              ${formatNumber(Number((c.bid_cents / 100).toFixed(2)), locale)}
+                            </strong>
+                          </div>
                         </div>
                       ))}
                     </div>
                   )}
-                </div>
+                </Card>
               </div>
             )}
 
             {tab === 'wallet' && (
-              <div className="ad-tile" style={{ maxWidth: '30rem' }}>
-                <h3>{t('Wallet')}</h3>
-                <strong style={{ fontSize: 'var(--chth-type-2xl)', fontFamily: 'var(--mono)' }} dir="ltr">
-                  ${formatNumber(Number((((me?.wallet?.balance_cents ?? 0) as number) / 100).toFixed(2)), locale)}
-                </strong>
-                <div>
-                  <KitButton
-                    locale={locale}
-                    variant="solid"
-                    tone="accent"
-                    label={t('Add $50.00 Credits')}
-                    onClick={() => {
-                      void fetch('/api/advertiser/wallet/topup', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ amount_cents: 5000, provider: 'stripe', confirm_immediate: true }),
-                      }).then(() => loadMe());
-                    }}
-                  />
+              <Card title={t('Wallet')} style={{ maxInlineSize: '30rem' }}>
+                <div style={{ display: 'grid', gap: 12 }}>
+                  <strong className="tabular" style={{ fontSize: 'var(--chth-type-2xl)', fontFamily: 'var(--mono)' }} dir="ltr">
+                    ${formatNumber(Number((((me?.wallet?.balance_cents ?? 0) as number) / 100).toFixed(2)), locale)}
+                  </strong>
+                  <div>
+                    <Button
+                      variant="primary"
+                      tone="accent"
+                      onClick={() => {
+                        void fetch('/api/advertiser/wallet/topup', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ amount_cents: 5000, provider: 'stripe', confirm_immediate: true }),
+                        }).then(() => loadMe());
+                      }}
+                    >
+                      {t('Add $50.00 Credits')}
+                    </Button>
+                  </div>
                 </div>
-              </div>
+              </Card>
             )}
 
             {tab === 'analytics' && (
-              <div className="ad-tile">
-                <h3>{t('Analytics')}</h3>
-                <KitNotice
-                  locale={locale}
-                  tone="info"
-                  text={`${t('Impressions')}: ${formatNumber(me?.stats?.impressions ?? 0, locale)} · ${t('Valid Clicks')}: ${formatNumber(me?.stats?.clicks ?? 0, locale)} · ${t('Total Spend')}: $${formatNumber(Number((((me?.stats?.spend_cents ?? 0) as number) / 100).toFixed(2)), locale)}`}
-                />
-              </div>
+              <Card title={t('Analytics')}>
+                <Notice tone="info">
+                  {`${t('Impressions')}: ${formatNumber(me?.stats?.impressions ?? 0, locale)} · ${t('Valid Clicks')}: ${formatNumber(me?.stats?.clicks ?? 0, locale)} · ${t('Total Spend')}: $${formatNumber(Number((((me?.stats?.spend_cents ?? 0) as number) / 100).toFixed(2)), locale)}`}
+                </Notice>
+              </Card>
             )}
           </div>
           </WorkspaceShell>

@@ -75,10 +75,6 @@
       "types": "./src/kit/products.d.ts",
       "default": "./src/kit/products.js"
     },
-    "./react": {
-      "types": "./src/kit/react.d.ts",
-      "default": "./src/kit/react.js"
-    },
     "./ui": {
       "types": "./src/kit/ui.d.ts",
       "default": "./src/kit/ui.js"

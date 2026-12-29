@@ -3,11 +3,11 @@ import {
   Badge,
   Button,
   Card,
+  EmptyState,
   Field,
   Input,
-  KitEmptyState,
-  KitSegmented,
   Notice,
+  Segmented,
   StorefrontHero,
   formatMoney,
   useLocale,
@@ -290,9 +290,7 @@ export default function ServicePublicPanel({
         </div>
         <div style={{ display: 'grid', gap: 16 }}>
           {showBooking && showClasses && classSessions.length > 0 && (
-            <KitSegmented
-              locale={locale}
-              name="service_public_mode"
+            <Segmented
               label={t.title}
               value={mode}
               options={[
@@ -327,7 +325,7 @@ export default function ServicePublicPanel({
               <div style={{ display: 'grid', gap: 8 }}>
                 <strong style={{ fontSize: 13 }}>{t['service.select_service']}</strong>
                 {serviceItems.length === 0 ? (
-                  <KitEmptyState locale={locale} compact title={t.title} text={lang === 'fa' ? 'هنوز خدمتی ثبت نشده است.' : 'No bookable services yet.'} />
+                  <EmptyState compact title={t.title} description={lang === 'fa' ? 'هنوز خدمتی ثبت نشده است.' : 'No bookable services yet.'} />
                 ) : (
                   <BookingServiceList
                     services={serviceItems}
@@ -394,7 +392,7 @@ export default function ServicePublicPanel({
                       onSelect={(startAt) => void handleSelectSlot(startAt)}
                       empty={
                         <div style={{ display: 'grid', gap: 10 }}>
-                          <KitEmptyState locale={locale} compact title={t['service.no_slots']} text={t['service.join_waitlist']} />
+                          <EmptyState compact title={t['service.no_slots']} description={t['service.join_waitlist']} />
                           <form onSubmit={(e) => void handleWaitlist(e)} style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                             <Input aria-label={lang === 'fa' ? 'نام شما' : 'Your name'} autoComplete="name" placeholder={lang === 'fa' ? 'نام شما' : 'Your name'} value={customerName} onChange={(e) => setCustomerName(e.target.value)} required style={{ flex: '1 1 130px' }} />
                             <Input aria-label={lang === 'fa' ? 'شماره تماس' : 'Phone'} dir="ltr" type="tel" inputMode="tel" autoComplete="tel" placeholder="0912…" value={customerPhone} onChange={(e) => setCustomerPhone(e.target.value)} required style={{ flex: '1 1 130px' }} />

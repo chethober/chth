@@ -5,11 +5,11 @@ import {
   cookieNoticeModel,
   navbarModel,
   type NavbarOptions,
-  toast,
 } from './kit/shell.js';
 import { footerModel, type FooterOptions } from './kit/footer.js';
 import { useLocale } from './i18n.tsx';
 import { PUBLIC_COPY, publicLang } from './public/copy.ts';
+import { toast } from './heroui.tsx';
 
 export { toast };
 

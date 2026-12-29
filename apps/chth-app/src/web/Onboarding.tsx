@@ -1,14 +1,17 @@
 import React, { useState } from 'react';
 import type { BusinessVertical, ModuleId, ModuleMetadata } from '@chth/types';
 import {
-  formatNumber,
-  KitButton,
-  KitCheckbox,
-  KitField,
-  KitNotice,
-  KitProgress,
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  ChthIdGate,
+  Field,
+  Input,
   MarketingShell,
-  toast,
+  Notice,
+  Progress,
+  formatNumber,
   useLocale,
   useTranslator,
 } from '@chth/ui';
@@ -46,22 +49,14 @@ export function Onboarding({
 
   if (unauth) {
     return (
-      <div className="chth-wrap" style={{ paddingBlock: 'clamp(2rem, 6vw, 4rem)', maxWidth: '34rem' }}>
-        <div className="bento-tile chth-step-enter">
-          <h1 className="chth-display" style={{ margin: 0, fontSize: 'var(--chth-type-2xl)' }}>{t('Sign in to continue')}</h1>
-          <p className="bento-tile__desc">{t('Authenticate with your CHTH ID account to deploy or manage tenant nodes.')}</p>
-          <div className="chth-cta-row">
-            <KitButton
-              locale={locale}
-              variant="solid"
-              tone="accent"
-              label={t('Sign in with CHTH ID')}
-              onClick={() => { window.location.href = '/api/auth/chth/start'; }}
-            />
-            <KitButton locale={locale} variant="ghost" label={t('Back to landing')} onClick={onBackLanding} />
-          </div>
-        </div>
-      </div>
+      <ChthIdGate
+        title={t('Sign in to continue')}
+        description={t('Authenticate with your CHTH ID account to deploy or manage tenant nodes.')}
+        signInLabel={t('Sign in with CHTH ID')}
+        signInHref="/api/auth/chth/start"
+        backLabel={t('Back to landing')}
+        onBack={onBackLanding}
+      />
     );
   }
 
@@ -86,155 +81,170 @@ export function Onboarding({
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <span className="free-pill">{t('Ads-only revenue')}</span>
-          <KitButton locale={locale} variant="ghost" size="sm" label={t('Back to landing')} onClick={onBackLanding} />
+          <Badge tone="accent">{t('Ads-only revenue')}</Badge>
+          <Button variant="ghost" size="sm" onClick={onBackLanding}>{t('Back to landing')}</Button>
         </div>
       </div>
 
-      <KitProgress locale={locale} value={step} max={2} label={t('Launch your node')} />
+      <Progress value={step} max={2} label={t('Launch your node')} />
 
       {step === 1 && (
-        <div key="step-1" className="bento-tile chth-step-enter">
-          <div className="onb-head-row">
-            <div>
-              <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 1: Name your business')}</h2>
-              <p className="bento-tile__desc" style={{ marginTop: 4 }}>
-                {t('Launches immediately on')} <code>{derivedSlug}.chth.app</code> — {t('attach your custom domain + 3 subdomains later in Admin.')}
-              </p>
+        <Card key="step-1" className="chth-step-enter">
+          <div style={{ display: 'grid', gap: '1rem' }}>
+            <div className="onb-head-row">
+              <div>
+                <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 1: Name your business')}</h2>
+                <p className="bento-tile__desc" style={{ marginTop: 4 }}>
+                  {t('Launches immediately on')} <code dir="ltr">{derivedSlug}.chth.app</code> — {t('attach your custom domain + 3 subdomains later in Admin.')}
+                </p>
+              </div>
+              <OnboardingStepGraphic step={1} />
             </div>
-            <OnboardingStepGraphic step={1} />
-          </div>
 
-          <div style={{ display: 'grid', gap: '0.75rem' }}>
-            <KitField
-              locale={locale}
-              name="business_name"
-              label={t('Business Name')}
-              placeholder="Botanical Roastery"
-              value={businessName}
-              onChange={setBusinessName}
-            />
-            <KitField
-              locale={locale}
-              name="slug"
-              label={t('App Address (slug.chth.app)')}
-              placeholder={derivedSlug}
-              value={slug}
-              onChange={setSlug}
-            />
-            <KitField
-              locale={locale}
-              name="city"
-              label={t('City')}
-              placeholder="Austin"
-              value={city}
-              onChange={setCity}
-            />
-          </div>
+            <div style={{ display: 'grid', gap: '0.75rem' }}>
+              <Field label={t('Business Name')}>
+                {(id, describedBy) => (
+                  <Input
+                    id={id}
+                    aria-describedby={describedBy}
+                    name="business_name"
+                    placeholder="Botanical Roastery"
+                    value={businessName}
+                    onChange={(e) => setBusinessName(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={t('App Address (slug.chth.app)')}>
+                {(id, describedBy) => (
+                  <Input
+                    id={id}
+                    aria-describedby={describedBy}
+                    name="slug"
+                    dir="ltr"
+                    spellCheck={false}
+                    autoComplete="off"
+                    placeholder={derivedSlug}
+                    value={slug}
+                    onChange={(e) => setSlug(e.target.value)}
+                  />
+                )}
+              </Field>
+              <Field label={t('City')}>
+                {(id, describedBy) => (
+                  <Input
+                    id={id}
+                    aria-describedby={describedBy}
+                    name="city"
+                    placeholder="Austin"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                  />
+                )}
+              </Field>
+            </div>
 
-          <div>
-            <KitButton locale={locale} variant="solid" tone="accent" label={t('Continue')} onClick={() => setStep(2)} />
+            <div>
+              <Button variant="primary" tone="accent" onClick={() => setStep(2)}>{t('Continue')}</Button>
+            </div>
           </div>
-        </div>
+        </Card>
       )}
 
       {step === 2 && (
-        <div key="step-2" className="bento-tile chth-step-enter">
-          <div className="onb-head-row">
-            <div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.625rem' }}>
-                <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 2: Pick vertical & products')}</h2>
-                <span className="free-pill">{t('All 4 products free')}</span>
-              </div>
-              <p className="bento-tile__desc" style={{ marginTop: 4 }}>
-                {t('Includes Core Engine (Catalog+Inventory, CRM+Loyalty, Accounting, HR) + your chosen products.')}
-              </p>
-            </div>
-            <OnboardingStepGraphic step={2} />
-          </div>
-
-          {deployStatus && <KitNotice locale={locale} tone={deployStatus.tone} text={deployStatus.text} />}
-
-          <div className="hairline-grid hairline-grid--3">
-            {verticals.map((v) => {
-              const active = vertical === v.id;
-              return (
-                <button
-                  key={v.id}
-                  type="button"
-                  aria-pressed={active}
-                  className={`hairline-cell vertical-cell ${active ? 'vertical-cell--selected' : ''}`}
-                  onClick={() => { setVertical(v.id); setSelectedModules(v.defaultModules); }}
-                >
-                  <div className="vertical-cell__top">
-                    <VerticalIcon vertical={v.id} />
-                    {active && (
-                      <span style={{ fontFamily: 'var(--mono)', fontSize: 'var(--chth-text-11)', color: 'var(--accent-ink)', fontWeight: 600 }}>
-                        ● {t('Active')}
-                      </span>
-                    )}
-                  </div>
-                  <strong style={{ display: 'block', fontSize: 'var(--chth-text-15)' }}>{t(v.name)}</strong>
-                  <span className="bento-tile__desc">{t(v.tagline)}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="module-list">
-            {modules.map((m) => (
-              <div className="module-row" key={m.id}>
-                <div className="module-row__lead">
-                  <ModuleIcon moduleId={m.id} />
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <KitCheckbox
-                      locale={locale}
-                      name={`wiz-${m.id}`}
-                      label={t(m.name)}
-                      checked={selectedModules.includes(m.id)}
-                      onChange={(next) => toggleModule(m.id, next)}
-                    />
-                    <div className="bento-tile__desc" style={{ paddingInlineStart: '1.75rem', marginTop: 2 }}>{t(m.description)}</div>
-                  </div>
+        <Card key="step-2" className="chth-step-enter">
+          <div style={{ display: 'grid', gap: '1rem' }}>
+            <div className="onb-head-row">
+              <div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.625rem' }}>
+                  <h2 style={{ margin: 0, fontSize: 'var(--chth-type-lg)' }}>{t('Step 2: Pick vertical & products')}</h2>
+                  <Badge tone="accent">{t('All 4 products free')}</Badge>
                 </div>
-                <span className="free-pill">{t('Free')}</span>
+                <p className="bento-tile__desc" style={{ marginTop: 4 }}>
+                  {t('Includes Core Engine (Catalog+Inventory, CRM+Loyalty, Accounting, HR) + your chosen products.')}
+                </p>
               </div>
-            ))}
-          </div>
+              <OnboardingStepGraphic step={2} />
+            </div>
 
-          <div className="chth-cta-row">
-            <KitButton locale={locale} variant="outline" label={t('Back')} onClick={() => setStep(1)} />
-            <KitButton
-              locale={locale}
-              variant="solid"
-              tone="accent"
-              label={t('Launch Business OS')}
-              onClick={() => {
-                setDeployStatus({ tone: 'info', text: t('Provisioning your Business OS node and opening Admin...') });
-                void fetch('/api/onboarding/deploy', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    name: businessName || 'My CHTH Business',
-                    slug: derivedSlug,
-                    vertical,
-                    city,
-                    modules: selectedModules,
-                  }),
-                })
-                  .then((r) => r.json())
-                  .then((d: any) => {
-                    if (d.ok) {
-                      setDeployStatus({ tone: 'success', text: `Live at ${d.url} — Admin: ${d.adminUrl || `${d.url}/admin`}` });
-                      if (d.adminUrl) window.location.href = d.adminUrl;
-                    } else {
-                      setDeployStatus({ tone: 'danger', text: d.error || t('Provisioning endpoint not connected yet.') });
-                    }
-                  });
-              }}
-            />
+            {deployStatus && <Notice tone={deployStatus.tone}>{deployStatus.text}</Notice>}
+
+            <div className="hairline-grid hairline-grid--3">
+              {verticals.map((v) => {
+                const active = vertical === v.id;
+                return (
+                  <button
+                    key={v.id}
+                    type="button"
+                    aria-pressed={active}
+                    className={`hairline-cell vertical-cell ${active ? 'vertical-cell--selected' : ''}`}
+                    onClick={() => { setVertical(v.id); setSelectedModules(v.defaultModules); }}
+                  >
+                    <div className="vertical-cell__top">
+                      <VerticalIcon vertical={v.id} />
+                      {active && <Badge tone="accent" dot>{t('Active')}</Badge>}
+                    </div>
+                    <strong style={{ display: 'block', fontSize: 'var(--chth-text-15)' }}>{t(v.name)}</strong>
+                    <span className="bento-tile__desc">{t(v.tagline)}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="module-list">
+              {modules.map((m) => (
+                <div className="module-row" key={m.id}>
+                  <div className="module-row__lead">
+                    <ModuleIcon moduleId={m.id} />
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <Checkbox
+                        name={`wiz-${m.id}`}
+                        checked={selectedModules.includes(m.id)}
+                        onChange={(next) => toggleModule(m.id, next)}
+                        description={t(m.description)}
+                      >
+                        {t(m.name)}
+                      </Checkbox>
+                    </div>
+                  </div>
+                  <Badge tone="accent">{t('Free')}</Badge>
+                </div>
+              ))}
+            </div>
+
+            <div className="chth-cta-row">
+              <Button variant="outline" onClick={() => setStep(1)}>{t('Back')}</Button>
+              <Button
+                variant="primary"
+                tone="accent"
+                onClick={() => {
+                  setDeployStatus({ tone: 'info', text: t('Provisioning your Business OS node and opening Admin...') });
+                  void fetch('/api/onboarding/deploy', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      name: businessName || 'My CHTH Business',
+                      slug: derivedSlug,
+                      vertical,
+                      city,
+                      modules: selectedModules,
+                    }),
+                  })
+                    .then((r) => r.json())
+                    .then((d: any) => {
+                      if (d.ok) {
+                        setDeployStatus({ tone: 'success', text: `Live at ${d.url} — Admin: ${d.adminUrl || `${d.url}/admin`}` });
+                        if (d.adminUrl) window.location.href = d.adminUrl;
+                      } else {
+                        setDeployStatus({ tone: 'danger', text: d.error || t('Provisioning endpoint not connected yet.') });
+                      }
+                    });
+                }}
+              >
+                {t('Launch Business OS')}
+              </Button>
+            </div>
           </div>
-        </div>
+        </Card>
       )}
     </div>
     </MarketingShell>

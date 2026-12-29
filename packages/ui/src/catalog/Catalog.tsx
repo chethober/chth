@@ -49,11 +49,12 @@ import {
 
 import { BookingShowcase, StoreShowcase } from './BookingStoreShowcase.tsx';
 import {
+  CatalogItemCard,
+  CatalogItemDrawer,
   CategoryRail,
   CtaBand,
   FaqAccordion,
   FeatureGrid,
-  ItemDetailSheet,
   LandingHero,
   MarketingShell,
   MetricStrip,
@@ -62,7 +63,6 @@ import {
   StepsRow,
   StickyCartBar,
   StorefrontHero,
-  StorefrontItemCard,
   StorefrontShell,
   buildPublicNavItems,
   WorkspaceShell,
@@ -296,7 +296,7 @@ export default function Catalog() {
             onSelect={setRail}
           />
           <div className="sf-grid">
-            <StorefrontItemCard
+            <CatalogItemCard
               name={locale === 'fa' ? 'قهوه دمی V60' : 'V60 Filter Coffee'}
               description={locale === 'fa' ? 'تازه‌دم با دانه شسته‌شده اتیوپی' : 'Hand-poured washed Ethiopia roast'}
               priceLabel={locale === 'fa' ? '۸۵٬۰۰۰ تومان' : '85,000 Toman'}
@@ -305,7 +305,7 @@ export default function Catalog() {
               onOpen={() => setDemoSheetOpen(true)}
               onAdd={() => setDemoQty((q) => q + 1)}
             />
-            <StorefrontItemCard
+            <CatalogItemCard
               name={locale === 'fa' ? 'کروسان بادام' : 'Almond Croissant'}
               description={locale === 'fa' ? 'پخت صبح با کره تازه و خلال بادام برشته' : 'Baked daily with toasted almond cream'}
               priceLabel={locale === 'fa' ? '۱۱۰٬۰۰۰ تومان' : '110,000 Toman'}
@@ -313,7 +313,7 @@ export default function Catalog() {
               onOpen={() => setDemoSheetOpen(true)}
               onAdd={() => setDemoQty((q) => q + 1)}
             />
-            <StorefrontItemCard
+            <CatalogItemCard
               name={locale === 'fa' ? 'کولد برو یوزو' : 'Yuzu Cold Brew'}
               description={locale === 'fa' ? 'سرددم ۱۸ ساعته با عطر مرکبات' : '18-hour cold brew with bright citrus'}
               priceLabel={locale === 'fa' ? '۱۲۵٬۰۰۰ تومان' : '125,000 Toman'}
@@ -322,7 +322,7 @@ export default function Catalog() {
               addLabel={locale === 'fa' ? 'افزودن' : 'Add'}
               onAdd={() => {}}
             />
-            <StorefrontItemCard
+            <CatalogItemCard
               name={locale === 'fa' ? 'لته کارامل نمکی' : 'Salted Caramel Latte'}
               description={locale === 'fa' ? 'اسپرسو دبل با شیر مخملی و کارامل دست‌ساز' : 'Double shot espresso with house salted caramel'}
               priceLabel={locale === 'fa' ? '۱۳۰٬۰۰۰ تومان' : '130,000 Toman'}
@@ -353,7 +353,7 @@ export default function Catalog() {
               onClick={() => setDemoSheetOpen(true)}
             />
           </div>
-          <ItemDetailSheet
+          <CatalogItemDrawer
             open={demoSheetOpen}
             onClose={() => setDemoSheetOpen(false)}
             name={locale === 'fa' ? 'قهوه دمی V60' : 'V60 Filter Coffee'}

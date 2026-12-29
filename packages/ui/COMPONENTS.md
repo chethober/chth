@@ -135,3 +135,15 @@ toast.danger('Failed to save');
 toast.warning('Check input');
 toast.info('Syncing...');
 ```
+
+## Storefront Catalog & Cart
+
+### `CatalogItemCard`
+Unified card for cafe/menu items and store products (replaces `StorefrontItemCard` and `StoreProductCard`). Renders a fixed-aspect image with broken/missing-image fallback (`fallbackKind: 'cafe' | 'store'`), name, optional description, `meta` (e.g. variant count), badge with semantic tone, localized price + optional `compareAtLabel`, favorite toggle, readable disabled sold-out overlay, store `priceOnRequest` + quote button, and `>= 44px` add/quantity stepper.
+
+### `CatalogItemDrawer`
+Unified HeroUI v3 bottom `Drawer` (`z-index: 100000`, above tab-bar and cart FAB) replacing `ItemDetailSheet` and `StoreProductDetailSheet`. Supports both cafe modifier groups (`variants` + `forPerson` note) and store SKU variants (`skuVariants` with unavailable variants disabled) plus `attributes`, `priceOnRequest` + quote action, quantity stepper, sticky footer, Escape/backdrop/close button dismissal, and focus return.
+
+### `CartLineItem` / `CartSummary` / `CheckoutSheet`
+Shared cart line (`>= 44px` quantity steppers, remove button, tabular-nums line total) and tabular-nums summary block used inside `CheckoutSheet` across home, cafe, and store carts. `CheckoutSheet` supports a sticky `footer` slot and sits at `z-index: 100000`. `StickyCartBar` positions itself relative to `--tabbar-h`.
+

@@ -11,19 +11,21 @@ import {
   BookingTimeSlotGrid,
   Button,
   Card,
+  CatalogItemCard,
+  CatalogItemDrawer,
   StoreCheckoutForm,
   StoreFilterBar,
   StoreFulfillmentCard,
   StoreOrderTrackingTimeline,
-  StoreProductCard,
-  StoreProductDetailSheet,
+  deriveStockBadge,
+  formatMoney,
   type BookingServiceItem,
   type BookingStaffMember,
   type BookingTimeSlot,
   type BookingTimelineItem,
   type StoreProductItem,
 } from '../index.ts';
-import { formatDisplayDate } from '../jalali.ts';
+import { formatDigits, formatDisplayDate } from '../jalali.ts';
 
 export function BookingShowcase({ locale }: { locale: 'fa' | 'en' }) {
   const [selectedServiceIds, setSelectedServiceIds] = useState<string[]>(['svc-1']);
@@ -261,16 +263,49 @@ export function StoreShowcase({ locale }: { locale: 'fa' | 'en' }) {
               locale={locale}
             />
             <div className="st-product-grid">
-              {products.map((prod) => (
-                <StoreProductCard
-                  key={prod.id}
-                  product={prod}
-                  currency="IRT"
-                  locale={locale}
-                  onOpen={() => setDetailProduct(prod)}
-                  onAdd={() => setDetailProduct(prod)}
-                />
-              ))}
+              {products.map((prod) => {
+                const activeVar = prod.variants?.[0] ?? null;
+                const displayPrice = activeVar ? activeVar.price : prod.basePrice;
+                const compareAt = activeVar?.compareAtPrice ?? prod.compareAtPrice ?? null;
+                const stock = deriveStockBadge(
+                  {
+                    stockQty: activeVar ? activeVar.stockQty : prod.effectiveStock,
+                    soldOut: prod.soldOut,
+                    allowBackorder: prod.allowBackorder,
+                  },
+                  locale,
+                );
+                const soldOut = stock.state === 'sold_out';
+                return (
+                  <CatalogItemCard
+                    key={prod.id}
+                    name={prod.name}
+                    description={prod.description}
+                    imageUrl={prod.imageUrl}
+                    meta={
+                      prod.variants && prod.variants.length > 0
+                        ? locale === 'fa'
+                          ? `${formatDigits(prod.variants.length, 'fa')} تنوع`
+                          : `${prod.variants.length} variants`
+                        : undefined
+                    }
+                    priceLabel={formatMoney(displayPrice, { currency: 'IRT', locale })}
+                    compareAtLabel={compareAt && compareAt > displayPrice ? formatMoney(compareAt, { currency: 'IRT', locale }) : undefined}
+                    badge={!soldOut ? stock.label : undefined}
+                    badgeTone={stock.tone}
+                    fallbackKind="store"
+                    soldOut={soldOut}
+                    soldOutLabel={locale === 'fa' ? 'ناموجود' : 'Sold out'}
+                    priceOnRequest={prod.priceOnRequest}
+                    priceOnRequestLabel={locale === 'fa' ? 'استعلام قیمت' : 'Price on request'}
+                    quoteLabel={locale === 'fa' ? 'استعلام' : 'Quote'}
+                    addLabel={locale === 'fa' ? 'افزودن' : 'Add'}
+                    onOpen={() => setDetailProduct(prod)}
+                    onAdd={() => setDetailProduct(prod)}
+                    onRequestQuote={() => setDetailProduct(prod)}
+                  />
+                );
+              })}
             </div>
           </div>
         </Card>
@@ -355,14 +390,43 @@ export function StoreShowcase({ locale }: { locale: 'fa' | 'en' }) {
           />
         </Card>
 
-        <StoreProductDetailSheet
+        <CatalogItemDrawer
           open={Boolean(detailProduct)}
           onClose={() => setDetailProduct(null)}
-          product={detailProduct}
-          selectedVariantId={selectedVariantId}
-          onSelectVariant={setSelectedVariantId}
-          locale={locale}
+          name={detailProduct?.name ?? ''}
+          description={detailProduct?.description}
+          imageUrl={detailProduct?.imageUrl}
+          priceLabel={(() => {
+            if (!detailProduct) return '';
+            const activeVar = detailProduct.variants?.find((v) => v.id === selectedVariantId) ?? detailProduct.variants?.[0];
+            return formatMoney(activeVar ? activeVar.price : detailProduct.basePrice, { currency: 'IRT', locale });
+          })()}
+          compareAtLabel={(() => {
+            if (!detailProduct) return undefined;
+            const activeVar = detailProduct.variants?.find((v) => v.id === selectedVariantId) ?? detailProduct.variants?.[0];
+            const cmp = activeVar?.compareAtPrice ?? detailProduct.compareAtPrice ?? null;
+            const base = activeVar ? activeVar.price : detailProduct.basePrice;
+            return cmp && cmp > base ? formatMoney(cmp, { currency: 'IRT', locale }) : undefined;
+          })()}
+          attributes={detailProduct?.attributes}
+          skuVariantHeading={locale === 'fa' ? 'انتخاب تنوع' : 'Choose variant'}
+          skuVariants={(detailProduct?.variants ?? []).map((v) => ({
+            id: v.id,
+            label: locale === 'fa' ? v.titleFa : v.titleEn || v.titleFa,
+            priceLabel: formatMoney(v.price, { currency: 'IRT', locale }),
+            disabled: v.stockQty <= 0 && !detailProduct?.allowBackorder,
+          }))}
+          selectedSkuVariantId={selectedVariantId}
+          onSelectSkuVariant={setSelectedVariantId}
+          quantity={1}
+          quantityLabel={formatDigits(1, locale)}
+          onQuantityChange={() => {}}
+          addLabel={locale === 'fa' ? 'افزودن به سبد' : 'Add to cart'}
+          priceOnRequest={detailProduct?.priceOnRequest}
+          quoteLabel={locale === 'fa' ? 'درخواست استعلام قیمت' : 'Request quote'}
+          disabled={detailProduct?.soldOut}
           onAddToCart={() => setDetailProduct(null)}
+          onRequestQuote={() => setDetailProduct(null)}
         />
       </div>
     </div>

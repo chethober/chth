@@ -501,142 +501,7 @@
   gap: 14px;
 }
 
-.st-card {
-  display: flex;
-  flex-direction: column;
-  border: 0;
-  border-radius: var(--bs-radius);
-  background: transparent;
-  overflow: hidden;
-}
-
-.st-card.is-sold-out .st-card-media img {
-  opacity: 0.5;
-  filter: grayscale(0.4);
-}
-
-.st-card-media {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  background: var(--bs-surface-soft);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  cursor: pointer;
-  border-radius: var(--bs-radius);
-}
-
-.st-card-media img {
-  inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-}
-
-.st-card-overlay-pill {
-  position: absolute;
-  inset-block-start: 10px;
-  inset-inline-start: 10px;
-}
-
-.st-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding-block: 12px 4px;
-  padding-inline: 2px;
-  flex: 1 1 auto;
-}
-
-.st-card-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--bs-ink);
-  cursor: pointer;
-}
-
-.st-card-desc {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.5;
-  color: var(--bs-muted);
-}
-
-.st-price-row {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.st-price {
-  font-size: 15px;
-  font-weight: 800;
-  color: var(--bs-accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.st-price-compare {
-  font-size: 12px;
-  color: var(--bs-muted);
-  text-decoration: line-through;
-  font-variant-numeric: tabular-nums;
-}
-
-.st-card-foot {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  margin-block-start: auto;
-  padding-block-start: 8px;
-}
-
-/* ---------- Store: Detail Sheet Variant Chips ---------- */
-.st-variant-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.st-variant-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding-block: 7px;
-  padding-inline: 12px;
-  border-radius: 999px;
-  border: 1px solid var(--bs-rule);
-  background: var(--bs-bg);
-  color: var(--bs-ink);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.st-variant-chip[aria-pressed="true"] {
-  background: var(--bs-accent-fill);
-  border-color: var(--bs-accent-fill);
-  color: var(--bs-accent-ink);
-}
-
-.st-variant-chip:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
 /* ---------- Store: Checkout & Fulfillment ---------- */
-.st-checkout-line {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  padding-block: 8px;
-  border-block-end: 1px solid var(--bs-rule);
-  font-size: 13px;
-}
-
 .st-free-ship {
   display: grid;
   gap: 6px;
@@ -647,27 +512,6 @@
   color: var(--bs-positive);
   font-size: 12px;
   font-weight: 600;
-}
-
-.st-totals {
-  display: grid;
-  gap: 6px;
-  padding-block-start: 10px;
-  border-block-start: 1px solid var(--bs-rule);
-  font-size: 13px;
-}
-
-.st-totals-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-.st-totals-grand {
-  font-size: 15px;
-  font-weight: 800;
 }
 
 .st-fulfill-card {
@@ -699,8 +543,7 @@
   .bk-date-chip,
   .bk-slot,
   .bk-cal-day,
-  .st-stock-toggle,
-  .st-variant-chip {
+  .st-stock-toggle {
     min-block-size: 44px;
     min-inline-size: 44px;
   }
@@ -712,50 +555,15 @@
 .bk-staff-card,
 .bk-agenda-row,
 .st-stock-toggle,
-.st-variant-chip,
 .st-fulfill-card {
   border-width: 1px;
 }
 
 .bk-date-chip[aria-pressed="true"],
 .bk-slot[aria-pressed="true"],
-.bk-cal-day[aria-pressed="true"],
-.st-variant-chip[aria-pressed="true"] {
+.bk-cal-day[aria-pressed="true"] {
   border-color: var(--bs-rule-strong);
   box-shadow: var(--bs-shadow-sm);
-}
-
-.st-card-media-btn {
-  display: grid;
-  place-items: center;
-  inline-size: 100%;
-  block-size: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-}
-
-.st-card-media-btn:focus-visible {
-  outline: var(--chth-focus-width) solid var(--chth-focus);
-  outline-offset: -3px;
-}
-
-.st-card-title-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.st-card-title-btn:focus-visible {
-  outline: var(--chth-focus-width) solid var(--chth-focus);
-  outline-offset: 2px;
-  border-radius: 6px;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -763,9 +571,7 @@
   .bk-staff-card,
   .bk-date-chip,
   .bk-slot,
-  .st-card,
-  .st-stock-toggle,
-  .st-variant-chip {
+  .st-stock-toggle {
     transition: none;
   }
 }

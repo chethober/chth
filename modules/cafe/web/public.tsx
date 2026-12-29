@@ -2,19 +2,21 @@ import React, { useEffect, useState } from 'react';
 import {
   Badge,
   Button,
+  CartLineItem,
+  CartSummary,
+  CatalogItemCard,
+  CatalogItemDrawer,
   CategoryRail,
   CheckoutSheet,
   EmptyState,
   Field,
   Input,
-  ItemDetailSheet,
   Notice,
   OrderTrackingView,
   PromotionsStrip,
   ChthCodeInput,
   ChthSelect,
   StorefrontHero,
-  StorefrontItemCard,
   StickyCartBar,
   useLocale,
   CAFE_CART_KEY,
@@ -408,7 +410,7 @@ export default function CafePublicPanel({
         ) : (
           <div className="sf-grid">
             {filteredItems.map((item) => (
-              <StorefrontItemCard
+              <CatalogItemCard
                 key={String(item.id)}
                 name={String(item.name)}
                 description={item.description || undefined}
@@ -558,7 +560,7 @@ export default function CafePublicPanel({
 
       {/* Item Detail Sheet */}
       {activeItem && (
-        <ItemDetailSheet
+        <CatalogItemDrawer
           open={Boolean(activeItem)}
           onClose={() => setActiveItem(null)}
           name={String(activeItem.name)}
@@ -588,6 +590,8 @@ export default function CafePublicPanel({
           onForPersonChange={setDetailForPerson}
           quantity={detailQty}
           quantityLabel={digits(detailQty)}
+          decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+          increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
           onQuantityChange={setDetailQty}
           addLabel={t.add_to_order}
           onAddToCart={addFromDetail}
@@ -610,36 +614,62 @@ export default function CafePublicPanel({
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
         title={t.your_order}
+        footer={
+          cart.length > 0 ? (
+            <div className="sf-checkout-footer-bar">
+              <div className="sf-checkout-footer-total">
+                <span>{lang === 'fa' ? 'جمع کل' : 'Total'}</span>
+                <strong className="tabular">{formatToman(total, lang)}</strong>
+              </div>
+              <Button type="submit" form="cafe-checkout-form" variant="primary" disabled={!cart.length || submitting} loading={submitting}>
+                {t.place_order}
+              </Button>
+            </div>
+          ) : undefined
+        }
       >
-        <form onSubmit={(e) => void handlePlaceOrder(e)} style={{ display: 'grid', gap: 12 }}>
+        <form id="cafe-checkout-form" onSubmit={(e) => void handlePlaceOrder(e)} style={{ display: 'grid', gap: 12 }}>
           {orderError && <Notice tone="danger">{orderError}</Notice>}
 
-          <div style={{ display: 'grid', gap: 4 }}>
-            {cart.map((c) => (
-              <div key={c.key} className="sf-receipt-row">
-                <div>
-                  <strong>{digits(c.quantity)}× {c.item.name}</strong>
-                  {(c.variantLabels.length > 0 || c.forPerson) && (
-                    <div style={{ fontSize: 12, color: 'var(--sf-muted)' }}>
-                      {[...c.variantLabels, c.forPerson].filter(Boolean).join(' · ')}
-                    </div>
-                  )}
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontVariantNumeric: 'tabular-nums', fontWeight: 700 }}>{formatToman(c.unitPrice * c.quantity, lang)}</span>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="danger-ghost"
-                    aria-label={lang === 'fa' ? `حذف ${c.item.name}` : `Remove ${c.item.name}`}
-                    onClick={() => setCart((prev) => prev.filter((x) => x.key !== c.key))}
-                  >
-                    ×
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
+          {cart.length === 0 ? (
+            <EmptyState
+              compact
+              title={lang === 'fa' ? 'سبد سفارش خالی است' : 'Your order is empty'}
+              description={lang === 'fa' ? 'از منو نوشیدنی یا خوراکی انتخاب کنید.' : 'Choose an item from the menu to get started.'}
+              action={
+                <Button type="button" variant="primary" size="sm" onClick={() => setCheckoutOpen(false)}>
+                  {lang === 'fa' ? 'مشاهده منو' : 'Browse menu'}
+                </Button>
+              }
+            />
+          ) : (
+            <div className="sf-cart-list">
+              {cart.map((c) => (
+                <CartLineItem
+                  key={c.key}
+                  name={String(c.item.name)}
+                  subtitle={[...c.variantLabels, c.forPerson].filter(Boolean).join(' · ') || undefined}
+                  quantity={c.quantity}
+                  quantityLabel={digits(c.quantity)}
+                  lineTotalLabel={formatToman(c.unitPrice * c.quantity, lang)}
+                  decreaseLabel={lang === 'fa' ? 'کم کردن' : 'Decrease quantity'}
+                  increaseLabel={lang === 'fa' ? 'زیاد کردن' : 'Increase quantity'}
+                  removeLabel={lang === 'fa' ? `حذف ${c.item.name}` : `Remove ${c.item.name}`}
+                  onDecrement={() =>
+                    setCart((prev) =>
+                      c.quantity <= 1
+                        ? prev.filter((x) => x.key !== c.key)
+                        : prev.map((x) => (x.key === c.key ? { ...x, quantity: x.quantity - 1 } : x)),
+                    )
+                  }
+                  onIncrement={() =>
+                    setCart((prev) => prev.map((x) => (x.key === c.key ? { ...x, quantity: x.quantity + 1 } : x)))
+                  }
+                  onRemove={() => setCart((prev) => prev.filter((x) => x.key !== c.key))}
+                />
+              ))}
+            </div>
+          )}
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
             <Field label={lang === 'fa' ? 'نحوه تحویل' : 'Fulfillment'}>
@@ -743,22 +773,15 @@ export default function CafePublicPanel({
             </Notice>
           )}
 
-          <div style={{ display: 'grid', gap: 4, paddingBlockStart: 8, borderBlockStart: '1px solid var(--sf-rule)' }}>
-            {shippingFee > 0 && (
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: 'var(--sf-muted)' }}>
-                <span>{lang === 'fa' ? 'هزینه ارسال' : 'Delivery'}</span>
-                <span>{formatToman(shippingFee, lang)}</span>
-              </div>
-            )}
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 800, fontSize: 17 }}>
-              <span>{lang === 'fa' ? 'جمع کل' : 'Total'}</span>
-              <span>{formatToman(total, lang)}</span>
-            </div>
-          </div>
-
-          <Button type="submit" variant="primary" disabled={!cart.length || submitting} loading={submitting}>
-            {t.place_order}
-          </Button>
+          <CartSummary
+            rows={
+              shippingFee > 0
+                ? [{ label: lang === 'fa' ? 'هزینه ارسال' : 'Delivery', value: formatToman(shippingFee, lang) }]
+                : []
+            }
+            totalLabel={lang === 'fa' ? 'جمع کل' : 'Total'}
+            totalValue={formatToman(total, lang)}
+          />
         </form>
       </CheckoutSheet>
     </div>
